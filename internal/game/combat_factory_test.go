@@ -275,6 +275,30 @@ func TestVengeance(t *testing.T) {
 	}
 }
 
+func TestVengeanceReflectViaExecuteHit(t *testing.T) {
+	setCombatCycle(t, 100)
+	victim, _ := combatTestPlayer(t, "victim", 3000, 3000)
+	attacker, _ := combatTestPlayer(t, "attacker", 3001, 3000)
+	setPlayerLevels(victim, map[int]int{SkillHitpoints: 99})
+	setPlayerLevels(attacker, map[int]int{SkillHitpoints: 99})
+	victim.GetCombat().SetVengeance(true)
+	ExecuteHit(fixedDamageHit(t, &attacker.Mobile, &victim.Mobile, 5))
+	// The rebound is floor(5*0.75) = 3, queued on the attacker.
+	if got := attacker.GetCombat().HitQueue().QueuedDamage(); got != 3 {
+		t.Errorf("vengeance rebound queued = %d, want 3", got)
+	}
+	if victim.GetCombat().HasVengeance() {
+		t.Errorf("vengeance should clear after rebounding")
+	}
+	if chat := victim.GetForcedChat(); chat == nil || *chat != "Taste vengeance!" {
+		t.Errorf("force chat = %v, want Taste vengeance!", chat)
+	}
+	// No HP assertion: ExecuteHit queues the damage as pending
+	// (ApplyResolvedHitDamage); the Skills Hitpoints level only
+	// falls when the hit queue processes it, which this test
+	// does not run.
+}
+
 func TestSmiteAndRedemption(t *testing.T) {
 	setCombatCycle(t, 100)
 	attacker, _ := combatTestPlayer(t, "attacker", 3000, 3000)

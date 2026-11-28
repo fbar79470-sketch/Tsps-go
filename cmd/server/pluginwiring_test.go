@@ -25,7 +25,8 @@ func TestNewPluginHubLoadsCompiledInContent(t *testing.T) {
 	// Shopkeepers (phase 41, no members flag), the phase-45
 	// standard-book effects (Standard Bindings, Standard Curses,
 	// Freezes, TeleBlock, ElementalStaves, no members flags)
-	// load between Shopkeepers and WildernessDitch (phase 40,
+	// load between Shopkeepers and Wilderness (phase 51, no
+	// members flag), WildernessDitch (phase 40,
 	// no members flag), WornWeights (phase 22), Enchant
 	// Jewellery (phase 45, no members flag — F2P) between
 	// WornWeights and Fishing, and Woodcutting (phase 32, no
@@ -37,13 +38,15 @@ func TestNewPluginHubLoadsCompiledInContent(t *testing.T) {
 	// F2P) loads between Fishing and Woodcutting. Cooking
 	// (phase 36, no members flag — F2P) loads after
 	// Woodcutting. Crafting (phase 44, no members flag — F2P)
-	// loads between Cooking and Smithing.
+	// loads between Cooking and Smithing. SpellTeleports
+	// (phase 51, no members flag — F2P) loads between
+	// Shopkeepers and the phase-45 standard-book effects.
 	hub, err := newPluginHub(&config.World{}, log.Default(), nil)
 	if err != nil {
 		t.Fatalf("newPluginHub: %v", err)
 	}
 	loaded := hub.Loaded()
-	want := []string{"AdminCommands", "BankBooths", "DateMinutes", "Doors", "Ladders", "LumbridgeGuide", "NpcDrops", "Shopkeepers", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Mining", "Woodcutting", "Cooking", "Crafting", "Smithing"}
+	want := []string{"AdminCommands", "BankBooths", "DateMinutes", "Doors", "Ladders", "LumbridgeGuide", "NpcDrops", "Shopkeepers", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Mining", "Woodcutting", "Cooking", "Crafting", "Smithing"}
 	if len(loaded) != len(want) {
 		t.Fatalf("Loaded() = %v, want %v", loaded, want)
 	}
@@ -66,7 +69,9 @@ func TestNewPluginHubLoadsMembersContentOnMembersWorld(t *testing.T) {
 	// and the phase-45 standard-book effects (Standard
 	// Bindings, Standard Curses, Freezes, TeleBlock,
 	// ElementalStaves, no members flags), which load between
-	// Shopkeepers and WildernessDitch; WildernessDitch (phase
+	// Shopkeepers and Wilderness; Wilderness (phase 51, no
+	// members flag) loads between the standard-book effects
+	// and WildernessDitch; WildernessDitch (phase
 	// 40, no members flag) loads between the standard-book
 	// effects and WornWeights; EnchantJewellery (phase 45, no
 	// members flag — F2P) loads between WornWeights and
@@ -82,13 +87,16 @@ func TestNewPluginHubLoadsMembersContentOnMembersWorld(t *testing.T) {
 	// AdminCommands (phase 38, no members flag) loads first,
 	// before DateMinutes, and BankBooths (phase 46, no members
 	// flag — F2P) loads second, between AdminCommands and
-	// DateMinutes.
+	// DateMinutes. Lunar (phase 51, members: true) loads between
+	// LumbridgeGuide and NpcDrops; SpellTeleports (phase 51, no
+	// members flag — F2P) loads between Shopkeepers and the
+	// phase-45 standard-book effects.
 	hub, err := newPluginHub(&config.World{MembersWorld: true}, log.Default(), nil)
 	if err != nil {
 		t.Fatalf("newPluginHub: %v", err)
 	}
 	loaded := hub.Loaded()
-	want := []string{"AdminCommands", "BankBooths", "DateMinutes", "Doors", "GracefulOutfit", "Ladders", "LumbridgeGuide", "NpcDrops", "SeekingArrows", "Shopkeepers", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Fletching", "Mining", "Woodcutting", "Cooking", "Crafting", "Smithing"}
+	want := []string{"AdminCommands", "BankBooths", "DateMinutes", "Doors", "GracefulOutfit", "Ladders", "LumbridgeGuide", "Lunar", "NpcDrops", "SeekingArrows", "Shopkeepers", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Fletching", "Mining", "Woodcutting", "Cooking", "Crafting", "Smithing"}
 	if len(loaded) != len(want) {
 		t.Fatalf("Loaded() = %v, want %v", loaded, want)
 	}
@@ -107,10 +115,13 @@ func TestNewPluginHubSwitchDisablesDateMinutes(t *testing.T) {
 	// still load (AdminCommands first; BankBooths second, between
 	// AdminCommands and LumbridgeGuide; NpcDrops (phase 50, no
 	// members flag) between LumbridgeGuide and Shopkeepers;
-	// Shopkeepers between NpcDrops and the phase-45 standard-book effects
+	// Shopkeepers between NpcDrops and SpellTeleports (phase 51,
+	// no members flag); SpellTeleports between Shopkeepers and
+	// the phase-45 standard-book effects
 	// (Standard Bindings, Standard Curses, Freezes, TeleBlock,
-	// ElementalStaves), which load between Shopkeepers and
-	// WildernessDitch; EnchantJewellery between WornWeights and
+	// ElementalStaves), which load between SpellTeleports and
+	// Wilderness; Wilderness between the standard-book effects
+	// and WildernessDitch; EnchantJewellery between WornWeights and
 	// Fishing; Fishing between EnchantJewellery and Mining;
 	// Smithing last, after Crafting);
 	// GracefulOutfit stays gated out of the free world.
@@ -120,8 +131,8 @@ func TestNewPluginHubSwitchDisablesDateMinutes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("newPluginHub: %v", err)
 	}
-	if loaded := hub.Loaded(); len(loaded) != 21 || loaded[0] != "AdminCommands" || loaded[1] != "BankBooths" || loaded[2] != "Doors" || loaded[3] != "Ladders" || loaded[4] != "LumbridgeGuide" || loaded[5] != "NpcDrops" || loaded[6] != "Shopkeepers" || loaded[7] != "Standard Bindings" || loaded[8] != "Standard Curses" || loaded[9] != "Freezes" || loaded[10] != "TeleBlock" || loaded[11] != "ElementalStaves" || loaded[12] != "WildernessDitch" || loaded[13] != "WornWeights" || loaded[14] != "EnchantJewellery" || loaded[15] != "Fishing" || loaded[16] != "Mining" || loaded[17] != "Woodcutting" || loaded[18] != "Cooking" || loaded[19] != "Crafting" || loaded[20] != "Smithing" {
-		t.Fatalf("Loaded() = %v, want [AdminCommands BankBooths Doors Ladders LumbridgeGuide NpcDrops Shopkeepers Standard Bindings Standard Curses Freezes TeleBlock ElementalStaves WildernessDitch WornWeights EnchantJewellery Fishing Mining Woodcutting Cooking Crafting Smithing]", loaded)
+	if loaded := hub.Loaded(); len(loaded) != 23 || loaded[0] != "AdminCommands" || loaded[1] != "BankBooths" || loaded[2] != "Doors" || loaded[3] != "Ladders" || loaded[4] != "LumbridgeGuide" || loaded[5] != "NpcDrops" || loaded[6] != "Shopkeepers" || loaded[7] != "SpellTeleports" || loaded[8] != "Standard Bindings" || loaded[9] != "Standard Curses" || loaded[10] != "Freezes" || loaded[11] != "TeleBlock" || loaded[12] != "ElementalStaves" || loaded[13] != "Wilderness" || loaded[14] != "WildernessDitch" || loaded[15] != "WornWeights" || loaded[16] != "EnchantJewellery" || loaded[17] != "Fishing" || loaded[18] != "Mining" || loaded[19] != "Woodcutting" || loaded[20] != "Cooking" || loaded[21] != "Crafting" || loaded[22] != "Smithing" {
+		t.Fatalf("Loaded() = %v, want [AdminCommands BankBooths Doors Ladders LumbridgeGuide NpcDrops Shopkeepers SpellTeleports Standard Bindings Standard Curses Freezes TeleBlock ElementalStaves Wilderness WildernessDitch WornWeights EnchantJewellery Fishing Mining Woodcutting Cooking Crafting Smithing]", loaded)
 	}
 	if !strings.Contains(buf.String(), "disabled=") {
 		t.Errorf("hub log %q does not report the disabled plugin", buf.String())

@@ -1713,19 +1713,50 @@ func (s *chargeSpell) CanCast(caster *Player, consume bool) bool {
 	return canCastSpell(caster, s.base, s, consume)
 }
 
+// lunarSelfCastHandler is the Lunar self-cast route, installed
+// by the Lunar content package (internal/content/lunar) at
+// plugin Register time through RegisterLunarSelfCastHandler.
+// The game package cannot import the content package (the
+// content packages import game), so the route arrives as a
+// func value — the RegisterCombatMethodResolver precedent
+// (combat_hooks.go). A nil handler means no Lunar route is
+// installed: Lunar self-casts then fall through unhandled, the
+// pre-Phase-51 behavior. The handler answers true when it
+// claims the name (a cast attempt, refusals included) and
+// false for any other name.
+var lunarSelfCastHandler func(player *Player, name string) bool
+
+// RegisterLunarSelfCastHandler installs the Lunar self-cast
+// route for HandleSelfSpell. Call once, at plugin Register
+// time; installing twice replaces the earlier handler. A nil
+// handler uninstalls the route.
+func RegisterLunarSelfCastHandler(handler func(player *Player, name string) bool) {
+	lunarSelfCastHandler = handler
+}
+
 // HandleSelfSpell is CombatSpells.handleSelf
 // (CombatSpells.ts:395-397): the self-cast route
 // (NetworkBuilder.ts:1073-1075). True when name is "charge"
 // (trimmed, case-insensitive) — the cast is then attempted,
-// refusals included. False for any other name: the caller
-// tries the next self-cast route. The call site is
-// listener-side (Worker B's interface-action dispatch);
-// this function is the implementation.
+// refusals included — or when the installed Lunar route
+// claims it (LunarSpells.handleSelf, LunarSpells.ts:274-303:
+// the 10 non-teleport self-cast Lunar spells; the 15 Lunar
+// teleports are NOT routed here — Worker T owns them in
+// routeWidgetAction, which runs BEFORE this call, and the
+// OnSpellCast hook in the Lunar package carries the
+// Spellbook Swap quick-pick op id this signature cannot).
+// False for any other name: the caller tries the next
+// self-cast route. The call site is listener-side (Worker B's
+// interface-action dispatch); this function is the
+// implementation.
 func HandleSelfSpell(player *Player, name string) bool {
-	if !strings.EqualFold(strings.TrimSpace(name), "charge") {
-		return false
+	if strings.EqualFold(strings.TrimSpace(name), "charge") {
+		return chargeSpellInstance.cast(player)
 	}
-	return chargeSpellInstance.cast(player)
+	if lunarSelfCastHandler != nil && lunarSelfCastHandler(player, name) {
+		return true
+	}
+	return false
 }
 
 // cast is ChargeSpell.cast (CombatSpells.ts:41-79): the Mage

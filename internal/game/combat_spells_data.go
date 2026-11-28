@@ -366,14 +366,26 @@ var staffCastAnimations = map[int]int{
 // experience, runes, spellbook and members flag. baseXP is the TS
 // third constructor argument, VERBATIM — including values TS never
 // pays as XP: Low Alchemy 4000, Superheat Item 6544, High Alchemy
-// 20000, Bake Pie 5121 and Vengeance Other 10000. The alchemy and
-// Telekinetic Grab handlers pay their own constants instead
+// 20000 and Bake Pie 5121. The alchemy and Telekinetic Grab
+// handlers pay their own constants instead
 // (MagicOnItemPacketListener.ts:35-36, 53: LOW_ALCH_XP 31,
 // HIGH_ALCH_XP 65, TELEKINETIC_GRAB_XP 43); only Bones to
 // Bananas/Peaches (25 / 35.5) and Vengeance (112) pay
 // baseExperience() (EffectSpells.handleSpell). Do not read these
-// five numbers as XP. aliases are the extra ids the map static
+// four numbers as XP. aliases are the extra ids the map static
 // block registers for the spell (3280, 6884).
+//
+// Vengeance Other is the exception that proves the rule, and its
+// row is CORRECTED, not verbatim (Phase 51): EffectSpells.ts:207
+// lists 10000, but no handleSpell case ever pays it —
+// VENGEANCE_OTHER has no case in EffectSpells.handleSpell, so
+// the 10000 is a dead value in the same class as the four above.
+// The only paying path is LunarSpells.ts:253, which casts it as
+// a LunarSpell with experience 108, and the Wiki's Lunar spell
+// table agrees (Vengeance Other, level 93, 108 XP). The row
+// below therefore carries 108.0; the Lunar handler grants it
+// from its own table, and the utility spell's BaseExperience
+// now agrees with it.
 type effectSpellEntry struct {
 	name      string
 	id        int
@@ -395,7 +407,7 @@ var effectSpellEntries = []effectSpellEntry{
 	{name: "HIGH_ALCHEMY", id: 1178, level: 55, baseXP: 20000.0, runes: []spellRune{{554, 5}, {561, 1}}, spellbook: SpellbookNormal, members: false, aliases: nil},
 	{name: "BONES_TO_PEACHES", id: 15877, level: 60, baseXP: 35.5, runes: []spellRune{{561, 2}, {555, 4}, {557, 4}}, spellbook: SpellbookNormal, members: true, aliases: []int{6884}},
 	{name: "BAKE_PIE", id: 9107, level: 65, baseXP: 5121.0, runes: []spellRune{{9075, 1}, {554, 5}, {555, 4}}, spellbook: SpellbookLunar, members: false, aliases: nil},
-	{name: "VENGEANCE_OTHER", id: 9135, level: 93, baseXP: 10000.0, runes: []spellRune{{9075, 3}, {557, 10}, {560, 2}}, spellbook: SpellbookLunar, members: false, aliases: nil},
+	{name: "VENGEANCE_OTHER", id: 9135, level: 93, baseXP: 108.0, runes: []spellRune{{9075, 3}, {557, 10}, {560, 2}}, spellbook: SpellbookLunar, members: false, aliases: nil},
 	{name: "VENGEANCE", id: 9136, level: 94, baseXP: 112.0, runes: []spellRune{{9075, 4}, {557, 10}, {560, 2}}, spellbook: SpellbookLunar, members: false, aliases: nil},
 }
 

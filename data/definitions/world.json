@@ -7,5 +7,182 @@
         "y": 3524,
         "z": 0
     },
-    "zones": []
+    "zones": [
+        {
+            "maxX": 3391,
+            "maxY": 3968,
+            "minX": 2944,
+            "minY": 3525,
+            "tags": [
+                "pvp"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3012,
+            "maxY": 10366,
+            "minX": 2986,
+            "minY": 10338,
+            "tags": [
+                "pvp"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3071,
+            "maxY": 10303,
+            "minX": 3008,
+            "minY": 10240,
+            "tags": [
+                "pvp"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3071,
+            "maxY": 10367,
+            "minX": 3008,
+            "minY": 10304,
+            "tags": [
+                "pvp"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3071,
+            "maxY": 10175,
+            "minX": 3008,
+            "minY": 10112,
+            "tags": [
+                "pvp"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3071,
+            "maxY": 10175,
+            "minX": 3008,
+            "minY": 10112,
+            "tags": [
+                "pvp"
+            ],
+            "z": 3
+        },
+        {
+            "maxX": 3135,
+            "maxY": 9999,
+            "minX": 3072,
+            "minY": 9920,
+            "tags": [
+                "pvp"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3271,
+            "maxY": 10249,
+            "minX": 3136,
+            "minY": 10036,
+            "tags": [
+                "pvp"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3455,
+            "maxY": 10175,
+            "minX": 3328,
+            "minY": 10048,
+            "tags": [
+                "pvp",
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3391,
+            "maxY": 10367,
+            "minX": 3328,
+            "minY": 10304,
+            "tags": [
+                "pvp",
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3327,
+            "maxY": 10239,
+            "minX": 3264,
+            "minY": 10176,
+            "tags": [
+                "pvp",
+                "multi-combat"
+            ],
+            "z": 1
+        },
+        {
+            "maxX": 3455,
+            "maxY": 10239,
+            "minX": 3392,
+            "minY": 10176,
+            "tags": [
+                "pvp",
+                "multi-combat"
+            ],
+            "z": 2
+        },
+        {
+            "maxX": 3391,
+            "maxY": 10303,
+            "minX": 3328,
+            "minY": 10240,
+            "tags": [
+                "pvp",
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1791,
+            "maxY": 11583,
+            "minX": 1728,
+            "minY": 11520,
+            "tags": [
+                "pvp"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1919,
+            "maxY": 11583,
+            "minX": 1856,
+            "minY": 11520,
+            "tags": [
+                "pvp"
+            ],
+            "z": 1
+        },
+        {
+            "maxX": 1663,
+            "maxY": 11583,
+            "minX": 1600,
+            "minY": 11520,
+            "tags": [
+                "pvp"
+            ],
+            "z": 2
+        },
+        {
+            "maxX": 3262,
+            "maxY": 10360,
+            "minX": 3212,
+            "minY": 10324,
+            "tags": [
+                "pvp",
+                "multi-combat"
+            ],
+            "z": 0
+        }
+    ]
 }

@@ -194,5 +194,13 @@ func InstallSpellListeners(deps *listeners.Deps, hub *plugins.Hub, defs *cache.C
 				world.Tasks().Schedule(task)
 			}
 		}
+		// Teleports fail closed without a task submitter (no task starts,
+		// runes are never spent): the teleport task runs on the world's
+		// TaskManager, same as SpellHooks.ScheduleTask above.
+		game.SetTeleportTaskSubmit(func(task *game.Task) {
+			if task != nil {
+				world.Tasks().Schedule(task)
+			}
+		})
 	}
 }

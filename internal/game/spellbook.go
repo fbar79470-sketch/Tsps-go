@@ -134,7 +134,7 @@ const defaultSpellbookChangeMessage = "You have changed your magic spellbook."
 //   - Same book: refreshes tab 6 only (the spell-unlock states
 //     went out with the login mount and are not re-sent) — no
 //     autocast reset, no message, no event.
-//   - Lunar below 40 max Defence (unless bypassRequirements):
+//   - Lunar below 40 Defence (unless bypassRequirements):
 //     sends "You need at least level 40 Defence to use the Lunar
 //     spellbook." and refuses.
 //   - Otherwise: sets the book, resets autocast (setAutocast

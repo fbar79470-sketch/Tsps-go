@@ -776,7 +776,10 @@ func TestEffectSpellTable(t *testing.T) {
 		{"HIGH_ALCHEMY", 1178, 55, 20000, SpellbookNormal, false},
 		{"BONES_TO_PEACHES", 15877, 60, 35.5, SpellbookNormal, true},
 		{"BAKE_PIE", 9107, 65, 5121, SpellbookLunar, false},
-		{"VENGEANCE_OTHER", 9135, 93, 10000, SpellbookLunar, false},
+		// VENGEANCE_OTHER pays 108, not 10000: EffectSpells.ts:207's 10000 is
+		// a dead value (no case in EffectSpells.handleSpell ever pays it);
+		// the only paying path is LunarSpells.ts:253 (108). Phase 51.
+		{"VENGEANCE_OTHER", 9135, 93, 108, SpellbookLunar, false},
 		{"VENGEANCE", 9136, 94, 112, SpellbookLunar, false},
 	}
 	for _, row := range rows {

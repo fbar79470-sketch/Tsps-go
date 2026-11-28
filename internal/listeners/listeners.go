@@ -1673,14 +1673,23 @@ func routeWidgetAction(p *game.Player, msg protocol.WidgetAction, deps Deps, dro
 		return finish(acted())
 	}
 
-	// Self-cast route (NetworkBuilder.ts:1073-1075): the
-	// spell's own handleSelf. SpellTeleports.handleSelf and
-	// LunarSpells.handleSelf have no Go form (no teleport
-	// system, Lunar not ported); CombatSpells.handleSelf is
-	// game.HandleSelfSpell, which today answers only Charge —
-	// other self-cast spells route to NOT STARTED handlers.
-	if name, ok := resolveSpellName(deps, int(msg.WidgetID), msg.GroupID, msg.ChildID, msg.ItemID); ok && game.HandleSelfSpell(p, name) {
-		return finish(acted())
+	// Teleport route (NetworkBuilder.ts:1060-1075; phase
+	// 51): after the onSpellCast emit, the self-cast
+	// handlers run in TS order — SpellTeleports.
+	// handleSelf, then LunarSpells.handleSelf, then
+	// CombatSpells.handleSelf. The teleport spells are
+	// game.HandleTeleportSelf (the 34-spell table:
+	// standard + Ancient + Lunar single + Lunar group);
+	// a teleport of another book, or any other name,
+	// falls through to HandleSelfSpell (Charge, and
+	// Worker L's Lunar self-cast route).
+	if name, ok := resolveSpellName(deps, int(msg.WidgetID), msg.GroupID, msg.ChildID, msg.ItemID); ok {
+		if game.HandleTeleportSelf(p, name) {
+			return finish(acted())
+		}
+		if game.HandleSelfSpell(p, name) {
+			return finish(acted())
+		}
 	}
 
 	// Main-inventory branch (lines 1090-1119): group 149 with a

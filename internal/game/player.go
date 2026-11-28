@@ -187,6 +187,14 @@ type Player struct {
 	// player enters the world.
 	sailing SailingState
 
+	// teleporting is Mobile.isTeleporting (Mobile.ts:523-529,
+	// isTeleportingReturn / setTeleporting): true from a
+	// teleport's cast until its TeleportTask lands or is
+	// cancelled. Read and written through
+	// Teleporting/SetTeleporting (teleport_handler.go).
+	// Tick-goroutine-only, like the rest of Player.
+	teleporting bool
+
 	// skullTimer / skullType / skullIconOverride (+Always)
 	// are the live skull state (Player.ts:216-223: skullType,
 	// skullIconOverride, skullIconOverrideAlways, skullTimer).
