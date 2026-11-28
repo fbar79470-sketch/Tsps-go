@@ -1,12 +1,16 @@
 package game
 
+import "strconv"
+
 // Prayer: the combat-facing surface of PrayerHandler.ts (739
 // lines). Ported: the 30-prayer state array, activation with
 // conflict groups, protection-prayer reads, the head hint, the
-// drain loop, and the Deadeye / Mystic Vigour upgrades. NOT
-// ported: the prayer-book interface (tab clicks, quick-prayer
-// selection UI, varbit glow sends — milestone 8, interface
-// runtime), the prayer:activated plugin event, and sounds.
+// drain loop, the Deadeye / Mystic Vigour upgrades, the
+// prayer-book interface layer (CanUsePrayer level gates,
+// varbit glow sends, the prayer:activated event, activation
+// sounds — phase 52). NOT ported: the quick-prayer selection
+// UI (orb + selection runtime — a follow-up; the save shape
+// already exists).
 // Activation is driven by content/listeners calling
 // ActivatePrayer; nothing in core activates a prayer on its
 // own. Prayer state is SESSION-ONLY: active prayers are not
@@ -61,45 +65,50 @@ const PrayerCount = 30
 // level requirement, the drain effect, the button id, and the
 // config id. Button/config ids are carried for grounding; Go
 // sends no prayer interface packets (milestone 8).
+// Name is the prayer's formatted name (PrayerData.getPrayerName,
+// PrayerHandler.ts:684-686, derived from the enum key at
+// :726-728: capitalizeWords with " of "/" from " lowercased —
+// e.g. PROTECT_FROM_MELEE reads "Protect from Melee").
 type prayerData struct {
 	requirement int
 	drainEffect int
 	buttonID    int
 	configID    int
 	hint        int // head-hint value, -1 when none
+	name        string
 }
 
 var prayerTable = [PrayerCount]prayerData{
-	PrayerThickSkin:           {1, 1, 5609, 4104, -1},
-	PrayerBurstOfStrength:     {4, 1, 5610, 4105, -1},
-	PrayerClarityOfThought:    {7, 1, 5611, 4106, -1},
-	PrayerSharpEye:            {8, 1, 19812, 4122, -1},
-	PrayerMysticWill:          {9, 1, 19814, 4123, -1},
-	PrayerRockSkin:            {10, 6, 5612, 4107, -1},
-	PrayerSuperhumanStrength:  {13, 6, 5613, 4108, -1},
-	PrayerImprovedReflexes:    {16, 6, 5614, 4109, -1},
-	PrayerRapidRestore:        {19, 1, 5615, 4110, -1},
-	PrayerRapidHeal:           {22, 2, 5616, 4111, -1},
-	PrayerProtectItem:         {25, 2, 5617, 4112, -1},
-	PrayerHawkEye:             {26, 6, 19816, 4124, -1},
-	PrayerMysticLore:          {27, 6, 19818, 4125, -1},
-	PrayerSteelSkin:           {28, 12, 5618, 4113, -1},
-	PrayerUltimateStrength:    {31, 12, 5619, 4114, -1},
-	PrayerIncredibleReflexes:  {34, 12, 5620, 4115, -1},
-	PrayerProtectFromMagic:    {37, 12, 5621, 4116, 2},
-	PrayerProtectFromMissiles: {40, 12, 5622, 4117, 1},
-	PrayerProtectFromMelee:    {43, 12, 5623, 4118, 0},
-	PrayerEagleEye:            {44, 12, 19821, 4126, -1},
-	PrayerMysticMight:         {45, 12, 19823, 4127, -1},
-	PrayerRetribution:         {46, 3, 683, 4119, 4},
-	PrayerRedemption:          {49, 6, 684, 4120, 5},
-	PrayerSmite:               {52, 18, 685, 4121, 6},
-	PrayerPreserve:            {55, 2, 28001, 5466, -1},
-	PrayerChivalry:            {60, 12, 19825, 4128, -1},
-	PrayerPiety:               {70, 24, 19827, 4129, -1},
-	PrayerRigour:              {74, 24, 28004, 5464, -1},
-	PrayerAugury:              {77, 24, 28007, 5465, -1},
-	PrayerZeal:                {84, 24, -1, 16577, -1},
+	PrayerThickSkin:           {1, 1, 5609, 4104, -1, "Thick Skin"},
+	PrayerBurstOfStrength:     {4, 1, 5610, 4105, -1, "Burst of Strength"},
+	PrayerClarityOfThought:    {7, 1, 5611, 4106, -1, "Clarity of Thought"},
+	PrayerSharpEye:            {8, 1, 19812, 4122, -1, "Sharp Eye"},
+	PrayerMysticWill:          {9, 1, 19814, 4123, -1, "Mystic Will"},
+	PrayerRockSkin:            {10, 6, 5612, 4107, -1, "Rock Skin"},
+	PrayerSuperhumanStrength:  {13, 6, 5613, 4108, -1, "Superhuman Strength"},
+	PrayerImprovedReflexes:    {16, 6, 5614, 4109, -1, "Improved Reflexes"},
+	PrayerRapidRestore:        {19, 1, 5615, 4110, -1, "Rapid Restore"},
+	PrayerRapidHeal:           {22, 2, 5616, 4111, -1, "Rapid Heal"},
+	PrayerProtectItem:         {25, 2, 5617, 4112, -1, "Protect Item"},
+	PrayerHawkEye:             {26, 6, 19816, 4124, -1, "Hawk Eye"},
+	PrayerMysticLore:          {27, 6, 19818, 4125, -1, "Mystic Lore"},
+	PrayerSteelSkin:           {28, 12, 5618, 4113, -1, "Steel Skin"},
+	PrayerUltimateStrength:    {31, 12, 5619, 4114, -1, "Ultimate Strength"},
+	PrayerIncredibleReflexes:  {34, 12, 5620, 4115, -1, "Incredible Reflexes"},
+	PrayerProtectFromMagic:    {37, 12, 5621, 4116, 2, "Protect from Magic"},
+	PrayerProtectFromMissiles: {40, 12, 5622, 4117, 1, "Protect from Missiles"},
+	PrayerProtectFromMelee:    {43, 12, 5623, 4118, 0, "Protect from Melee"},
+	PrayerEagleEye:            {44, 12, 19821, 4126, -1, "Eagle Eye"},
+	PrayerMysticMight:         {45, 12, 19823, 4127, -1, "Mystic Might"},
+	PrayerRetribution:         {46, 3, 683, 4119, 4, "Retribution"},
+	PrayerRedemption:          {49, 6, 684, 4120, 5, "Redemption"},
+	PrayerSmite:               {52, 18, 685, 4121, 6, "Smite"},
+	PrayerPreserve:            {55, 2, 28001, 5466, -1, "Preserve"},
+	PrayerChivalry:            {60, 12, 19825, 4128, -1, "Chivalry"},
+	PrayerPiety:               {70, 24, 19827, 4129, -1, "Piety"},
+	PrayerRigour:              {74, 24, 28004, 5464, -1, "Rigour"},
+	PrayerAugury:              {77, 24, 28007, 5465, -1, "Augury"},
+	PrayerZeal:                {84, 24, -1, 16577, -1, "Zeal"},
 }
 
 // Prayer conflict groups (PrayerHandler.ts): activating a
@@ -253,6 +262,249 @@ func isProtectionPrayer(prayer int) bool {
 	return prayer == PrayerProtectFromMagic || prayer == PrayerProtectFromMissiles || prayer == PrayerProtectFromMelee
 }
 
+// prayerUpgrade is one learnt-upgrade row (PrayerHandler.ts
+// UPGRADES, :59-65): the prayer slot it stands for, the
+// attribute that records the scroll read, the upgrade's own
+// varbit, the Prayer level the upgrade needs, and its name.
+type prayerUpgrade struct {
+	attribute string
+	varbit    int
+	level     int
+	name      string
+}
+
+// prayerUpgrades maps a prayer slot to its upgrade, when it
+// has one: Eagle Eye stands for Deadeye (varbit 16090,
+// level 62), Mystic Might for Mystic Vigour (varbit 16091,
+// level 63).
+var prayerUpgrades = map[int]prayerUpgrade{
+	PrayerEagleEye:    {attribute: "prayer:deadeye-unlocked", varbit: 16090, level: 62, name: "Deadeye"},
+	PrayerMysticMight: {attribute: "prayer:mystic-vigour-unlocked", varbit: 16091, level: 63, name: "Mystic Vigour"},
+}
+
+// prayerUpgradeLearnt reports whether player has learnt the
+// upgrade for prayer: the upgrade row exists and its
+// attribute is strictly true (PrayerHandler.upgradeOf,
+// PrayerHandler.ts:68-72). A prayer with no upgrade row, or
+// an unlearnt upgrade, answers false.
+func prayerUpgradeLearnt(player *Player, prayer int) (prayerUpgrade, bool) {
+	up, ok := prayerUpgrades[prayer]
+	if !ok || player == nil {
+		return prayerUpgrade{}, false
+	}
+	if player.GetAttribute(up.attribute) != true {
+		return prayerUpgrade{}, false
+	}
+	return up, true
+}
+
+// prayerVarbitSender is the optional SessionPort extension
+// for varbit sends (PacketSender.sendVarbit), following the
+// bankSendVarbit precedent (bankstate.go): the session
+// implements SendVarbit, a session-less player drops the
+// send.
+type prayerVarbitSender interface {
+	SendVarbit(id, value int)
+}
+
+// prayerSendVarbit sends one varbit through the player's
+// session, or drops it when the player is nil or the session
+// does not implement the extension.
+func prayerSendVarbit(p *Player, id, value int) {
+	if p == nil {
+		return
+	}
+	if sender, ok := p.Session.(prayerVarbitSender); ok {
+		sender.SendVarbit(id, value)
+	}
+}
+
+// SendVarbit sends one varbit to player through the
+// session, or drops it when the player is nil or the session
+// does not implement the extension. It is the exported form
+// of prayerSendVarbit, for the widget-action prayer branch
+// (which sends the glow-off varbit on a canUse refusal —
+// see CanUsePrayer).
+func SendVarbit(p *Player, id, value int) {
+	prayerSendVarbit(p, id, value)
+}
+
+// PrayerConfigID returns the config (varbit) id that lights
+// a prayer's glow, or -1 for an out-of-range prayer
+// (PrayerData.configId, PrayerHandler.ts:600-630).
+func PrayerConfigID(prayer int) int {
+	if prayer < 0 || prayer >= PrayerCount {
+		return -1
+	}
+	return prayerTable[prayer].configID
+}
+
+// PrayerForButton maps a prayer-book button (child) id to its
+// prayer, reporting whether the button is a prayer button at
+// all (PrayerData.actionButton, built from the same button
+// ids — PrayerHandler.ts:31-36, NetworkBuilder.ts:1033).
+// Zeal has no button (buttonId -1) and never maps.
+func PrayerForButton(buttonID int) (int, bool) {
+	if buttonID < 0 {
+		return 0, false
+	}
+	for prayer, row := range prayerTable {
+		if row.buttonID == buttonID {
+			return prayer, true
+		}
+	}
+	return 0, false
+}
+
+// prayerGlowOff sends the glow-off varbits for prayer: its
+// config id, plus the upgrade varbit when the upgrade is
+// learnt (PrayerHandler.deactivatePrayer,
+// PrayerHandler.ts:401-418, which sends both 0).
+func prayerGlowOff(player *Player, prayer int) {
+	if prayer < 0 || prayer >= PrayerCount {
+		return
+	}
+	prayerSendVarbit(player, prayerTable[prayer].configID, 0)
+	if up, ok := prayerUpgradeLearnt(player, prayer); ok {
+		prayerSendVarbit(player, up.varbit, 0)
+	}
+}
+
+// prayerGlowOn sends the glow-on varbits for prayer: its
+// config id 1, plus the upgrade varbit 1 when the upgrade is
+// learnt and the slot is on (PrayerHandler.activatePrayer +
+// syncUpgrade, PrayerHandler.ts:85-89, 285-286).
+func prayerGlowOn(player *Player, prayer int) {
+	if prayer < 0 || prayer >= PrayerCount {
+		return
+	}
+	prayerSendVarbit(player, prayerTable[prayer].configID, 1)
+	if up, ok := prayerUpgradeLearnt(player, prayer); ok {
+		prayerSendVarbit(player, up.varbit, 1)
+	}
+}
+
+// prayerActivationSound returns the sound an activation
+// plays for prayer, or the zero Sound when none plays
+// (PrayerHandler.getActivationSound,
+// PrayerHandler.ts:135-171). Zeal has no activation sound
+// (the default case returns null); Preserve reuses Rapid
+// Restore's sound; Sharp Eye / Rigour share the Sharp Eye
+// sound and Mystic Will / Augury share Mystic Will's.
+func prayerActivationSound(prayer int) Sound {
+	switch prayer {
+	case PrayerThickSkin:
+		return SoundPrayerThickSkin
+	case PrayerBurstOfStrength:
+		return SoundPrayerBurstOfStrength
+	case PrayerClarityOfThought:
+		return SoundPrayerClarityOfThought
+	case PrayerRockSkin:
+		return SoundPrayerRockSkin
+	case PrayerSuperhumanStrength:
+		return SoundPrayerSuperhumanStrength
+	case PrayerImprovedReflexes:
+		return SoundPrayerImprovedReflexes
+	case PrayerRapidRestore, PrayerPreserve:
+		return SoundPrayerRapidRestore
+	case PrayerRapidHeal:
+		return SoundPrayerRapidHeal
+	case PrayerSteelSkin:
+		return SoundPrayerSteelSkin
+	case PrayerUltimateStrength:
+		return SoundPrayerUltimateStrength
+	case PrayerIncredibleReflexes:
+		return SoundPrayerIncredibleReflexes
+	case PrayerProtectFromMagic:
+		return SoundPrayerProtectMagic
+	case PrayerProtectFromMissiles:
+		return SoundPrayerProtectRange
+	case PrayerProtectFromMelee:
+		return SoundPrayerProtectMelee
+	case PrayerSharpEye, PrayerRigour:
+		return SoundPrayerSharpEye
+	case PrayerMysticWill, PrayerAugury:
+		return SoundPrayerMysticWill
+	case PrayerProtectItem:
+		return SoundPrayerProtectItem
+	case PrayerHawkEye:
+		return SoundPrayerHawkEye
+	case PrayerMysticLore:
+		return SoundPrayerMysticLore
+	case PrayerEagleEye:
+		return SoundPrayerEagleEye
+	case PrayerMysticMight:
+		return SoundPrayerMysticMight
+	case PrayerRetribution:
+		return SoundPrayerRetribution
+	case PrayerRedemption:
+		return SoundPrayerRedemption
+	case PrayerSmite:
+		return SoundPrayerSmite
+	case PrayerChivalry:
+		return SoundPrayerChivalry
+	case PrayerPiety:
+		return SoundPrayerPiety
+	default:
+		return Sound{}
+	}
+}
+
+// PrayerActivatedEventName is the custom event emitted after
+// a prayer activates (PrayerHandler.ts:294).
+const PrayerActivatedEventName = "prayer:activated"
+
+// PrayerActivatedEvent is the payload of the
+// prayer:activated custom event (PrayerHandler.ts:294):
+// the player and the prayer id.
+type PrayerActivatedEvent struct {
+	Player   *Player
+	PrayerID int
+}
+
+// CanUsePrayer reports whether player may use prayer,
+// returning the refusal message for the widget branch to
+// send ("" when the refusal carries no message). It ports
+// ONLY the canUse checks ActivatePrayer does not have
+// (PrayerHandler.canUse, PrayerHandler.ts:320-399), in TS
+// order: the Prayer level requirement, the Deadeye 62 /
+// Mystic Vigour 63 upgrade levels, Chivalry Defence 65,
+// Piety / Rigour / Augury Defence 70, and Protect Item
+// with a red skull. The prayer-block, duel, and
+// PrayerDisabled checks already live in ActivatePrayer and
+// are NOT duplicated here. Levels are max levels (TS
+// getMaxLevel). On refusal the caller sends the message and
+// sendVarbit(configId, 0) (TS canUse with msg=true); the
+// Protect Item + red skull refusal is silent (the statement
+// dialogue is commented out in TS, :379), so it returns an
+// empty refusal string.
+func CanUsePrayer(player *Player, prayer int) (bool, string) {
+	if player == nil || prayer < 0 || prayer >= PrayerCount {
+		return false, ""
+	}
+	skills := player.Skills()
+	row := prayerTable[prayer]
+	if skills.MaxLevel(SkillPrayer) < row.requirement {
+		return false, "You need a Prayer level of at least " + strconv.Itoa(row.requirement) + " to use " + row.name + "."
+	}
+	if up, ok := prayerUpgradeLearnt(player, prayer); ok && skills.MaxLevel(SkillPrayer) < up.level {
+		return false, "You need a Prayer level of at least " + strconv.Itoa(up.level) + " to use " + up.name + "."
+	}
+	if prayer == PrayerChivalry && skills.MaxLevel(SkillDefence) < 65 {
+		return false, "You need a Defence level of at least 65 to use Chivalry."
+	}
+	if prayer == PrayerPiety && skills.MaxLevel(SkillDefence) < 70 {
+		return false, "You need a Defence level of at least 70 to use Piety."
+	}
+	if (prayer == PrayerRigour || prayer == PrayerAugury) && skills.MaxLevel(SkillDefence) < 70 {
+		return false, "You need a Defence level of at least 70 to use that prayer."
+	}
+	if prayer == PrayerProtectItem && player.IsSkulled() && player.SkullType() == SkullTypeRed {
+		return false, ""
+	}
+	return true, ""
+}
+
 // ActivatePrayer activates prayer for player
 // (PrayerHandler.activatePrayer): the conflict groups reset,
 // the drain starts, and the head hint updates. It returns
@@ -261,14 +513,25 @@ func isProtectionPrayer(prayer int) bool {
 // block, or when the player has no Prayer points. The
 // per-prayer LEVEL requirements in TS canUse (Prayer level,
 // and Defence 70 for some prayers) are NOT checked here —
-// they are enforced by the interface layer (milestone 8),
-// which does not exist yet. Sounds, varbit glow, and the
-// prayer:activated event are not ported.
+// they are enforced by the interface layer (CanUsePrayer,
+// phase 52), which the widget branch calls first. On
+// activation the varbit glow lights (config id 1, plus the
+// upgrade varbit 1 when the upgrade is learnt), the
+// activation sound plays, and the prayer:activated event
+// fires (PrayerHandler.ts:285-294). On refusal the glow
+// goes off (TS canUse with msg=true sends varbit 0), and
+// the no-points refusal also plays PRAYER_INSUFFICIENT
+// (PrayerHandler.ts:218-222). Player-only: the function
+// takes a *Player, so NPC paths never send varbits or
+// sounds. The conflict reset sends the displaced prayers'
+// glow off silently (resetPrayersC → deactivatePrayer
+// audible=false, PrayerHandler.ts:566-571).
 func ActivatePrayer(player *Player, prayer int) bool {
 	if player == nil || prayer < 0 || prayer >= PrayerCount {
 		return false
 	}
 	if Hooks.PrayerDisabled != nil && Hooks.PrayerDisabled(player, prayer) {
+		prayerGlowOff(player, prayer)
 		return false
 	}
 	// PrayerHandler.canUse: while the prayer block (from
@@ -276,10 +539,13 @@ func ActivatePrayer(player *Player, prayer int) bool {
 	// prayers cannot activate.
 	if isProtectionPrayer(prayer) && !player.GetCombat().PrayerBlockFinished() {
 		player.SendMessage("You have been disabled and can no longer use protection prayers.")
+		prayerGlowOff(player, prayer)
 		return false
 	}
 	if player.Skills().CurrentLevel(SkillPrayer) <= 0 {
+		prayerGlowOff(player, prayer)
 		player.SendMessage("You do not have enough Prayer points.")
+		SendSound(player, SoundPrayerInsufficient)
 		return false
 	}
 	// PrayerHandler.canUse, last check (PrayerHandler.ts:391-397):
@@ -288,12 +554,14 @@ func ActivatePrayer(player *Player, prayer int) bool {
 	// ported) and a commented-out statement dialogue (not
 	// ported), so the refusal is silent here.
 	if dueling := player.Dueling(); dueling.InDuel() && dueling.RuleSet(DuelRuleNoPrayer) {
+		prayerGlowOff(player, prayer)
 		return false
 	}
 	s := prayerStateFor(&player.Mobile)
 	for _, group := range prayerGroupsFor(prayer) {
 		for _, other := range group {
-			if other != prayer {
+			if other != prayer && s.active[other] {
+				prayerGlowOff(player, other)
 				s.active[other] = false
 			}
 		}
@@ -301,6 +569,13 @@ func ActivatePrayer(player *Player, prayer int) bool {
 	s.active[prayer] = true
 	s.activatedThisTick = true
 	s.draining = true
+	prayerGlowOn(player, prayer)
+	if sound := prayerActivationSound(prayer); sound.ID() > 0 {
+		SendSound(player, sound)
+	}
+	if player.EmitCustomEvent != nil {
+		player.EmitCustomEvent(PrayerActivatedEventName, &PrayerActivatedEvent{Player: player, PrayerID: prayer})
+	}
 	syncPrayerHeadHint(player)
 	return true
 }
@@ -324,14 +599,22 @@ func TogglePrayer(player *Player, prayer int) bool {
 }
 
 // DeactivatePrayer deactivates one prayer for player
-// (PrayerHandler.deactivatePrayer), updating the head hint.
-// When no prayer remains active the drain stops.
+// (PrayerHandler.deactivatePrayer, PrayerHandler.ts:401-418),
+// updating the head hint. A prayer that is not active is a
+// no-op (TS returns early). Deactivation sends both varbits
+// 0 and plays PRAYER_TURN_OFF (audible by default). When no
+// prayer remains active the drain stops.
 func DeactivatePrayer(player *Player, prayer int) {
 	if player == nil || prayer < 0 || prayer >= PrayerCount {
 		return
 	}
 	s := prayerStateFor(&player.Mobile)
+	if !s.active[prayer] {
+		return
+	}
 	s.active[prayer] = false
+	prayerGlowOff(player, prayer)
+	SendSound(player, SoundPrayerTurnOff)
 	if !s.anyActive() {
 		s.stopDrain()
 	}
@@ -341,37 +624,55 @@ func DeactivatePrayer(player *Player, prayer int) {
 // DeactivatePrayers deactivates every prayer for m
 // (PrayerHandler.deactivatePrayers / resetPrayer), stopping
 // the drain. Used by death, disableProtectionPrayers, and the
-// drain-empty path.
+// drain-empty path. The glow goes off for every prayer that
+// was active (resetAll, PrayerHandler.ts:443-459); no sound
+// plays (TS deactivatePrayers(player, false) at the drain /
+// death call sites, :508).
 func DeactivatePrayers(m *Mobile) {
 	if m == nil {
 		return
 	}
 	s := prayerStateFor(m)
+	var player *Player
+	if p := combatantFor(m).Player(); p != nil {
+		player = p
+	}
 	for i := range s.active {
-		s.active[i] = false
+		if s.active[i] {
+			s.active[i] = false
+			prayerGlowOff(player, i)
+		}
 	}
 	s.stopDrain()
-	if p := combatantFor(m).Player(); p != nil {
-		syncPrayerHeadHint(p)
+	if player != nil {
+		syncPrayerHeadHint(player)
 	}
 }
 
 // DeactivateProtectionPrayers resets only the three protection
 // prayers (PrayerHandler.resetProtectionPrayers, used by
-// disableProtectionPrayers).
+// disableProtectionPrayers). The glow goes off for every
+// protection prayer that was active; no sound plays.
 func DeactivateProtectionPrayers(m *Mobile) {
 	if m == nil {
 		return
 	}
 	s := prayerStateFor(m)
+	var player *Player
+	if pl := combatantFor(m).Player(); pl != nil {
+		player = pl
+	}
 	for _, p := range prayerProtectionGroup {
-		s.active[p] = false
+		if s.active[p] {
+			s.active[p] = false
+			prayerGlowOff(player, p)
+		}
 	}
 	if !s.anyActive() {
 		s.stopDrain()
 	}
-	if pl := combatantFor(m).Player(); pl != nil {
-		syncPrayerHeadHint(pl)
+	if player != nil {
+		syncPrayerHeadHint(player)
 	}
 }
 
@@ -387,6 +688,19 @@ func (s *PrayerState) anyActive() bool {
 func (s *PrayerState) stopDrain() {
 	s.draining = false
 	s.pointDrain = 0
+}
+
+// ResetPrayerDrain resets the drain accumulator to 0
+// (PrayerHandler.ts setPrayerPointDrain(0), called by
+// handlePrayerAltar after recharging at an altar: "praying at an
+// altar resets the timer on Prayer point draining effects", Wiki:
+// Prayer). The drain loop itself keeps running while prayers are
+// active — only the accumulated fraction is cleared.
+func ResetPrayerDrain(player *Player) {
+	if player == nil {
+		return
+	}
+	prayerStateFor(&player.Mobile).pointDrain = 0
 }
 
 // StartDrain starts the drain loop (PrayerHandler.startDrain).

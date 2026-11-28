@@ -27,6 +27,7 @@ import (
 	_ "tsps-go/internal/content/lunar"
 	_ "tsps-go/internal/content/mining"
 	_ "tsps-go/internal/content/npcdrops"
+	_ "tsps-go/internal/content/prayer"
 	_ "tsps-go/internal/content/seekingarrows"
 	_ "tsps-go/internal/content/shopkeepers"
 	_ "tsps-go/internal/content/smithing"
@@ -93,6 +94,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 		return nil, err
 	}
 	if err := installSmithingTables(worldDef, defs); err != nil {
+		return nil, err
+	}
+	if err := installPrayerTables(worldDef, defs); err != nil {
 		return nil, err
 	}
 	if err := installDoorsCatalog(defs); err != nil {

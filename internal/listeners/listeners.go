@@ -138,8 +138,11 @@ const (
 	// (SecondGroundItemOptionPacketListener.ts:6-54) finds the ground
 	// item through ItemOnGroundManager, walks to it, and emits the
 	// plugin ground-item interaction. The manager, the walk-to
-	// machinery, and the operable lookup exist (phases 8-9); the
-	// plugin interaction is NOT STARTED.
+	// machinery, and the operable lookup exist (phases 8-9), and
+	// the plugin interaction is implemented (phase 52, see
+	// routeSecondGroundItemOption in grounditem.go). This reason
+	// is retained for the reason table: no route drops with it
+	// anymore (a refused second-option click is ReasonNoAction).
 	ReasonSecondGroundItemOption DropReason = "requires plugin-owned ground-item interactions — NOT STARTED"
 	// TradeRequestPacketListener.request/sendRequest
 	// (TradeRequestPacketListener.ts:6-62) walks to the target with
@@ -388,6 +391,13 @@ type Deps struct {
 	// field is optional and degrades to the no-hooks default
 	// when unset. The coordinator wires the hub's emits here.
 	ItemActionHooks ItemActionHooks
+
+	// GroundItemHooks carries the ground-item hub emits for
+	// the pickup listener and the second-option route (see
+	// grounditem.go). Every field is optional and degrades
+	// to the no-hooks default when unset. The coordinator
+	// wires the hub's emits here.
+	GroundItemHooks GroundItemHooks
 
 	// NPCs resolves NPCs by world index for the NPC-option
 	// listener (see npc.go). The coordinator wires the
@@ -1453,7 +1463,8 @@ func routeGroundItemAction(p *game.Player, msg protocol.GroundItemAction, cycle 
 		// the cache ground actions, and a supplied option
 		// number must agree with it. Otherwise the packet
 		// returns silently. A match routes to the second
-		// ground-item option listener (plugin GAP).
+		// ground-item option listener (phase 52: walk-to +
+		// onGroundItemClick emit, see grounditem.go).
 		namedIndex := findActionIndex(actions, option)
 		if namedIndex < 0 {
 			return noAction()
@@ -1465,7 +1476,7 @@ func routeGroundItemAction(p *game.Player, msg protocol.GroundItemAction, cycle 
 		if index != namedIndex+1 {
 			return noAction()
 		}
-		return drop(ReasonSecondGroundItemOption)
+		return routeSecondGroundItemOption(p, msg, index, cycle, deps, drop, acted, noAction)
 	}
 	// Unnamed option (lines 1854-1865): the option number
 	// defaults to 3. A "take" action — or no action at all on
@@ -1486,7 +1497,7 @@ func routeGroundItemAction(p *game.Player, msg protocol.GroundItemAction, cycle 
 	if action == "" {
 		return noAction()
 	}
-	return drop(ReasonSecondGroundItemOption)
+	return routeSecondGroundItemOption(p, msg, index, cycle, deps, drop, acted, noAction)
 }
 
 // routePickup runs the pickup listener for a routed take. A nil
@@ -1501,7 +1512,7 @@ func routePickup(p *game.Player, msg protocol.GroundItemAction, cycle int64, dep
 	if msg.HasStackID {
 		stackID = int(msg.StackID)
 	}
-	if pickupItem(p, msg.ItemID, msg.X, msg.Y, stackID, msg.HasStackID, cycle, deps.GroundItems) {
+	if pickupItem(p, msg.ItemID, msg.X, msg.Y, stackID, msg.HasStackID, cycle, deps.GroundItems, deps.GroundItemHooks) {
 		return acted()
 	}
 	return noAction()
@@ -1531,7 +1542,9 @@ const mainInventoryGroupID = 149
 // bank/prayer branches (lines 1025-1089) are GAPs: every
 // handler reads a system that does not exist, so each would
 // return false and fall through to the inventory branch. The
-// spell branch in that range IS implemented (phase 45): the
+// prayer branch IS implemented (phase 52): group 541 + a
+// prayerTable button id routes to CanUsePrayer → TogglePrayer,
+// in TS position after the shop branch. The spell branch in that range IS implemented (phase 45): the
 // onSpellCast emit runs after the autocast branch, then the
 // self-cast route (Charge only — other self-cast spells route
 // to NOT STARTED handlers). The
@@ -1631,6 +1644,28 @@ func routeWidgetAction(p *game.Player, msg protocol.WidgetAction, deps Deps, dro
 	// prayer/spell branches after the combat branches stay
 	// GAPs.
 	if HandleShopWidgetAction(p, msg, deps.Shop) {
+		return finish(acted())
+	}
+
+	// Prayer branch (NetworkBuilder.ts:1033; phase 52): group
+	// 541 is the prayer-book widget group, and a child id in
+	// the prayerTable button ids maps to a prayer
+	// (PrayerHandler.isButton / PrayerData.actionButton). The
+	// branch sits in TS position — after the shop branch,
+	// before the combat branches. A mapped click is claimed:
+	// the canUse gate refuses with its message and a glow-off
+	// varbit, otherwise the prayer toggles. An unmapped child
+	// id falls through to the combat branches below, so the
+	// branch never claims a non-prayer widget click.
+	if prayer, ok := game.PrayerForButton(msg.ChildID); msg.GroupID == 541 && ok {
+		if usable, refusal := game.CanUsePrayer(p, prayer); !usable {
+			if refusal != "" {
+				p.SendMessage(refusal)
+			}
+			game.SendVarbit(p, game.PrayerConfigID(prayer), 0)
+			return finish(acted())
+		}
+		game.TogglePrayer(p, prayer)
 		return finish(acted())
 	}
 
@@ -1886,7 +1921,7 @@ func Statuses() []Status {
 		{
 			Listener: "PickupItemPacketListener",
 			Opcodes:  "102, 43, 103, 56, 82 (ground_item_action) + 232 (GROUND_ITEM_ACTION), Take routing needs cache groundActions (shared with SecondGroundItemOption)",
-			Action:   "implemented: getOperableGroundItem preference order, canOperate, walkToGroundItem arrival, transferToInventory (capacity/credit/partial/deregister), 300ms throttle as a cycle stamp, click-run override; gaps: busy() degeneration, private-area checks, plugin pickup/take/reward/taken events, reach animation, sounds",
+			Action:   "implemented: getOperableGroundItem preference order, canOperate, walkToGroundItem arrival, transferToInventory (capacity/credit/partial/deregister), 300ms throttle as a cycle stamp, click-run override, onGroundItemPickup emit (phase 52: run-all, handled blocks the transfer) and ground-items:take custom event (phase 52: Allow=false / out-of-range amount/discard credits 0); gaps: busy() degeneration, private-area checks, plugin reward/taken events, reach animation, sounds",
 		},
 		{
 			Listener: "PlayerOptionPacketListener",
@@ -1896,7 +1931,7 @@ func Statuses() []Status {
 		{
 			Listener: "SecondGroundItemOptionPacketListener",
 			Opcodes:  "102, 43, 103, 56, 82 (ground_item_action) + 232 (GROUND_ITEM_ACTION), non-Take routing needs cache groundActions (shared with PickupItem)",
-			Action:   decodeDrop(ReasonSecondGroundItemOption),
+			Action:   "implemented: operable lookup + id/tile/canOperate re-checks, stopSkillable, 300ms pickup throttle, 25-tile distance check, walkToGroundItem arrival with operability re-check, onGroundItemClick emit (phase 52: short-circuit on handled) with the \"Nothing interesting happens.\" fallback; gaps: facing on arrival",
 		},
 		{
 			Listener: "SwitchItemSlotPacketListener",

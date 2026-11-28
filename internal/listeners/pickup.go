@@ -23,9 +23,13 @@
 //   - Private-area checks: no area system exists; the checks
 //     degenerate to equal areas (pass).
 //   - Plugin events emitGroundItemPickup, ground-items:reward,
-//     ground-items:take, ground-items:taken: no plugin system.
-//     With no hooks each leaves its default payload unchanged
-//     (allow=true, amount=pickedUp, discard=0, noted=false).
+//     ground-items:taken: no plugin system. The pickup emit
+//     (onGroundItemPickup) and the ground-items:take emit ARE
+//     ported (phase 52, see pickup() and transferToInventory);
+//     with no hooks each leaves its default payload unchanged
+//     (handled=false, allow=true, amount=pickedUp, discard=0).
+//     ground-items:reward stays a GAP: with no hooks noted
+//     stays false and the item is returned as-is.
 //   - Sounds.sendSound and playReachAnimation (facing +
 //     animation): no sound, facing, or animation systems exist.
 //   - The "I can't reach that!" message is sent by the walk-to
@@ -215,8 +219,10 @@ func getOperableGroundItem(store GroundItems, player *game.Player, itemID int, p
 // true when a walk-to interaction started (or the arrival action
 // ran immediately, when the player already stands on the tile);
 // false when any gate refused. cycle is the current world process
-// cycle, for the walk-to re-route throttle.
-func pickupItem(p *game.Player, itemID, x, y int, stackID int, hasStackID bool, cycle int64, store GroundItems) bool {
+// cycle, for the walk-to re-route throttle. hooks carries the
+// ground-item pickup emit (see grounditem.go); a zero value runs
+// the pickup with no hooks observing it.
+func pickupItem(p *game.Player, itemID, x, y int, stackID int, hasStackID bool, cycle int64, store GroundItems, hooks GroundItemHooks) bool {
 	if !playerReady(p) || store == nil {
 		return false
 	}
@@ -252,7 +258,7 @@ func pickupItem(p *game.Player, itemID, x, y int, stackID int, hasStackID bool, 
 	// immediate path the click cycle IS the transfer cycle, and
 	// the throttle gates the listener entry, not the arrival.
 	position := groundItem.Position
-	p.MovementQueue().WalkToGroundItem(position, func() { pickup(p, groundItem, store, cycle) }, cycle)
+	p.MovementQueue().WalkToGroundItem(position, func() { pickup(p, groundItem, store, cycle, hooks) }, cycle)
 	return true
 }
 
@@ -260,8 +266,9 @@ func pickupItem(p *game.Player, itemID, x, y int, stackID int, hasStackID bool, 
 // walk-to arrival callback.
 // ItemOnGroundManager.ts:225-274 (pickup). cycle is the cycle the
 // pickup was requested on, stamped on a successful transfer (see
-// RecordItemPickup).
-func pickup(p *game.Player, groundItem *game.ItemOnGround, store GroundItems, cycle int64) {
+// RecordItemPickup). hooks carries the ground-item pickup emit
+// (see grounditem.go).
+func pickup(p *game.Player, groundItem *game.ItemOnGround, store GroundItems, cycle int64, hooks GroundItemHooks) {
 	// Membership / pending-removal / private-area checks (lines
 	// 227-229): the area check degenerates to equal areas (no
 	// area system exists).
@@ -281,10 +288,21 @@ func pickup(p *game.Player, groundItem *game.ItemOnGround, store GroundItems, cy
 	if !canOperate(store, p, groundItem, takeOperation(p, groundItem.ItemID)) {
 		return
 	}
-	// emitGroundItemPickup (lines 236-238): GAP, degenerates to
-	// proceed. With no hooks the emit returns handled=false
-	// (PluginManager.ts:1908-1913).
-	if transferToInventory(p, groundItem, store) <= 0 {
+	// emitGroundItemPickup (lines 236-238): a hook claiming
+	// the pickup returns handled=true and the pickup does
+	// not happen. ClickType is 1 (the take click, as TS
+	// builds the event); Location is the stack's tile.
+	ev := &GroundItemPickupEvent{
+		Player:       p,
+		GroundItem:   groundItem,
+		GroundItemID: groundItem.ItemID,
+		ClickType:    1,
+		Location:     position,
+	}
+	if emitGroundItemPickup(hooks, ev) || ev.Handled {
+		return
+	}
+	if transferToInventory(p, groundItem, store, "pickup") <= 0 {
 		return
 	}
 	// Sounds.sendSound + playReachAnimation (lines 240-244):
@@ -298,8 +316,11 @@ func pickup(p *game.Player, groundItem *game.ItemOnGround, store GroundItems, cy
 // the player's inventory and updates or removes the stack. It
 // returns the amount credited to the inventory (0 when nothing
 // moved). ItemOnGroundManager.ts:276-400
-// (transferToInventory / transferPrepared).
-func transferToInventory(p *game.Player, groundItem *game.ItemOnGround, store GroundItems) int {
+// (transferToInventory / transferPrepared). source is the
+// transfer source ("pickup" or "telegrab" — TS shares the
+// transfer function, so the ground-items:take event fires for
+// both).
+func transferToInventory(p *game.Player, groundItem *game.ItemOnGround, store GroundItems, source string) int {
 	// Reentrancy guards (lines 278-280): GAP, degenerates to
 	// nothing. The guards exist because plugin callbacks run
 	// during the transfer; with no plugin system no callback
@@ -332,14 +353,39 @@ func transferToInventory(p *game.Player, groundItem *game.ItemOnGround, store Gr
 		return 0
 	}
 
-	// ground-items:take plugin event (lines 305-330): GAP. The
-	// default payload is amount=pickedUp, discard=0, allow=true,
-	// and with no hooks it is unchanged. The post-event
-	// revalidation (membership, capacity, amount clamps)
-	// degenerates: no callback ran, so nothing changed since
-	// the checks above, and the clamped amount equals pickedUp.
-	amount := pickedUp
-	discard := 0
+	// ground-items:take plugin event (lines 305-330): the
+	// payload starts as amount=pickedUp, discard=0,
+	// allow=true, error=nil; a handler may reduce the credit,
+	// discard a bounded remainder, or refuse the transfer.
+	// A refusal (allow !== true, a non-nil error, or an
+	// out-of-range amount/discard) credits 0. The post-event
+	// revalidation (still in the world, still interactable)
+	// mirrors TS: a callback may have changed the stack.
+	// The item-identity/position revalidation TS performs
+	// needs the pre-event item and position, which are the
+	// stack's own fields here — the stack object is the
+	// authority, so the contains/canInteract re-checks are
+	// the ported form.
+	take := &GroundItemsTakeEvent{
+		Player:     p,
+		GroundItem: groundItem,
+		Source:     source,
+		ItemID:     groundItem.ItemID,
+		Amount:     pickedUp,
+		Discard:    0,
+		Allow:      true,
+	}
+	emitCustom(p, "ground-items:take", take)
+	if !take.Allow || take.Error != nil ||
+		take.Amount <= 0 || take.Amount > pickedUp ||
+		take.Discard < 0 || take.Amount+take.Discard > groundAmount {
+		return 0
+	}
+	if !containsStack(store, groundItem) || !canInteract(store, p, groundItem) {
+		return 0
+	}
+	amount := take.Amount
+	discard := take.Discard
 
 	// Credit the inventory and measure what actually landed
 	// (lines 331-343): before/after matching-amount credit, so
@@ -359,8 +405,8 @@ func transferToInventory(p *game.Player, groundItem *game.ItemOnGround, store Gr
 	// Update the stack (lines 344-368): a full take deregisters
 	// it (respawn timers run from Deregister); a partial take
 	// records the old amount, decrements, and re-sends with
-	// ALTER. The discarded amount is 0 (no plugin event), so
-	// removed equals credited.
+	// ALTER. Removed is credited plus the event's discard
+	// (0 with no hooks).
 	removed := credited + discard
 	if removed == groundAmount {
 		store.Deregister(groundItem)

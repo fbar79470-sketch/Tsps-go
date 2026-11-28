@@ -8,7 +8,7 @@
 // The PluginApi interface (PluginTypes.ts:999-1559) declares 108 distinct
 // hook families (on* methods; four have two overloads each and count once:
 // onObjectInteraction, onItemOnObject, onItemOnItem,
-// onItemAction). Sixty-three get a registration method: the six lifecycle
+// onItemAction). Sixty-five get a registration method: the six lifecycle
 // families below (Hub.Emit* methods in this file; the coordinator wires
 // the production call sites) plus onCustomEvent (events.go), onCommand
 // (api.go; fired by the command registry through Hub.EmitCommandHooks,
@@ -92,8 +92,12 @@
 // first-handled-wins gate — see sailing.go), and the three
 // item-action families in itemaction.go (onItemAction,
 // onItemFirstAction, onCanUseItem; fired by the item-action
-// listener through the cmd/server adapter — see itemaction.go).
-// The other 45 get NO registration method this phase.
+// listener through the cmd/server adapter — see itemaction.go),
+// and the two ground-item families in grounditem.go
+// (onGroundItemPickup, onGroundItemClick; fired by the pickup
+// listener and the second-option route through the cmd/server
+// adapter — see grounditem.go).
+// The other 43 get NO registration method this phase.
 // Each is listed below with the missing engine system named. A family
 // gets a method only when its event type can be honestly typed AND an
 // emit site exists or is imminent; no family is silently dropped — if
@@ -255,8 +259,13 @@
 // `onItemOnItem` is ported in itemonitem.go, fired by the
 // inventory-use-on listener through the cmd/server adapter.)
 //
-// Ground-item clicks — GroundItemManager and the pickup listener exist but
-// call no hub emit: `onGroundItemClick`, `onGroundItemPickup`.
+// Ground-item clicks — (onGroundItemPickup and
+// onGroundItemClick are ported in grounditem.go, phase 52:
+// the pickup emit runs all hooks (PluginManager.ts:1908-1913)
+// from the pickup listener's pickup(), and the click emit
+// short-circuits on handled (PluginManager.ts:1995-2015)
+// from the second-option route — both through the cmd/server
+// adapter.)
 //
 // Walk routing — MovementQueue exists but emits nothing when a route is
 // requested: `onWalkRoute`.
@@ -495,6 +504,14 @@ type hookRegistry struct {
 	// registration order; TS has no fallback list for this
 	// family (PluginManager.ts:377).
 	itemOnItem []hookEntry[*PluginItemOnItemEvent]
+
+	// Ground-item hooks (see grounditem.go): the pickup list,
+	// in registration order (run-all, PluginManager.ts:
+	// 1908-1913), and the click bindings, each carrying the
+	// ground-item ids and click type it covers
+	// (PluginManager.ts:3061-3063), matched at emit time.
+	groundItemPickup []hookEntry[*GroundItemPickupEvent]
+	groundItemClick  []groundItemClickHook
 
 	// Dialogue hooks (see dialogue.go): variant and condition
 	// handlers RETURN answers instead of mutating the event,

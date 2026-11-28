@@ -211,7 +211,7 @@ func TestPickupFullInventorySendsMessage(t *testing.T) {
 	store := newManagerStore()
 	stack := game.NewItemOnGround(game.GroundItemSeenByEveryone, "", loc, itemBronzeSword, 1, nil, false, -1, false, nil)
 	store.Register(stack)
-	if !pickupItem(p, itemBronzeSword, loc.X, loc.Y, 0, false, 0, store) {
+	if !pickupItem(p, itemBronzeSword, loc.X, loc.Y, 0, false, 0, store, GroundItemHooks{}) {
 		t.Fatal("pickupItem refused a full-inventory take at the gate")
 	}
 	want := []string{"Not enough space in your inventory."}

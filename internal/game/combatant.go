@@ -424,6 +424,21 @@ func combatantFor(m *Mobile) Combatant {
 // SeekingArrows port's attacker check).
 func (m *Mobile) IsPlayer() bool { return combatantFor(m).IsPlayer() }
 
+// IsDying reports whether this Player's death sequence has started
+// (Mobile.ts isDying). It binds the player identity (see
+// Player.GetCombat), so a Player that never ticked reads false. Do NOT
+// read dying off the bare Mobile: Mobile.GetCombat allocates an
+// unbound Combat whose unknown-combatant identity answers true
+// (fail-closed for targeting), which would read every fresh player
+// as dying. Content that holds only the Mobile cannot tell a player
+// from an NPC here; the altar guards hold the *Player and use this.
+func (p *Player) IsDying() bool {
+	if p == nil {
+		return false
+	}
+	return p.GetCombat().dying
+}
+
 // AsPlayer returns this Mobile as a *Player, or nil when it is
 // not a player (Mobile.ts:981, getAsPlayer). Nil-safe: a nil
 // Mobile yields nil. Like IsPlayer, it reads the bound

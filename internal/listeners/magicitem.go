@@ -735,7 +735,7 @@ func landGroundItemGrab(p *game.Player, groundItemID int, position game.Location
 	if !canGrabGroundItem(p, groundItem) {
 		return
 	}
-	if transferToInventory(p, groundItem, deps.GroundItems) <= 0 {
+	if transferToInventory(p, groundItem, deps.GroundItems, "telegrab") <= 0 {
 		return
 	}
 	emitCustom(p, "magic:telekinetic-grab", &TelekineticGrabEvent{

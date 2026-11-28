@@ -345,7 +345,8 @@ func TestStatuses(t *testing.T) {
 	// Implemented rows: Chat, Command, DropItem, Equip, ItemAction,
 	// InterfaceActionClickOpcode, NPCOption, ObjectAction,
 	// PickupItem, PlayerOption (options 1-2 attack/trade;
-	// options 3-8 decode-drop), SwitchItemSlot, TradeRequest,
+	// options 3-8 decode-drop), SecondGroundItemOption
+	// (phase 52), SwitchItemSlot, TradeRequest,
 	// UseItem (item-on-object only; the other item-use paths
 	// still decode-drop), the dialogue prompt answers, the
 	// interface-close dispatch, the run toggle, the
@@ -356,7 +357,7 @@ func TestStatuses(t *testing.T) {
 	implemented := map[string]bool{
 		"ChatPacketListener": true, "CommandPacketListener": true, "DropItemPacketListener": true, "EquipPacketListener": true,
 		"ItemActionPacketListener": true, "InterfaceActionClickOpcode": true, "NPCOptionPacketListener": true, "ObjectActionPacketListener": true, "PickupItemPacketListener": true,
-		"PlayerOptionPacketListener": true, "SwitchItemSlotPacketListener": true, "TradeRequestPacketListener": true, "UseItemPacketListener": true, "DialoguePromptAnswers": true, "InterfaceCloseDispatch": true, "VarpTransmitRunToggle": true, "SocialPacketDispatch": true, "MagicOnItemPacketListener": true, "MagicOnPlayerPacketListener": true,
+		"PlayerOptionPacketListener": true, "SecondGroundItemOptionPacketListener": true, "SwitchItemSlotPacketListener": true, "TradeRequestPacketListener": true, "UseItemPacketListener": true, "DialoguePromptAnswers": true, "InterfaceCloseDispatch": true, "VarpTransmitRunToggle": true, "SocialPacketDispatch": true, "MagicOnItemPacketListener": true, "MagicOnPlayerPacketListener": true,
 	}
 	for i, want := range wantListeners {
 		if rows[i].Listener != want {

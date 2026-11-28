@@ -1202,7 +1202,7 @@ func TestPickupWalkToArrival(t *testing.T) {
 	store := newManagerStore()
 	stack := game.NewItemOnGround(game.GroundItemSeenByEveryone, "", stackLoc, itemPlain, 1, nil, false, -1, false, nil)
 	store.Register(stack)
-	if !pickupItem(p, itemPlain, stackLoc.X, stackLoc.Y, 0, false, 0, store) {
+	if !pickupItem(p, itemPlain, stackLoc.X, stackLoc.Y, 0, false, 0, store, GroundItemHooks{}) {
 		t.Fatal("pickupItem refused an operable stack")
 	}
 	if !p.MovementQueue().WalkToPending() {
@@ -1244,7 +1244,7 @@ func TestPickupImmediateWhenStandingOnTile(t *testing.T) {
 	store.Register(stack)
 	// Standing exactly on the tile: WalkToTile runs the action
 	// immediately, before any walk-to state exists.
-	if !pickupItem(p, itemPlain, loc.X, loc.Y, 0, false, 0, store) {
+	if !pickupItem(p, itemPlain, loc.X, loc.Y, 0, false, 0, store, GroundItemHooks{}) {
 		t.Fatal("pickupItem refused a stack under the player")
 	}
 	if p.Inventory().GetAmount(itemPlain) != 2 {
@@ -1267,7 +1267,7 @@ func TestPickupAdjacentWithoutStep(t *testing.T) {
 	store := newManagerStore()
 	stack := game.NewItemOnGround(game.GroundItemSeenByEveryone, "", stackLoc, itemPlain, 1, nil, false, -1, false, nil)
 	store.Register(stack)
-	if !pickupItem(p, itemPlain, stackLoc.X, stackLoc.Y, 0, false, 0, store) {
+	if !pickupItem(p, itemPlain, stackLoc.X, stackLoc.Y, 0, false, 0, store, GroundItemHooks{}) {
 		t.Fatal("pickupItem refused an adjacent stack")
 	}
 	p.MovementQueue().SetBlockMovement(true)
@@ -1404,7 +1404,7 @@ func TestPickupInventoryFull(t *testing.T) {
 	store.Register(stack)
 	// Immediate path (standing on the tile): the transfer credits
 	// nothing, the stack stays.
-	if !pickupItem(p, itemBronzeSword, loc.X, loc.Y, 0, false, 0, store) {
+	if !pickupItem(p, itemBronzeSword, loc.X, loc.Y, 0, false, 0, store, GroundItemHooks{}) {
 		t.Fatal("pickupItem refused a full-inventory take at the gate")
 	}
 	if stack.PendingRemoval {
@@ -1426,7 +1426,7 @@ func TestPickupPartial(t *testing.T) {
 	store := newManagerStore()
 	stack := game.NewItemOnGround(game.GroundItemSeenByEveryone, "", loc, itemBronzeSword, 5, nil, false, -1, false, nil)
 	store.Register(stack)
-	if !pickupItem(p, itemBronzeSword, loc.X, loc.Y, 0, false, 0, store) {
+	if !pickupItem(p, itemBronzeSword, loc.X, loc.Y, 0, false, 0, store, GroundItemHooks{}) {
 		t.Fatal("pickupItem refused a partial take")
 	}
 	if p.Inventory().GetAmount(itemBronzeSword) != 1 {
@@ -1458,7 +1458,7 @@ func TestPickupReplacementAndMeta(t *testing.T) {
 	stack := game.NewItemOnGround(game.GroundItemSeenByEveryone, "", loc, itemPlain, 2, meta, false, -1, false,
 		&game.GroundPickupReplacement{ID: itemReplacement})
 	store.Register(stack)
-	if !pickupItem(p, itemPlain, loc.X, loc.Y, 0, false, 0, store) {
+	if !pickupItem(p, itemPlain, loc.X, loc.Y, 0, false, 0, store, GroundItemHooks{}) {
 		t.Fatal("pickupItem refused a replacement take")
 	}
 	if p.Inventory().GetAmount(itemReplacement) != 2 {
@@ -1481,7 +1481,7 @@ func TestPickupDeadPlayerRefused(t *testing.T) {
 	store := newManagerStore()
 	stack := game.NewItemOnGround(game.GroundItemSeenByEveryone, "", loc, itemPlain, 1, nil, false, -1, false, nil)
 	store.Register(stack)
-	if pickupItem(p, itemPlain, loc.X, loc.Y, 0, false, 0, store) {
+	if pickupItem(p, itemPlain, loc.X, loc.Y, 0, false, 0, store, GroundItemHooks{}) {
 		t.Error("dead player picked up an item")
 	}
 	if p.Inventory().GetAmount(itemPlain) != 0 || stack.PendingRemoval {
@@ -1503,17 +1503,17 @@ func TestPickupThrottleSameCycle(t *testing.T) {
 	second := game.NewItemOnGround(game.GroundItemSeenByEveryone, "", loc, itemBronzeSword, 1, nil, false, -1, false, nil)
 	store.Register(first)
 	store.Register(second)
-	if !pickupItem(p, itemPlain, loc.X, loc.Y, 0, false, 0, store) {
+	if !pickupItem(p, itemPlain, loc.X, loc.Y, 0, false, 0, store, GroundItemHooks{}) {
 		t.Fatal("first immediate pickup refused")
 	}
-	if pickupItem(p, itemBronzeSword, loc.X, loc.Y, 0, false, 0, store) {
+	if pickupItem(p, itemBronzeSword, loc.X, loc.Y, 0, false, 0, store, GroundItemHooks{}) {
 		t.Fatal("second same-cycle pickup allowed (throttle must refuse it)")
 	}
 	if p.Inventory().GetAmount(itemPlain) != 1 || p.Inventory().GetAmount(itemBronzeSword) != 0 {
 		t.Error("throttled pickup transferred the second item")
 	}
 	// Next cycle: the throttle has expired.
-	if !pickupItem(p, itemBronzeSword, loc.X, loc.Y, 0, false, 1, store) {
+	if !pickupItem(p, itemBronzeSword, loc.X, loc.Y, 0, false, 1, store, GroundItemHooks{}) {
 		t.Fatal("next-cycle pickup refused")
 	}
 	if p.Inventory().GetAmount(itemBronzeSword) != 1 {
@@ -1581,9 +1581,27 @@ func TestGroundItemRouting(t *testing.T) {
 	})
 	t.Run("named option matching cache routes to second option", func(t *testing.T) {
 		p, store := newRoutedPlayer()
+		stack := game.NewItemOnGround(game.GroundItemSeenByEveryone, "", loc, itemSearchable, 1, nil, false, -1, false, nil)
+		store.Register(stack)
+		var seen *GroundItemClickEvent
+		deps := Deps{GroundItems: store, GroundItemHooks: GroundItemHooks{
+			EmitGroundItemClick: func(ev *GroundItemClickEvent) bool {
+				seen = ev
+				return true
+			},
+		}}
 		msg := protocol.GroundItemAction{ItemID: itemSearchable, X: loc.X, Y: loc.Y, Option: "Search", HasOption: true, OptionIndex: 2, HasOptionIndex: true}
-		if got := route(p, msg, store); got != (Outcome{Recognized: true, Reason: ReasonSecondGroundItemOption}) {
+		drop := func(r DropReason) Outcome { return Outcome{Recognized: true, Reason: r} }
+		acted := func() Outcome { return Outcome{Recognized: true, Implemented: true} }
+		noAction := func() Outcome { return Outcome{Recognized: true, Reason: ReasonNoAction} }
+		if got := routeGroundItemAction(p, msg, 0, deps, drop, acted, noAction); got != (Outcome{Recognized: true, Implemented: true}) {
 			t.Errorf("search route = %+v", got)
+		}
+		if seen == nil {
+			t.Fatal("no ground-item click emitted")
+		}
+		if seen.GroundItemID != itemSearchable || seen.ClickType != 2 || seen.GroundItem != stack || !seen.Location.Equals(loc) {
+			t.Errorf("click event = %+v, want item %d clickType 2 on the stack tile", seen, itemSearchable)
 		}
 	})
 	t.Run("named option disagreeing index returns silently", func(t *testing.T) {
@@ -1611,8 +1629,15 @@ func TestGroundItemRouting(t *testing.T) {
 	})
 	t.Run("unnamed index 2 with named action routes to second option", func(t *testing.T) {
 		p, store := newRoutedPlayer()
+		stack := game.NewItemOnGround(game.GroundItemSeenByEveryone, "", loc, itemSearchable, 1, nil, false, -1, false, nil)
+		store.Register(stack)
 		msg := protocol.GroundItemAction{ItemID: itemSearchable, X: loc.X, Y: loc.Y, OptionIndex: 2, HasOptionIndex: true}
-		if got := route(p, msg, store); got != (Outcome{Recognized: true, Reason: ReasonSecondGroundItemOption}) {
+		// No hooks wired: the walk starts (player already stands
+		// on the tile, so arrival is immediate) and the
+		// unclaimed click falls back to "Nothing interesting
+		// happens." — unobservable without a session, so the
+		// acted outcome is the assertion.
+		if got := route(p, msg, store); got != (Outcome{Recognized: true, Implemented: true}) {
 			t.Errorf("unnamed index 2 route = %+v", got)
 		}
 	})

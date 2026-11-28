@@ -29,6 +29,7 @@ import (
 
 	"tsps-go/internal/cache"
 	"tsps-go/internal/config"
+	"tsps-go/internal/content/prayer"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
 	"tsps-go/internal/listeners"
@@ -342,6 +343,11 @@ func buildServer(opts Options) (*Server, error) {
 	groundItems := newGroundItemManager(world, store)
 	applyGroundItemSpawns(groundItems, store)
 	world.Hooks.GroundItems = func(cycle int64) { groundItems.Process(cycle) }
+	// Prayer ground-bury deregister (see prayerwiring.go): the
+	// Prayer plugin removes a buried ground-only bone through
+	// the manager's DELETE fan-out; without it the stack is
+	// only marked PendingRemoval and viewers see it for a tick.
+	prayer.SetDeregisterGroundItem(groundItems.Deregister)
 	// Music data (see musicwiring.go): areas from the definitions
 	// directory, lengths from DbTable 44 when the cache facade
 	// exists. Installed on entering sessions by the adapter.
@@ -1116,6 +1122,7 @@ func (a *worldAdapter) AddPlayer(ep *session.EnteringPlayer) (int, session.TurnS
 	deps.ObjectExamineIntercept = a.objectExamineIntercept
 	InstallObjectListeners(&deps, a.plugins, a.world.GameObjects(), a.objectDefs)
 	InstallItemActionListeners(&deps, a.plugins)
+	InstallGroundItemListeners(&deps, a.plugins)
 	InstallDialogueListeners(&deps, a.dialoguePlayback, a.plugins, a.prompts, a.world.NPCs(), a.npcDefs)
 	// Combat wiring (see combatwiring.go): the player lookup,
 	// the player-option hub adapters, the NPC attack-option
