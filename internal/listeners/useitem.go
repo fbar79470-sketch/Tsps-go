@@ -19,8 +19,9 @@
 // targeting ports NO reusable walk-to-entity — the combat
 // approach is internal to the Combat process — and onItemOnNpc /
 // onNpcRoute stay table-only, so item-on-NPC stays a decode-drop
-// even with combat landed; itemOnGroundItem needs
-// emitItemOnGroundItem (family unfired). spellOnObject (opcode
+// even with combat landed. itemOnGroundItem routes since phase 53:
+// the ground kind of INVENTORY_USE_ON emits immediately, with no
+// walk (the handler walks). spellOnObject (opcode
 // 2) routes since phase 45: the walk-to-object arrival emits
 // onSpellOnObject, which IS the action (no fallback cast).
 // The spell click still sets the click-run override (it is in
@@ -113,11 +114,13 @@ func routeSpellOnObject(p *game.Player, msg protocol.SpellOnObject, cycle int64,
 // message (NetworkBuilder.ts:836-857). The inventory kind
 // routes to item-on-item (no walk, no click-run override —
 // NetworkBuilder.ts:713-719 excludes kind == inventory from
-// INTERACTION_CLICKS); the loc kind with a tile routes to
+// INTERACTION_CLICKS); the ground kind routes to
+// item-on-ground-item (no walk — the handler walks; the emit
+// fires immediately); the loc kind with a tile routes to
 // item-on-object, with interfaceType 3214 (the inventory
 // widget) and no modifier flags (the decoder exposes none —
 // the existing protocol shape). Every other kind (npc,
-// player, ground) drops with ReasonUseItem: those paths need
+// player) drops with ReasonUseItem: those paths need
 // walkToEntity or unfired emit families (see the file
 // header). The click-run override is set for every kind
 // EXCEPT inventory (NetworkBuilder.ts:713-719: inventory_use_on
@@ -136,6 +139,12 @@ func routeInventoryUseOn(p *game.Player, msg protocol.InventoryUseOn, cycle int6
 	}
 	if target.Kind == protocol.UseOnTargetInventory {
 		if itemOnItem(p, msg, deps) {
+			return acted()
+		}
+		return noAction()
+	}
+	if target.Kind == protocol.UseOnTargetGround {
+		if itemOnGroundItem(p, msg, deps) {
 			return acted()
 		}
 		return noAction()
@@ -223,6 +232,91 @@ func itemOnItem(p *game.Player, msg protocol.InventoryUseOn, deps Deps) bool {
 	}
 	if deps.ObjectHooks.EmitItemOnItem != nil {
 		ev.Handled = deps.ObjectHooks.EmitItemOnItem(ev)
+	}
+	return true
+}
+
+// ItemOnGroundItemEvent is the listener-facing form of the
+// item-on-ground-item payload (PluginItemOnGroundItemEvent,
+// PluginTypes.ts:813-820): the player, the used inventory item
+// (the inventory stack as it stood when the use was clicked —
+// TS captures the Item reference), its id, the ground item's
+// id, the ground tile (z is the player's plane), and the
+// handled flag. TS carries no inventory slot on this event, so
+// the listener event carries none either.
+type ItemOnGroundItemEvent struct {
+	Player          *game.Player
+	InventoryItem   game.Item
+	InventoryItemID int
+	GroundItemID    int
+	Location        game.Location
+	Handled         bool
+}
+
+// itemOnGroundItem ports UseItemPacketListener.itemOnGroundItem
+// (UseItemPacketListener.ts:94-113). It reports whether the use
+// was verified and emitted. There is no hitpoints/busy gate and
+// NO walk-to: the use is emitted immediately, and an unhandled
+// use falls through silently — TS ignores the emit's return, so
+// there is no "Nothing interesting happens." fallback here
+// (unlike itemOnObject). The ground tile comes from the packet
+// (NetworkBuilder.ts:848-851 dispatches the ground kind only
+// when the target carries x/y, so a ground use without a tile
+// refuses silently here, as noAction).
+//
+// Verification mirrors TS: the inventory must contain the item
+// (line 95); the inventory item resolves by slot when the slot
+// holds the item, else by find — the first slot holding the id
+// (lines 98-101); the resolved item's id must match the
+// packet's (line 102). The canUse gate (line 102) degenerates
+// to allow (see the useitem.go file header). With no emit
+// installed the use still counts as acted: TS emits to zero
+// hooks and returns silently.
+//
+// DEVIATION: TS reads getItems()[slot] without a bounds check —
+// an out-of-range slot reads undefined, which fails the
+// !inventoryItem check and returns. Go bounds-checks the slot
+// first and falls through to the find, which is the same
+// refusal for a slot that holds nothing matching, and the same
+// emit for a slot that does.
+func itemOnGroundItem(p *game.Player, msg protocol.InventoryUseOn, deps Deps) bool {
+	if !playerReady(p) {
+		return false
+	}
+	if !msg.Target.HasTile {
+		return false
+	}
+	inv := p.Inventory()
+	if !inv.Contains(msg.ItemID) {
+		return false
+	}
+	var item game.Item
+	found := false
+	if msg.Slot >= 0 && msg.Slot < inv.Capacity() {
+		if candidate := inv.ItemAt(msg.Slot); candidate.ID() == msg.ItemID {
+			item, found = candidate, true
+		}
+	}
+	if !found {
+		for slot := 0; slot < inv.Capacity(); slot++ {
+			if candidate := inv.ItemAt(slot); candidate.ID() == msg.ItemID {
+				item, found = candidate, true
+				break
+			}
+		}
+	}
+	if !found {
+		return false
+	}
+	ev := &ItemOnGroundItemEvent{
+		Player:          p,
+		InventoryItem:   item,
+		InventoryItemID: msg.ItemID,
+		GroundItemID:    msg.Target.ID,
+		Location:        game.Location{X: msg.Target.X, Y: msg.Target.Y, Z: p.Location().Z},
+	}
+	if deps.ObjectHooks.EmitItemOnGroundItem != nil {
+		ev.Handled = deps.ObjectHooks.EmitItemOnGroundItem(ev)
 	}
 	return true
 }

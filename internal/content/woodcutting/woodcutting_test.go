@@ -83,6 +83,9 @@ func (d fakeObjectDef) SizeX() int             { return 1 }
 func (d fakeObjectDef) SizeY() int             { return 1 }
 func (d fakeObjectDef) BlockingMask() int      { return 0 }
 func (d fakeObjectDef) Interactions() []string { return d.interactions }
+func (d fakeObjectDef) IsClippedDecoration() bool {
+	return false
+}
 
 // fakeObjects is a minimal in-memory plugins.ObjectManagerAPI
 // for session tests: objects live on tiles in registration
@@ -176,6 +179,13 @@ func (f *fakeObjects) ObjectsAt(loc game.Location) []plugins.GameObject {
 	return f.byTile[loc]
 }
 
+// MapObjectsAt returns runtime registrations plus map originals
+// on the tile, mirroring the production region-syncing lookup.
+func (f *fakeObjects) MapObjectsAt(loc game.Location) []plugins.GameObject {
+	out := append([]plugins.GameObject(nil), f.byTile[loc]...)
+	return append(out, f.mapOriginals[loc]...)
+}
+
 func (f *fakeObjects) ObjectsInRegion(regionX, regionY int) []plugins.GameObject { return nil }
 
 func (f *fakeObjects) Exists(id int, loc game.Location) bool {
@@ -210,6 +220,17 @@ func (f *fakeObjects) Find(player *game.Player, id int, loc game.Location) plugi
 
 func (f *fakeObjects) StillStands(player *game.Player, id int, loc game.Location, obj plugins.GameObject) bool {
 	return f.Find(player, id, loc) == obj
+}
+
+func (f *fakeObjects) ExistsObject(obj plugins.GameObject) bool {
+	if obj == nil {
+		return false
+	}
+	return f.Get(obj.ID(), obj.Location()) == obj
+}
+
+func (f *fakeObjects) Definition(id int, player *game.Player) plugins.ObjectDefinition {
+	return nil
 }
 
 func (f *fakeObjects) RemovePluginObjects() int { return 0 }

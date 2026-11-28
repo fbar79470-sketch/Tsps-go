@@ -675,6 +675,72 @@ func TestCanWalkTo(t *testing.T) {
 	}
 }
 
+func TestStepAwayFirstWalkableOrder(t *testing.T) {
+	// Step-away verification (phase 53, seam 6): TS
+	// stepAwayFromFire (Logs.Firemaking.js:299-321) steps one
+	// tile away — west, east, north, south in that order,
+	// first walkable — via queue.canWalk + queue.walkStep.
+	// Go has no WalkStep/AddStep, so the content port uses
+	// CanWalkTo + a 1-step RequestWalk for the same order.
+	// This test proves that shape reproduces TS: the first
+	// walkable direction wins, the walk queues exactly one
+	// checkpoint, the player lands on that tile after a tick,
+	// and a fully blocked player stays put.
+	offsets := []Location{{X: -1}, {X: 1}, {Y: -1}, {Y: 1}}
+	stepAway := func(q *MovementQueue, src Location) bool {
+		for _, off := range offsets {
+			next := Location{X: src.X + off.X, Y: src.Y + off.Y, Z: src.Z}
+			if q.CanWalkTo(next, src) {
+				q.RequestWalk(next, nil)
+				return true
+			}
+		}
+		return false
+	}
+	src := Location{X: 100, Y: 100, Z: 0}
+	cases := []struct {
+		name    string
+		blocked map[Location]bool
+		want    *Location
+	}{
+		{"open ground takes west", nil, &Location{X: 99, Y: 100, Z: 0}},
+		{"west blocked takes east", map[Location]bool{{X: 99, Y: 100, Z: 0}: true}, &Location{X: 101, Y: 100, Z: 0}},
+		{"west+east blocked takes north", map[Location]bool{{X: 99, Y: 100, Z: 0}: true, {X: 101, Y: 100, Z: 0}: true}, &Location{X: 100, Y: 99, Z: 0}},
+		{"west+east+north blocked takes south", map[Location]bool{{X: 99, Y: 100, Z: 0}: true, {X: 101, Y: 100, Z: 0}: true, {X: 100, Y: 99, Z: 0}: true}, &Location{X: 100, Y: 101, Z: 0}},
+		{"all blocked stays put", map[Location]bool{{X: 99, Y: 100, Z: 0}: true, {X: 101, Y: 100, Z: 0}: true, {X: 100, Y: 99, Z: 0}: true, {X: 100, Y: 101, Z: 0}: true}, nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			owner := newFakeOwner(src)
+			q := NewMovementQueue(owner, &fakeCollision{blocked: c.blocked}, nil)
+			moved := stepAway(q, src)
+			if c.want == nil {
+				if moved || q.Size() != 0 {
+					t.Fatalf("moved=%v size=%d, want no step", moved, q.Size())
+				}
+				return
+			}
+			if !moved {
+				t.Fatal("stepAway reported no step, want one")
+			}
+			if q.Size() != 1 {
+				t.Fatalf("queued %d checkpoints, want exactly 1", q.Size())
+			}
+			dest, ok := q.GetDestination()
+			if !ok || dest != *c.want {
+				t.Fatalf("destination = (%+v, %v), want %+v", dest, ok, *c.want)
+			}
+			tickQueue(q, 1)
+			if owner.loc != *c.want {
+				t.Fatalf("owner ended at %+v, want %+v", owner.loc, *c.want)
+			}
+			if q.Size() != 0 {
+				t.Fatalf("queue not drained: %d points", q.Size())
+			}
+		})
+	}
+}
+
 func TestIgnoreClippingStepsStraightOn(t *testing.T) {
 	collision := &fakeCollision{blockAll: true}
 	owner := newFakeOwner(Location{X: 100, Y: 100, Z: 0})

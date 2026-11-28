@@ -32,6 +32,7 @@ type fakeObjectDef struct {
 	sizeX, sizeY int
 	mask         int
 	interactions []string
+	clippedDeco  bool
 }
 
 func (d *fakeObjectDef) ID() int                { return d.id }
@@ -40,6 +41,9 @@ func (d *fakeObjectDef) SizeX() int             { return d.sizeX }
 func (d *fakeObjectDef) SizeY() int             { return d.sizeY }
 func (d *fakeObjectDef) BlockingMask() int      { return d.mask }
 func (d *fakeObjectDef) Interactions() []string { return d.interactions }
+func (d *fakeObjectDef) IsClippedDecoration() bool {
+	return d.clippedDeco
+}
 
 type fakeObjectManager struct {
 	registered   []GameObject
@@ -65,6 +69,9 @@ func (m *fakeObjectManager) ReplaceInPlace(outgoing, incoming GameObject) {
 	m.replaced = append(m.replaced, [2]GameObject{outgoing, incoming})
 }
 func (m *fakeObjectManager) ObjectsAt(loc game.Location) []GameObject { return m.at[loc] }
+func (m *fakeObjectManager) MapObjectsAt(loc game.Location) []GameObject {
+	return m.at[loc]
+}
 func (m *fakeObjectManager) ObjectsInRegion(regionX, regionY int) []GameObject {
 	return m.inRegion[[2]int{regionX, regionY}]
 }
@@ -80,6 +87,13 @@ func (m *fakeObjectManager) Find(player *game.Player, id int, loc game.Location)
 func (m *fakeObjectManager) StillStands(player *game.Player, id int, loc game.Location, obj GameObject) bool {
 	_, _, _, _ = player, id, loc, obj
 	return m.stands
+}
+func (m *fakeObjectManager) ExistsObject(obj GameObject) bool {
+	return obj != nil && obj == m.found
+}
+func (m *fakeObjectManager) Definition(id int, player *game.Player) ObjectDefinition {
+	_, _ = id, player
+	return nil
 }
 func (m *fakeObjectManager) RemovePluginObjects() int { return m.removed }
 

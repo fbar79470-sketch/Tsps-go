@@ -112,6 +112,14 @@ type ObjectDefinition interface {
 	SizeY() int
 	BlockingMask() int
 	Interactions() []string
+	// IsClippedDecoration reports whether the object is a floor
+	// decoration (shape 22) that blocks movement only when its
+	// blockWalk is 1 (ObjectDefinition.ts:68-72). It mirrors
+	// the same method on plugins.ObjectDefinition (phase 53):
+	// the concrete *definition.ObjectDefinition satisfies
+	// both interfaces, and the cmd/server adapter passes
+	// definitions across the listener/hub boundary.
+	IsClippedDecoration() bool
 }
 
 // ObjectDefinitionSource resolves loc definitions: ObjectForPlayer
@@ -223,6 +231,14 @@ type ObjectHooks struct {
 	// EmitItemOnObject, because both are UseItem routes
 	// (the item-on-item route is in useitem.go).
 	EmitItemOnItem func(*ItemOnItemEvent) bool
+	// EmitItemOnGroundItem fires the onItemOnGroundItem hooks
+	// (all hooks, in registration order) and reports whether
+	// the use was handled. Unhandled uses are silent —
+	// itemOnGroundItem has no fallback message. The field
+	// lives here, beside EmitItemOnItem, because both are
+	// UseItem routes (the item-on-ground-item route is in
+	// useitem.go).
+	EmitItemOnGroundItem func(*ItemOnGroundItemEvent) bool
 	// EmitOperated delivers the object:operated event for a
 	// claimed interaction.
 	EmitOperated func(*ObjectOperatedEvent)

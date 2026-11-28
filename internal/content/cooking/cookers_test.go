@@ -175,6 +175,9 @@ func (m *stubObjectManager) ObjectsAt(loc game.Location) []plugins.GameObject {
 	return out
 }
 func (m *stubObjectManager) ObjectsInRegion(_, _ int) []plugins.GameObject { return nil }
+func (m *stubObjectManager) MapObjectsAt(loc game.Location) []plugins.GameObject {
+	return m.ObjectsAt(loc)
+}
 func (m *stubObjectManager) Exists(_ int, loc game.Location) bool {
 	return len(m.ObjectsAt(loc)) > 0
 }
@@ -186,6 +189,15 @@ func (m *stubObjectManager) Find(_ *game.Player, id int, loc game.Location) plug
 }
 func (m *stubObjectManager) StillStands(_ *game.Player, id int, loc game.Location, _ plugins.GameObject) bool {
 	return m.Get(id, loc) != nil
+}
+func (m *stubObjectManager) ExistsObject(obj plugins.GameObject) bool {
+	if obj == nil {
+		return false
+	}
+	return m.Get(obj.ID(), obj.Location()) == obj
+}
+func (m *stubObjectManager) Definition(_ int, _ *game.Player) plugins.ObjectDefinition {
+	return nil
 }
 func (m *stubObjectManager) RemovePluginObjects() int { return 0 }
 func (m *stubObjectManager) RemovedObjects() []plugins.GameObject {
@@ -206,6 +218,9 @@ func (d cookTestDef) SizeX() int             { return 1 }
 func (d cookTestDef) SizeY() int             { return 1 }
 func (d cookTestDef) BlockingMask() int      { return 0 }
 func (d cookTestDef) Interactions() []string { return d.interactions }
+func (d cookTestDef) IsClippedDecoration() bool {
+	return false
+}
 
 // notedDefs wraps the shared fake item defs with a noted set,
 // for the noted-item tests (the shared defs never note).

@@ -97,18 +97,32 @@ func InstallObjectResolvers(hub *plugins.Hub, store *definition.Store) {
 	if hub == nil || store == nil {
 		return
 	}
-	hub.SetObjectDefinitionResolver(func(id int, player *game.Player) plugins.ObjectDefinition {
+	hub.SetObjectDefinitionResolver(objectDefinitionResolver(store))
+	hub.SetItemResolver(func(id int) (string, bool) {
+		item := store.Item(id)
+		return item.Name(), item.IsNoted()
+	})
+}
+
+// objectDefinitionResolver returns the forPlayer definition
+// lookup over store, or nil when store is nil. It is the same
+// closure InstallObjectResolvers installs on the hub, shared
+// here so the ObjectManagerAPI adapter's Definition method
+// (NewObjectManagerWithDefinitions) resolves through the
+// identical rule (nil-var degradation; see
+// ObjectForPlayer above).
+func objectDefinitionResolver(store *definition.Store) plugins.ObjectDefinitionResolver {
+	if store == nil {
+		return nil
+	}
+	return func(id int, player *game.Player) plugins.ObjectDefinition {
 		_ = player // Nil-var degradation; see ObjectForPlayer above.
 		def, ok := store.ObjectForPlayer(id, nil)
 		if !ok {
 			return nil
 		}
 		return def
-	})
-	hub.SetItemResolver(func(id int) (string, bool) {
-		item := store.Item(id)
-		return item.Name(), item.IsNoted()
-	})
+	}
 }
 
 // objectRegistryLookup adapts *game.ObjectRegistry to
@@ -212,6 +226,19 @@ func ObjectHooks(hub *plugins.Hub) listeners.ObjectHooks {
 			ev.Handled = hubEv.Handled
 			return handled
 		},
+		EmitItemOnGroundItem: func(ev *listeners.ItemOnGroundItemEvent) bool {
+			hubEv := &plugins.PluginItemOnGroundItemEvent{
+				Player:          ev.Player,
+				InventoryItem:   ev.InventoryItem,
+				InventoryItemID: ev.InventoryItemID,
+				GroundItemID:    ev.GroundItemID,
+				Location:        ev.Location,
+				Handled:         ev.Handled,
+			}
+			handled := hub.EmitItemOnGroundItem(hubEv)
+			ev.Handled = hubEv.Handled
+			return handled
+		},
 		EmitOperated: func(ev *listeners.ObjectOperatedEvent) {
 			hub.EmitObjectOperated(&plugins.ObjectOperatedEvent{
 				Player:   ev.Player,
@@ -252,9 +279,13 @@ func InstallObjectListeners(deps *listeners.Deps, hub *plugins.Hub, registry *ga
 // and ReplaceInPlace ignore objects that are not
 // *game.GameObject (content constructs locs through
 // game.NewGameObject; nothing else can stand in the registry),
-// and StillStands treats a foreign object as absent.
+// and StillStands treats a foreign object as absent. The
+// Definition method reads through the installed definition
+// resolver (NewObjectManagerWithDefinitions); with none
+// installed it returns nil.
 type registryObjectManager struct {
 	registry *game.ObjectRegistry
+	defs     plugins.ObjectDefinitionResolver
 }
 
 var _ plugins.ObjectManagerAPI = registryObjectManager{}
@@ -262,12 +293,29 @@ var _ plugins.ObjectManagerAPI = registryObjectManager{}
 // NewObjectManager returns the ObjectManagerAPI over registry,
 // or nil when registry is nil (the hub then reports no manager
 // installed). The coordinator installs the result with
-// Hub.SetObjectManager at boot.
+// Hub.SetObjectManager at boot. No definition resolver is
+// installed: Definition returns nil until the coordinator uses
+// NewObjectManagerWithDefinitions.
 func NewObjectManager(registry *game.ObjectRegistry) plugins.ObjectManagerAPI {
 	if registry == nil {
 		return nil
 	}
 	return registryObjectManager{registry: registry}
+}
+
+// NewObjectManagerWithDefinitions returns the ObjectManagerAPI
+// over registry with the forPlayer definition resolver
+// installed, or nil when registry is nil (the hub then reports
+// no manager installed). A nil resolver degrades exactly like
+// NewObjectManager: Definition returns nil. The coordinator
+// installs the result with Hub.SetObjectManager at boot, with
+// the resolver built from the definition Store (the same
+// closure InstallObjectResolvers installs on the hub).
+func NewObjectManagerWithDefinitions(registry *game.ObjectRegistry, defs plugins.ObjectDefinitionResolver) plugins.ObjectManagerAPI {
+	if registry == nil {
+		return nil
+	}
+	return registryObjectManager{registry: registry, defs: defs}
 }
 
 // asGameObject unwraps a hub GameObject to the concrete registry
@@ -298,6 +346,24 @@ func (m registryObjectManager) ReplaceInPlace(outgoing, incoming plugins.GameObj
 
 func (m registryObjectManager) ObjectsAt(loc game.Location) []plugins.GameObject {
 	list := m.registry.At(loc)
+	if len(list) == 0 {
+		return nil
+	}
+	out := make([]plugins.GameObject, len(list))
+	for i, obj := range list {
+		out[i] = obj
+	}
+	return out
+}
+
+// MapObjectsAt is the registry's region-syncing tile lookup:
+// the tile-map scenery on the tile — map originals plus
+// live-spawned runtime objects (playerUpdate=true spawns enter
+// the tile map; playerUpdate=false registrations do not).
+// ObjectsAt reads the world indexes instead (every runtime
+// registration, whatever its playerUpdate).
+func (m registryObjectManager) MapObjectsAt(loc game.Location) []plugins.GameObject {
+	list := m.registry.ObjectsAtTile(loc)
 	if len(list) == 0 {
 		return nil
 	}
@@ -350,6 +416,23 @@ func (m registryObjectManager) Find(player *game.Player, id int, loc game.Locati
 // registry's own, through its rights source.
 func (m registryObjectManager) StillStands(player *game.Player, id int, loc game.Location, obj plugins.GameObject) bool {
 	return m.registry.StillStands(player, id, loc, asGameObject(obj), false)
+}
+
+// ExistsObject is the registry's MapObjects.exists check: this
+// exact instance is the loc get() returns for its id and tile.
+// A foreign GameObject (not a *game.GameObject) never exists.
+func (m registryObjectManager) ExistsObject(obj plugins.GameObject) bool {
+	return m.registry.ExistsObject(asGameObject(obj))
+}
+
+// Definition resolves the definition a player sees for id
+// through the installed resolver, or nil when no resolver is
+// installed or no definition exists for the id.
+func (m registryObjectManager) Definition(id int, player *game.Player) plugins.ObjectDefinition {
+	if m.defs == nil {
+		return nil
+	}
+	return m.defs(id, player)
 }
 
 func (m registryObjectManager) RemovePluginObjects() int {

@@ -253,7 +253,9 @@ func TestInventoryUseOnRouting(t *testing.T) {
 	// Every other kind drops with ReasonUseItem, as does a
 	// loc without a tile. The inventory kind no longer drops:
 	// since phase 33 it routes to item-on-item (see
-	// TestItemOnItemRouting).
+	// TestItemOnItemRouting), and the ground kind no longer
+	// drops either: since phase 53 it routes to
+	// item-on-ground-item (see TestItemOnGroundItemRouting).
 	drops := []struct {
 		name   string
 		target protocol.UseOnTarget
@@ -261,7 +263,6 @@ func TestInventoryUseOnRouting(t *testing.T) {
 		{"loc without tile", protocol.UseOnTarget{Kind: protocol.UseOnTargetLoc, ID: 100}},
 		{"npc", protocol.UseOnTarget{Kind: protocol.UseOnTargetNpc, ID: 1, HasTile: true, X: 3090, Y: 3524}},
 		{"player", protocol.UseOnTarget{Kind: protocol.UseOnTargetPlayer, ID: 1, HasTile: true, X: 3090, Y: 3524}},
-		{"ground", protocol.UseOnTarget{Kind: protocol.UseOnTargetGround, ID: 995, HasTile: true, X: 3090, Y: 3524}},
 	}
 	for _, c := range drops {
 		t.Run(c.name, func(t *testing.T) {
@@ -275,6 +276,193 @@ func TestInventoryUseOnRouting(t *testing.T) {
 				t.Fatalf("%s must not start a walk-to", c.name)
 			}
 		})
+	}
+}
+
+func TestItemOnGroundItemRouting(t *testing.T) {
+	// The ground kind of INVENTORY_USE_ON routes to
+	// item-on-ground-item immediately: no walk-to, and the
+	// emit fires at once (UseItemPacketListener.ts:94-113).
+	// The handler walks; the listener does not.
+	p := testPlayer()
+	session := &capturingSession{}
+	p.Session = session
+	setInv(p, 0, 590, 1) // Tinderbox in slot 0.
+	var seen *ItemOnGroundItemEvent
+	hooks := ObjectHooks{
+		EmitItemOnGroundItem: func(ev *ItemOnGroundItemEvent) bool {
+			seen = ev
+			return true
+		},
+	}
+	deps, _, _ := objectTestDeps(nil, hooks)
+	msg := protocol.InventoryUseOn{Slot: 0, ItemID: 590, Target: protocol.UseOnTarget{
+		Kind: protocol.UseOnTargetGround, ID: 1511, HasTile: true, X: 3090, Y: 3524,
+	}}
+	if got := routeUseOnOutcome(p, msg, 1, deps); !got.Implemented {
+		t.Fatalf("ground use-on = %+v, want acted", got)
+	}
+	if p.MovementQueue().WalkToPending() {
+		t.Fatal("item-on-ground-item must not start a walk-to")
+	}
+	if seen == nil {
+		t.Fatal("route must emit the item-on-ground-item event")
+	}
+	if seen.InventoryItemID != 590 || seen.GroundItemID != 1511 {
+		t.Fatalf("event = %+v, want inventory 590 ground 1511", seen)
+	}
+	if seen.InventoryItem.ID() != 590 || seen.InventoryItem.Amount() != 1 {
+		t.Fatalf("captured item = %d x%d, want 590 x1", seen.InventoryItem.ID(), seen.InventoryItem.Amount())
+	}
+	if seen.Location != (game.Location{X: 3090, Y: 3524, Z: 0}) {
+		t.Fatalf("event location = %+v, want the ground tile (3090, 3524, 0)", seen.Location)
+	}
+	if len(session.gameMessages) != 0 {
+		t.Fatalf("handled use must send nothing, got %q", session.gameMessages)
+	}
+
+	// Unhandled uses fall through silently, with no hooks at all.
+	p2 := testPlayer()
+	session2 := &capturingSession{}
+	p2.Session = session2
+	setInv(p2, 0, 590, 1)
+	deps2, _, _ := objectTestDeps(nil, ObjectHooks{
+		EmitItemOnGroundItem: func(ev *ItemOnGroundItemEvent) bool { return false },
+	})
+	if got := routeUseOnOutcome(p2, msg, 1, deps2); !got.Implemented {
+		t.Fatalf("unhandled use-on = %+v, want acted", got)
+	}
+	if len(session2.gameMessages) != 0 {
+		t.Fatalf("unhandled use must send nothing, got %q", session2.gameMessages)
+	}
+	deps3, _, _ := objectTestDeps(nil, ObjectHooks{})
+	p3 := testPlayer()
+	setInv(p3, 0, 590, 1)
+	if got := routeUseOnOutcome(p3, msg, 1, deps3); !got.Implemented {
+		t.Fatalf("no-hooks use-on = %+v, want acted", got)
+	}
+}
+
+func TestItemOnGroundItemVerification(t *testing.T) {
+	// Verification (UseItemPacketListener.ts:94-113): the
+	// inventory must contain the item, and the ground target
+	// must carry a tile. Failures refuse silently (noAction,
+	// not a drop); a refused use starts no walk.
+	hooks := ObjectHooks{
+		EmitItemOnGroundItem: func(ev *ItemOnGroundItemEvent) bool { return true },
+	}
+	deps, _, _ := objectTestDeps(nil, hooks)
+	ground := func(slot, itemID int, hasTile bool) protocol.InventoryUseOn {
+		return protocol.InventoryUseOn{Slot: slot, ItemID: itemID, Target: protocol.UseOnTarget{
+			Kind: protocol.UseOnTargetGround, ID: 1511, HasTile: hasTile, X: 3090, Y: 3524,
+		}}
+	}
+	// Item not in the inventory.
+	p := testPlayer()
+	setInv(p, 0, 995, 1)
+	if got := routeUseOnOutcome(p, ground(0, 590, true), 1, deps); got.Reason != ReasonNoAction {
+		t.Fatalf("missing item = %+v, want noAction", got)
+	}
+	// Ground target without a tile (NetworkBuilder.ts:848:
+	// the dispatch requires x/y).
+	p2 := testPlayer()
+	setInv(p2, 0, 590, 1)
+	if got := routeUseOnOutcome(p2, ground(0, 590, false), 1, deps); got.Reason != ReasonNoAction {
+		t.Fatalf("no tile = %+v, want noAction", got)
+	}
+	if p2.MovementQueue().WalkToPending() {
+		t.Fatal("refused uses must not start a walk-to")
+	}
+	// A nil player drops with ReasonNoPlayer.
+	if got := routeUseOnOutcome(nil, ground(0, 590, true), 1, deps); got.Reason != ReasonNoPlayer {
+		t.Fatalf("nil player = %+v, want ReasonNoPlayer", got)
+	}
+}
+
+func TestItemOnGroundItemSlotThenFind(t *testing.T) {
+	// Resolution (UseItemPacketListener.ts:98-101): the slot
+	// wins when it holds the item; otherwise the first slot
+	// holding the id is found.
+	var seen *ItemOnGroundItemEvent
+	hooks := ObjectHooks{
+		EmitItemOnGroundItem: func(ev *ItemOnGroundItemEvent) bool {
+			seen = ev
+			return true
+		},
+	}
+	deps, _, _ := objectTestDeps(nil, hooks)
+	ground := func(slot int) protocol.InventoryUseOn {
+		return protocol.InventoryUseOn{Slot: slot, ItemID: 590, Target: protocol.UseOnTarget{
+			Kind: protocol.UseOnTargetGround, ID: 1511, HasTile: true, X: 3090, Y: 3524,
+		}}
+	}
+	// Slot 0 holds the tinderbox: resolved from the slot.
+	p := testPlayer()
+	setInv(p, 0, 590, 3)
+	setInv(p, 1, 590, 1)
+	if got := routeUseOnOutcome(p, ground(0), 1, deps); !got.Implemented {
+		t.Fatalf("slot hit = %+v, want acted", got)
+	}
+	if seen == nil || seen.InventoryItem.Amount() != 3 {
+		t.Fatalf("slot hit resolved amount = %v, want the slot-0 stack x3", seen)
+	}
+	// Slot 0 holds coins instead: the find resolves slot 1.
+	seen = nil
+	p2 := testPlayer()
+	setInv(p2, 0, 995, 1)
+	setInv(p2, 1, 590, 2)
+	if got := routeUseOnOutcome(p2, ground(0), 1, deps); !got.Implemented {
+		t.Fatalf("find fallback = %+v, want acted", got)
+	}
+	if seen == nil || seen.InventoryItem.Amount() != 2 {
+		t.Fatalf("find fallback resolved amount = %v, want the slot-1 stack x2", seen)
+	}
+	// An out-of-range slot falls through to the find, not a crash.
+	seen = nil
+	p3 := testPlayer()
+	setInv(p3, 1, 590, 1)
+	if got := routeUseOnOutcome(p3, ground(-1), 1, deps); !got.Implemented {
+		t.Fatalf("bad slot with find = %+v, want acted", got)
+	}
+	if seen == nil || seen.InventoryItem.Amount() != 1 {
+		t.Fatalf("bad slot resolved = %v, want the slot-1 stack", seen)
+	}
+}
+
+func TestHandleInventoryUseOnGroundDispatch(t *testing.T) {
+	// End-to-end dispatch: the INVENTORY_USE_ON opcode (241)
+	// with a kind-2 ground target routes through Handle to the
+	// item-on-ground-item path. The payload is built with the
+	// decoder's field order: slot short, itemId short, kind
+	// byte, id short, hasTile byte, x/y shorts, level byte.
+	p := testPlayer()
+	setInv(p, 0, 590, 1)
+	emitted := false
+	deps, _, _ := objectTestDeps(nil, ObjectHooks{
+		EmitItemOnGroundItem: func(ev *ItemOnGroundItemEvent) bool {
+			emitted = true
+			return true
+		},
+	})
+	var payload []byte
+	putBE16 := func(v int) { payload = append(payload, byte(v>>8), byte(v)) }
+	putBE16(0)                   // slot
+	putBE16(590)                 // item id
+	payload = append(payload, 2) // kind: ground
+	putBE16(1511)                // ground item id
+	payload = append(payload, 1) // hasTile
+	putBE16(3090)                // x
+	putBE16(3524)                // y
+	payload = append(payload, 0) // level
+	got := Handle(p, game.TurnPacket{Opcode: protocol.ClientInventoryUseOn, Payload: payload}, 1, deps)
+	if !got.Implemented {
+		t.Fatalf("Handle = %+v, want acted", got)
+	}
+	if !emitted {
+		t.Fatal("dispatch must reach the item-on-ground-item emit")
+	}
+	if p.MovementQueue().WalkToPending() {
+		t.Fatal("item-on-ground-item must not start a walk-to")
 	}
 }
 

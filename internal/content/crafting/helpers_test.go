@@ -443,6 +443,8 @@ func (d testObjectDef) SizeY() int             { return 1 }
 func (d testObjectDef) BlockingMask() int      { return 0 }
 func (d testObjectDef) Interactions() []string { return d.interactions }
 
+func (d testObjectDef) IsClippedDecoration() bool { return false }
+
 // ---- fixture tables ----
 
 func fixtureTables() *Tables {

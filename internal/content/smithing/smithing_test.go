@@ -300,6 +300,8 @@ func (d *fakeObjectDef) SizeY() int             { return 1 }
 func (d *fakeObjectDef) BlockingMask() int      { return 0 }
 func (d *fakeObjectDef) Interactions() []string { return nil }
 
+func (d *fakeObjectDef) IsClippedDecoration() bool { return false }
+
 // ---- harness ----
 
 type emittedEvent struct {

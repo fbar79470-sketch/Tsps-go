@@ -24,6 +24,8 @@ func (d fakeObjectDef) SizeY() int             { return 1 }
 func (d fakeObjectDef) BlockingMask() int      { return 0 }
 func (d fakeObjectDef) Interactions() []string { return d.interactions }
 
+func (d fakeObjectDef) IsClippedDecoration() bool { return false }
+
 // testHub builds a hub with only BankBooths loaded (the
 // shopkeepers testHub precedent).
 func testHub(t *testing.T) *plugins.Hub {

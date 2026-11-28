@@ -8,7 +8,7 @@
 // The PluginApi interface (PluginTypes.ts:999-1559) declares 108 distinct
 // hook families (on* methods; four have two overloads each and count once:
 // onObjectInteraction, onItemOnObject, onItemOnItem,
-// onItemAction). Sixty-five get a registration method: the six lifecycle
+// onItemAction). Sixty-six get a registration method: the six lifecycle
 // families below (Hub.Emit* methods in this file; the coordinator wires
 // the production call sites) plus onCustomEvent (events.go), onCommand
 // (api.go; fired by the command registry through Hub.EmitCommandHooks,
@@ -23,6 +23,9 @@
 // listeners and the walk-to-object path), the onItemOnItem family
 // in itemonitem.go (onItemOnItem and OnItemOnItemNamed, fired by
 // the inventory-use-on listener through the cmd/server adapter),
+// the onItemOnGroundItem family in itemongrounditem.go
+// (onItemOnGroundItem, fired by the inventory-use-on listener's
+// ground-kind route through the cmd/server adapter),
 // the onNpcClick family in npcinteraction.go (onNpcClick, fired
 // by the NPC-option listener through the cmd/server adapter),
 // plus the onNpcInteraction family in the same file (fired by
@@ -97,7 +100,7 @@
 // (onGroundItemPickup, onGroundItemClick; fired by the pickup
 // listener and the second-option route through the cmd/server
 // adapter — see grounditem.go).
-// The other 43 get NO registration method this phase.
+// The other 42 get NO registration method this phase.
 // Each is listed below with the missing engine system named. A family
 // gets a method only when its event type can be honestly typed AND an
 // emit site exists or is imminent; no family is silently dropped — if
@@ -246,8 +249,10 @@
 // `onCanSpawnNpc`.
 //
 // Item-on-X, spells & item actions — the drop listener calls no hub
-// emit: `onItemOnPlayer`, `onItemOnGroundItem`,
-// `onItemDropPolicy`. (`onSpellOnItem` is ported in spells.go,
+// emit: `onItemOnPlayer`, `onItemDropPolicy`. (`onItemOnGroundItem`
+// is ported in itemongrounditem.go, phase 53: fired by the
+// inventory-use-on listener's ground-kind route through the
+// cmd/server adapter; `onSpellOnItem` is ported in spells.go,
 // fired from castSpellOnItem through the listeners'
 // SpellHooks.EmitSpellOnItem seam; `onSpellOnObject` and
 // `onSpellCast` are ported in spells.go since phase 45, fired
@@ -504,6 +509,11 @@ type hookRegistry struct {
 	// registration order; TS has no fallback list for this
 	// family (PluginManager.ts:377).
 	itemOnItem []hookEntry[*PluginItemOnItemEvent]
+
+	// Item-on-ground-item hooks (see itemongrounditem.go): one
+	// list, in registration order; TS has no fallback list
+	// for this family (PluginManager.ts:380).
+	itemOnGroundItem []hookEntry[*PluginItemOnGroundItemEvent]
 
 	// Ground-item hooks (see grounditem.go): the pickup list,
 	// in registration order (run-all, PluginManager.ts:
@@ -971,6 +981,18 @@ func (r *hookRegistry) snapshotItemOnItem() []hookEntry[*PluginItemOnItemEvent] 
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return append([]hookEntry[*PluginItemOnItemEvent](nil), r.itemOnItem...)
+}
+
+func (r *hookRegistry) addItemOnGroundItem(e hookEntry[*PluginItemOnGroundItemEvent]) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.itemOnGroundItem = append(r.itemOnGroundItem, e)
+}
+
+func (r *hookRegistry) snapshotItemOnGroundItem() []hookEntry[*PluginItemOnGroundItemEvent] {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return append([]hookEntry[*PluginItemOnGroundItemEvent](nil), r.itemOnGroundItem...)
 }
 
 func (r *hookRegistry) addNpcDialogueVariant(e dialogueHook[*NpcDialogueContext, *NpcDialogueVariantChoice]) {

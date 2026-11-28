@@ -128,6 +128,9 @@ func (d fakeObjectDef) SizeX() int             { return 1 }
 func (d fakeObjectDef) SizeY() int             { return 1 }
 func (d fakeObjectDef) BlockingMask() int      { return 0 }
 func (d fakeObjectDef) Interactions() []string { return []string{"Mine"} }
+func (d fakeObjectDef) IsClippedDecoration() bool {
+	return false
+}
 
 // fakeObjects is a minimal in-memory plugins.ObjectManagerAPI.
 type fakeObjects struct {
@@ -192,6 +195,13 @@ func (f *fakeObjects) ReplaceInPlace(outgoing, incoming plugins.GameObject) {
 }
 
 func (f *fakeObjects) ObjectsAt(loc game.Location) []plugins.GameObject { return f.byTile[loc] }
+
+// MapObjectsAt returns runtime registrations plus map originals
+// on the tile, mirroring the production region-syncing lookup.
+func (f *fakeObjects) MapObjectsAt(loc game.Location) []plugins.GameObject {
+	out := append([]plugins.GameObject(nil), f.byTile[loc]...)
+	return append(out, f.mapOriginals[loc]...)
+}
 func (f *fakeObjects) ObjectsInRegion(regionX, regionY int) []plugins.GameObject {
 	return nil
 }
@@ -235,6 +245,17 @@ func (f *fakeObjects) StillStands(player *game.Player, id int, loc game.Location
 func (f *fakeObjects) RemovePluginObjects() int { return 0 }
 func (f *fakeObjects) RemovedObjects() []plugins.GameObject {
 	return f.removed
+}
+
+func (f *fakeObjects) ExistsObject(obj plugins.GameObject) bool {
+	if obj == nil {
+		return false
+	}
+	return f.Get(obj.ID(), obj.Location()) == obj
+}
+
+func (f *fakeObjects) Definition(id int, player *game.Player) plugins.ObjectDefinition {
+	return nil
 }
 
 // placeRock stands a rock as a map original at (3201, 3200, 0),

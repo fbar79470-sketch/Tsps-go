@@ -29,6 +29,7 @@ import (
 
 	"tsps-go/internal/cache"
 	"tsps-go/internal/config"
+	"tsps-go/internal/content/firemaking"
 	"tsps-go/internal/content/prayer"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
@@ -348,6 +349,17 @@ func buildServer(opts Options) (*Server, error) {
 	// the manager's DELETE fan-out; without it the stack is
 	// only marked PendingRemoval and viewers see it for a tick.
 	prayer.SetDeregisterGroundItem(groundItems.Deregister)
+	// Firemaking ground-item seams (see
+	// internal/content/firemaking/firemaking.go): the
+	// inventory-mode log drop and dropAshes register stacks
+	// through the manager, completion removes them through
+	// the same DELETE fan-out Prayer uses, and ground-mode
+	// starts and completions look stacks up through the
+	// manager. Installed here, before hub Load, so the
+	// content package reads them lazily at call time.
+	firemaking.SetRegisterGroundItem(groundItems.Register)
+	firemaking.SetDeregisterGroundItem(groundItems.Deregister)
+	firemaking.SetGetGroundItem(groundItems.GetGroundItem)
 	// Music data (see musicwiring.go): areas from the definitions
 	// directory, lengths from DbTable 44 when the cache facade
 	// exists. Installed on entering sessions by the adapter.
@@ -423,7 +435,7 @@ func buildServer(opts Options) (*Server, error) {
 	// inventory actions. Installed next to the object
 	// resolvers above.
 	InstallItemActionResolvers(hub, store, defs)
-	hub.SetObjectManager(NewObjectManager(world.GameObjects()))
+	hub.SetObjectManager(NewObjectManagerWithDefinitions(world.GameObjects(), objectDefinitionResolver(store)))
 	// Area wiring (see areaswiring.go): the hub's registerArea
 	// surface over the world's AreaManager (flushing areas
 	// queued during plugin loading, in registration order),

@@ -95,6 +95,56 @@ func TestGroundItemConstructorDefaults(t *testing.T) {
 	}
 }
 
+func TestGroundItemGetGroundItem(t *testing.T) {
+	alice := testGroundPlayer(1, "Alice", 3200, 3200, 0)
+	mgr := newTestGroundManager([]*Player{alice}, nil, nil, nil, nil)
+	logs := testGroundItem(GroundItemSeenByPlayer, "Alice", 3200, 3200, 0, 1511, 1)
+	otherTile := testGroundItem(GroundItemSeenByPlayer, "Alice", 3201, 3200, 0, 1511, 1)
+	otherItem := testGroundItem(GroundItemSeenByPlayer, "Alice", 3200, 3200, 0, 1513, 1)
+	unowned := testGroundItem(GroundItemSeenByEveryone, "", 3200, 3200, 0, 1511, 1)
+	mgr.Register(logs)
+	mgr.Register(otherTile)
+	mgr.Register(otherItem)
+	mgr.Register(unowned)
+
+	loc := Location{X: 3200, Y: 3200, Z: 0}
+	if got := mgr.GetGroundItem("Alice", 1511, loc); got != logs {
+		t.Fatalf("owner lookup = %v, want the Alice-owned logs", got)
+	}
+	// Owner matching normalizes like isOwner: spaces read as
+	// underscores, case-insensitively.
+	if got := mgr.GetGroundItem("alice", 1511, loc); got != logs {
+		t.Fatalf("normalized owner lookup = %v, want the Alice-owned logs", got)
+	}
+	// An empty owner matches unowned stacks only.
+	if got := mgr.GetGroundItem("", 1511, loc); got != unowned {
+		t.Fatalf("unowned lookup = %v, want the unowned stack", got)
+	}
+	// Wrong owner, wrong tile, wrong id, and wrong plane miss.
+	if got := mgr.GetGroundItem("Bob", 1511, loc); got != nil {
+		t.Fatalf("wrong owner = %v, want nil", got)
+	}
+	if got := mgr.GetGroundItem("Alice", 1511, Location{X: 3201, Y: 3200, Z: 0}); got != otherTile {
+		t.Fatalf("other tile = %v, want the other-tile stack", got)
+	}
+	if got := mgr.GetGroundItem("Alice", 1513, loc); got != otherItem {
+		t.Fatalf("other item = %v, want the other-item stack", got)
+	}
+	if got := mgr.GetGroundItem("Alice", 1511, Location{X: 3200, Y: 3200, Z: 1}); got != nil {
+		t.Fatalf("wrong plane = %v, want nil", got)
+	}
+	// A pending-removal stack never matches.
+	mgr.Deregister(logs)
+	if got := mgr.GetGroundItem("Alice", 1511, loc); got != nil {
+		t.Fatalf("pending-removal stack = %v, want nil", got)
+	}
+	// A nil manager yields no stack.
+	var nilMgr *GroundItemManager
+	if got := nilMgr.GetGroundItem("Alice", 1511, loc); got != nil {
+		t.Fatalf("nil manager = %v, want nil", got)
+	}
+}
+
 func TestGroundItemRegisterAssignsIDsAndCreates(t *testing.T) {
 	alice := testGroundPlayer(1, "Alice", 3200, 3200, 0)
 	sender := &recordingSender{}

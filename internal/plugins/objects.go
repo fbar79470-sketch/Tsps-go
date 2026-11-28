@@ -88,6 +88,15 @@ type ObjectDefinition interface {
 	// or nil when the object has none. Slots with no action
 	// read "".
 	Interactions() []string
+	// IsClippedDecoration reports whether the object is a floor
+	// decoration (shape 22) that blocks movement only when its
+	// blockWalk is 1 (ObjectDefinition.ts:68-72). The concrete
+	// *definition.ObjectDefinition already carries it
+	// (definition/object.go:167); content reads it through
+	// this interface for the fire-tile rule
+	// (Logs.Firemaking.js:240-249: a shape-22 object blocks a
+	// fire tile only when it is a clipped decoration).
+	IsClippedDecoration() bool
 }
 
 // ObjectDefinitionResolver resolves the definition a player sees
@@ -254,9 +263,13 @@ func (h *Hub) EmitObjectOperated(event *ObjectOperatedEvent) {
 // Included, each grounded in ObjectManager.ts / MapObjects.ts:
 // Register / Deregister / ReplaceInPlace (the spawn/remove
 // surface, with the playerUpdate broadcast flag), ObjectsAt /
-// ObjectsInRegion (the scene queries), Exists (the tile check),
-// Find / StillStands (the MapObjects click-lookup surface the
-// listeners use), and RemovePluginObjects (the shutdown sweep).
+// MapObjectsAt / ObjectsInRegion (the scene queries;
+// MapObjectsAt is the region-syncing tile lookup),
+// Exists (the tile check), ExistsObject (the MapObjects.exists
+// identity check), Definition (the forPlayer definition
+// lookup), Find / StillStands (the MapObjects click-lookup
+// surface the listeners use), and RemovePluginObjects (the
+// shutdown sweep).
 //
 // Deliberately absent: hideMapObjectFor / showMapObjectFor
 // (per-player hidden-loc state needs the session sync layer),
@@ -288,6 +301,22 @@ type ObjectManagerAPI interface {
 	// tile, in registration order (ObjectManager.objectsAt,
 	// ObjectManager.ts:184-186).
 	ObjectsAt(loc game.Location) []GameObject
+	// MapObjectsAt returns the tile-map scenery at a tile: the
+	// region-syncing tile lookup (MapObjects.getObjectsAt,
+	// MapObjects.ts:175-196) — the map originals on the tile
+	// plus live-spawned runtime objects (those registered
+	// with playerUpdate=true, which enter the tile map on
+	// spawn), after loading the region first. ObjectsAt alone
+	// does not sync the region and reads the world indexes
+	// (every runtime registration, whatever its playerUpdate);
+	// MapObjectsAt reads the tile map instead. Content that
+	// must see map originals (Firemaking's tile-block rule,
+	// Logs.Firemaking.js:251-257: hasObjectAtLocation loads
+	// map files first, then reads map objects) consults
+	// MapObjectsAt alongside ObjectsAt, exactly as TS
+	// isFireTileBlocked consults ObjectManager.objectsAt OR
+	// hasObjectAtLocation.
+	MapObjectsAt(loc game.Location) []GameObject
 	// ObjectsInRegion returns the runtime objects registered
 	// in one 64x64 region (all planes)
 	// (ObjectManager.objectsInRegion, ObjectManager.ts:148-151).
@@ -319,6 +348,26 @@ type ObjectManagerAPI interface {
 	// just like it (same id, type, and face), still stands at
 	// loc (MapObjects.stillStands, MapObjects.ts:101-107).
 	StillStands(player *game.Player, id int, loc game.Location, obj GameObject) bool
+	// ExistsObject reports whether this exact instance is the
+	// loc get() returns for its id and tile: MapObjects.exists
+	// (MapObjects.ts:199-201) — the get(id, loc) lookup plus an
+	// identity comparison, so a replaced id reads absent even
+	// when a different loc stands there. Firemaking's
+	// tendFire still-standing check reads through it
+	// (Logs.Firemaking.js:573-608). A nil object never exists.
+	ExistsObject(obj GameObject) bool
+	// Definition resolves the definition a player sees for an
+	// object id: ObjectDefinition.forPlayer
+	// (ObjectDefinition.ts:76-88), including the multi-loc
+	// variant rule. It returns nil when no definition exists
+	// for the id (or when no resolver is installed — the
+	// coordinator installs one from the definition Store at
+	// boot). Content reads it for per-object definition
+	// questions the event's Definition does not answer
+	// (Firemaking's blocksFireTile, Logs.Firemaking.js:240-249,
+	// needs the definition of each object standing on the
+	// tile, not just the clicked one).
+	Definition(id int, player *game.Player) ObjectDefinition
 	// RemovePluginObjects removes every plugin-registered
 	// runtime object except stand-ins for map objects, and
 	// returns how many were removed

@@ -58,6 +58,8 @@ func (d *fakeObjectDef) SizeY() int             { return d.sizeY }
 func (d *fakeObjectDef) BlockingMask() int      { return d.mask }
 func (d *fakeObjectDef) Interactions() []string { return d.interactions }
 
+func (d *fakeObjectDef) IsClippedDecoration() bool { return false }
+
 type fakeObjectDefs struct {
 	forPlayer map[int]*fakeObjectDef
 	byID      map[int]*fakeObjectDef

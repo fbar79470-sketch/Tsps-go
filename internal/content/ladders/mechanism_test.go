@@ -11,12 +11,13 @@ type fakeDefinition struct {
 	name string
 }
 
-func (d fakeDefinition) ID() int                { return 0 }
-func (d fakeDefinition) Name() string           { return d.name }
-func (d fakeDefinition) SizeX() int             { return 1 }
-func (d fakeDefinition) SizeY() int             { return 1 }
-func (d fakeDefinition) BlockingMask() int      { return 0 }
-func (d fakeDefinition) Interactions() []string { return nil }
+func (d fakeDefinition) ID() int                   { return 0 }
+func (d fakeDefinition) Name() string              { return d.name }
+func (d fakeDefinition) SizeX() int                { return 1 }
+func (d fakeDefinition) SizeY() int                { return 1 }
+func (d fakeDefinition) BlockingMask() int         { return 0 }
+func (d fakeDefinition) Interactions() []string    { return nil }
+func (d fakeDefinition) IsClippedDecoration() bool { return false }
 
 func mechanismFixture(t *testing.T) (*ClimbMechanism, *game.TaskManager) {
 	t.Helper()

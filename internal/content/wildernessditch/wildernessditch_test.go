@@ -44,6 +44,8 @@ func (fakeObjectDef) SizeY() int             { return 2 }
 func (fakeObjectDef) BlockingMask() int      { return 0 }
 func (fakeObjectDef) Interactions() []string { return []string{"Cross", "", "", "", ""} }
 
+func (fakeObjectDef) IsClippedDecoration() bool { return false }
+
 func newTestPlayer(name string, x, y int) (*game.Player, *fakeSession) {
 	p := game.NewPlayer(name, game.Location{X: x, Y: y, Z: 0})
 	sess := &fakeSession{}

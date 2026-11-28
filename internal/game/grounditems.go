@@ -727,6 +727,43 @@ func (m *GroundItemManager) Items() []*ItemOnGround {
 	return out
 }
 
+// GetGroundItem returns the first live stack on tile loc with
+// item id itemID owned by owner, in registration order — the
+// lookup Firemaking's GROUND-mode start and completion read
+// through (the log the player is lighting, found again to
+// consume it). A stack pending removal never matches. Owner
+// matching is the isOwner protocol-form comparison: a
+// non-empty owner matches stacks whose owner normalizes to it;
+// an empty owner matches unowned stacks only. A nil manager
+// yields no stack.
+//
+// NOTE — no private-area scoping: Go ground items carry no
+// area (see the file header), so a stack in an instance reads
+// exactly like a world stack here; the caller owns any
+// area filtering.
+func (m *GroundItemManager) GetGroundItem(owner string, itemID int, loc Location) *ItemOnGround {
+	if m == nil {
+		return nil
+	}
+	for _, it := range m.items {
+		if it == nil || it.PendingRemoval || it.ItemID != itemID {
+			continue
+		}
+		if !it.Position.Equals(loc) {
+			continue
+		}
+		if owner == "" {
+			if it.Owner != "" {
+				continue
+			}
+		} else if !isOwner(owner, it) {
+			continue
+		}
+		return it
+	}
+	return nil
+}
+
 // Merge folds item into an existing stack on the same tile
 // (ItemOnGroundManager.ts:137-191). It reports whether the merge
 // happened; on success the existing stack grows, keeps its lifetime

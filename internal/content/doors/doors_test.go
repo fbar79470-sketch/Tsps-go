@@ -49,6 +49,8 @@ func (d fakeObjectDef) SizeY() int             { return 1 }
 func (d fakeObjectDef) BlockingMask() int      { return 0 }
 func (d fakeObjectDef) Interactions() []string { return d.interactions }
 
+func (d fakeObjectDef) IsClippedDecoration() bool { return false }
+
 func doorDef(id int, name string) fakeObjectDef {
 	return fakeObjectDef{id: id, name: name, interactions: []string{"Open", "Close", "", "", ""}}
 }
@@ -113,6 +115,14 @@ func (m *fakeObjectManager) ObjectsAt(loc game.Location) []plugins.GameObject {
 	return out
 }
 
+// MapObjectsAt returns seeded map originals plus runtime
+// registrations on the tile, mirroring the production
+// region-syncing lookup.
+func (m *fakeObjectManager) MapObjectsAt(loc game.Location) []plugins.GameObject {
+	out := append([]plugins.GameObject(nil), m.seeded[loc]...)
+	return append(out, m.ObjectsAt(loc)...)
+}
+
 func (m *fakeObjectManager) ObjectsInRegion(regionX, regionY int) []plugins.GameObject {
 	return append([]plugins.GameObject(nil), m.registered...)
 }
@@ -141,6 +151,17 @@ func (m *fakeObjectManager) Find(player *game.Player, id int, loc game.Location)
 
 func (m *fakeObjectManager) StillStands(player *game.Player, id int, loc game.Location, obj plugins.GameObject) bool {
 	return m.Get(id, loc) != nil
+}
+
+func (m *fakeObjectManager) ExistsObject(obj plugins.GameObject) bool {
+	if obj == nil {
+		return false
+	}
+	return m.Get(obj.ID(), obj.Location()) == obj
+}
+
+func (m *fakeObjectManager) Definition(id int, player *game.Player) plugins.ObjectDefinition {
+	return nil
 }
 
 func (m *fakeObjectManager) RemovePluginObjects() int { return 0 }

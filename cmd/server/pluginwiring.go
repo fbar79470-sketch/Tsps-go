@@ -19,6 +19,7 @@ import (
 	_ "tsps-go/internal/content/dateminutes"
 	_ "tsps-go/internal/content/doors"
 	_ "tsps-go/internal/content/enchantjewellery"
+	_ "tsps-go/internal/content/firemaking"
 	_ "tsps-go/internal/content/fishing"
 	_ "tsps-go/internal/content/fletching"
 	_ "tsps-go/internal/content/gracefuloutfit"
@@ -97,6 +98,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 		return nil, err
 	}
 	if err := installPrayerTables(worldDef, defs); err != nil {
+		return nil, err
+	}
+	if err := installFiremakingTables(worldDef, defs); err != nil {
 		return nil, err
 	}
 	if err := installDoorsCatalog(defs); err != nil {

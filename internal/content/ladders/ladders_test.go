@@ -43,6 +43,8 @@ func (d fakeObjectDef) SizeY() int             { return 1 }
 func (d fakeObjectDef) BlockingMask() int      { return 0 }
 func (d fakeObjectDef) Interactions() []string { return d.interactions }
 
+func (d fakeObjectDef) IsClippedDecoration() bool { return false }
+
 // fakeSession is a minimal DialogueSender for the prompt tests: it
 // embeds the (nil) SessionPort interface to satisfy the
 // Player.Session field type and records the chatbox group so the

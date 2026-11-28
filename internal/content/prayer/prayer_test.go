@@ -209,6 +209,8 @@ func (d fakeObjectDef) SizeY() int             { return 1 }
 func (d fakeObjectDef) BlockingMask() int      { return 0 }
 func (d fakeObjectDef) Interactions() []string { return d.interactions }
 
+func (d fakeObjectDef) IsClippedDecoration() bool { return false }
+
 func objectEvent(p *game.Player, name string, interactions []string, objectID int, clickType int, loc game.Location) *plugins.ObjectInteractionEvent {
 	obj := game.NewGameObject(objectID, loc, 10, 0, nil)
 	return &plugins.ObjectInteractionEvent{
