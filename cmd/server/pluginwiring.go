@@ -31,6 +31,7 @@ import (
 	_ "tsps-go/internal/content/prayer"
 	_ "tsps-go/internal/content/seekingarrows"
 	_ "tsps-go/internal/content/shopkeepers"
+	_ "tsps-go/internal/content/slayer"
 	_ "tsps-go/internal/content/smithing"
 	_ "tsps-go/internal/content/spellteleports"
 	_ "tsps-go/internal/content/standardeffects"
@@ -101,6 +102,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 		return nil, err
 	}
 	if err := installFiremakingTables(worldDef, defs); err != nil {
+		return nil, err
+	}
+	if err := installSlayerTables(worldDef, defs); err != nil {
 		return nil, err
 	}
 	if err := installDoorsCatalog(defs); err != nil {

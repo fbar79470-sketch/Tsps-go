@@ -364,10 +364,9 @@ func TestSpellOnPlayerDropViaHandle(t *testing.T) {
 }
 
 func TestItemOnNpcDropViaHandle(t *testing.T) {
-	// Item-on-NPC decodes and drops with ReasonUseItem
-	// (walkToEntity + unfired onItemOnNpc/onNpcRoute — see
-	// useitem.go), queuing no movement. Payload: ShortAddLE
-	// + Byte + IntME + ShortLE + ShortAddLE.
+	// Item-on-NPC with no NPC seams wired drops with
+	// ReasonUseItem (see useitem.go), queuing no movement.
+	// Payload: ShortAddLE + Byte + IntME + ShortLE + ShortAddLE.
 	p := testPlayer()
 	got := Handle(p, game.TurnPacket{Opcode: protocol.NativeOpNpcU, Payload: zeros(11)}, 1, Deps{})
 	if got.Reason != ReasonUseItem {
@@ -376,9 +375,10 @@ func TestItemOnNpcDropViaHandle(t *testing.T) {
 	if p.MovementQueue().WalkToPending() {
 		t.Fatal("item-on-NPC must not queue a walk-to")
 	}
-	// Nil player: the pure drop, no dereference.
+	// Nil player: the pure drop (ReasonNoPlayer — the
+	// item-on-object precedent), no dereference.
 	got = Handle(nil, game.TurnPacket{Opcode: protocol.NativeOpNpcU, Payload: zeros(11)}, 1, Deps{})
-	if got.Reason != ReasonUseItem {
-		t.Fatalf("item-on-NPC nil player = %+v, want ReasonUseItem", got)
+	if got.Reason != ReasonNoPlayer {
+		t.Fatalf("item-on-NPC nil player = %+v, want ReasonNoPlayer", got)
 	}
 }

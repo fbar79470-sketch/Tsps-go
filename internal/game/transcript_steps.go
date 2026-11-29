@@ -1163,7 +1163,21 @@ func (r *runner) executeTailStep(step definition.DialogueStep, rest []playStep, 
 	// story picked from another page).
 	if action.Handled {
 		if action.End {
+			// `After` runs after the close, not before it:
+			// TS's queueMicrotask (Masters.Slayer.js:446)
+			// fires once the synchronous turn — including
+			// close() — has unwound, and closing the talk
+			// closes every interface, so an After that
+			// opens one (a task choice, the Rewards
+			// interface) must run after close() or the
+			// close swallows it. Before this the After was
+			// dropped entirely and Mortimer's choice, the
+			// post-talk offer, the Rewards open and the
+			// cancel-task ask never fired.
 			r.close()
+			if action.After != nil {
+				action.After()
+			}
 			return
 		}
 		r.run(concatPlaySteps(wrapPlaySteps(action.Steps), rest), currentRecord)

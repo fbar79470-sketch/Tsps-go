@@ -133,7 +133,7 @@ func SpawnNPCsWithHitpointsAndDefinitions(w *World, spawns []definition.NpcSpawn
 				hitpoints = resolved
 			}
 		}
-		npc.Hitpoints = hitpoints
+		npc.SetHitpoints(hitpoints)
 		npc.Facing = DirectionFromID(spawn.Facing)
 		npc.SetFace(DirectionFromID(spawn.Facing))
 		npc.MovementCoordinator().SetRadius(spawn.WanderRadius)

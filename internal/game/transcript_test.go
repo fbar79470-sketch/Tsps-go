@@ -1946,3 +1946,35 @@ func TestStartDialogueCancelAfterChainEnds(t *testing.T) {
 		t.Error("cancel after the chain ended returned true")
 	}
 }
+
+// TestActionStepAfterRunsAfterClose is the Mortimer regression:
+// a handled action step with End + After must run After AFTER
+// the talk closes (the TS queueMicrotask-after-close order,
+// Masters.Slayer.js:446). Before the fix the After was dropped
+// and Mortimer's task choice never opened.
+func TestActionStepAfterRunsAfterClose(t *testing.T) {
+	var order []string
+	pb := NewDialoguePlayback(TranscriptDeps{
+		EmitCustomEvent: func(name string, payload any) {
+			req, ok := payload.(*NpcDialogueActionEvent)
+			if !ok || name != "npc-dialogue:action" {
+				return
+			}
+			req.Handled = true
+			req.End = true
+			req.After = func() { order = append(order, "after") }
+		},
+		CloseChatbox: func(player *Player) { order = append(order, "close") },
+	})
+	r := &runner{
+		pb:      pb,
+		event:   TranscriptEvent{Player: &Player{}},
+		manager: &DialogueManager{},
+		context: &TranscriptContext{},
+	}
+	step := definition.DialogueStep{Type: "action", Action: "open_interface", Target: "Slayer Task Choice"}
+	r.executeTailStep(step, nil, nil)
+	if len(order) != 2 || order[0] != "close" || order[1] != "after" {
+		t.Fatalf("After order = %v, want [close after]", order)
+	}
+}

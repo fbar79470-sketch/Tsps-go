@@ -670,3 +670,103 @@ func TestNpcCombatMethodProviderPerAttack(t *testing.T) {
 		t.Fatal("per-attack constructor did not receive the attacking NPC each time")
 	}
 }
+
+func TestOnNpcBeforeDeathRunAll(t *testing.T) {
+	// onNpcBeforeDeath (PluginTypes.ts:1106,
+	// PluginManager.ts:1331-1336, 3542-3552): every hook runs
+	// in registration order and the emit returns whether any
+	// hook set PreventDeath.
+	h, _ := newTestHub()
+	a := newApi(h, "DeathWatch")
+	calls := 0
+	a.OnNpcBeforeDeath(func(*NpcBeforeDeathEvent) { calls++ })
+	a.OnNpcBeforeDeath(func(ev *NpcBeforeDeathEvent) {
+		calls++
+		ev.PreventDeath = true
+	})
+	// A hook after the prevention still runs (run-all).
+	a.OnNpcBeforeDeath(func(*NpcBeforeDeathEvent) { calls++ })
+	npc := combatTestNPC()
+	ev := &NpcBeforeDeathEvent{NPC: npc}
+	if !h.EmitNpcBeforeDeath(ev) {
+		t.Fatal("EmitNpcBeforeDeath = false, want true (a hook set PreventDeath)")
+	}
+	if calls != 3 {
+		t.Fatalf("calls = %d, want 3 (run-all)", calls)
+	}
+	// No hook prevents: false.
+	h2, _ := newTestHub()
+	newApi(h2, "Watch").OnNpcBeforeDeath(func(*NpcBeforeDeathEvent) {})
+	if h2.EmitNpcBeforeDeath(&NpcBeforeDeathEvent{NPC: npc}) {
+		t.Fatal("EmitNpcBeforeDeath = true, want false (no hook prevented)")
+	}
+	// No NPC: the registration wrapper skips the handler.
+	h.EmitNpcBeforeDeath(&NpcBeforeDeathEvent{})
+	if calls != 3 {
+		t.Fatalf("calls after npc-less emit = %d, want 3", calls)
+	}
+	// Nil event, nil hub: false, no panic, no calls.
+	if h.EmitNpcBeforeDeath(nil) {
+		t.Fatal("nil event emit must return false")
+	}
+	var nilHub *Hub
+	if nilHub.EmitNpcBeforeDeath(ev) {
+		t.Fatal("nil Hub emit must return false")
+	}
+	if calls != 3 {
+		t.Fatalf("calls after nil emits = %d, want 3", calls)
+	}
+	// A nil handler is ignored silently.
+	newApi(h, "Nil").OnNpcBeforeDeath(nil)
+	h.EmitNpcBeforeDeath(&NpcBeforeDeathEvent{NPC: npc})
+	if calls != 6 {
+		t.Fatalf("calls after nil-handler registration = %d, want 6", calls)
+	}
+}
+
+func TestRegisterIncomingDamageModifierThreading(t *testing.T) {
+	// registerIncomingDamageModifier (PluginTypes.ts:1510,
+	// EquipmentEffects.ts:343-347): every modifier runs in
+	// registration order; each sees the previous modifier's
+	// result (the TS shared-HitDamage threading, in the Go
+	// *int-return form); a nil return keeps the damage.
+	h, _ := newTestHub()
+	a := newApi(h, "Modifiers")
+	a.RegisterIncomingDamageModifier(func(target *game.Mobile, hit *game.HitDamage, damage int) *int {
+		v := damage / 2
+		return &v
+	})
+	a.RegisterIncomingDamageModifier(func(target *game.Mobile, hit *game.HitDamage, damage int) *int {
+		if damage != 10 {
+			t.Errorf("second modifier saw damage %d, want 10 (the halved value)", damage)
+		}
+		v := damage + 1
+		return &v
+	})
+	a.RegisterIncomingDamageModifier(func(target *game.Mobile, hit *game.HitDamage, damage int) *int {
+		return nil
+	})
+	victim := testPlayer("victim")
+	target := &victim.Mobile
+	hit := game.NewHitDamage(20, game.HitMaskRed)
+	result := h.EmitIncomingDamageModifier(target, hit, 20)
+	if result == nil || *result != 11 {
+		t.Fatalf("result = %v, want 11 (20 halved, +1)", result)
+	}
+	// No modifier changes anything: nil.
+	h2, _ := newTestHub()
+	newApi(h2, "Watch").RegisterIncomingDamageModifier(func(*game.Mobile, *game.HitDamage, int) *int { return nil })
+	if got := h2.EmitIncomingDamageModifier(target, hit, 20); got != nil {
+		t.Fatalf("nil-returning modifier must yield nil, got %v", got)
+	}
+	// Nil guards: nil hub, nil target, nil hit -> nil; a nil
+	// modifier is ignored silently.
+	var nilHub *Hub
+	if nilHub.EmitIncomingDamageModifier(target, hit, 20) != nil {
+		t.Fatal("nil Hub emit must return nil")
+	}
+	if h.EmitIncomingDamageModifier(nil, hit, 20) != nil || h.EmitIncomingDamageModifier(target, nil, 20) != nil {
+		t.Fatal("nil target/hit emit must return nil")
+	}
+	newApi(h, "Nil").RegisterIncomingDamageModifier(nil)
+}

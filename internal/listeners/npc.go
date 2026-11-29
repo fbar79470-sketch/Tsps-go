@@ -291,8 +291,9 @@ type NpcInteractionSource interface {
 // .ts:67-71); route hooks may raise the range (clamped to
 // 1..24 by emitNpcRoute, PluginManager.ts:1235-1243) or set
 // IgnoreProjectileClip. Location is the NPC's tile at click
-// time. ItemID (the item-on-NPC route field) has no click-path
-// form and is omitted.
+// time. ItemID is the used item's id on item-on-NPC routes
+// (UseItemPacketListener.ts:168 carries itemId on the route
+// event); it is 0 on click paths, which carry no item.
 type NpcRouteRequest struct {
 	Player               *game.Player
 	NPC                  *game.NPC
@@ -300,6 +301,7 @@ type NpcRouteRequest struct {
 	NpcID                int
 	NpcIndex             int
 	ClickType            int
+	ItemID               int
 	Location             game.Location
 	Range                int
 	IgnoreProjectileClip bool

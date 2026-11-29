@@ -81,6 +81,21 @@
 //     denies, anything else passes — CombatFactory.ts:779-789)
 //     and canAttackByPolicy's global hook (after the area
 //     hooks — CombatFactory.ts:860-871).
+//   - emitNpcBeforeDeath (PluginManager.ts:1331-1336): run ALL
+//     hooks, then return preventDeath. The game-side seam is
+//     CombatHooks.OnNpcBeforeDeath (internal/game), wired by
+//     the coordinator in cmd/server/combatwiring.go; the emit
+//     site is the death task's beginDeath (combat_death.go).
+//   - registerIncomingDamageModifier (PluginTypes.ts:1510,
+//     EquipmentEffects.ts:231-236, 343-347): the hub-side
+//     modifier list behind the game-side seam
+//     CombatHooks.ModifyIncomingDamage (internal/game), wired
+//     by the coordinator in cmd/server/combatwiring.go. Each
+//     modifier runs in registration order and sees the
+//     current damage; nil keeps it, a non-nil return replaces
+//     it (threaded, like TS's shared HitDamage). The emit
+//     site is CombatFactory.applyIncomingHitDamage
+//     (combat_factory.go), players only, damage > 0.
 //
 // EMIT-SITE SEAM (game never imports plugins): the combat and death
 // pipelines live in internal/game (Worker 2) and cannot call these
@@ -131,10 +146,18 @@
 //
 // NOT PORTED — the combat families whose emit sites need Worker 2
 // pipeline types or call sites outside the Phase 16 contracts (see
-// the unfired-family table in hooks.go): onNpcBeforeDeath,
-// onNpcHitModify, onPlayerHitModify, onPlayerBeforeDeath,
+// the unfired-family table in hooks.go): onNpcHitModify,
+// onPlayerHitModify, onPlayerBeforeDeath,
 // onPlayerDealtDamage, onAttackTiming, onAnimationStall,
 // onAttackSpeed, and onNpcAggressionTolerance.
+// onNpcBeforeDeath landed in phase 54: the game-side
+// CombatHooks.OnNpcBeforeDeath seam already existed (fired at
+// combat_death.go beginDeath); the phase added the hub family plus
+// the cmd/server wiring, mirroring OnNpcDeath. The incoming-damage
+// modifier landed in phase 54 the same way: the game-side
+// CombatHooks.ModifyIncomingDamage seam already existed (applied
+// at combat_factory.go ApplyIncomingHitDamage); the phase added
+// the hub-side modifier list plus the cmd/server wiring.
 // onCanAttack landed in phase 26: its allow-veto gate helper already existed (runAllowVetoGate,
 // gates.go), and the phase added the hub family plus the
 // CombatHooks.OnCanAttack seam and the canAttackPermission emit
@@ -148,9 +171,11 @@
 // spells.go, with the CombatHooks spell seams wired in
 // cmd/server/combatwiring.go; registerSpellRuneSource is
 // Api.RegisterSpellRuneSource in the same file.
-// onPlayerOption and
-// onItemOnNpc stay table-only with their listeners (walk-to-entity
-// is NOT STARTED; see internal/listeners). registerNpcCombatOption
+// onPlayerOption stays table-only with its listener
+// (walk-to-entity for player options is NOT STARTED; see
+// internal/listeners). onItemOnNpc landed in phase 54 in
+// itemonnpc.go, fired by the item-on-NPC listener.
+// registerNpcCombatOption
 // (PluginTypes.ts:1540) stays table-only: it mutates the
 // NpcDefinition combat-options set, which has no Go registry.
 
@@ -191,6 +216,18 @@ type NpcDeathRemains struct {
 	// RespawnTicks is the respawn delay, when HasRespawnTicks.
 	RespawnTicks    int
 	HasRespawnTicks bool
+}
+
+// NpcBeforeDeathEvent is the payload of the onNpcBeforeDeath
+// hooks. It mirrors PluginNpcBeforeDeathEvent
+// (PluginTypes.ts:264-267): the NPC and the prevent-death flag.
+// A hook that sets PreventDeath keeps the NPC alive at its
+// current hitpoints: the death sequence never starts
+// (NPC.ts appendDeath returns before isDying is set; the Go
+// call site is Combat.beginDeath, combat_death.go).
+type NpcBeforeDeathEvent struct {
+	NPC          *game.NPC
+	PreventDeath bool
 }
 
 // NpcDeathEvent is the payload of the onNpcDeath hooks. It mirrors
@@ -393,6 +430,32 @@ type CombatHitDamageEvent struct {
 	Accurate   bool
 }
 
+// IncomingDamageModifierEvent is the hub-side carrier of one
+// registerIncomingDamageModifier call. It is NOT a TS event type:
+// TS's modifier is a bare function (entity, hitDamage, context)
+// (PluginTypes.ts:1510; EquipmentEffects.ts:39, 231-236, 343-347)
+// that mutates hitDamage via setDamage. The Go engine seam
+// (game.Hooks.ModifyIncomingDamage, combat_hooks.go:292-296)
+// takes the same shape as a func returning *int, and the Api
+// method keeps that shape; this event is the hub's internal
+// threading form: Target and Hit are the seam's arguments,
+// Damage is the current damage (each modifier in registration
+// order sees the previous modifier's result, like TS's shared
+// HitDamage), and Result is the final answer — nil when no
+// modifier changed the damage, otherwise the damage the emit
+// returns. The TS context argument (IncomingDamageContext:
+// attacker, meleeAttackBonusIndex) has no Go carrier: the game
+// seam does not pass it, so a Go modifier does not receive it.
+// Direct mutation of Hit (hitDamage.setDamage, the TS style)
+// is NOT the Go contract: the hub threads the returned values,
+// and the game seam applies only the returned *int.
+type IncomingDamageModifierEvent struct {
+	Target *game.Mobile
+	Hit    *game.HitDamage
+	Damage int
+	Result *int
+}
+
 // CombatHitResolvedEvent is the payload of the onCombatHitResolved
 // hooks. It mirrors PluginCombatHitResolvedEvent
 // (PluginTypes.ts:657-660): a hit has resolved (landed). Hit is
@@ -474,6 +537,18 @@ func (r *hookRegistry) snapshotNpcDeath() []hookEntry[*NpcDeathEvent] {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return append([]hookEntry[*NpcDeathEvent](nil), r.npcDeath...)
+}
+
+func (r *hookRegistry) addNpcBeforeDeath(e hookEntry[*NpcBeforeDeathEvent]) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.npcBeforeDeath = append(r.npcBeforeDeath, e)
+}
+
+func (r *hookRegistry) snapshotNpcBeforeDeath() []hookEntry[*NpcBeforeDeathEvent] {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return append([]hookEntry[*NpcBeforeDeathEvent](nil), r.npcBeforeDeath...)
 }
 
 func (r *hookRegistry) addNpcAttackOption(e hookEntry[*NpcAttackOptionEvent]) {
@@ -644,6 +719,18 @@ func (r *hookRegistry) snapshotCanAttack() []hookEntry[*CanAttackEvent] {
 	return append([]hookEntry[*CanAttackEvent](nil), r.canAttack...)
 }
 
+func (r *hookRegistry) addIncomingDamageModifier(e hookEntry[*IncomingDamageModifierEvent]) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.incomingDamageModifier = append(r.incomingDamageModifier, e)
+}
+
+func (r *hookRegistry) snapshotIncomingDamageModifier() []hookEntry[*IncomingDamageModifierEvent] {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return append([]hookEntry[*IncomingDamageModifierEvent](nil), r.incomingDamageModifier...)
+}
+
 // --- registration methods ---
 
 // OnNpcDeath registers an NPC-death hook, mirroring onNpcDeath
@@ -661,6 +748,29 @@ func (a *Api) OnNpcDeath(handler func(*NpcDeathEvent)) {
 	}
 	a.hub.hooks.addNpcDeath(hookEntry[*NpcDeathEvent]{pluginName: a.name, handler: func(event *NpcDeathEvent) {
 		if event == nil || event.Killer == nil || event.NPC == nil {
+			return
+		}
+		handler(event)
+	}})
+}
+
+// OnNpcBeforeDeath registers an NPC-before-death hook, mirroring
+// onNpcBeforeDeath (PluginTypes.ts:1106). Hooks run in
+// registration order, all of them (EmitNpcBeforeDeath); the emit
+// returns whether any hook set PreventDeath. A nil handler is
+// ignored silently, mirroring the createApi guard
+// (PluginManager.ts:3542-3552). The stored handler wraps the
+// plugin's with the TS guard: an event without an NPC never
+// reaches the plugin's handler.
+func (a *Api) OnNpcBeforeDeath(handler func(*NpcBeforeDeathEvent)) {
+	if handler == nil {
+		return
+	}
+	if !a.canRegister("onNpcBeforeDeath") {
+		return
+	}
+	a.hub.hooks.addNpcBeforeDeath(hookEntry[*NpcBeforeDeathEvent]{pluginName: a.name, handler: func(event *NpcBeforeDeathEvent) {
+		if event == nil || event.NPC == nil {
 			return
 		}
 		handler(event)
@@ -893,6 +1003,43 @@ func (a *Api) OnCombatHitDamage(handler func(*CombatHitDamageEvent)) {
 	a.hub.hooks.addCombatHitDamage(hookEntry[*CombatHitDamageEvent]{pluginName: a.name, handler: handler})
 }
 
+// RegisterIncomingDamageModifier registers an incoming-damage
+// modifier, mirroring registerIncomingDamageModifier
+// (PluginTypes.ts:1510). The modifier's Go shape is the engine
+// seam's shape (game.Hooks.ModifyIncomingDamage,
+// combat_hooks.go:292-296): func(target, hit, damage) *int —
+// nil keeps the damage, a non-nil return replaces it. That is
+// the Go form of TS's (victim, hitDamage, context) modifier
+// calling hitDamage.setDamage (EquipmentEffects.ts:39, 343-347):
+// TS mutates the shared HitDamage in place, so each modifier in
+// registration order sees the previous modifier's result; Go
+// threads the returned values the same way (the hub emit feeds
+// each modifier the current damage). The TS context argument
+// (IncomingDamageContext: attacker, meleeAttackBonusIndex) has
+// no Go carrier — the game seam does not pass it. A nil modifier
+// is ignored silently, mirroring the createApi guard
+// (PluginManager.ts:4781-4783, via EquipmentEffects.ts:231-236:
+// a non-function modifier is not registered). The stored
+// handler wraps the modifier with the nil guards: an event
+// without a target or hit never reaches it.
+func (a *Api) RegisterIncomingDamageModifier(modifier func(target *game.Mobile, hit *game.HitDamage, damage int) *int) {
+	if modifier == nil {
+		return
+	}
+	if !a.canRegister("registerIncomingDamageModifier") {
+		return
+	}
+	a.hub.hooks.addIncomingDamageModifier(hookEntry[*IncomingDamageModifierEvent]{pluginName: a.name, handler: func(event *IncomingDamageModifierEvent) {
+		if event == nil || event.Target == nil || event.Hit == nil {
+			return
+		}
+		if result := modifier(event.Target, event.Hit, event.Damage); result != nil {
+			event.Result = result
+			event.Damage = *result
+		}
+	}})
+}
+
 // OnCombatHitResolved registers a hit-resolved hook, mirroring
 // onCombatHitResolved (PluginTypes.ts:1159). Hooks run in
 // registration order, all of them (EmitCombatHitResolved). A nil
@@ -967,6 +1114,27 @@ func (h *Hub) EmitNpcDeath(event *NpcDeathEvent) {
 		return
 	}
 	emitHooks(h.Logger(), "npc_death", h.hooks.snapshotNpcDeath(), event)
+}
+
+// EmitNpcBeforeDeath runs the NPC-before-death hooks in
+// registration order and reports whether any hook set
+// PreventDeath, mirroring PluginManager.emitNpcBeforeDeath
+// (PluginManager.ts:1331-1336) with label "npc_before_death":
+// every hook runs; the return is event.preventDeath. A nil Hub,
+// a Hub without a registry, or a nil event returns false (the
+// nil-event guard is Go-only; TS has no nil-event equivalent,
+// and the registration wrappers would skip a nil event anyway,
+// so the outcome is identical). An event without an NPC runs no
+// plugin handler, through the wrapper.
+//
+// The production call site is the NPC death task, through the
+// game-side CombatHooks seam (see the file header).
+func (h *Hub) EmitNpcBeforeDeath(event *NpcBeforeDeathEvent) bool {
+	if h == nil || h.hooks == nil || event == nil {
+		return false
+	}
+	emitHooks(h.Logger(), "npc_before_death", h.hooks.snapshotNpcBeforeDeath(), event)
+	return event.PreventDeath
 }
 
 // EmitNpcAttackOption runs an NPC's combat option through the
@@ -1183,6 +1351,30 @@ func (h *Hub) EmitCombatHitDamage(event *CombatHitDamageEvent) {
 		return
 	}
 	emitHooks(h.Logger(), "combat_hit_damage", h.hooks.snapshotCombatHitDamage(), event)
+}
+
+// EmitIncomingDamageModifier runs the registered incoming-damage
+// modifiers in registration order over damage and reports the
+// final damage, or nil when no modifier changed it, mirroring
+// the apply loop in EquipmentEffects.applyIncomingDamageModifiers
+// (EquipmentEffects.ts:343-347) with label
+// "incoming_damage_modifier": every modifier runs; each sees
+// the current damage (the threading the Api method documents);
+// a nil return keeps the damage. A nil Hub, a Hub without a
+// registry, a nil target, or a nil hit returns nil (no opinion
+// — the game seam keeps the damage). The caller floors a
+// negative answer at 0, as the game seam does
+// (ApplyIncomingHitDamage, combat_factory.go).
+//
+// The production call site is the incoming-damage application,
+// through the game-side CombatHooks seam (see the file header).
+func (h *Hub) EmitIncomingDamageModifier(target *game.Mobile, hit *game.HitDamage, damage int) *int {
+	if h == nil || h.hooks == nil || target == nil || hit == nil {
+		return nil
+	}
+	event := &IncomingDamageModifierEvent{Target: target, Hit: hit, Damage: damage}
+	emitHooks(h.Logger(), "incoming_damage_modifier", h.hooks.snapshotIncomingDamageModifier(), event)
+	return event.Result
 }
 
 // EmitCombatHitResolved runs the hit-resolved hooks in

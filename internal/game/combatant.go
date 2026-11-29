@@ -276,13 +276,16 @@ func (c npcCombatant) NPCDef() NPCCombatDefinition {
 	return npcCombatDefinition(c.n)
 }
 func (c npcCombatant) Hitpoints() int {
-	if c.n.Hitpoints != 0 {
+	if c.n.Hitpoints != 0 || c.n.hitpointsSet {
 		return c.n.Hitpoints
 	}
-	// Zero means unset (npc.go): the TS constructor value.
+	// Zero and never set means unset (npc.go): the TS
+	// constructor value. A set 0 is a real 0 (a finisher
+	// monster kept alive at 0 HP) and must not fall back
+	// to the maximum.
 	return c.n.Definition().Hitpoints()
 }
-func (c npcCombatant) SetHitpoints(hp int) { c.n.Hitpoints = hp }
+func (c npcCombatant) SetHitpoints(hp int) { c.n.SetHitpoints(hp) }
 func (c npcCombatant) MaxHitpoints() int   { return c.n.Definition().Hitpoints() }
 func (c npcCombatant) Dying() bool         { return c.n.Dying }
 func (c npcCombatant) SetDying(dying bool) { c.n.Dying = dying }
@@ -446,6 +449,17 @@ func (p *Player) IsDying() bool {
 // Player value embeds it but never bound its combat state
 // through the typed GetCombat.
 func (m *Mobile) AsPlayer() *Player { return combatantFor(m).Player() }
+
+// AsNPC returns this Mobile as an *NPC, or nil when it is not
+// an NPC (Mobile.ts:992, getAsNpc — the NPC side of
+// getAsPlayer). Nil-safe: a nil Mobile yields nil. Like
+// AsPlayer, it reads the bound combatant identity; an unbound
+// Mobile yields nil even when an NPC value embeds it but never
+// bound its combat state through the typed GetCombat. This is
+// the content-facing Mobile->NPC resolution: combat events
+// carry only *Mobile, and handlers resolve the monster through
+// this (the Slayer combat gate and equipment rules).
+func (m *Mobile) AsNPC() *NPC { return combatantFor(m).NPC() }
 
 // ItemBonusSource is the optional bonus read on an
 // ItemDefinitionSource (the ItemAnimationSource precedent in

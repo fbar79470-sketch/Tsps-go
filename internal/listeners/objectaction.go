@@ -239,6 +239,15 @@ type ObjectHooks struct {
 	// UseItem routes (the item-on-ground-item route is in
 	// useitem.go).
 	EmitItemOnGroundItem func(*ItemOnGroundItemEvent) bool
+	// EmitItemOnNpc fires the onItemOnNpc hooks (all hooks,
+	// in registration order) and reports whether the use was
+	// handled. Unhandled uses are silent — itemOnNpc has no
+	// fallback message. The field lives here, beside
+	// EmitItemOnItem, because both are UseItem routes (the
+	// item-on-NPC route is in useitem.go). The emit fires
+	// from the walk-to-entity arrival closure, not from the
+	// route itself.
+	EmitItemOnNpc func(*ItemOnNpcEvent) bool
 	// EmitOperated delivers the object:operated event for a
 	// claimed interaction.
 	EmitOperated func(*ObjectOperatedEvent)

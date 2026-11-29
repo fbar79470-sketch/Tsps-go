@@ -169,7 +169,7 @@ func combatTestNPC(t *testing.T, id, x, y int, def *combatFakeDef) *NPC {
 		def = newCombatFakeDef()
 	}
 	n.SetDefinition(def)
-	n.Hitpoints = def.Hitpoints()
+	n.SetHitpoints(def.Hitpoints())
 	n.GetCombat() // bind identity + coordinator seams
 	return n
 }

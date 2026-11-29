@@ -389,7 +389,7 @@ func (e *entTrunk) tick() {
 		// be chopped: a locked 1 HP, as the other remains
 		// (RuniteGolem.plugin.js, Araxxor's corpse). The
 		// respawn is a new NPC.
-		p.npc.Hitpoints = 1
+		p.npc.SetHitpoints(1)
 		p.npc.SetHitpointsLocked(true)
 		p.npc.SetPoisonDamage(0)
 		p.npc.SetNpcTransformationID(Ents.TrunkID)

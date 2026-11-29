@@ -104,10 +104,14 @@ type TableSource interface {
 }
 
 // TableRoller is the roller seam (Worker B): B's *Roller
-// satisfies it (RollTable, roller.go:113). Tests fake it.
+// satisfies it (RollTable, roller.go:113; RollOnce, the extra
+// main roll for "npc-drops:extra-rolls"). Tests fake it.
 type TableRoller interface {
 	// RollTable rolls one kill of table and returns the drops.
 	RollTable(table *Table, ctx KillContext) []Drop
+	// RollOnce rolls one extra main roll of table (first=false:
+	// once-per-kill entries do not repeat) and returns the drops.
+	RollOnce(table *Table, ctx KillContext) []Drop
 }
 
 // Reloader reloads the three drop files and reports the loaded
@@ -226,6 +230,61 @@ type LocationEvent struct {
 	NpcID    int
 	Location game.Location
 	Public   bool
+}
+
+// ExtraRollsEvent is the payload of "npc-drops:extra-rolls"
+// (phase 54): a listener asks for extra rolls of a named NPC's
+// table — the Bloodthirsty superior shape ("six rolls in all on
+// its normal monster's table (what its own table already rolls
+// counts)", Bloodthirsty.LeagueRelics.js, rollTable). The
+// listener rolls Rolls extra MAIN rolls of the NpcID table and
+// appends them to Drops; always drops never repeat (they are
+// once-per-kill by definition, RollTable doc) and tertiary rows
+// are per-kill chances, not main rolls. NpcID resolves the
+// table — the TableSource interface has no name→id lookup, so
+// NPCName cannot resolve it; NPCName is informational only
+// (the emitter fills it for logging). Location is the death
+// tile, for the roll context. Placement is the emitter's
+// business: the expected integration is a Superiors
+// "npc-drops:add" handler emitting this event and appending the
+// result to add.Drops, which dropFor then places normally.
+type ExtraRollsEvent struct {
+	Killer   *game.Player
+	NPC      *game.NPC
+	NpcID    int
+	NPCName  string
+	Rolls    int
+	Location game.Location
+	Drops    []Drop
+}
+
+// extraRolls is the "npc-drops:extra-rolls" listener: it rolls
+// Rolls extra main rolls of the event's NPC table into
+// Drops. A non-*ExtraRollsEvent payload, a non-positive Rolls,
+// no roller, or no table for the NPC rolls nothing. The table
+// resolves through tableForNpc, so a multi-table NPC re-runs
+// the "npc-drops:table" pick — the same resolution the base
+// kill used.
+func (n *npcDrops) extraRolls(payload any) {
+	ev, ok := payload.(*ExtraRollsEvent)
+	if !ok || ev == nil {
+		return
+	}
+	if ev.Rolls <= 0 {
+		return
+	}
+	roller := n.tableRoller()
+	if roller == nil {
+		return
+	}
+	table := n.tableForNpc(ev.NpcID, ev.Killer, ev.NPC)
+	if table == nil {
+		return
+	}
+	ctx := n.killContext(ev.Killer, ev.NPC, ev.NpcID, ev.Location, nil)
+	for i := 0; i < ev.Rolls; i++ {
+		ev.Drops = append(ev.Drops, roller.RollOnce(table, ctx)...)
+	}
 }
 
 // npcDrops is the plugin's per-registration state: the emit func
@@ -375,7 +434,9 @@ func (n *npcDrops) dropFor(killer *game.Player, npc *game.NPC, npcID int, locati
 }
 
 // killContext builds the roller's context for a kill (B's
-// KillContext, types.go): the NPC name from the drop file (the
+// KillContext, types.go): the killer, the killed NPC object and
+// its content id, and the custom-event emit (the tertiary-chance
+// emit reads all four); the NPC name from the drop file (the
 // Looting-bag gate reads it), the combat level from the NPC
 // definition (0 when the definition carries none — the roller
 // falls back to the lowest seed category, as TS does for an
@@ -383,7 +444,7 @@ func (n *npcDrops) dropFor(killer *game.Player, npc *game.NPC, npcID int, locati
 // death tile's map y (the Legends' Quest talisman substitution
 // reads MapY >= 6400 as underground).
 func (n *npcDrops) killContext(killer *game.Player, npc *game.NPC, npcID int, location game.Location, damagers []*game.Player) KillContext {
-	ctx := KillContext{MapY: location.Y}
+	ctx := KillContext{Player: killer, NPC: npc, NpcID: npcID, MapY: location.Y, Emit: n.emit}
 	if source := n.tableSource(); source != nil {
 		ctx.NPCName = source.NPCName(npcID)
 	}
@@ -556,6 +617,7 @@ var Plugin = plugins.Plugin{
 		inst := newNpcDrops()
 		inst.emit = api.EmitCustomEvent
 		api.OnNpcDeath(inst.npcDied)
+		api.OnCustomEvent("npc-drops:extra-rolls", inst.extraRolls)
 		api.RegisterCommand("reloaddrops", inst.reloadDrops, game.RightsOwner, "Reload NPC drops")
 	},
 }

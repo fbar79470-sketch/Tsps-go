@@ -281,6 +281,7 @@ func buildServer(opts Options) (*Server, error) {
 	areaManager, wilderness := newAreaManagerAndWilderness(worldDef, world.RegionManager())
 	world.SetAreaManager(areaManager)
 	installFishingWilderness(wilderness)
+	installSlayerWilderness(wilderness)
 	// Definition loading + custom overlays + spawns (see
 	// definitionwiring.go): after the RegionManager is installed
 	// (object spawns clip through it) and before the engine
@@ -298,6 +299,15 @@ func buildServer(opts Options) (*Server, error) {
 	// definition load (the table source + roller read the loaded
 	// Store) and before the engine starts.
 	installNpcDropsWiring(wilderness, store)
+	// Slayer definition seams (see slayerwiring.go): installed
+	// after the definition load (the Slayer-level and hitpoints
+	// lookups read the loaded Store) and before the engine
+	// starts.
+	installSlayerDefinitionSeams(store)
+	// NPC spawner wiring (see spawnnpcwiring.go): installed after
+	// the definition load (the hitpoints + definition sources
+	// read the loaded Store) and before the engine starts.
+	installNpcSpawner(hub, world, store)
 	// Shop manager (see shopwiring.go): built after the
 	// definition load (the runtime shops initialize from the
 	// loaded definitions) and before the dialogue playback

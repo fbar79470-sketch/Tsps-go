@@ -246,9 +246,9 @@ func (n *NPC) Clone() *NPC {
 	// definition (a 0 hitpoints override) must not respawn an
 	// NPC with 0 hitpoints, which the attack gate reads as
 	// dead/dying and would make unattackable.
-	clone.Hitpoints = clone.Definition().Hitpoints()
+	clone.SetHitpoints(clone.Definition().Hitpoints())
 	if clone.Hitpoints <= 0 {
-		clone.Hitpoints = DefaultNPCHitpoints
+		clone.SetHitpoints(DefaultNPCHitpoints)
 	}
 	return clone
 }

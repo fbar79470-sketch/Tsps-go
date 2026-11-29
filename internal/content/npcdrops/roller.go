@@ -107,9 +107,13 @@ func (r *Roller) legendsComplete() bool {
 // implemented in this phase (plan §2): the boss rare multiplier
 // (at default config 1 every entry is in the main pool, so no boost
 // logic is exact), Ring of Wealth (nothing rows stay in the
-// rareDrop/gem/megaRare pools), tertiary guarantee rules and chance
-// rules (no providers exist in Go — all multipliers are 1), and
-// location filtering (drop-locations.json is not imported).
+// rareDrop/gem/megaRare pools), the main-roll chance rules (the
+// "npc-drops:chance" emit is not wired into the main roll — see
+// chance.go; the multiplier stays 1 there), and location filtering
+// (drop-locations.json is not imported). Tertiary-chance rules ARE
+// implemented (phase 54, tertiary.go): a ctx.Emit answers
+// "npc-drops:tertiary-chance" once per RollTable, and the first
+// matching rule supplies the row's chance.
 func (r *Roller) RollTable(table *Table, ctx KillContext) []Drop {
 	if table == nil {
 		return nil
@@ -146,10 +150,41 @@ func (r *Roller) RollTable(table *Table, ctx KillContext) []Drop {
 		}
 	}
 
+	// Tertiary-chance rules (tertiary.go): emitted once per
+	// RollTable with tertiary rows, before the loop.
+	var rules []TertiaryChanceRule
+	if len(table.Tertiary) > 0 {
+		rules = r.tertiaryChanceRules(ctx)
+	}
+
 	for i := range table.Tertiary {
 		e := &table.Tertiary[i]
 		// A quest plugin refusing the row suppresses it outright.
 		if v, ok := verdicts[e.ItemID]; ok && v.answered && !v.allowed {
+			continue
+		}
+		// Looting-bag rows drop only in the Wilderness, never from
+		// Aviansie / Abyssal demon / Black chinchompa
+		// (NpcDrops.plugin.js:55-56, :1043).
+		if e.Name == LootingBagName && !r.lootingBagDrops(ctx) {
+			continue
+		}
+		// A tertiary-chance rule supplies the row's chance
+		// (tertiary.go): the first matching rule replaces the
+		// table rate AND the 1/1 conditional skip below — a
+		// guarantee resolves unconditionally when accepted,
+		// an OutOf rule rolls 1/OutOf, and a matched row that
+		// neither guarantees nor hits drops nothing. A row
+		// with no matching rule rolls as before. The
+		// quest-verdict refusal and the Looting-bag gate above
+		// still suppress a ruled row: they are conditions on
+		// the drop itself, not rates.
+		if rule, ok := tertiaryRuleFor(rules, e); ok {
+			if rule.Guarantee && (rule.Accept == nil || rule.Accept(e)) {
+				drops = append(drops, r.resolveEntry(e, ctx)...)
+			} else if rule.OutOf > 0 && r.hitRate(rule.OutOf) {
+				drops = append(drops, r.resolveEntry(e, ctx)...)
+			}
 			continue
 		}
 		// A tertiary at 1/1 is a conditional drop, not a guaranteed
@@ -159,12 +194,6 @@ func (r *Roller) RollTable(table *Table, ctx KillContext) []Drop {
 		// unless a quest plugin answered allowed:true above.
 		// (NpcDrops.plugin.js:1033-1041.)
 		if v, ok := verdicts[e.ItemID]; !(ok && v.answered && v.allowed) && e.OutOf <= 1 {
-			continue
-		}
-		// Looting-bag rows drop only in the Wilderness, never from
-		// Aviansie / Abyssal demon / Black chinchompa
-		// (NpcDrops.plugin.js:55-56, :1043).
-		if e.Name == LootingBagName && !r.lootingBagDrops(ctx) {
 			continue
 		}
 		if r.hits(e, 1) {
@@ -237,6 +266,19 @@ func (r *Roller) questVerdicts(table *Table) map[int]questVerdict {
 // (NpcDrops.plugin.js:97-101, lootingBagDrops).
 func (r *Roller) lootingBagDrops(ctx KillContext) bool {
 	return ctx.InWilderness && !lootingBagExcludedNPCs[ctx.NPCName]
+}
+
+// RollOnce is one extra main roll of table (the
+// "npc-drops:extra-rolls" listener, npcdrops.go): rollOnce with
+// first=false, so once-per-kill entries do not repeat — the base
+// kill roll already ran them — and always drops do not repeat
+// either (RollTable handles them, never rollOnce). A nil table
+// rolls nothing.
+func (r *Roller) RollOnce(table *Table, ctx KillContext) []Drop {
+	if table == nil {
+		return nil
+	}
+	return r.rollOnce(table, ctx, false)
 }
 
 // rollOnce is one main-table roll (NpcDrops.plugin.js:867-955).

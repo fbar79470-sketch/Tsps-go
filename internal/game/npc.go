@@ -79,6 +79,14 @@ type NPC struct {
 	// assigns it. See above.
 	Hitpoints int
 
+	// hitpointsSet reports whether Hitpoints was ever assigned
+	// (spawn, respawn, SetHitpoints). Hitpoints() must not treat
+	// a legitimately-0 HP as "unset": a finisher monster kept
+	// alive at 0 HP read back its definition (max) HP, so every
+	// later hit "healed" it and the rock hammer always saw it
+	// as too strong.
+	hitpointsSet bool
+
 	Dying   bool
 	Visible bool
 
@@ -360,6 +368,18 @@ func (n *NPC) SetNpcTransformationID(id int) {
 // isHitpointsLocked). A nil NPC reads unlocked.
 func (n *NPC) IsHitpointsLocked() bool {
 	return n != nil && n.hitpointsLocked
+}
+
+// SetHitpoints assigns current hitpoints and marks them set,
+// so a later read of 0 stays 0 instead of falling back to
+// the definition's maximum (see npcCombatant.Hitpoints).
+// A nil NPC is a no-op.
+func (n *NPC) SetHitpoints(hp int) {
+	if n == nil {
+		return
+	}
+	n.Hitpoints = hp
+	n.hitpointsSet = true
 }
 
 // SetHitpointsLocked sets the hitpoints lock (NPC.ts:1107,

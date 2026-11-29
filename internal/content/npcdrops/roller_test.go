@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"tsps-go/internal/game"
 )
 
 // Tests for the drop-table roller.
@@ -1313,5 +1315,229 @@ func TestAllRealTablesRoll(t *testing.T) {
 	// 4 ordered tables x 3 kills.
 	if orderedLines != 12 {
 		t.Errorf("ordered fail-closed lines = %d, want 12", orderedLines)
+	}
+}
+
+func TestTertiaryChanceRules(t *testing.T) {
+	// npc-drops:tertiary-chance (phase 54, tertiary.go): the
+	// first matching rule supplies a tertiary row's chance,
+	// replacing the table rate and the 1/1 conditional skip.
+	// The table carries one 1/1 conditional clue row and one
+	// ordinary 1/100 bones row.
+	clueTable := func() *Table {
+		return &Table{
+			ID: "clue-test",
+			Tertiary: []Entry{
+				{ItemID: 2677, Name: "Clue scroll (easy)", Quantity: [2]int{1, 1}, Weight: 1, OutOf: 1},
+				{ItemID: 1001, Name: "Bones", Quantity: [2]int{1, 1}, Weight: 1, OutOf: 100},
+			},
+		}
+	}
+	// No emit: the 1/1 row is skipped as today; the 1/100 row
+	// misses on the scripted draw (0.5*100 = 50 >= 1).
+	r := NewRoller(nil)
+	r.RNG = &scriptedRNG{floats: []float64{0.5}, ints: []int{0}}
+	if drops := r.RollTable(clueTable(), KillContext{}); len(drops) != 0 {
+		t.Fatalf("no-emit case: drops = %+v, want none", drops)
+	}
+	// A rule with OutOf 1 guarantees the clue row (the Clues
+	// relic shape): the clue draw hits (0.5*1 < 1) and the
+	// bones row then misses on its own draw (0.5*100 >= 1).
+	emits := 0
+	emitOutOf1 := func(name string, payload any) {
+		emits++
+		if name != "npc-drops:tertiary-chance" {
+			t.Errorf("emit name = %q, want npc-drops:tertiary-chance", name)
+		}
+		req := payload.(*TertiaryChanceEvent)
+		req.Rules = append(req.Rules, TertiaryChanceRule{Pattern: "/^clue scroll \\(/", OutOf: 1})
+	}
+	r.RNG = &scriptedRNG{floats: []float64{0.5, 0.5}, ints: []int{0}}
+	if drops := r.RollTable(clueTable(), KillContext{Emit: emitOutOf1}); len(drops) != 1 || drops[0].ItemID != 2677 {
+		t.Fatalf("outOf-1 case: drops = %+v, want [{2677 1}]", drops)
+	}
+	if emits != 1 {
+		t.Fatalf("emits = %d, want 1 (once per RollTable)", emits)
+	}
+	// A rule with a huge OutOf never hits (0.5*1e6 >= 1), and
+	// the row drops nothing — the rule replaced the rate.
+	emits = 0
+	emitHuge := func(name string, payload any) {
+		emits++
+		req := payload.(*TertiaryChanceEvent)
+		req.Rules = append(req.Rules, TertiaryChanceRule{Pattern: "Clue scroll (easy)", OutOf: 1000000})
+	}
+	r.RNG = &scriptedRNG{floats: []float64{0.5, 0.5}, ints: []int{0}}
+	if drops := r.RollTable(clueTable(), KillContext{Emit: emitHuge}); len(drops) != 0 {
+		t.Fatalf("huge-outOf case: drops = %+v, want none", drops)
+	}
+	// Guarantee + Accept false drops nothing; the row is
+	// decided by the rule, not the table rate.
+	emitRefused := func(name string, payload any) {
+		req := payload.(*TertiaryChanceEvent)
+		req.Rules = append(req.Rules, TertiaryChanceRule{
+			Pattern:   "Clue scroll (easy)",
+			Guarantee: true,
+			Accept:    func(*Entry) bool { return false },
+		})
+	}
+	r.RNG = &scriptedRNG{floats: []float64{0.5, 0.5}, ints: []int{0}}
+	if drops := r.RollTable(clueTable(), KillContext{Emit: emitRefused}); len(drops) != 0 {
+		t.Fatalf("refused-guarantee case: drops = %+v, want none", drops)
+	}
+	// Guarantee with no Accept resolves unconditionally (the
+	// Bloodthirsty shape): no draw is consumed for the clue
+	// row, so the bones row draws first (0.5*100 >= 1, miss).
+	emitGuarantee := func(name string, payload any) {
+		req := payload.(*TertiaryChanceEvent)
+		req.Rules = append(req.Rules, TertiaryChanceRule{Pattern: "Clue scroll (easy)", Guarantee: true})
+	}
+	r.RNG = &scriptedRNG{floats: []float64{0.5}, ints: []int{0}}
+	if drops := r.RollTable(clueTable(), KillContext{Emit: emitGuarantee}); len(drops) != 1 || drops[0].ItemID != 2677 {
+		t.Fatalf("guarantee case: drops = %+v, want [{2677 1}]", drops)
+	}
+	// First matching rule wins: a huge-OutOf rule first means
+	// the row drops nothing even though a later OutOf-1 rule
+	// would hit it.
+	emitFirstWins := func(name string, payload any) {
+		req := payload.(*TertiaryChanceEvent)
+		req.Rules = append(req.Rules,
+			TertiaryChanceRule{Pattern: "/^clue scroll \\(/", OutOf: 1000000},
+			TertiaryChanceRule{Pattern: "/^clue scroll \\(/", OutOf: 1},
+		)
+	}
+	r.RNG = &scriptedRNG{floats: []float64{0.5, 0.5}, ints: []int{0}}
+	if drops := r.RollTable(clueTable(), KillContext{Emit: emitFirstWins}); len(drops) != 0 {
+		t.Fatalf("first-match case: drops = %+v, want none", drops)
+	}
+	// A rule matching a different name leaves the 1/1 row
+	// skipped.
+	emitUnrelated := func(name string, payload any) {
+		req := payload.(*TertiaryChanceEvent)
+		req.Rules = append(req.Rules, TertiaryChanceRule{Pattern: "Dragon bones", OutOf: 1})
+	}
+	r.RNG = &scriptedRNG{floats: []float64{0.5}, ints: []int{0}}
+	if drops := r.RollTable(clueTable(), KillContext{Emit: emitUnrelated}); len(drops) != 0 {
+		t.Fatalf("unrelated-rule case: drops = %+v, want none", drops)
+	}
+	// A rule REPLACES the table rate: the 1/100 bones row with
+	// a huge-OutOf rule never drops, even on a draw that would
+	// hit the table rate (0.005*100 = 0.5 < 1).
+	bonesTable := &Table{
+		ID: "bones-test",
+		Tertiary: []Entry{
+			{ItemID: 1001, Name: "Bones", Quantity: [2]int{1, 1}, Weight: 1, OutOf: 100},
+		},
+	}
+	emitBonesHuge := func(name string, payload any) {
+		req := payload.(*TertiaryChanceEvent)
+		req.Rules = append(req.Rules, TertiaryChanceRule{Pattern: "Bones", OutOf: 1000000})
+	}
+	r.RNG = &scriptedRNG{floats: []float64{0.005}, ints: []int{0}}
+	if drops := r.RollTable(bonesTable, KillContext{Emit: emitBonesHuge}); len(drops) != 0 {
+		t.Fatalf("rate-replacement case: drops = %+v, want none", drops)
+	}
+	r.RNG = &scriptedRNG{floats: []float64{0.005}, ints: []int{0}}
+	if drops := r.RollTable(bonesTable, KillContext{}); len(drops) != 1 || drops[0].ItemID != 1001 {
+		t.Fatalf("no-rule case: drops = %+v, want [{1001 1}]", drops)
+	}
+	// The event carries the killer, the NPC object and its id.
+	killer := game.NewPlayer("killer", game.Location{X: 3000, Y: 3000})
+	npc := game.NewNPC(3036, game.Location{X: 3001, Y: 3000, Z: 0})
+	var seen *TertiaryChanceEvent
+	emitSeen := func(name string, payload any) {
+		seen = payload.(*TertiaryChanceEvent)
+	}
+	r.RNG = &scriptedRNG{floats: []float64{0.5, 0.5}, ints: []int{0}}
+	r.RollTable(clueTable(), KillContext{Player: killer, NPC: npc, NpcID: 3036, Emit: emitSeen})
+	if seen == nil || seen.Player != killer || seen.NPC != npc || seen.NpcID != 3036 {
+		t.Fatalf("event = %+v, want the killer/NPC/3036", seen)
+	}
+}
+
+func TestMatchNamePattern(t *testing.T) {
+	// The league matcher (BoostedDrops.LeagueMode.js:20-25):
+	// "*" everything, "/.../" a case-insensitive regex search,
+	// anything else the whole name, case-insensitive.
+	cases := []struct {
+		pattern, name string
+		want          bool
+	}{
+		{"*", "Anything at all", true},
+		{"*", "", true},
+		{"/^clue scroll \\(/", "Clue scroll (easy)", true},
+		{"/^clue scroll \\(/", "CLUE SCROLL (MEDIUM)", true},
+		{"/^clue scroll \\(easy\\)$/", "Clue scroll (medium)", false},
+		{"Clue scroll (easy)", "clue scroll (EASY)", true},
+		{"Clue scroll (easy)", "Clue scroll (medium)", false},
+		{"/[/", "x", false},  // uncompilable regex matches nothing
+		{"/x/", "xyz", true}, // a regex is a search, not a whole-name match
+	}
+	for _, c := range cases {
+		if got := MatchNamePattern(c.pattern, c.name); got != c.want {
+			t.Errorf("MatchNamePattern(%q, %q) = %v, want %v", c.pattern, c.name, got, c.want)
+		}
+	}
+}
+
+func TestAskChanceRules(t *testing.T) {
+	// drops:chance (phase 54, chance.go): the emit fills the
+	// rules; the first matching rule's multiplier wins.
+	var seen *ChanceEvent
+	emit := func(name string, payload any) {
+		if name != "drops:chance" {
+			t.Errorf("emit name = %q, want drops:chance", name)
+		}
+		seen = payload.(*ChanceEvent)
+		seen.Rules = append(seen.Rules,
+			ChanceRule{Pattern: "Dragon bones", Multiplier: 3},
+			ChanceRule{Pattern: "*", Multiplier: 2},
+		)
+	}
+	player := game.NewPlayer("killer", game.Location{X: 3000, Y: 3000})
+	rules := AskChanceRules(emit, player, "superior-goblin")
+	if seen == nil || seen.Player != player || seen.Source != "superior-goblin" {
+		t.Fatalf("event = %+v, want the player and source", seen)
+	}
+	if got := ChanceMultiplier(rules, "Dragon bones"); got != 3 {
+		t.Fatalf("dragon bones multiplier = %v, want 3 (first match wins)", got)
+	}
+	if got := ChanceMultiplier(rules, "Coins"); got != 2 {
+		t.Fatalf("coins multiplier = %v, want 2 (the * fallback)", got)
+	}
+	if got := ChanceMultiplier(nil, "Coins"); got != 1 {
+		t.Fatalf("no-rules multiplier = %v, want 1", got)
+	}
+	// A nil emit answers nothing.
+	if rules := AskChanceRules(nil, player, "superior-goblin"); rules != nil {
+		t.Fatalf("nil-emit rules = %v, want nil", rules)
+	}
+}
+
+func TestRollOnceExtraMainRoll(t *testing.T) {
+	// RollOnce (phase 54): one extra main roll — always drops
+	// do NOT repeat and once-per-kill entries do NOT repeat,
+	// and the main roll still happens.
+	table := &Table{
+		ID:          "once-test",
+		MainMaxRoll: 2,
+		Entries: []Entry{
+			{ItemID: 1001, Name: "Always", Quantity: [2]int{1, 1}, Always: true},
+			{ItemID: 1002, Name: "Once", Quantity: [2]int{1, 1}, Weight: 1, OutOf: 2, PreRoll: true, OncePerKill: true},
+			{ItemID: 1003, Name: "Main A", Quantity: [2]int{1, 1}, Weight: 1, OutOf: 2},
+			{ItemID: 1004, Name: "Main B", Quantity: [2]int{1, 1}, Weight: 1, OutOf: 2},
+		},
+	}
+	r := NewRoller(nil)
+	// The once-per-kill pre-roll is skipped outright (no draw);
+	// the main roll picks A (0.0*2 < 1, first entry wins).
+	r.RNG = &scriptedRNG{floats: []float64{0.0}, ints: []int{0}}
+	drops := r.RollOnce(table, KillContext{})
+	if len(drops) != 1 || drops[0].ItemID != 1003 {
+		t.Fatalf("extra roll = %+v, want [{1003 1}] (no always, no once-per-kill)", drops)
+	}
+	// Nil table rolls nothing.
+	if drops := r.RollOnce(nil, KillContext{}); drops != nil {
+		t.Fatalf("nil table = %+v, want nil", drops)
 	}
 }

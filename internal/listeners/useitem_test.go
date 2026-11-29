@@ -253,15 +253,16 @@ func TestInventoryUseOnRouting(t *testing.T) {
 	// Every other kind drops with ReasonUseItem, as does a
 	// loc without a tile. The inventory kind no longer drops:
 	// since phase 33 it routes to item-on-item (see
-	// TestItemOnItemRouting), and the ground kind no longer
-	// drops either: since phase 53 it routes to
-	// item-on-ground-item (see TestItemOnGroundItemRouting).
+	// TestItemOnItemRouting), the ground kind no longer drops
+	// either: since phase 53 it routes to item-on-ground-item
+	// (see TestItemOnGroundItemRouting), and the npc kind no
+	// longer drops: since phase 54 it routes to item-on-NPC
+	// (see TestItemOnNpcRouting).
 	drops := []struct {
 		name   string
 		target protocol.UseOnTarget
 	}{
 		{"loc without tile", protocol.UseOnTarget{Kind: protocol.UseOnTargetLoc, ID: 100}},
-		{"npc", protocol.UseOnTarget{Kind: protocol.UseOnTargetNpc, ID: 1, HasTile: true, X: 3090, Y: 3524}},
 		{"player", protocol.UseOnTarget{Kind: protocol.UseOnTargetPlayer, ID: 1, HasTile: true, X: 3090, Y: 3524}},
 	}
 	for _, c := range drops {
@@ -698,5 +699,358 @@ func itemOnObjectPayload(slot, objectID, widgetID, mods, x, y, itemID int) []byt
 	putLE16(x)                                                                               // x, shortLE
 	putBE16(y)                                                                               // y, short
 	putShortAddLE(itemID)                                                                    // item id
+	return b
+}
+
+func routeItemOnNpcOutcome(p *game.Player, msg protocol.ItemOnNpc, cycle int64, deps Deps) Outcome {
+	drop, acted, noAction := objectOutcomeFuncs()
+	return routeItemOnNpc(p, msg, cycle, deps, drop, acted, noAction)
+}
+
+func itemOnNpcClick() protocol.ItemOnNpc {
+	return protocol.ItemOnNpc{TargetIndex: 300, ItemID: 995, Slot: 0, WidgetID: 3214}
+}
+
+// itemOnNpcDeps wires the adjacent NPC (index 300) with the Bob
+// definition and the given object hooks.
+func itemOnNpcDeps(npc *game.NPC, hooks ObjectHooks) Deps {
+	deps := npcTestDeps(npc, talkToDef(), NpcHooks{})
+	deps.ObjectHooks = hooks
+	return deps
+}
+
+// distantNpc is the item-on-NPC walk fixture: an NPC 11 tiles
+// east of testPlayer's spawn, so the walk-to actually walks
+// (an adjacent NPC resolves at once — WalkToEntity's
+// already-reached short-circuit, MovementQueue.ts:1535-1539 —
+// and there is no mid-walk window to test re-checks in).
+func distantNpc() *game.NPC {
+	npc := game.NewNPC(100, game.Location{X: 3100, Y: 3524, Z: 0})
+	npc.Hitpoints = 10
+	npc.SetRegistered(true)
+	return npc
+}
+
+func TestItemOnNpcRouting(t *testing.T) {
+	// OPNPC_U: slot/id verified, walk-to starts, the arrival
+	// emits onItemOnNpc with the clicked item and NPC
+	// (UseItemPacketListener.ts:148-191).
+	p := testPlayer()
+	setInv(p, 0, 995, 1)
+	npc := adjacentNpc()
+	var seen *ItemOnNpcEvent
+	deps := itemOnNpcDeps(npc, ObjectHooks{
+		EmitItemOnNpc: func(ev *ItemOnNpcEvent) bool {
+			seen = ev
+			return true
+		},
+	})
+	if got := routeItemOnNpcOutcome(p, itemOnNpcClick(), 1, deps); !got.Implemented {
+		t.Fatalf("item-on-npc = %+v, want acted", got)
+	}
+	// The adjacent NPC is already reached, so the arrival
+	// resolves at once (MovementQueue.ts:1535-1539) — no
+	// walk is pending by the time the route returns.
+	drivePlayer(t, p, func() bool { return seen != nil }, 10)
+	if seen == nil {
+		t.Fatal("arrival must emit the item-on-npc event")
+	}
+	if seen.ItemID != 995 || seen.Item.ID() != 995 || seen.Slot != 0 {
+		t.Fatalf("event item = %d/%d slot %d, want 995/995 slot 0", seen.Item.ID(), seen.ItemID, seen.Slot)
+	}
+	if seen.Target != npc || seen.NpcID != 100 || seen.TargetIndex != 300 {
+		t.Fatalf("event target id %d index %d, want the adjacent NPC (100/300)", seen.NpcID, seen.TargetIndex)
+	}
+	if seen.InterfaceID != 3214 {
+		t.Fatalf("event interface = %d, want 3214", seen.InterfaceID)
+	}
+	if seen.Definition == nil || seen.Definition.Name() != "Bob" {
+		t.Fatalf("event definition = %+v, want Bob", seen.Definition)
+	}
+	if !seen.Handled {
+		t.Fatal("event must report the emit's handled answer")
+	}
+}
+
+func TestItemOnNpcDistantWalk(t *testing.T) {
+	// A distant NPC starts a real walk-to: the walk is
+	// pending after the route returns, and the arrival emits
+	// once the player reaches the NPC
+	// (UseItemPacketListener.ts:148-191).
+	p := testPlayer()
+	setInv(p, 0, 995, 1)
+	npc := distantNpc()
+	var seen *ItemOnNpcEvent
+	deps := itemOnNpcDeps(npc, ObjectHooks{
+		EmitItemOnNpc: func(ev *ItemOnNpcEvent) bool {
+			seen = ev
+			return true
+		},
+	})
+	if got := routeItemOnNpcOutcome(p, itemOnNpcClick(), 1, deps); !got.Implemented {
+		t.Fatalf("item-on-npc = %+v, want acted", got)
+	}
+	if !p.MovementQueue().WalkToPending() {
+		t.Fatal("item-on-npc must start a walk-to for a distant NPC")
+	}
+	drivePlayer(t, p, func() bool { return seen != nil }, 40)
+	if seen == nil {
+		t.Fatal("arrival must emit the item-on-npc event after the walk")
+	}
+	if seen.Target != npc || seen.ItemID != 995 {
+		t.Fatalf("event = target %v item %d, want the distant NPC and 995", seen.Target, seen.ItemID)
+	}
+}
+
+func TestItemOnNpcRouteRange(t *testing.T) {
+	// A route hook raising the range walks with WalkToTile
+	// instead of WalkToEntity (the npcAction precedent): the
+	// route event carries the used item's id
+	// (UseItemPacketListener.ts:168).
+	p := testPlayer()
+	setInv(p, 0, 995, 1)
+	npc := adjacentNpc()
+	var seen *ItemOnNpcEvent
+	deps := itemOnNpcDeps(npc, ObjectHooks{
+		EmitItemOnNpc: func(ev *ItemOnNpcEvent) bool {
+			seen = ev
+			return true
+		},
+	})
+	deps.NpcHooks.EmitNpcRoute = func(req *NpcRouteRequest) {
+		if req.ItemID != 995 {
+			t.Fatalf("route item = %d, want 995", req.ItemID)
+		}
+		req.Range = 2
+	}
+	if got := routeItemOnNpcOutcome(p, itemOnNpcClick(), 1, deps); !got.Implemented {
+		t.Fatalf("item-on-npc = %+v, want acted", got)
+	}
+	drivePlayer(t, p, func() bool { return seen != nil }, 10)
+	if seen == nil {
+		t.Fatal("arrival must emit the item-on-npc event at range 2")
+	}
+}
+
+func TestItemOnNpcVerification(t *testing.T) {
+	// Verification (UseItemPacketListener.ts:148-155): the
+	// slot must hold the item and the NPC must exist. Failures
+	// refuse silently (noAction, not a drop); a refused use
+	// starts no walk.
+	npc := adjacentNpc()
+	deps := itemOnNpcDeps(npc, ObjectHooks{
+		EmitItemOnNpc: func(ev *ItemOnNpcEvent) bool { return true },
+	})
+	// Slot out of bounds (negative and past capacity).
+	p := testPlayer()
+	setInv(p, 0, 995, 1)
+	bad := itemOnNpcClick()
+	bad.Slot = -1
+	if got := routeItemOnNpcOutcome(p, bad, 1, deps); got.Reason != ReasonNoAction {
+		t.Fatalf("slot -1 = %+v, want noAction", got)
+	}
+	bad.Slot = p.Inventory().Capacity()
+	if got := routeItemOnNpcOutcome(p, bad, 1, deps); got.Reason != ReasonNoAction {
+		t.Fatalf("slot at capacity = %+v, want noAction", got)
+	}
+	// Slot holds a different id.
+	bad = itemOnNpcClick()
+	bad.ItemID = 996
+	if got := routeItemOnNpcOutcome(p, bad, 1, deps); got.Reason != ReasonNoAction {
+		t.Fatalf("wrong item = %+v, want noAction", got)
+	}
+	if p.MovementQueue().WalkToPending() {
+		t.Fatal("refused uses must not start a walk-to")
+	}
+	// NPC lookup misses.
+	p2 := testPlayer()
+	setInv(p2, 0, 995, 1)
+	missing := Deps{
+		NPCs:    &fakeNpcLookup{find: func(index int) *game.NPC { return nil }},
+		NpcDefs: &fakeNpcDefs{defs: map[int]*fakeNpcDef{100: talkToDef()}},
+	}
+	if got := routeItemOnNpcOutcome(p2, itemOnNpcClick(), 1, missing); got.Reason != ReasonNoAction {
+		t.Fatalf("missing NPC = %+v, want noAction", got)
+	}
+	// Unwired NPC seams drop with ReasonUseItem.
+	if got := routeItemOnNpcOutcome(p2, itemOnNpcClick(), 1, Deps{}); got.Reason != ReasonUseItem {
+		t.Fatalf("unwired = %+v, want ReasonUseItem", got)
+	}
+	// A nil player drops with ReasonNoPlayer.
+	if got := routeItemOnNpcOutcome(nil, itemOnNpcClick(), 1, deps); got.Reason != ReasonNoPlayer {
+		t.Fatalf("nil player = %+v, want ReasonNoPlayer", got)
+	}
+}
+
+func TestItemOnNpcUnrelatedNotClaimed(t *testing.T) {
+	// The emit runs for the clicked pair; a handler that
+	// answers false leaves the use unhandled and silent —
+	// TS ignores the emit's return, so there is no fallback
+	// message (UseItemPacketListener.ts:187-190).
+	p := testPlayer()
+	session := &capturingSession{}
+	p.Session = session
+	setInv(p, 0, 995, 1)
+	npc := adjacentNpc()
+	var seen *ItemOnNpcEvent
+	deps := itemOnNpcDeps(npc, ObjectHooks{
+		EmitItemOnNpc: func(ev *ItemOnNpcEvent) bool {
+			seen = ev
+			return false // no handler claims this pair
+		},
+	})
+	if got := routeItemOnNpcOutcome(p, itemOnNpcClick(), 1, deps); !got.Implemented {
+		t.Fatalf("item-on-npc = %+v, want acted", got)
+	}
+	drivePlayer(t, p, func() bool { return seen != nil }, 10)
+	if seen == nil {
+		t.Fatal("arrival must emit even when no handler claims the pair")
+	}
+	if seen.Handled {
+		t.Fatal("an unclaimed use must report Handled false")
+	}
+	if len(session.gameMessages) != 0 {
+		t.Fatalf("unhandled use must send nothing, got %q", session.gameMessages)
+	}
+}
+
+func TestItemOnNpcArrivalRechecks(t *testing.T) {
+	// Arrival re-checks (UseItemPacketListener.ts:180-184):
+	// the slot must still hold the item with amount > 0, and
+	// the NPC slot must still hold the same NPC. Either
+	// failure skips the emit silently. Both cases use a
+	// distant NPC so the walk is still in progress when the
+	// change happens (an adjacent NPC arrives at once).
+	// Item removed from the slot mid-walk.
+	p := testPlayer()
+	setInv(p, 0, 995, 1)
+	npc := distantNpc()
+	emitted := 0
+	deps := itemOnNpcDeps(npc, ObjectHooks{
+		EmitItemOnNpc: func(ev *ItemOnNpcEvent) bool {
+			emitted++
+			return true
+		},
+	})
+	if got := routeItemOnNpcOutcome(p, itemOnNpcClick(), 1, deps); !got.Implemented {
+		t.Fatalf("item-on-npc = %+v, want acted", got)
+	}
+	if !p.MovementQueue().WalkToPending() {
+		t.Fatal("distant NPC must leave a walk pending")
+	}
+	p.Inventory().SetItem(0, game.NewItem(-1, 0))
+	drivePlayer(t, p, func() bool { return !p.MovementQueue().WalkToPending() }, 40)
+	if emitted != 0 {
+		t.Fatalf("removed item must not emit, got %d emits", emitted)
+	}
+
+	// NPC gone from the lookup mid-walk.
+	p2 := testPlayer()
+	setInv(p2, 0, 995, 1)
+	npc2 := distantNpc()
+	present := true
+	lookup := &fakeNpcLookup{find: func(index int) *game.NPC {
+		if present {
+			return npc2
+		}
+		return nil
+	}}
+	deps2 := Deps{
+		NPCs:    lookup,
+		NpcDefs: &fakeNpcDefs{defs: map[int]*fakeNpcDef{100: talkToDef()}},
+		ObjectHooks: ObjectHooks{
+			EmitItemOnNpc: func(ev *ItemOnNpcEvent) bool {
+				emitted++
+				return true
+			},
+		},
+	}
+	if got := routeItemOnNpcOutcome(p2, itemOnNpcClick(), 1, deps2); !got.Implemented {
+		t.Fatalf("item-on-npc = %+v, want acted", got)
+	}
+	present = false
+	drivePlayer(t, p2, func() bool { return !p2.MovementQueue().WalkToPending() }, 40)
+	if emitted != 0 {
+		t.Fatalf("removed NPC must not emit, got %d emits", emitted)
+	}
+}
+
+func TestInventoryUseOnNpcRouting(t *testing.T) {
+	// The npc kind of INVENTORY_USE_ON routes to item-on-NPC
+	// with interfaceType 3214 (the inventory widget), walking
+	// to the NPC and emitting on arrival
+	// (NetworkBuilder.ts:845, UseItemPacketListener.ts:148-191).
+	p := testPlayer()
+	setInv(p, 0, 995, 1)
+	npc := distantNpc()
+	var seen *ItemOnNpcEvent
+	deps := itemOnNpcDeps(npc, ObjectHooks{
+		EmitItemOnNpc: func(ev *ItemOnNpcEvent) bool {
+			seen = ev
+			return true
+		},
+	})
+	msg := protocol.InventoryUseOn{Slot: 0, ItemID: 995, Target: protocol.UseOnTarget{
+		Kind: protocol.UseOnTargetNpc, ID: 300,
+	}}
+	if got := routeUseOnOutcome(p, msg, 1, deps); !got.Implemented {
+		t.Fatalf("npc use-on = %+v, want acted", got)
+	}
+	if !p.MovementQueue().WalkToPending() {
+		t.Fatal("npc use-on must start a walk-to")
+	}
+	drivePlayer(t, p, func() bool { return seen != nil }, 40)
+	if seen == nil {
+		t.Fatal("arrival must emit the item-on-npc event")
+	}
+	if seen.InterfaceID != 3214 {
+		t.Fatalf("event interface = %d, want 3214", seen.InterfaceID)
+	}
+	if seen.TargetIndex != 300 || seen.NpcID != 100 {
+		t.Fatalf("event target = id %d index %d, want 100/300", seen.NpcID, seen.TargetIndex)
+	}
+}
+
+func TestItemOnNpcDispatchViaHandle(t *testing.T) {
+	// OPNPC_U dispatch reaches the route: the walk starts
+	// and the arrival emits (UseItemPacketListener.ts:148-191).
+	p := testPlayer()
+	setInv(p, 0, 995, 1)
+	npc := adjacentNpc()
+	var seen *ItemOnNpcEvent
+	deps := itemOnNpcDeps(npc, ObjectHooks{
+		EmitItemOnNpc: func(ev *ItemOnNpcEvent) bool {
+			seen = ev
+			return true
+		},
+	})
+	payload := itemOnNpcPayload(0, 3214, 0, 995, 300)
+	got := Handle(p, game.TurnPacket{Opcode: protocol.NativeOpNpcU, Payload: payload}, 1, deps)
+	if !got.Implemented {
+		t.Fatalf("Handle = %+v, want acted", got)
+	}
+	drivePlayer(t, p, func() bool { return seen != nil }, 10)
+	if seen == nil {
+		t.Fatal("dispatch must reach the item-on-npc emit")
+	}
+	if seen.ItemID != 995 || seen.TargetIndex != 300 || seen.InterfaceID != 3214 {
+		t.Fatalf("event = item %d index %d interface %d, want 995/300/3214", seen.ItemID, seen.TargetIndex, seen.InterfaceID)
+	}
+}
+
+// itemOnNpcPayload encodes an OPNPC_U payload by inverting
+// the decoder's transforms (see internal/protocol/reader.go):
+// shortAddLE writes [high, low+128], intME writes
+// [v>>8, v, v>>24, v>>16], shortLE writes [low, high]. The
+// values here keep every transform in range.
+func itemOnNpcPayload(slot, widgetID, mods, itemID, targetIndex int) []byte {
+	var b []byte
+	putShortAddLE := func(v int) { b = append(b, byte(v>>8), byte(v+128)) }
+	putLE16 := func(v int) { b = append(b, byte(v), byte(v>>8)) }
+	putShortAddLE(slot) // slot
+	b = append(b, byte(mods))
+	b = append(b, byte(widgetID>>8), byte(widgetID), byte(widgetID>>24), byte(widgetID>>16)) // widget id, intME
+	putLE16(itemID)                                                                          // item id, shortLE
+	putShortAddLE(targetIndex)                                                               // target index
 	return b
 }

@@ -56,7 +56,7 @@ import (
 //     on the struct InstallDialogueListeners installed, and
 //     never clobbers StartDialogue or EmitOperated.
 //
-// Seam coverage. Twenty of the CombatHooks fields are populated —
+// Seam coverage. Twenty-two of the CombatHooks fields are populated —
 // the ones whose hub families Phase 16 ports: OnNpcDeath,
 // OnPlayerDeath, OnCombatHitPrepare, OnCombatHitRoll,
 // OnCombatHitDamage, OnCombatHitResolved,
@@ -71,7 +71,8 @@ import (
 // system (internal/game skull.go: ApplySkull always applies
 // WHITE — HandleSkull never applies RED and the seam carries
 // no type; IsSkulled reads the live timer; ExtendSkull keeps
-// the timer and colour). InstallDeathWiring populates two more
+// the timer and colour), plus (Phase 54) OnNpcBeforeDeath and
+// ModifyIncomingDamage. InstallDeathWiring populates two more
 // world-backed seams: DropGroundItem (the bones + drops spawn,
 // shared with the ammo-drop seam) and RequestSave (the
 // "death"/"respawn" save requests). InstallCombatSources
@@ -79,9 +80,9 @@ import (
 // secondary-target list, Phase 45). The remaining fields stay
 // unset (the zero seam is inert; combat code checks every field
 // for nil) because their hub families stay table-only this
-// phase — OnNpcBeforeDeath, OnPlayerBeforeDeath,
+// phase — OnPlayerBeforeDeath,
 // OnCombatHitRolled, OnAttackTiming, OnAttackSpeed,
-// ManipulateHit, CanAttack, ModifyIncomingDamage, CheckAmmo,
+// ManipulateHit, CanAttack, CheckAmmo,
 // DecrementAmmo, AmmoRecoveryPercent, SpecialAttackCost,
 // PrayerDisabled, ModifyMagicMaxHit, ModifyMagicHitBounds,
 // ModifyRangedMaxHit, ModifyDefenceRoll, ModifyAccuracyOutcome,
@@ -248,6 +249,7 @@ func InstallCombatHooks(hub *plugins.Hub, world *game.World) {
 		return
 	}
 	game.Hooks.OnNpcDeath = npcDeathAdapter(hub, world)
+	game.Hooks.OnNpcBeforeDeath = npcBeforeDeathAdapter(hub, world)
 	game.Hooks.OnPlayerDeath = playerDeathAdapter(hub, world)
 	game.Hooks.OnPlayerDefeated = playerDefeatedAdapter(hub)
 	game.Hooks.ShouldDropItemsOnDeath = shouldDropItemsOnDeathAdapter(hub)
@@ -260,6 +262,9 @@ func InstallCombatHooks(hub *plugins.Hub, world *game.World) {
 	game.Hooks.OnCombatHitResolved = combatHitResolvedAdapter(hub)
 	game.Hooks.OnCombatAttackDistance = combatAttackDistanceAdapter(hub)
 	game.Hooks.OnCanAttack = canAttackAdapter(hub)
+	game.Hooks.ModifyIncomingDamage = func(target *game.Mobile, hit *game.HitDamage, damage int) *int {
+		return hub.EmitIncomingDamageModifier(target, hit, damage)
+	}
 	game.Hooks.SpellDisabled = spellDisabledAdapter(hub)
 	game.Hooks.SpellRuneBypass = spellRuneBypassAdapter(hub)
 	game.Hooks.CheckSpellRuneSource = spellRuneSourceCheckAdapter(hub)
@@ -541,6 +546,35 @@ func findCombatPlayer(world *game.World, victim *game.Mobile) *game.Player {
 // reads remains.ticks > 0), RespawnTicks takes the respawn
 // delay when the hook set one. An unresolvable victim skips
 // the emit.
+// npcBeforeDeathAdapter translates a game before-death event
+// into the plugin onNpcBeforeDeath event and writes the
+// prevention back: a hook that sets PreventDeath cancels the
+// death (the victim survives at its current hitpoints —
+// beginDeath returns early, combat_death.go). A nil event, or
+// a victim that is not a world NPC, runs no hooks. The
+// player-before-death half of the same game event
+// (PluginPlayerBeforeDeathEvent) has no hub family yet, so a
+// player victim is skipped the same way.
+func npcBeforeDeathAdapter(hub *plugins.Hub, world *game.World) func(*game.CombatBeforeDeathEvent) {
+	return func(e *game.CombatBeforeDeathEvent) {
+		if e == nil {
+			return
+		}
+		npc := findCombatNPC(world, e.Victim)
+		if npc == nil {
+			return
+		}
+		ev := &plugins.NpcBeforeDeathEvent{NPC: npc}
+		// Write back only a prevention: the game event is
+		// freshly built with PreventDeath false (beginDeath),
+		// but never clear a prevention another adapter may
+		// have set.
+		if hub.EmitNpcBeforeDeath(ev) {
+			e.PreventDeath = true
+		}
+	}
+}
+
 func npcDeathAdapter(hub *plugins.Hub, world *game.World) func(*game.CombatDeathEvent) {
 	return func(e *game.CombatDeathEvent) {
 		if e == nil {

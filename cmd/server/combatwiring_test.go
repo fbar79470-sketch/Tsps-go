@@ -289,20 +289,21 @@ func TestInstallCombatHooksPopulatesSeam(t *testing.T) {
 	hub := combatTestHub(t, func(*plugins.Api) {})
 	InstallCombatHooks(hub, world)
 
-	if game.Hooks.OnNpcDeath == nil || game.Hooks.OnPlayerDeath == nil ||
-		game.Hooks.OnPlayerDefeated == nil || game.Hooks.ShouldDropItemsOnDeath == nil ||
-		game.Hooks.ShouldKeepItemOnDeath == nil || game.Hooks.OnPlayerDeathItemDrop == nil ||
-		game.Hooks.OnPlayerDeathDrops == nil ||
+	if game.Hooks.OnNpcDeath == nil || game.Hooks.OnNpcBeforeDeath == nil ||
+		game.Hooks.OnPlayerDeath == nil || game.Hooks.OnPlayerDefeated == nil ||
+		game.Hooks.ShouldDropItemsOnDeath == nil || game.Hooks.ShouldKeepItemOnDeath == nil ||
+		game.Hooks.OnPlayerDeathItemDrop == nil || game.Hooks.OnPlayerDeathDrops == nil ||
 		game.Hooks.OnCombatHitPrepare == nil || game.Hooks.OnCombatHitRoll == nil ||
 		game.Hooks.OnCombatHitDamage == nil || game.Hooks.OnCombatHitResolved == nil ||
 		game.Hooks.OnCombatAttackDistance == nil || game.Hooks.OnCanAttack == nil ||
+		game.Hooks.ModifyIncomingDamage == nil ||
 		game.Hooks.SpellDisabled == nil || game.Hooks.SpellRuneBypass == nil ||
 		game.Hooks.CheckSpellRuneSource == nil || game.Hooks.ConsumeSpellRuneSource == nil ||
 		game.Hooks.ApplySkull == nil || game.Hooks.IsSkulled == nil || game.Hooks.ExtendSkull == nil {
-		t.Fatal("the twenty ported seam fields must be populated")
+		t.Fatal("the twenty-two ported seam fields must be populated")
 	}
 	// The table-only families stay unset: the zero seam is inert.
-	if game.Hooks.OnNpcBeforeDeath != nil || game.Hooks.OnPlayerBeforeDeath != nil ||
+	if game.Hooks.OnPlayerBeforeDeath != nil ||
 		game.Hooks.OnCombatHitRolled != nil ||
 		game.Hooks.OnAttackTiming != nil || game.Hooks.OnAttackSpeed != nil ||
 		game.Hooks.ManipulateHit != nil {
@@ -455,6 +456,100 @@ func TestCombatDeathRemainsZeroTicksNoReadback(t *testing.T) {
 	game.Hooks.OnNpcDeath(death)
 	if death.RemainsTicks != 0 || death.RespawnTicks != 0 {
 		t.Fatalf("zero-tick remains read back (%d, %d), want zeros", death.RemainsTicks, death.RespawnTicks)
+	}
+}
+
+func TestNpcBeforeDeathAdapterPrevents(t *testing.T) {
+	// The before-death adapter (phase 54): the victim resolves
+	// to the world NPC, the hook's PreventDeath writes back
+	// onto the game event, and a hook that does not prevent
+	// leaves the death to proceed.
+	saveCombatHooks(t)
+	world := game.NewWorld(game.Location{X: 3000, Y: 3000})
+	npc := game.NewNPC(200, game.Location{X: 3002, Y: 3000})
+	if _, ok := world.NPCs().Add(npc); !ok {
+		t.Fatal("NPC add failed")
+	}
+	var seen *plugins.NpcBeforeDeathEvent
+	hub := combatTestHub(t, func(api *plugins.Api) {
+		api.OnNpcBeforeDeath(func(ev *plugins.NpcBeforeDeathEvent) {
+			seen = ev
+			ev.PreventDeath = true
+		})
+	})
+	InstallCombatHooks(hub, world)
+	before := &game.CombatBeforeDeathEvent{Victim: &npc.Mobile}
+	game.Hooks.OnNpcBeforeDeath(before)
+	if !before.PreventDeath {
+		t.Fatal("a preventing hook must set PreventDeath on the game event")
+	}
+	if seen == nil || seen.NPC != npc {
+		t.Fatalf("before-death event = %+v, want the world NPC", seen)
+	}
+
+	// A hook that does not prevent: the death proceeds.
+	seen = nil
+	hub2 := combatTestHub(t, func(api *plugins.Api) {
+		api.OnNpcBeforeDeath(func(ev *plugins.NpcBeforeDeathEvent) { seen = ev })
+	})
+	InstallCombatHooks(hub2, world)
+	before2 := &game.CombatBeforeDeathEvent{Victim: &npc.Mobile}
+	game.Hooks.OnNpcBeforeDeath(before2)
+	if before2.PreventDeath {
+		t.Fatal("a non-preventing hook must leave PreventDeath false")
+	}
+	if seen == nil || seen.NPC != npc {
+		t.Fatalf("before-death event = %+v, want the world NPC", seen)
+	}
+
+	// An unresolvable victim (a Mobile that never joined the
+	// world) skips the emit: no hook runs, no panic. A player
+	// victim likewise skips it: the player-before-death family
+	// has no hub surface yet.
+	seen = nil
+	stray := game.NewNPC(201, game.Location{X: 3010, Y: 3000})
+	game.Hooks.OnNpcBeforeDeath(&game.CombatBeforeDeathEvent{Victim: &stray.Mobile})
+	player := game.NewPlayer("victim", game.Location{X: 3001, Y: 3000})
+	game.Hooks.OnNpcBeforeDeath(&game.CombatBeforeDeathEvent{Victim: &player.Mobile})
+	if seen != nil {
+		t.Fatal("an unresolvable or player victim must skip the before-death emit")
+	}
+
+	// A nil event is a no-op.
+	game.Hooks.OnNpcBeforeDeath(nil)
+}
+
+func TestModifyIncomingDamageAdapterThreads(t *testing.T) {
+	// The incoming-damage adapter (phase 54): the hub's
+	// modifiers run over the damage and the final answer
+	// comes back through the seam; a nil answer keeps the
+	// damage (ApplyIncomingHitDamage's contract).
+	saveCombatHooks(t)
+	world := game.NewWorld(game.Location{X: 3000, Y: 3000})
+	hub := combatTestHub(t, func(api *plugins.Api) {
+		api.RegisterIncomingDamageModifier(func(target *game.Mobile, hit *game.HitDamage, damage int) *int {
+			v := damage / 2
+			return &v
+		})
+	})
+	InstallCombatHooks(hub, world)
+	if game.Hooks.ModifyIncomingDamage == nil {
+		t.Fatal("ModifyIncomingDamage must be installed")
+	}
+	victim := game.NewPlayer("victim", game.Location{X: 3000, Y: 3000})
+	hit := game.NewHitDamage(20, game.HitMaskRed)
+	result := game.Hooks.ModifyIncomingDamage(&victim.Mobile, hit, 20)
+	if result == nil || *result != 10 {
+		t.Fatalf("modified damage = %v, want 10 (20 halved)", result)
+	}
+
+	// No modifier changes anything: nil.
+	hub2 := combatTestHub(t, func(api *plugins.Api) {
+		api.RegisterIncomingDamageModifier(func(*game.Mobile, *game.HitDamage, int) *int { return nil })
+	})
+	InstallCombatHooks(hub2, world)
+	if got := game.Hooks.ModifyIncomingDamage(&victim.Mobile, hit, 20); got != nil {
+		t.Fatalf("nil-returning modifier must yield nil, got %v", got)
 	}
 }
 

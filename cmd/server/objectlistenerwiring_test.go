@@ -196,3 +196,97 @@ func TestObjectHooksItemOnItemTranslates(t *testing.T) {
 		t.Fatal("nil hub installed an item-on-item seam")
 	}
 }
+
+// stubNpcDef is a minimal listeners.NpcDefinition for the
+// adapter tests.
+type stubNpcDef struct {
+	id   int
+	name string
+}
+
+func (d stubNpcDef) ID() int            { return d.id }
+func (d stubNpcDef) Name() string       { return d.name }
+func (d stubNpcDef) Actions() []string  { return []string{"Talk-to"} }
+func (d stubNpcDef) Size() int          { return 1 }
+func (d stubNpcDef) IsAttackable() bool { return false }
+
+// TestObjectHooksItemOnNpcTranslates pins the
+// listener-to-hub event translation for the onItemOnNpc family
+// (phase 54): every field reaches the hook, the definition
+// name resolves (and stays empty when the definition is nil),
+// the hook's claim copies back, and a nil hub yields the zero
+// (no-hooks) hook set.
+func TestObjectHooksItemOnNpcTranslates(t *testing.T) {
+	var got *plugins.PluginItemOnNpcEvent
+	hub := plugins.NewHub([]plugins.Plugin{{
+		Name: "ItemOnNpcProbe",
+		Register: func(api *plugins.Api) {
+			api.OnItemOnNpc(func(ev *plugins.PluginItemOnNpcEvent) {
+				got = ev
+				ev.Handled = true
+			}, nil)
+		},
+	}}, plugins.HubOptions{Logger: discardLogger()})
+	hub.Load()
+
+	hooks := ObjectHooks(hub)
+	if hooks.EmitItemOnNpc == nil {
+		t.Fatal("ObjectHooks must install EmitItemOnNpc")
+	}
+	p := game.NewPlayer("testplayer", game.Location{X: 3000, Y: 3000})
+	npc := game.NewNPC(100, game.Location{X: 3001, Y: 3000, Z: 0})
+	ev := &listeners.ItemOnNpcEvent{
+		Player:      p,
+		Target:      npc,
+		Definition:  stubNpcDef{id: 100, name: "Bob"},
+		NpcID:       100,
+		TargetIndex: 300,
+		Item:        game.NewItem(995, 1),
+		ItemID:      995,
+		Slot:        0,
+		InterfaceID: 3214,
+	}
+	if !hooks.EmitItemOnNpc(ev) {
+		t.Fatal("emit returned unhandled")
+	}
+	if !ev.Handled {
+		t.Fatal("Handled did not copy back to the listener event")
+	}
+	if got == nil {
+		t.Fatal("hook never ran")
+	}
+	if got.Player != p || got.Target != npc || got.DefinitionName != "Bob" ||
+		got.NpcID != 100 || got.TargetIndex != 300 || got.ItemID != 995 ||
+		got.Slot != 0 || got.InterfaceID != 3214 {
+		t.Fatalf("translated event = %+v, want all fields copied", got)
+	}
+	if got.Item.ID() != 995 || got.Item.Amount() != 1 {
+		t.Fatalf("translated item = %v, want 995x1", got.Item)
+	}
+
+	// A nil definition leaves the name empty and no name
+	// hook matches — but the emit still runs.
+	got = nil
+	ev2 := &listeners.ItemOnNpcEvent{
+		Player:      p,
+		Target:      npc,
+		Definition:  nil,
+		NpcID:       100,
+		TargetIndex: 300,
+		Item:        game.NewItem(995, 1),
+		ItemID:      995,
+		Slot:        0,
+		InterfaceID: 3214,
+	}
+	if !hooks.EmitItemOnNpc(ev2) {
+		t.Fatal("nil-definition emit returned unhandled")
+	}
+	if got == nil || got.DefinitionName != "" {
+		t.Fatalf("nil-definition event = %+v, want an empty name", got)
+	}
+
+	// A nil hub yields the zero value: no emit is installed.
+	if ObjectHooks(nil).EmitItemOnNpc != nil {
+		t.Fatal("nil hub installed an item-on-npc seam")
+	}
+}

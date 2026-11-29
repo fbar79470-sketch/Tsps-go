@@ -862,6 +862,137 @@ first, then adding all skills — see "Next modules".)
   the test helper (`lightFire` resets the queue after
   the fire catches, simulating the step completing),
   not in the ported check.
+- Phase 54 (`go build ./...`, `go vet ./...`, `gofmt -l .`:
+  clean. `CGO_ENABLED=0 go build ./...`: clean. 977 `.go`
+  files, 39 packages (new `internal/content/slayer`, 24
+  files; the `onItemOnNpc` + `onNpcBeforeDeath` hub
+  families — 68/108 firable, `Api.On*` 72 methods, 4 named
+  overloads so 68 distinct families; the methods-as-families
+  recount is in the phase-54 paragraph of the plan).
+- Phase 54 `go test ./... -p 1 -count=1 -v`: all 39 packages
+  pass (5,607 passing test cases: 4,319 top-level + 1,288
+  subtests, 0 failures, 0 skips — 5,542 from phase 53 + 65
+  new: Slayer tables/handlers + engine seams + the two
+  live-found engine fixes' regression tests; the temporary
+  real-cache probe tests were deleted after use).
+- Phase 54 `go test -race` on the touched packages
+  (`internal/content/slayer`, `cmd/server`,
+  `internal/plugins`, `internal/listeners`, `internal/game`,
+  `internal/content/npcdrops`, `internal/content/woodcutting`):
+  clean (exit 0, 7/7 ok, 0 DATA RACE warnings).
+- Phase 54 LIVE verification (smoke54, port 47154, fresh
+  server per leg, this session): 14 of 14 legs PASS, 104
+  checks, 0 failures — assignment (8/8), killcount (7/7),
+  gate (4/4), gem (4/4), rewards (11/11), mortimer (10/10),
+  superior (5/5), keys (8/8), bracelets (7/7), finishers
+  (8/8), cavehorror (4/4), dev (13/13), regression (9/9),
+  equipment (6/6). Six live-found bugs fixed in-phase (see
+  below); the other leg failures were corrected leg
+  premises, not server bugs (see below).
+- Phase 54 live-found bugs FIXED in-phase: (1) The
+  assignment dialogue's speaker was NPC id 0 ("Tool
+  Leprechaun"): Slayer's `playSteps`/`playAssignmentBranch`
+  built `StartNamedRequest` with NPCID only, and the
+  playback renders an NPC line's speaker from
+  `event.DefinitionID` (`transcript_steps.go`), while TS's
+  `npc-dialogue:start` handler resolves the definition from
+  npcId (`NpcDialogues.plugin.js:1380-1381`). Both requests
+  now set `DefinitionName` + `DefinitionID`. Engine-side
+  gap recorded in gap 37: any future content forgetting
+  DefinitionID gets the id-0 speaker. (2) Slayer state did
+  not survive a relogin: only `slayer:offered-tasks` was
+  registered via `PersistAttribute`, and the persist
+  registry gates saving (unregistered attributes never
+  reach the save); the shapes were wrong too (`map[int]int`
+  snapshots fail the persist validator and abort the whole
+  save; loaded values decode as `map[string]any` with
+  float64 numbers). All six upstream attributes are now
+  registered (`slayer:varps`, both bracelet charges default
+  30, task XP, previous-task default 0, offered-tasks as
+  `[]map[string]int`); `save()` builds `map[string]int`
+  with string keys and skips zero toggle varbits;
+  `restore()` parses all three shapes tolerantly via
+  `snapshotVarps` + the `attrInt` helper. (3) Task blocking
+  was completely dead: `Tables.VarbitIDs` was populated
+  only from `requiredVarbits` + `persistedVarbits`, neither
+  of which contains any `slayer_blocked_*` name, so
+  `hasBlockVarbit` was always false and `blockedTaskIDs`
+  always empty. `LoadFromCache` now resolves
+  `slayer_blocked_{blocks}_{slot}` per master x slots 1-6 +
+  diary via `defs.GetVarbitId`, skipping missing ones
+  silently (Mortimer slots 3-6 + diary do not exist in the
+  cache); unit test asserts `slayer_blocked_turael_1` ==
+  17812 and `slayer_blocked_mortimer_3` is absent. (4) The
+  Slayer levels were missing: the definition Store reads
+  `npc-combat-defs.json` (963 NPCs, no banshee) and
+  `monsters-complete.json` is not in the repo, so the Store
+  reported level 0 for every Slayer monster and the combat
+  gate passed everyone through. The 317 monsters with
+  `slayer_level` > 1 are transcribed into Go source
+  (`levels.go`, SHA-256 cited) as the fallback after the
+  definition/seam lookup; the banshee is 15, not 5 as the
+  plan first said. A verbatim `monsters-complete.json`
+  import would also fix it (and other definition gaps) but
+  needs Tyler's approval — see gap 37. (5) ENGINE: the
+  transcript runner dropped `After` on handled action
+  steps with End: Mortimer's task choice (and the
+  post-talk offer, the Rewards open, the cancel-task ask)
+  never fired, because TS runs them via `queueMicrotask`
+  (`Masters.Slayer.js:446`) after the close and Go has no
+  microtask. `executeTailStep` now runs `After` after
+  `close()` on the handled+End path (regression test
+  `TestActionStepAfterRunsAfterClose`). (6) ENGINE:
+  `npcCombatant.Hitpoints()` treated 0 as "unset" and fell
+  back to the definition maximum, so a finisher monster
+  kept alive at 0 HP read back 105 and every later hit
+  "healed" it — the rock hammer always saw it as too
+  strong, and the queued lethal hit was dropped by
+  `AddPendingHit`'s 0-HP guard. `NPC` now carries a
+  `hitpointsSet` flag (`NPC.SetHitpoints`, used by the
+  spawn/respawn/combat paths); `Hitpoints()` returns the
+  field when nonzero or set, else the definition fallback
+  (regression test `TestNPCCombatantHitpointsZeroStaysZero`;
+  one existing test needed the same treatment —
+  `TestHitSnapshotsMapping` assigns the field directly, so
+  the nonzero branch preserves it). `lethalHit` raises a
+  0-HP monster to 1 HP first, then lands exactly 1 damage
+  through the normal death path.
+- Phase 54 corrected leg premises (server correct
+  throughout): (1) The Rewards interface never re-opens
+  after a confirm — TS's `whileOpen` is a guard, not a
+  re-open; the interface stays open and varps refresh it,
+  so the cancel/block clicks go straight to the still-open
+  interface. (2) Main-modal interfaces open via
+  WIDGET_OPEN_SUB (103), not WIDGET_OPEN (100):
+  `SendInterface` mounts a sub-interface, so the legs now
+  check `widgetOpenSubSeen`, not `widgetOpenSeen` (the
+  rewards/dev/mortimer legs all had the wrong check; the
+  clicks worked throughout, only the observation was
+  wrong). (3) The rewards open poll re-clicked every
+  500 ms, faster than a tick, restarting the walk to the
+  master each time — click once and wait, re-clicking only
+  after 3 s without an open. (4) The rolled-master varbit
+  is cleared by the pick (`choice.go:227`), so the mortimer
+  leg reads it before picking, not after. (5) The superior
+  and keys legs asserted Slayer XP == 10x HP without the
+  seeded level-99 baseline (13,034,431) — the expectation
+  is now baseline + 10x HP. (6) The superior, cavehorror
+  and equipment legs seeded combat 99s but not Slayer, so
+  the gate refused every attack (abyssal demon 85, cave
+  horror 58, banshee 15) and nothing ever fought —
+  `seedKit` now seeds Slayer 99 and the two direct-seed
+  legs do too. (7) `killCount`'s permanent skip map blocked
+  respawns (they reuse the session index) — the bracelets
+  leg starved at 8 of 20 kills; the lookup already excludes
+  dead NPCs, so the skip map is gone. (8) The bracelet
+  Check line is "Your bracelet of slaughter has 30 charges
+  left.", not "It has 30 charges left." (9) The regression
+  leg read the save the moment the chop animation appeared
+  — XP lands when a log is cut, ticks later; it now waits
+  for "You get some logs." (10) The equipment leg seeded
+  Attack 40 with level-99 XP, so the banshee's drain (10%
+  of MAX level per TS) zeroed it in 8 hits; with level-40
+  XP the drain is exactly 4/hit and 40 -> 8.
 - Phase 44 (`go build ./...`, `go vet ./...`, `gofmt -l .`:
   clean. `CGO_ENABLED=0 go build ./...`: clean. 835 `.go`
   files, 27 packages (new `internal/content/crafting`, 26
@@ -1804,7 +1935,7 @@ first, then adding all skills — see "Next modules".)
 | P2 | Interface runtime: `Player` interface id, `PacketSender` interface mounts, `InterfaceLayoutRegistry`, `InterfaceActionClickOpcode`, entered-amount/syntax prompts, the live varp/varbit store | `internal/game` (interface id + close gate, entered actions), `internal/session` (mount tracking + sender surface, varp store), `internal/definition` (layout open dispatch), `internal/listeners` (action dispatch, prompt answers, close case), `internal/plugins` (interface families), `cmd/server` (wiring) | DONE (phase 18, live-verified: interface open/close/layering + close-on-movement/logout/death + layout open dispatch on all 7 surfaces + action dispatch to hub hooks with prompt-first order + entered-amount/syntax prompts + varp/varbit store with change detection, varbit packing, and replay; session-only, nothing persists; `VarManager` transform plumbing, `registerCustomInterface`, bank interface flows, and the per-player vars seam are gaps — see notes) |
 | P2 | Clans/social: `PlayerRelations`, social-packet dispatch, friends-chat-snapshot + clan encoders | `internal/game` (relations, names, chat gate), `internal/protocol` (social decoders/encoders), `internal/session` (social senders), `internal/listeners` (social dispatch), `internal/persist` (relations ownership), `internal/plugins` (social-packet variants), `cmd/server` (wiring) | DONE (phase 19, live-verified: whole `PlayerRelations` port + live chat gate + all 8 social-packet kinds emitted to the hub + snapshot/clan encoders + relations owned save state + logout presence-offline; friends-chat channels + the clan system are plugin content (FriendsList/Clans, NOT ported — the engine unlocks them); the legacy friend/ignore presence sends are no-ops, exactly as in TS (`PlayerSession.write` is a no-op upstream) — live presence comes from the snapshot, which content sends; chat modes session-only — see notes) |
 | P3 | Plugin hub: `PluginManager`, `PluginTypes` | `internal/plugins` + `cmd/server` (`pluginwiring.go`) | DONE (compile-time registry, dependency-ordered loading, config-declaration validation, world.json switches, members-gating, lifecycle + custom-event + command/social-packet + object-interaction + dialogue + zone + combat + shop/trade + interface + skills + world-entity-interaction hooks with per-hook error isolation, gate contracts, scoped core surface, login extensions; the social-packet family fires all 8 kinds since phase 19 (same family, not a new one — the count is unchanged); onCanAttack became firable in phase 26; onSpellDisabled + onSpellRuneBypass became firable in phase 27; onShouldDropItemsOnDeath + onShouldKeepItemOnDeath + onPlayerDefeated + onPlayerDeathItemDrop + onPlayerDeathDrops became firable in phase 28 (51 of 108); the onItemAction family became firable in phase 32 (onItemAction/onItemActionNamed/onItemFirstAction/onCanUseItem, 54 of 108); the onNpcClick family became firable in phase 33 (onNpcClick, with the NPC remains-delay + transform seams in the death flow) and the onItemOnItem family became firable in phase 33 (onItemOnItem/onItemOnItemNamed, riding INVENTORY_USE_ON kind 4 — there is no separate item-on-item opcode), and the onNpcInteraction family became firable in phase 35 (onNpcInteraction, name hooks after the onNpcClick bindings — TS order, `NPCOptionPacketListener.ts:122/:132` — with the `DefinitionName`/`Action`/`Actions` fields on the hub event; `OnNpcsInteraction`/`OnBeforeNpcInteraction`/`OnNpcRoute` stay table-only), and the onAnyNpcInteraction family became firable in phase 41 (onAnyNpcInteraction, the generic list last after the name hooks — TS order, `PluginManager.ts:1246-1263` — with `Hub.AddNpcClickHook`/`Hub.AddAnyNpcInteractionHook` engine installs that bypass the load seal so Shopkeepers bindings can be installed post-Load; `OnNpcsInteraction`/`OnBeforeNpcInteraction`/`OnNpcRoute` stay table-only), and the onSpellOnItem family became firable in phase 43 (onSpellOnItem, fired from castSpellOnItem in the MagicOnItem listener through the listeners' `SpellHooks.EmitSpellOnItem` seam wired in spellwiring.go; Superheat Item is its first consumer), 59 of 108; the onButtonClick + onButton families became firable in phase 46 (fired by Hub.EmitButtonClick from the widget-action fallthrough's simple-click fallback; the Bank content is the first consumer), and the onSpellCast + onSpellOnObject families became firable in phase 45 (fired through the listeners' SpellHooks seams — wired in the paused Magic work, live-verified in the phase-45 resume via smoke45 leg (a)), 63 of 108; the onGroundItemPickup + onGroundItemClick families became firable in phase 52 (run-all pickup emit from the pickup listener + short-circuit click emit from the second-ground-item route; the Prayer content is the first consumer), 66 of 108; 42 of 108 hook families have no registration method yet — documented in the unfired-family table with the missing system named — and 29 of 95 non-hook members are ported, and 12 of 191 Core members — see notes; hub-count correction in phase 31: earlier versions of this document said 53/108, counting registration *methods* as *families* — Go has 63 `Api.On*` methods but four are named overloads of already-counted families (`OnObjectInteractionNamed`, `OnItemOnObjectNamed`, `OnItemActionNamed`, `OnItemOnItemNamed`), so 66 distinct families are firable (70 methods) and 42 are table-only; `hooks.go`'s header says sixty-six (updated in phase 53 by Worker E; the phase-35 plan's "5 named overloads" was wrong — recount: exactly 4 `*Named` methods). The +4 since phase 43 split two and two: Bank (phase 46) made `onButtonClick` + `onButton` firable (fired by Hub.EmitButtonClick from the widget-action fallthrough's simple-click fallback), and Magic (phase 45) made `onSpellCast` + `onSpellOnObject` firable (wired through the listeners' SpellHooks seams — the emit sites were missing until the phase-45 integration fixed them live; see the phase-45 paragraph); the +2 since phase 46 is Prayer (phase 52): `onGroundItemPickup` + `onGroundItemClick` (see the phase-52 paragraph); the +1 since phase 52 is `onItemOnGroundItem` (Worker E, phase-53 engine work: fired by the inventory-use-on listener's ground-kind route through the cmd/server adapter; Firemaking is its first consumer — see the phase-53 paragraph) |
-| P3 | All `plugins/` content (2,907 JS files, 789,355 lines) | Go packages under `internal/content/` | PARTIAL (31 of 577 entries ported: DateMinutes (phase 10), GracefulOutfit + WornWeights (phase 22), LumbridgeGuide (phase 23), SeekingArrows (phase 24), Woodcutting (phases 32–33 — core loop + all sub-units except the Guild, which needs Tyler's `woodcutting-guild.json` import approval), Fletching (phase 34 — full skill: Shared loop, Recipes, Spool, Diaries, CreationMenu seam, all live-verified), Fishing (phase 35 — core loop + 8 of 10 sub-units, MinnowPlatform / Gita exchange / Guild door deferred, live-verified in 4 modes), Cooking (phase 36 — full skill: Cookers, Recipes, Wine, Churn, SacredEel, LeapingFish, Gnome, live-verified on fire/range/wine legs), AdminCommands (phase 38 — `::item` only, the first registered command, live-verified: admin spawn + denial path), WildernessDitch (phase 40 — `Cross` on object 23271 with the ForceMovement glide + click delay, live-verified: south/north/turn crossings + the wall leg), Shopkeepers (phase 41 — `shops.json` npcInteractions bindings via onAnyNpcInteraction + 19 item / 13 point currencies, live-verified: shop-open/buy/sell/shared/tokkul legs, 32 checks), Mining (phase 42 — full skill: core loop + all 8 sub-units, live-verified: copper/tin, depletion, full-inventory, walk-away legs, 18 checks), Smithing (phase 43 — full skill: smelting + anvil + cannonballs + godswords + dragon shields + spears + Superheat, new onSpellOnItem seam, live-verified: smelt/smith/menu/walkaway/ore-on-furnace/bar-on-anvil/full legs, 38 checks), Crafting (phase 44 — full skill: core loop + all 12 sub-units, `crafting:spun` producer for Fletching's spool, live-verified: jewellery/spinning/cutting/leather/pottery/walkaway/fall-through legs, 68 of 71 checks — the 3 failures are a corrected leg premise, see the phase-44 paragraph), Bank (phase 46 — player-facing banking: open at booths + bankers, deposit/withdraw, bank interface, placeholders, tabs, search, new onButtonClick/onButton hub families; live-verified: open-booth/deposit/withdraw/persist/full/close/open-banker legs, 44 of 44 checks — see the phase-46 paragraph), Magic (phase 45 — standard-book effects: StandardBindings + StandardCurses + Freezes + TeleBlock + ElementalStaves, EnchantJewellery (7 spells, 7-tick repeat), Ancient combat spells in the engine (16 spells, not a content entry); new onSpellCast/onSpellOnObject hub families, live-verified; live-verified: hub-proof/bind/Ice Rush/Ancient combat/Enchant/autocast/failure legs — see the phase-45 paragraph), NpcDialogues (phase 47 — Talk-to bindings: `Predecessors` filled from the transcribed retired-NPC table (12 mappings), id-index resolution proven with fixtures + live-verified with a smoke-root overlay, name/alias fallback live-verified on 6 Lumbridge NPCs; the real `npc-dialogue-index.json` was imported 2026-11-22 on Tyler's approval (7,438 NPC ids / 12,450 page entries), so the id-index path now runs on real data — see gap 30; live-verified: guide/hans/banker/duke/aereck/man/shopkeeper-index legs, 7 of 8 — the 8th is a corrected leg premise, see the phase-47 paragraph), Doors (phase 48 — door mechanism: startup cache-scan catalog (556 closed→open pairs) + toggle engine (single/double/wooden-gate/composite/self-opening/in-place/own-tile) + pass-through gates + `crossingFor`, 500-tick auto-close, `door:toggle`/`door:open`/`door:state` events with no consumers yet; live-verified: single/double/wooden-gate/kitchen legs, all four PASS — see the phase-48 paragraph; one live-found wiring bug fixed in-phase, one first-tick LOC_DEL defect carried forward — see gap 31), Ladders (phase 49 — climb mechanism: ClimbLinks destination resolution (declared links + other-end search + inert-segment chains + underground ±6400 + landing tiles + `toEnd` chaining) + climb task (anim 828/827, 1-cycle delay, movement block) + 38-name plugin registrations + ambiguous-Climb prompt + gangplank Cross + `ladders:climb` / `ladders:climbUp` / `ladders:climbDown` events, boot-wired in `cmd/server`; live-verified: stairs-up/down, top-floor, trapdoor-down/up, tower-down/up, prompt, gangplank, no-end legs, 10 of 10 PASS — see the phase-49 paragraph; area/quest emitters + claimants NOT STARTED — see gap 32), NpcDrops (phase 50 — drop-table system: loader for the three imported files (1,106 tables, 3,193 NPCs, 14,737 entries + 1,592 tertiary) + roller (flat path: always / pre-roll groups / separate rolls / one weighted main roll over `main_max_roll` / tertiary groups / tertiary rolls, shared subtables incl. seed bands + depth cap 4, gem→mega-rare Legends' Quest gate) + `onNpcDeath` integration (loot-tracker script 7192, `::reloaddrops` OWNER command, `npc-drops:*` custom events emitted with no consumers yet); live-verified: goblin/chicken/cow/man/rat/fire-giant legs, all six PASS — see the phase-50 paragraph; ordered path + boss multiplier + Ring of Wealth + diary noted drops NOT STARTED — see gap 33), Lunar (phase 51 — Lunar spellbook core: 18 non-teleport spells + Vengeance + Vengeance Other + Spellbook Swap, live-verified on the vengeance/swap/lunarspots/failures legs — see the phase-51 paragraph; Dream Mentor gates fail closed, Monster Examine click route + potion shares NOT STARTED — see gaps 29/34), SpellTeleports (phase 51 — teleport system + 34 teleport spells across all books + the Wilderness-warning confirm handler + landing-tile pick, live-verified on the std/ancient/lunar/group teleports + teleblock legs — see the phase-51 paragraph; quest locks + tablet/house content NOT STARTED — see gaps 29/34), Wilderness (phase 51 — the `canAttack` PvP gate, first consumer of the `onCanAttack` family; the 17 `pvp` zones transcribed into `world.json` so the gate can read Wilderness membership, live-verified by the teleblock leg — see the phase-51 paragraph; sceptre/clan/PvP-world exemptions + the rest of the Wilderness plugin NOT STARTED — see gap 34), Prayer (phase 52 — the Prayer entry plugin in full: bury/scatter, ground-only bones with the ask-first prompt, altar recharge, prayer-book interface, new onGroundItemPickup/onGroundItemClick hub families; live-verified on nine legs, 42 checks — see the phase-52 paragraph; PrayerUnlocks / BoneAltars / BarbarianPyres / Ectofuntus / Quick Prayers runtime NOT STARTED — see gap 35), Firemaking (phase 53 — the Firemaking entry plugin in full: 17 plain + 5 coloured logs, lighting attempt task, campfire tend / check / convert / extend, Pyromancer outfit, `firemaking:log-xp` + `firemaking:xp-multiplier` answerers closing the Phase 33 infernal-axe loop; live-verified on smoke53 (10 of 10 legs, 65 checks — see the phase-53 paragraph; one live-found XP bug fixed in-phase); BarbarianPyres + Wintertodt NOT STARTED — see gap 36), all live-verified; the rest per `CONTENT_MIGRATION_PLAN.md`, piece by piece with Tyler's direction; no wholesale port) |
+| P3 | All `plugins/` content (2,907 JS files, 789,355 lines) | Go packages under `internal/content/` | PARTIAL (32 of 577 entries ported: DateMinutes (phase 10), GracefulOutfit + WornWeights (phase 22), LumbridgeGuide (phase 23), SeekingArrows (phase 24), Woodcutting (phases 32–33 — core loop + all sub-units except the Guild, which needs Tyler's `woodcutting-guild.json` import approval), Fletching (phase 34 — full skill: Shared loop, Recipes, Spool, Diaries, CreationMenu seam, all live-verified), Fishing (phase 35 — core loop + 8 of 10 sub-units, MinnowPlatform / Gita exchange / Guild door deferred, live-verified in 4 modes), Cooking (phase 36 — full skill: Cookers, Recipes, Wine, Churn, SacredEel, LeapingFish, Gnome, live-verified on fire/range/wine legs), AdminCommands (phase 38 — `::item` only, the first registered command, live-verified: admin spawn + denial path), WildernessDitch (phase 40 — `Cross` on object 23271 with the ForceMovement glide + click delay, live-verified: south/north/turn crossings + the wall leg), Shopkeepers (phase 41 — `shops.json` npcInteractions bindings via onAnyNpcInteraction + 19 item / 13 point currencies, live-verified: shop-open/buy/sell/shared/tokkul legs, 32 checks), Mining (phase 42 — full skill: core loop + all 8 sub-units, live-verified: copper/tin, depletion, full-inventory, walk-away legs, 18 checks), Smithing (phase 43 — full skill: smelting + anvil + cannonballs + godswords + dragon shields + spears + Superheat, new onSpellOnItem seam, live-verified: smelt/smith/menu/walkaway/ore-on-furnace/bar-on-anvil/full legs, 38 checks), Crafting (phase 44 — full skill: core loop + all 12 sub-units, `crafting:spun` producer for Fletching's spool, live-verified: jewellery/spinning/cutting/leather/pottery/walkaway/fall-through legs, 68 of 71 checks — the 3 failures are a corrected leg premise, see the phase-44 paragraph), Bank (phase 46 — player-facing banking: open at booths + bankers, deposit/withdraw, bank interface, placeholders, tabs, search, new onButtonClick/onButton hub families; live-verified: open-booth/deposit/withdraw/persist/full/close/open-banker legs, 44 of 44 checks — see the phase-46 paragraph), Magic (phase 45 — standard-book effects: StandardBindings + StandardCurses + Freezes + TeleBlock + ElementalStaves, EnchantJewellery (7 spells, 7-tick repeat), Ancient combat spells in the engine (16 spells, not a content entry); new onSpellCast/onSpellOnObject hub families, live-verified; live-verified: hub-proof/bind/Ice Rush/Ancient combat/Enchant/autocast/failure legs — see the phase-45 paragraph), NpcDialogues (phase 47 — Talk-to bindings: `Predecessors` filled from the transcribed retired-NPC table (12 mappings), id-index resolution proven with fixtures + live-verified with a smoke-root overlay, name/alias fallback live-verified on 6 Lumbridge NPCs; the real `npc-dialogue-index.json` was imported 2026-11-22 on Tyler's approval (7,438 NPC ids / 12,450 page entries), so the id-index path now runs on real data — see gap 30; live-verified: guide/hans/banker/duke/aereck/man/shopkeeper-index legs, 7 of 8 — the 8th is a corrected leg premise, see the phase-47 paragraph), Doors (phase 48 — door mechanism: startup cache-scan catalog (556 closed→open pairs) + toggle engine (single/double/wooden-gate/composite/self-opening/in-place/own-tile) + pass-through gates + `crossingFor`, 500-tick auto-close, `door:toggle`/`door:open`/`door:state` events with no consumers yet; live-verified: single/double/wooden-gate/kitchen legs, all four PASS — see the phase-48 paragraph; one live-found wiring bug fixed in-phase, one first-tick LOC_DEL defect carried forward — see gap 31), Ladders (phase 49 — climb mechanism: ClimbLinks destination resolution (declared links + other-end search + inert-segment chains + underground ±6400 + landing tiles + `toEnd` chaining) + climb task (anim 828/827, 1-cycle delay, movement block) + 38-name plugin registrations + ambiguous-Climb prompt + gangplank Cross + `ladders:climb` / `ladders:climbUp` / `ladders:climbDown` events, boot-wired in `cmd/server`; live-verified: stairs-up/down, top-floor, trapdoor-down/up, tower-down/up, prompt, gangplank, no-end legs, 10 of 10 PASS — see the phase-49 paragraph; area/quest emitters + claimants NOT STARTED — see gap 32), NpcDrops (phase 50 — drop-table system: loader for the three imported files (1,106 tables, 3,193 NPCs, 14,737 entries + 1,592 tertiary) + roller (flat path: always / pre-roll groups / separate rolls / one weighted main roll over `main_max_roll` / tertiary groups / tertiary rolls, shared subtables incl. seed bands + depth cap 4, gem→mega-rare Legends' Quest gate) + `onNpcDeath` integration (loot-tracker script 7192, `::reloaddrops` OWNER command, `npc-drops:*` custom events emitted with no consumers yet); live-verified: goblin/chicken/cow/man/rat/fire-giant legs, all six PASS — see the phase-50 paragraph; ordered path + boss multiplier + Ring of Wealth + diary noted drops NOT STARTED — see gap 33), Lunar (phase 51 — Lunar spellbook core: 18 non-teleport spells + Vengeance + Vengeance Other + Spellbook Swap, live-verified on the vengeance/swap/lunarspots/failures legs — see the phase-51 paragraph; Dream Mentor gates fail closed, Monster Examine click route + potion shares NOT STARTED — see gaps 29/34), SpellTeleports (phase 51 — teleport system + 34 teleport spells across all books + the Wilderness-warning confirm handler + landing-tile pick, live-verified on the std/ancient/lunar/group teleports + teleblock legs — see the phase-51 paragraph; quest locks + tablet/house content NOT STARTED — see gaps 29/34), Wilderness (phase 51 — the `canAttack` PvP gate, first consumer of the `onCanAttack` family; the 17 `pvp` zones transcribed into `world.json` so the gate can read Wilderness membership, live-verified by the teleblock leg — see the phase-51 paragraph; sceptre/clan/PvP-world exemptions + the rest of the Wilderness plugin NOT STARTED — see gap 34), Prayer (phase 52 — the Prayer entry plugin in full: bury/scatter, ground-only bones with the ask-first prompt, altar recharge, prayer-book interface, new onGroundItemPickup/onGroundItemClick hub families; live-verified on nine legs, 42 checks — see the phase-52 paragraph; PrayerUnlocks / BoneAltars / BarbarianPyres / Ectofuntus / Quick Prayers runtime NOT STARTED — see gap 35), Firemaking (phase 53 — the Firemaking entry plugin in full: 17 plain + 5 coloured logs, lighting attempt task, campfire tend / check / convert / extend, Pyromancer outfit, `firemaking:log-xp` + `firemaking:xp-multiplier` answerers closing the Phase 33 infernal-axe loop; live-verified on smoke53 (10 of 10 legs, 65 checks — see the phase-53 paragraph; one live-found XP bug fixed in-phase); BarbarianPyres + Wintertodt NOT STARTED — see gap 36), Slayer (phase 54 — the Slayer entry plugin in full: tasks/masters/rewards/choice/offer, combat gate, equipment punishments + immunities, cave horror, both bracelets, finishers, superiors, keys, Morytania diary geometry, dev commands; new onItemOnNpc/onNpcBeforeDeath hub families; the 317-row Slayer-level table transcribed from monsters-complete.json (not imported); live-verified on smoke54 (14 of 14 legs, 104 checks — see the phase-54 paragraph; six live-found bugs fixed in-phase, two of them engine fixes); Grotesque Guardians + Slayer Tower area plugin NOT STARTED — see gap 37), all live-verified; the rest per `CONTENT_MIGRATION_PLAN.md`, piece by piece with Tyler's direction; no wholesale port) |
 | P3 | Bots: `plugins/bots/` + bot runtime | undecided | NOT STARTED |
 | P3 | WebRTC transport | undecided | NOT STARTED |
 | P3 | Browser host: `BrowserHostHttpBridge`, IndexedDB persistence | undecided | NOT STARTED |
@@ -5678,6 +5809,76 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     treatment (or integer-permille math) with a
     regression test each, as a follow-up outside this
     phase's scope.
+
+37. Phase 54 residual gaps (Slayer; all documented at the
+    port sites, none silent): (a) Live verification is
+    DONE (14 of 14 legs, 104 checks — see the phase-54
+    paragraph); the six live-found bugs were fixed
+    in-phase. (b) No-Go-producer events keep the §4.3
+    defaults (`slayer:task-offer`, `slayer:always-on-task`,
+    `slayer:remote-task`, `slayer:helmet`, `slayer:bracelet`,
+    `slayer:task-reward`, `slayer:reward-cost`,
+    `slayer:superior-spawn`, `slayer:superior-again`,
+    `slayer:superior-rewards`, `slayer:target-eligible`,
+    `slayer:task-area-match`; `quest:is-started` /
+    `is-complete` tri-state; `diary:is-complete` Morytania
+    boost 1; `combat-achievements:tier` bracelets always
+    crumble; `persistence:save` no consumer;
+    `slayer:leave-task-area` no emitter;
+    `magic:thrall-attack` no thrall system). (c)
+    Fractional Slayer XP truncates to whole XP (Prayer /
+    Firemaking precedent, +1e-6 epsilon where applied).
+    (d) Grotesque Guardians + the Slayer Tower area plugin
+    NOT STARTED (only coordinate bounds transcribed). (e)
+    `onCombatHitDamage` never fires for StatusDamage hits
+    (no production caller today); immunity via that hook
+    covers all real attacks. (f) The Mobile→NPC blocker
+    is RESOLVED by the `Mobile.AsNPC()` seam
+    (`combatant.go:459`, mirroring `AsPlayer`); the
+    combat gate runs on `OnCanAttack` and the Equipment
+    handlers identify monsters via `AsNPC()`. (g)
+    `clueChance` cannot push a tertiary rule (no
+    multiplier carrier on the drops side). (h) The
+    finisher lethal hit raises a 0-HP monster to 1 HP
+    first (see the phase-54 paragraph) — a one-tick
+    window, not TS's direct `setHitpoints(0)`. (i) No
+    `queueMicrotask` / dialogue-end hook in Go: the offer
+    opens via the action-step `After` the engine now runs
+    after close (see the phase-54 paragraph); the
+    skillcape perk is always false (SkillCapes unported);
+    `killModifiers` ordering is relied on, not ported.
+    (j) The positive block path is live-unobserved: the
+    smoke world has 0 quest points (varp 101 is always 0
+    in Go — no quest system sets it), so no block slot
+    can ever open live; the refusal message + the varbit
+    staying 0 are live-verified and the positive path is
+    unit-covered only. (k) The main NPC roll does not yet
+    emit `npc-drops:chance` (league boosts on normal
+    kills unimplemented until a follow-up wires it);
+    `onItemOnPlayer` / `onNpcRoute` remain table-only;
+    `OnPlayerBeforeDeath` has no hub family yet. (l) The
+    engine-side speaker gap: TS resolves a dialogue
+    line's speaker definition from npcId; Go requires the
+    caller to supply DefinitionID (see the phase-54
+    paragraph) — any future content forgetting it gets
+    the id-0 speaker. (m) The toggle varbits are stored
+    by varbit id in the same snapshot map as varp ids and
+    `restore()` re-sends them via `setVarp` (varbit id ≠
+    varp id) — the toggle is lost on relogin and a phantom
+    varp is set; narrow, pre-existing Worker C design,
+    NOT fixed in this pass. (n) `monsters-complete.json`
+    (4,126,441 bytes, SHA-256
+    369d4f99adfa0a1760b282f7efff98678ed542626cff6330e43161c964fd996a)
+    is NOT in the repo: the Slayer levels are a 317-row
+    transcription (`levels.go`) instead. A verbatim import
+    would also fix other definition gaps (hitpoints / max
+    hits for the NPCs missing from `npc-combat-defs.json`)
+    but needs Tyler's approval — it is a data-import
+    decision for later, not a Phase 54 blocker. (o) The
+    1/200 superior spawn rate and the Larran's key
+    denominators are unit-forced unless observed live
+    (the keys leg forces the key deterministically via
+    the superior path instead).
 
 ## Next modules, in priority order
 

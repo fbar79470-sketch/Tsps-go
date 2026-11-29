@@ -361,3 +361,38 @@ func TestBeforeDeathPrevent(t *testing.T) {
 		t.Errorf("HP changed after prevented death: %d", got)
 	}
 }
+
+// TestNpcBeforeDeathPrevent is the NPC half of
+// TestBeforeDeathPrevent: an OnNpcBeforeDeath hook that sets
+// PreventDeath keeps the NPC alive — no death sequence starts
+// (beginDeath returns before deathStarted is set,
+// combat_death.go), so the NPC never becomes dying and the
+// death task never dispatches, even past its deathTicks.
+func TestNpcBeforeDeathPrevent(t *testing.T) {
+	advance := setCombatCycle(t, 100)
+	resetCombatHooks(t)
+	killer, _ := combatTestPlayer(t, "killer", 3000, 3000)
+	def := newCombatFakeDef()
+	def.hitpoints = 10
+	def.deathTicks = 2
+	npc := combatTestNPC(t, 1, 3001, 3000, def)
+	npc.Hitpoints = 10
+	var death *CombatDeathEvent
+	Hooks.OnNpcDeath = func(e *CombatDeathEvent) { death = e }
+	Hooks.OnNpcBeforeDeath = func(e *CombatBeforeDeathEvent) { e.PreventDeath = true }
+	npc.GetCombat().AddDamage(&killer.Mobile, 10)
+	DecrementHealth(&npc.Mobile, NewHitDamage(10, HitMaskRed))
+	if npc.Dying {
+		t.Fatal("NPC must not be dying after a prevented lethal hit")
+	}
+	if npc.Hitpoints != 0 {
+		t.Fatalf("NPC hitpoints = %d, want 0 (the lethal hit still lands)", npc.Hitpoints)
+	}
+	advance(101)
+	npc.GetCombat().ProcessHitQueue(101)
+	advance(102)
+	npc.GetCombat().ProcessHitQueue(102)
+	if npc.Dying || death != nil {
+		t.Fatalf("death started after prevention: dying=%v death=%v", npc.Dying, death)
+	}
+}

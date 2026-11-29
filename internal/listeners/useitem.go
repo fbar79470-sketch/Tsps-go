@@ -14,14 +14,18 @@
 // arrival.
 //
 // Boundary: the other itemOn* paths stay decode-drop with
-// ReasonUseItem. itemOnNpc/itemOnPlayer need walkToEntity; phase 16
+// ReasonUseItem. itemOnPlayer needs walkToEntity; phase 16
 // decided (see item-on-NPC in listeners.go) that combat
 // targeting ports NO reusable walk-to-entity — the combat
-// approach is internal to the Combat process — and onItemOnNpc /
-// onNpcRoute stay table-only, so item-on-NPC stays a decode-drop
+// approach is internal to the Combat process — and onItemOnPlayer /
+// onNpcRoute stay table-only, so item-on-player stays a decode-drop
 // even with combat landed. itemOnGroundItem routes since phase 53:
 // the ground kind of INVENTORY_USE_ON emits immediately, with no
-// walk (the handler walks). spellOnObject (opcode
+// walk (the handler walks). itemOnNpc routes since phase 54: the
+// OPNPC_U packet and the npc kind of INVENTORY_USE_ON verify the
+// inventory item and the NPC, fire the onNpcRoute seam (table-only:
+// range stays 1), walk to the NPC with walkToEntity, and emit
+// onItemOnNpc on arrival. spellOnObject (opcode
 // 2) routes since phase 45: the walk-to-object arrival emits
 // onSpellOnObject, which IS the action (no fallback cast).
 // The spell click still sets the click-run override (it is in
@@ -110,23 +114,45 @@ func routeSpellOnObject(p *game.Player, msg protocol.SpellOnObject, cycle int64,
 	return noAction()
 }
 
+// routeItemOnNpc routes one decoded item_on_npc (OPNPC_U)
+// message. The click-run override is set by the dispatch
+// (listeners.go) before routing, even when routing then refuses
+// the packet (the INTERACTION_CLICKS preamble + the
+// item-on-object precedent). An unwired NPC lookup or
+// definition source drops with ReasonUseItem; a refused packet
+// returns noAction, the silent return TS gives.
+func routeItemOnNpc(p *game.Player, msg protocol.ItemOnNpc, cycle int64, deps Deps, drop func(DropReason) Outcome, acted, noAction func() Outcome) Outcome {
+	if p == nil {
+		return drop(ReasonNoPlayer)
+	}
+	if deps.NPCs == nil || deps.NpcDefs == nil {
+		return drop(ReasonUseItem)
+	}
+	if itemOnNpc(p, msg.TargetIndex, msg.ItemID, msg.Slot, int(msg.WidgetID), cycle, deps) {
+		return acted()
+	}
+	return noAction()
+}
+
 // routeInventoryUseOn routes one decoded INVENTORY_USE_ON
 // message (NetworkBuilder.ts:836-857). The inventory kind
 // routes to item-on-item (no walk, no click-run override —
 // NetworkBuilder.ts:713-719 excludes kind == inventory from
 // INTERACTION_CLICKS); the ground kind routes to
 // item-on-ground-item (no walk — the handler walks; the emit
-// fires immediately); the loc kind with a tile routes to
-// item-on-object, with interfaceType 3214 (the inventory
+// fires immediately); the npc kind routes to item-on-NPC (the
+// walk-to-entity arrival emits onItemOnNpc) with interfaceType
+// 3214 (the inventory widget); the loc kind with a tile routes
+// to item-on-object, with interfaceType 3214 (the inventory
 // widget) and no modifier flags (the decoder exposes none —
-// the existing protocol shape). Every other kind (npc,
-// player) drops with ReasonUseItem: those paths need
-// walkToEntity or unfired emit families (see the file
-// header). The click-run override is set for every kind
-// EXCEPT inventory (NetworkBuilder.ts:713-719: inventory_use_on
-// is in INTERACTION_CLICKS except when kind == inventory),
-// with flags 0 — the packet carries no modifier flags —
-// even for kinds that then drop.
+// the existing protocol shape). The player kind drops with
+// ReasonUseItem: that path needs walkToEntity and the unfired
+// onItemOnPlayer family (see the file header). The click-run
+// override is set for every kind EXCEPT inventory
+// (NetworkBuilder.ts:713-719: inventory_use_on is in
+// INTERACTION_CLICKS except when kind == inventory), with
+// flags 0 — the packet carries no modifier flags — even for
+// kinds that then drop.
 func routeInventoryUseOn(p *game.Player, msg protocol.InventoryUseOn, cycle int64, deps Deps, drop func(DropReason) Outcome, acted, noAction func() Outcome) Outcome {
 	if p == nil {
 		return drop(ReasonNoPlayer)
@@ -145,6 +171,15 @@ func routeInventoryUseOn(p *game.Player, msg protocol.InventoryUseOn, cycle int6
 	}
 	if target.Kind == protocol.UseOnTargetGround {
 		if itemOnGroundItem(p, msg, deps) {
+			return acted()
+		}
+		return noAction()
+	}
+	if target.Kind == protocol.UseOnTargetNpc {
+		if deps.NPCs == nil || deps.NpcDefs == nil {
+			return drop(ReasonUseItem)
+		}
+		if itemOnNpc(p, target.ID, msg.ItemID, msg.Slot, 3214, cycle, deps) {
 			return acted()
 		}
 		return noAction()
@@ -318,6 +353,146 @@ func itemOnGroundItem(p *game.Player, msg protocol.InventoryUseOn, deps Deps) bo
 	if deps.ObjectHooks.EmitItemOnGroundItem != nil {
 		ev.Handled = deps.ObjectHooks.EmitItemOnGroundItem(ev)
 	}
+	return true
+}
+
+// ItemOnNpcEvent is the listener-facing form of the
+// item-on-NPC payload (PluginItemOnNpcEvent,
+// PluginTypes.ts:744-762): the player, the target NPC, the
+// definition this player sees (the transform-resolved form),
+// the content NPC id, the target index, the used inventory
+// item (the inventory stack as it stood when the use was
+// clicked — TS captures the Item reference), its id and slot,
+// the source widget id, and the handled flag. The listener
+// event carries game.Item value copies; a handler that
+// mutates an item writes it back through the inventory at
+// the carried slot.
+type ItemOnNpcEvent struct {
+	Player      *game.Player
+	Target      *game.NPC
+	Definition  NpcDefinition
+	NpcID       int
+	TargetIndex int
+	Item        game.Item
+	ItemID      int
+	Slot        int
+	InterfaceID int
+	Handled     bool
+}
+
+// itemOnNpc ports UseItemPacketListener.itemOnNpc
+// (UseItemPacketListener.ts:148-191). It reports whether the
+// walk-to started. There is no hitpoints/busy gate: the slot
+// bounds check, the NPC lookup, the item identity check, and
+// the canUse gate (which degenerates to allow — see the file
+// header) are the only pre-walk checks.
+//
+// The route event (lines 157-177) carries clickType 0 (item
+// use has no option click) and range 1; the onNpcRoute seam
+// fires (table-only — no hub emit exists yet, so the range
+// stays 1; the clamp 1..24 is emitNpcRoute's,
+// PluginManager.ts:1235-1243, applied here as npcAction
+// does).
+//
+// The arrival closure re-checks the use (lines 180-184): the
+// slot must still hold the item with amount > 0, and the NPC
+// slot must still hold the same NPC (pointer identity, as TS
+// compares object identity). The walk's own targetValid
+// (MovementQueue.ts:1525, Go interactionEntityValid) is the
+// liveness guard during the walk: an unregistered or dead
+// target cancels the walk before arrival. An unhandled use
+// falls through silently — TS ignores the emit's return, so
+// there is no "Nothing interesting happens." fallback here
+// (unlike itemOnObject).
+//
+// DEVIATION: TS re-checks the slot's item by REFERENCE
+// identity (getItems()[slot] !== item). Go items are value
+// copies, so the check is by id + amount > 0: a rearranged
+// stack that left a different stack of the SAME item id in
+// the slot passes where TS would refuse. No content can
+// observe the difference except by moving the exact stack
+// mid-walk and watching the use still fire.
+func itemOnNpc(p *game.Player, targetIndex, itemID, slot, interfaceID int, cycle int64, deps Deps) bool {
+	if !playerReady(p) {
+		return false
+	}
+	if slot < 0 || slot >= p.Inventory().Capacity() {
+		return false
+	}
+	npc := deps.NPCs.Find(targetIndex)
+	item := p.Inventory().ItemAt(slot)
+	if npc == nil || item.ID() != itemID {
+		return false
+	}
+
+	// Route event (lines 157-177): clickType 0, range 1.
+	def, _ := deps.NpcDefs.NpcForPlayer(npc.ContentID(), p)
+	route := &NpcRouteRequest{
+		Player:     p,
+		NPC:        npc,
+		Definition: def,
+		NpcID:      npc.ContentID(),
+		NpcIndex:   targetIndex,
+		ClickType:  0,
+		ItemID:     itemID,
+		Location:   npc.Location(),
+		Range:      1,
+	}
+	if deps.NpcHooks.EmitNpcRoute != nil {
+		deps.NpcHooks.EmitNpcRoute(route)
+	}
+	if route.Range < 1 {
+		route.Range = 1
+	}
+	if route.Range > npcVisibilityRange {
+		route.Range = npcVisibilityRange
+	}
+
+	// Arrival closure: the walkToEntity runnable (lines
+	// 179-190).
+	arrival := func() {
+		// Arrival re-checks (lines 180-184): the slot
+		// still holds the item with amount > 0, and the
+		// NPC slot still holds the same NPC.
+		if current := p.Inventory().ItemAt(slot); current.ID() != itemID || current.Amount() <= 0 {
+			return
+		}
+		if deps.NPCs.Find(targetIndex) != npc {
+			return
+		}
+		// Face the target (line 185) and emit with the
+		// freshly resolved definition (line 187).
+		npcLoc := npc.Location()
+		p.SetPositionToFace(&npcLoc)
+		arrivalDef, _ := deps.NpcDefs.NpcForPlayer(npc.ContentID(), p)
+		ev := &ItemOnNpcEvent{
+			Player:      p,
+			Target:      npc,
+			Definition:  arrivalDef,
+			NpcID:       npc.ContentID(),
+			TargetIndex: targetIndex,
+			Item:        item,
+			ItemID:      itemID,
+			Slot:        slot,
+			InterfaceID: interfaceID,
+		}
+		if deps.ObjectHooks.EmitItemOnNpc != nil {
+			ev.Handled = deps.ObjectHooks.EmitItemOnNpc(ev)
+		}
+	}
+
+	// Walk-to: walkToEntity at the route event's range.
+	// Range <= 1 is Go's WalkToEntity (the default-range
+	// form); Range > 1 keeps the old WalkToTile shape with
+	// the within-distance predicate (the npcAction precedent).
+	if route.Range <= 1 {
+		p.MovementQueue().WalkToEntity(game.NPCTarget(npc), arrival)
+		return true
+	}
+	reached := func(dest game.Location) bool {
+		return p.Location().IsWithinDistance(dest, route.Range)
+	}
+	p.MovementQueue().WalkToTile(npc.Location(), arrival, reached, true, cycle)
 	return true
 }
 

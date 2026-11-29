@@ -12,6 +12,8 @@
 // below are from that file at upstream HEAD bfd81e3.
 package npcdrops
 
+import "tsps-go/internal/game"
+
 // Drop is one rolled drop: an item id, an amount and whether it drops
 // noted. Placement (ground items, note-id swap) is Worker C's job;
 // the roller only reports the resolved drop.
@@ -30,7 +32,27 @@ type Drop struct {
 // (NpcDrops.plugin.js:962-970: perfectKill, bountyTask,
 // preferredMethodLocation, handledItemIds, combatLevel) are present so
 // a future provider can fill them; until one exists they stay zero.
+// The Player/NPC/NpcID/Emit fields are the phase-54 tertiary-chance
+// emit: killContext fills them from the death event, and the roller
+// emits npc-drops:tertiary-chance through Emit once per RollTable
+// that has tertiary rows (see tertiary.go).
 type KillContext struct {
+	// Player is the killer, for the tertiary-chance and chance
+	// emits (league relics read request.player). Nil in
+	// roller-only use, where no emit happens.
+	Player *game.Player
+	// NPC is the killed NPC object, for the tertiary-chance
+	// emit (Bloodthirsty reads request.npc by object identity).
+	// Nil in roller-only use.
+	NPC *game.NPC
+	// NpcID is the killed NPC's content id, for the
+	// tertiary-chance emit. Zero in roller-only use.
+	NpcID int
+	// Emit is the custom-event emit for this kill (the
+	// plugin's Api.EmitCustomEvent, filled by killContext).
+	// Nil means no listeners answer: tertiary-chance rules
+	// stay empty and the roller behaves as before.
+	Emit func(name string, payload any)
 	// NPCName is the killed NPC's name, as the drop file's npcs map
 	// carries it. Used only by the Looting-bag exclusion
 	// (NpcDrops.plugin.js:55-56).

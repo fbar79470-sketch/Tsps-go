@@ -19,8 +19,10 @@ func (s *fakeSource) TablesForNPC(npcID int) []*Table { return s.tables[npcID] }
 func (s *fakeSource) NPCName(npcID int) string        { return s.names[npcID] }
 
 type fakeRoller struct {
-	drops []Drop
-	calls []rollCall
+	drops     []Drop
+	onceDrops []Drop
+	calls     []rollCall
+	onceCalls []rollCall
 }
 
 type rollCall struct {
@@ -31,6 +33,11 @@ type rollCall struct {
 func (r *fakeRoller) RollTable(table *Table, ctx KillContext) []Drop {
 	r.calls = append(r.calls, rollCall{table: table, ctx: ctx})
 	return append([]Drop(nil), r.drops...)
+}
+
+func (r *fakeRoller) RollOnce(table *Table, ctx KillContext) []Drop {
+	r.onceCalls = append(r.onceCalls, rollCall{table: table, ctx: ctx})
+	return append([]Drop(nil), r.onceDrops...)
 }
 
 // goblinTable is the one-table fake source for Goblin 3036.
@@ -586,5 +593,96 @@ func TestPluginFiresWhenSeamsInstalledAfterLoad(t *testing.T) {
 	}
 	if len(*calls) != 1 || (*calls)[0].item.ID() != 526 {
 		t.Fatalf("ground calls = %v, want one Bones", *calls)
+	}
+}
+
+// ---- npc-drops:extra-rolls ----
+
+func TestExtraRollsListener(t *testing.T) {
+	// npc-drops:extra-rolls (phase 54): Rolls extra main rolls
+	// of the named NPC's table into Drops; the base drops are
+	// untouched and always drops do not repeat (the fake
+	// roller's onceDrops carry one main roll each).
+	source := &fakeSource{
+		tables: goblinTable(),
+		names:  map[int]string{3036: "Goblin"},
+	}
+	roller := &fakeRoller{onceDrops: []Drop{{ItemID: 995, Amount: 5}}}
+	inst := newNpcDrops()
+	inst.source = source
+	inst.roller = roller
+	killer, _ := testPlayer(nil)
+	npc := game.NewNPC(3036, game.Location{X: 3001, Y: 3000, Z: 0})
+	ev := &ExtraRollsEvent{
+		Killer: killer, NPC: npc, NpcID: 3036, NPCName: "Goblin", Rolls: 2,
+		Location: game.Location{X: 3001, Y: 3000, Z: 0},
+		Drops:    []Drop{{ItemID: 526, Amount: 1}},
+	}
+	inst.extraRolls(ev)
+	if len(ev.Drops) != 3 || ev.Drops[0].ItemID != 526 || ev.Drops[1].ItemID != 995 || ev.Drops[2].ItemID != 995 {
+		t.Fatalf("drops = %+v, want the base drop + 2 extra rolls", ev.Drops)
+	}
+	if len(roller.onceCalls) != 2 {
+		t.Fatalf("RollOnce calls = %d, want 2", len(roller.onceCalls))
+	}
+	if roller.onceCalls[0].table.ID != "goblin_drop_table1" {
+		t.Fatalf("rolled table = %q, want goblin_drop_table1", roller.onceCalls[0].table.ID)
+	}
+	// The roll context carries the killer, NPC and death tile.
+	if roller.onceCalls[0].ctx.Player != killer || roller.onceCalls[0].ctx.NPC != npc || roller.onceCalls[0].ctx.NpcID != 3036 {
+		t.Fatalf("roll context = %+v, want the killer/NPC/3036", roller.onceCalls[0].ctx)
+	}
+	// Guards: zero rolls, no table, no roller, wrong payload.
+	ev2 := &ExtraRollsEvent{Killer: killer, NPC: npc, NpcID: 3036, Rolls: 0, Drops: []Drop{{ItemID: 526, Amount: 1}}}
+	inst.extraRolls(ev2)
+	if len(ev2.Drops) != 1 || len(roller.onceCalls) != 2 {
+		t.Fatalf("zero rolls must roll nothing: drops=%v calls=%d", ev2.Drops, len(roller.onceCalls))
+	}
+	ev3 := &ExtraRollsEvent{Killer: killer, NPC: npc, NpcID: 9999, Rolls: 2, Drops: []Drop{{ItemID: 526, Amount: 1}}}
+	inst.extraRolls(ev3)
+	if len(ev3.Drops) != 1 || len(roller.onceCalls) != 2 {
+		t.Fatalf("unknown NPC must roll nothing: drops=%v calls=%d", ev3.Drops, len(roller.onceCalls))
+	}
+	inst.roller = nil
+	ev4 := &ExtraRollsEvent{Killer: killer, NPC: npc, NpcID: 3036, Rolls: 2, Drops: []Drop{{ItemID: 526, Amount: 1}}}
+	inst.extraRolls(ev4)
+	if len(ev4.Drops) != 1 {
+		t.Fatalf("no roller must roll nothing: drops=%v", ev4.Drops)
+	}
+	inst.extraRolls("not an event")
+	inst.extraRolls(nil)
+}
+
+func TestExtraRollsListenerRegistered(t *testing.T) {
+	// The plugin registers the listener: an emitted
+	// npc-drops:extra-rolls event reaches it through the hub
+	// (the lazy seams resolve at call time, as in
+	// TestPluginFiresWhenSeamsInstalledAfterLoad).
+	hub := plugins.NewHub([]plugins.Plugin{Plugin}, plugins.HubOptions{})
+	hub.Load()
+	if len(hub.Loaded()) != 1 {
+		t.Fatalf("loaded = %v, want [NpcDrops]", hub.Loaded())
+	}
+	prevSource, prevRoller := installedSource, installedRoller
+	installedSource = &fakeSource{
+		tables: goblinTable(),
+		names:  map[int]string{3036: "Goblin"},
+	}
+	roller := &fakeRoller{onceDrops: []Drop{{ItemID: 995, Amount: 5}}}
+	installedRoller = roller
+	t.Cleanup(func() { installedSource, installedRoller = prevSource, prevRoller })
+
+	killer, _ := testPlayer(nil)
+	npc := game.NewNPC(3036, game.Location{X: 3001, Y: 3000, Z: 0})
+	ev := &ExtraRollsEvent{
+		Killer: killer, NPC: npc, NpcID: 3036, NPCName: "Goblin", Rolls: 1,
+		Location: game.Location{X: 3001, Y: 3000, Z: 0},
+	}
+	hub.EmitCustomEvent("npc-drops:extra-rolls", ev)
+	if len(ev.Drops) != 1 || ev.Drops[0].ItemID != 995 {
+		t.Fatalf("drops = %+v, want one extra roll [{995 5}]", ev.Drops)
+	}
+	if len(roller.onceCalls) != 1 {
+		t.Fatalf("RollOnce calls = %d, want 1", len(roller.onceCalls))
 	}
 }

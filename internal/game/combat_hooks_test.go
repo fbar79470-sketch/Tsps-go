@@ -47,6 +47,37 @@ func TestHooksHitDamageMutation(t *testing.T) {
 	}
 }
 
+// TestOnCombatHitDamageQueuedAndStatusDamage pins the phase-54
+// item-4 finding: onCombatHitDamage fires at hit-roll time for
+// ordinary queued hits (PendingHit.prepareHits,
+// combat_hitqueue.go:758, 842) but NOT for StatusDamage hits,
+// which build their splats directly with no emitHitDamage call
+// (combat_hitqueue.go:411-430). A kurask/turoth immunity
+// zeroing through onCombatHitDamage therefore covers every
+// normal attack; StatusDamage is the landing-path gap (gap 37)
+// and no new family is built for it.
+func TestOnCombatHitDamageQueuedAndStatusDamage(t *testing.T) {
+	setCombatCycle(t, 100)
+	resetCombatHooks(t)
+	attacker, _ := combatTestPlayer(t, "attacker", 3000, 3000)
+	victim, _ := combatTestPlayer(t, "victim", 3001, 3000)
+	setPlayerLevels(victim, map[int]int{SkillHitpoints: 99})
+	seen := 0
+	Hooks.OnCombatHitDamage = func(e *CombatHitDamageEvent) { seen++ }
+	d := 5
+	_ = NewPendingHitConfig(&attacker.Mobile, &victim.Mobile, MeleeMethod,
+		PendingHitConfig{Damage: &d, RollAccuracy: func() *bool { b := false; return &b }()})
+	if seen == 0 {
+		t.Fatal("OnCombatHitDamage never fired for an ordinary hit")
+	}
+	seen = 0
+	_ = NewPendingHitConfig(&attacker.Mobile, &victim.Mobile, MeleeMethod,
+		PendingHitConfig{StatusDamage: true, Damage: func() *int { d := 500; return &d }()})
+	if seen != 0 {
+		t.Fatalf("OnCombatHitDamage fired %d times for a StatusDamage hit, want 0", seen)
+	}
+}
+
 func TestHooksAttackTimingIgnoreDelay(t *testing.T) {
 	advance := setCombatCycle(t, 100)
 	resetCombatHooks(t)

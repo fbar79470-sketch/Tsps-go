@@ -95,12 +95,14 @@ func TestNewPluginHubLoadsMembersContentOnMembersWorld(t *testing.T) {
 	// members flag — F2P) loads between Shopkeepers and the
 	// phase-45 standard-book effects. Firemaking (phase 53, no
 	// members flag — F2P) loads between Woodcutting and Cooking.
+	// Slayer (phase 54, members: true) loads between Crafting
+	// and Smithing.
 	hub, err := newPluginHub(&config.World{MembersWorld: true}, log.Default(), nil)
 	if err != nil {
 		t.Fatalf("newPluginHub: %v", err)
 	}
 	loaded := hub.Loaded()
-	want := []string{"AdminCommands", "BankBooths", "DateMinutes", "Doors", "GracefulOutfit", "Ladders", "LumbridgeGuide", "Lunar", "NpcDrops", "SeekingArrows", "Shopkeepers", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Fletching", "Mining", "Prayer", "Woodcutting", "Firemaking", "Cooking", "Crafting", "Smithing"}
+	want := []string{"AdminCommands", "BankBooths", "DateMinutes", "Doors", "GracefulOutfit", "Ladders", "LumbridgeGuide", "Lunar", "NpcDrops", "SeekingArrows", "Shopkeepers", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Fletching", "Mining", "Prayer", "Woodcutting", "Firemaking", "Cooking", "Crafting", "Slayer", "Smithing"}
 	if len(loaded) != len(want) {
 		t.Fatalf("Loaded() = %v, want %v", loaded, want)
 	}

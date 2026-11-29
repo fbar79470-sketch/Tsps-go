@@ -8,7 +8,7 @@
 // The PluginApi interface (PluginTypes.ts:999-1559) declares 108 distinct
 // hook families (on* methods; four have two overloads each and count once:
 // onObjectInteraction, onItemOnObject, onItemOnItem,
-// onItemAction). Sixty-six get a registration method: the six lifecycle
+// onItemAction). Sixty-nine get a registration method: the six lifecycle
 // families below (Hub.Emit* methods in this file; the coordinator wires
 // the production call sites) plus onCustomEvent (events.go), onCommand
 // (api.go; fired by the command registry through Hub.EmitCommandHooks,
@@ -26,6 +26,9 @@
 // the onItemOnGroundItem family in itemongrounditem.go
 // (onItemOnGroundItem, fired by the inventory-use-on listener's
 // ground-kind route through the cmd/server adapter),
+// the onItemOnNpc family in itemonnpc.go
+// (onItemOnNpc, fired by the item-on-NPC listener's arrival
+// closure through the cmd/server adapter),
 // the onNpcClick family in npcinteraction.go (onNpcClick, fired
 // by the NPC-option listener through the cmd/server adapter),
 // plus the onNpcInteraction family in the same file (fired by
@@ -54,7 +57,13 @@
 // onShouldDropItemsOnDeath, onShouldKeepItemOnDeath, and
 // onPlayerDefeated in combat.go (phase 28: fired from the death
 // task's respawn tick and kept-items ranking through the
-// game-side CombatHooks seams, also via cmd/server wiring), the two spell families
+// game-side CombatHooks seams, also via cmd/server wiring),
+// plus onNpcBeforeDeath in combat.go (phase 54: fired from the
+// death task's beginDeath through the game-side
+// CombatHooks.OnNpcBeforeDeath seam, also via cmd/server wiring),
+// plus registerIncomingDamageModifier in combat.go (phase 54: the
+// hub-side modifier list behind the game-side
+// CombatHooks.ModifyIncomingDamage seam, also via cmd/server wiring), the two spell families
 // in spells.go (onSpellDisabled, fired from Spell.canCast through the
 // game-side CombatHooks.SpellDisabled seam, and onSpellRuneBypass, fired from
 // Spell.itemsToConsume and the MagicOnItem listener through the
@@ -100,7 +109,7 @@
 // (onGroundItemPickup, onGroundItemClick; fired by the pickup
 // listener and the second-option route through the cmd/server
 // adapter — see grounditem.go).
-// The other 42 get NO registration method this phase.
+// The other 39 get NO registration method this phase.
 // Each is listed below with the missing engine system named. A family
 // gets a method only when its event type can be honestly typed AND an
 // emit site exists or is imminent; no family is silently dropped — if
@@ -157,7 +166,9 @@
 // `onBeforeNpcInteraction`, `onNpcsInteraction`,
 // `onNpcFirstClick`,
 // `onNpcSecondClick`, `onNpcThirdClick`, `onNpcFourthClick`,
-// `onItemOnNpc`, `onSpellOnNpc`. (`onNpcAttackOption` is ported in
+// `onSpellOnNpc`. (`onItemOnNpc` is ported in itemonnpc.go
+// since phase 54: fired by the item-on-NPC listener's arrival
+// closure through the cmd/server adapter. `onNpcAttackOption` is ported in
 // combat.go: it gates the NPC attack click in the NPC-option
 // listener. `onNpcClick` is ported in npcinteraction.go: it runs
 // the registered click hooks from Hub.EmitNpcInteraction, which
@@ -184,11 +195,12 @@
 // method, and the core dialogue classes await Worker B's game
 // types — see dialogue.go.)
 //
-// NPC lifecycle & hits — the death task fires onNpcDeath, but the
-// before-death gate and the hit-modify families need the death-task
-// and hit-pipeline call sites plus the Hit types (Worker 2
-// follow-up, outside the Phase 16 contracts): `onNpcBeforeDeath`,
-// `onNpcHitModify`. (`onNpcDeath` is ported in combat.go.)
+// NPC lifecycle & hits — the death task fires onNpcDeath and
+// onNpcBeforeDeath (combat.go, the latter since phase 54), but
+// the hit-modify families need the hit-pipeline call sites plus
+// the Hit types (Worker 2 follow-up, outside the Phase 16
+// contracts): `onNpcHitModify`. (`onNpcDeath` is ported in
+// combat.go.)
 //
 // Combat gates & hits — the hit-pipeline families below are ported,
 // but the gates and timing families need emit sites inside
@@ -416,7 +428,7 @@
 // `registerRangedDefenseModifier`, `registerRangedAttackAccuracyModifier`,
 // `registerMagicAttackAccuracyModifier`, `registerMagicDefenseModifier`,
 // `registerRunEnergyStatusModifier`, `registerSpecialEnergyRestoreModifier`,
-// `registerSpecialEnergyCostModifier`, `registerIncomingDamageModifier`,
+// `registerSpecialEnergyCostModifier`,
 // `registerPrayerDrainModifier`, `registerPrayerDrainRateModifier`,
 // `setCombatEngine`, `setCombatDamageProvider`, `registerBonusProvider`,
 // `registerRangedAmmoResolver`, `registerRangedAmmoHandler`,
@@ -515,6 +527,11 @@ type hookRegistry struct {
 	// for this family (PluginManager.ts:380).
 	itemOnGroundItem []hookEntry[*PluginItemOnGroundItemEvent]
 
+	// Item-on-NPC hooks (see itemonnpc.go): one list, in
+	// registration order; TS has no fallback list for this
+	// family (PluginManager.ts:381).
+	itemOnNpc []hookEntry[*PluginItemOnNpcEvent]
+
 	// Ground-item hooks (see grounditem.go): the pickup list,
 	// in registration order (run-all, PluginManager.ts:
 	// 1908-1913), and the click bindings, each carrying the
@@ -543,6 +560,7 @@ type hookRegistry struct {
 	// registration order; the emits snapshot and run them
 	// through executeHook / runHandledGate.
 	npcDeath        []hookEntry[*NpcDeathEvent]
+	npcBeforeDeath  []hookEntry[*NpcBeforeDeathEvent]
 	npcAttackOption []hookEntry[*NpcAttackOptionEvent]
 
 	// NPC-click hooks (see npcinteraction.go): one list, in
@@ -575,6 +593,11 @@ type hookRegistry struct {
 	combatHitResolved      []hookEntry[*CombatHitResolvedEvent]
 	combatAttackDistance   []hookEntry[*CombatAttackDistanceEvent]
 	canAttack              []hookEntry[*CanAttackEvent]
+	// Incoming-damage modifiers (see combat.go): one list, in
+	// registration order; TS keeps them in the
+	// incomingDamageModifiers array (EquipmentEffects.ts:67)
+	// and applies them in order.
+	incomingDamageModifier []hookEntry[*IncomingDamageModifierEvent]
 
 	// Spell hooks (see spells.go): the spell-disabled and
 	// spell-rune-bypass first-answer gates, plus the registered
@@ -606,6 +629,12 @@ type hookRegistry struct {
 	experienceGained  []hookEntry[*ExperienceGainedEvent]
 	canGainExperience []hookEntry[*CanGainExperienceEvent]
 	taskManager       *game.TaskManager
+
+	// NPC spawner (see spawnnpc.go): the installed world NPC
+	// spawner (nil until the coordinator installs it). The
+	// TaskManager precedent: an installed engine seam, not a
+	// hook list, held on the registry.
+	npcSpawner func(id int, loc game.Location, owner *game.Player) *game.NPC
 
 	// Interface-action hooks (see interfaces.go): ONE list
 	// shared by the plain and button-filtered registrations,
@@ -993,6 +1022,18 @@ func (r *hookRegistry) snapshotItemOnGroundItem() []hookEntry[*PluginItemOnGroun
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return append([]hookEntry[*PluginItemOnGroundItemEvent](nil), r.itemOnGroundItem...)
+}
+
+func (r *hookRegistry) addItemOnNpc(e hookEntry[*PluginItemOnNpcEvent]) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.itemOnNpc = append(r.itemOnNpc, e)
+}
+
+func (r *hookRegistry) snapshotItemOnNpc() []hookEntry[*PluginItemOnNpcEvent] {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return append([]hookEntry[*PluginItemOnNpcEvent](nil), r.itemOnNpc...)
 }
 
 func (r *hookRegistry) addNpcDialogueVariant(e dialogueHook[*NpcDialogueContext, *NpcDialogueVariantChoice]) {

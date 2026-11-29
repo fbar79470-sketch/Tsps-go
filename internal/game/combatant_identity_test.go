@@ -67,3 +67,68 @@ func TestMobileIsPlayerShadowing(t *testing.T) {
 		t.Error("NPC.IsPlayer/AsPlayer must answer false/nil without binding")
 	}
 }
+
+// TestMobileAsNPC pins the Mobile kind predicate seam's NPC side
+// (Mobile.ts:992 getAsNpc): an NPC-bound Mobile yields its NPC;
+// a player-bound Mobile yields nil; an unbound Mobile and a nil
+// Mobile fail closed (nil), the unknownCombatant answer. Binding
+// happens through the typed GetCombat (combat.go), as in the
+// combat pipeline.
+func TestMobileAsNPC(t *testing.T) {
+	loc := Location{X: 3200, Y: 3200, Z: 0}
+
+	n := NewNPC(1, loc)
+	n.GetCombat() // binds the NPC identity
+	nm := &n.Mobile
+	if got := nm.AsNPC(); got != n {
+		t.Errorf("NPC-bound Mobile AsNPC() = %v, want the NPC", got)
+	}
+
+	p := NewPlayer("seeker", loc)
+	p.GetCombat() // binds the player identity
+	m := &p.Mobile
+	if got := m.AsNPC(); got != nil {
+		t.Errorf("player-bound Mobile AsNPC() = %v, want nil", got)
+	}
+
+	// A bare Mobile whose owner never bound an identity fails
+	// closed, even though an NPC value embeds it.
+	bare := NewNPC(2, loc)
+	bm := &bare.Mobile
+	if got := bm.AsNPC(); got != nil {
+		t.Errorf("unbound Mobile AsNPC() = %v, want nil", got)
+	}
+
+	var nilMobile *Mobile
+	if got := nilMobile.AsNPC(); got != nil {
+		t.Errorf("nil Mobile AsNPC() = %v, want nil", got)
+	}
+}
+
+// TestNPCCombatantHitpointsZeroStaysZero is the finisher
+// regression: an NPC reduced to 0 HP (a gargoyle kept alive
+// by PreventDeath) must read 0, not its definition maximum.
+// Hitpoints() used to treat 0 as "unset" and fall back to the
+// definition, so every later hit "healed" the NPC and the
+// rock hammer always saw it as too strong.
+func TestNPCCombatantHitpointsZeroStaysZero(t *testing.T) {
+	loc := Location{X: 3200, Y: 3200, Z: 0}
+	n := NewNPC(412, loc)
+	def := newCombatFakeDef()
+	def.hitpoints = 105
+	n.SetDefinition(def)
+	n.GetCombat() // binds the NPC identity
+	c := combatantFor(&n.Mobile)
+	// Unset: the definition fallback still applies.
+	if got := c.Hitpoints(); got != 105 {
+		t.Fatalf("unset Hitpoints() = %d, want 105", got)
+	}
+	n.SetHitpoints(105)
+	if got := c.Hitpoints(); got != 105 {
+		t.Fatalf("set Hitpoints() = %d, want 105", got)
+	}
+	n.SetHitpoints(0)
+	if got := c.Hitpoints(); got != 0 {
+		t.Fatalf("0-HP Hitpoints() = %d, want 0", got)
+	}
+}

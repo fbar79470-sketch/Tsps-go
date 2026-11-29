@@ -239,6 +239,28 @@ func ObjectHooks(hub *plugins.Hub) listeners.ObjectHooks {
 			ev.Handled = hubEv.Handled
 			return handled
 		},
+		EmitItemOnNpc: func(ev *listeners.ItemOnNpcEvent) bool {
+			hubEv := &plugins.PluginItemOnNpcEvent{
+				Player:      ev.Player,
+				Target:      ev.Target,
+				NpcID:       ev.NpcID,
+				TargetIndex: ev.TargetIndex,
+				Item:        ev.Item,
+				ItemID:      ev.ItemID,
+				Slot:        ev.Slot,
+				InterfaceID: ev.InterfaceID,
+				Handled:     ev.Handled,
+			}
+			// A nil definition leaves the name empty and no
+			// name hook matches (the NpcInteraction adapter
+			// precedent in dialoguewiring.go).
+			if ev.Definition != nil {
+				hubEv.DefinitionName = ev.Definition.Name()
+			}
+			handled := hub.EmitItemOnNpc(hubEv)
+			ev.Handled = hubEv.Handled
+			return handled
+		},
 		EmitOperated: func(ev *listeners.ObjectOperatedEvent) {
 			hub.EmitObjectOperated(&plugins.ObjectOperatedEvent{
 				Player:   ev.Player,

@@ -493,3 +493,45 @@ func TestGetMethodResolution(t *testing.T) {
 		t.Errorf("NPC ranged method = %v, want RANGED", got.Type())
 	}
 }
+
+func TestApplyIncomingHitDamageModifier(t *testing.T) {
+	// The ModifyIncomingDamage seam (combat_hooks.go,
+	// applied at combat_factory.go:281-289): players only,
+	// damage > 0; a nil return keeps the damage, a non-nil
+	// return replaces it, and a negative answer floors to 0.
+	setCombatCycle(t, 100)
+	resetCombatHooks(t)
+	attacker, _ := combatTestPlayer(t, "attacker", 3000, 3000)
+	victim, _ := combatTestPlayer(t, "victim", 3001, 3000)
+	zero := 0
+	Hooks.ModifyIncomingDamage = func(target *Mobile, hit *HitDamage, damage int) *int {
+		return &zero
+	}
+	hit := NewHitDamage(20, HitMaskRed)
+	if got := ApplyIncomingHitDamage(&attacker.Mobile, &victim.Mobile, CombatTypeMelee, hit); got.Damage() != 0 {
+		t.Fatalf("zeroed damage = %d, want 0", got.Damage())
+	}
+	// A nil return keeps the damage.
+	Hooks.ModifyIncomingDamage = func(target *Mobile, hit *HitDamage, damage int) *int {
+		return nil
+	}
+	hit2 := NewHitDamage(20, HitMaskRed)
+	if got := ApplyIncomingHitDamage(&attacker.Mobile, &victim.Mobile, CombatTypeMelee, hit2); got.Damage() != 20 {
+		t.Fatalf("kept damage = %d, want 20", got.Damage())
+	}
+	// A negative answer floors to 0.
+	negative := -5
+	Hooks.ModifyIncomingDamage = func(target *Mobile, hit *HitDamage, damage int) *int {
+		return &negative
+	}
+	hit3 := NewHitDamage(20, HitMaskRed)
+	if got := ApplyIncomingHitDamage(&attacker.Mobile, &victim.Mobile, CombatTypeMelee, hit3); got.Damage() != 0 {
+		t.Fatalf("negative damage = %d, want 0 (floored)", got.Damage())
+	}
+	// NPC victims never see the modifier (players only).
+	npc := combatTestNPC(t, 1, 3002, 3000, nil)
+	hit4 := NewHitDamage(20, HitMaskRed)
+	if got := ApplyIncomingHitDamage(&attacker.Mobile, &npc.Mobile, CombatTypeMelee, hit4); got.Damage() != 20 {
+		t.Fatalf("NPC damage = %d, want 20 (unmodified)", got.Damage())
+	}
+}
