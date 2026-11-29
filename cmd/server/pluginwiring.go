@@ -23,6 +23,7 @@ import (
 	_ "tsps-go/internal/content/fishing"
 	_ "tsps-go/internal/content/fletching"
 	_ "tsps-go/internal/content/gracefuloutfit"
+	_ "tsps-go/internal/content/herblore"
 	_ "tsps-go/internal/content/ladders"
 	_ "tsps-go/internal/content/lumbridgeguide"
 	_ "tsps-go/internal/content/lunar"
@@ -105,6 +106,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 		return nil, err
 	}
 	if err := installSlayerTables(worldDef, defs); err != nil {
+		return nil, err
+	}
+	if err := installHerbloreTables(worldDef, defs); err != nil {
 		return nil, err
 	}
 	if err := installDoorsCatalog(defs); err != nil {
