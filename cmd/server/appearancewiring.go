@@ -93,6 +93,15 @@ func installSkillsAppearanceWiring(p *game.Player, sess *session.Session) {
 	// makes observers re-read the block.
 	p.OnEquipmentChanged = func(pl *game.Player) {
 		sess.SetSyncAppearance(session.BuildAppearanceBlock(liveAppearanceInput(pl)))
+		// The equipment:changed plugin event
+		// (Equipment.ts:76-79): content that reacts to
+		// equipment changes (Runecrafting's tiara varbits)
+		// listens on the player's emit sink, installed by
+		// installInterfaceRuntime before entry. Nil-checked:
+		// a session without the sink drops the event.
+		if pl.EmitCustomEvent != nil {
+			pl.EmitCustomEvent("equipment:changed", &game.EquipmentChangedEvent{Player: pl})
+		}
 	}
 }
 

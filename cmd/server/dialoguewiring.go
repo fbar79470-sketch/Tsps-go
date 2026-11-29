@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 
+	"tsps-go/internal/cache"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
 	"tsps-go/internal/listeners"
@@ -113,9 +114,11 @@ func dialoguePlaybackDeps(data *definition.DialogueData, store *definition.Store
 	}
 	if store != nil {
 		deps.NPCName = func(npc *game.NPC, player *game.Player) string {
-			_ = player // No transform resolution; see NpcForPlayer below.
 			if npc == nil {
 				return ""
+			}
+			if def, ok := store.NPCForPlayer(npc.ID, npcVarsReader(player)); ok {
+				return def.Name()
 			}
 			return store.NPC(npc.ID).Name()
 		}
@@ -296,18 +299,32 @@ func NewNpcDefinitionSource(store *definition.Store) listeners.NpcDefinitionSour
 	return storeNpcDefinitions{store: store}
 }
 
+// npcVarsReader is the per-player var reader for NPC
+// transform resolution: the player's attached session when
+// it implements game.ObjectVarReader, else nil (no vars
+// set — the documented nil-reader degradation, resolving
+// to the default transform). Shared with the object
+// registry's sessionVarsReader (objectregistrywiring.go).
+func npcVarsReader(player *game.Player) cache.VarReader {
+	vars := sessionVarsReader(player)
+	if vars == nil {
+		return nil
+	}
+	return objectVarReader{vars: vars}
+}
+
 // NpcForPlayer is NPC.getCurrentDefinition(player): the
-// definition the player sees for id. TRANSFORM GAP: Go has no
-// NPC transform/var resolution, so the source answers the base
-// definition; a transform NPC reads its base actions. Resolved
-// means the Store hydrated a real definition for the id: the
-// DEFAULT shape (id -1, name "null") reports absent, and the
-// listener treats the option as absent and proceeds, as TS does
-// with a null definition. In NoCache mode every id is absent.
+// definition the player sees for id. It resolves multiloc
+// transforms through the player's vars (Store.NPCForPlayer,
+// mirroring CacheDefinitions.resolveNpc); a non-multi-loc
+// resolves to itself. Resolved means the Store hydrated a
+// real definition for the id: the DEFAULT shape (id -1,
+// name "null") reports absent, and the listener treats the
+// option as absent and proceeds, as TS does with a null
+// definition. In NoCache mode every id is absent.
 func (s storeNpcDefinitions) NpcForPlayer(id int, player *game.Player) (listeners.NpcDefinition, bool) {
-	_ = player // No transform resolution; see above.
-	def := s.store.NPC(id)
-	if def.ID() != id {
+	def, ok := s.store.NPCForPlayer(id, npcVarsReader(player))
+	if !ok {
 		return nil, false
 	}
 	return def, true

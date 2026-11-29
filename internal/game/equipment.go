@@ -57,6 +57,19 @@ const (
 	EquipmentCapacity = 14
 )
 
+// EquipmentChangedEvent is the "equipment:changed" payload
+// (Equipment.ts:76-79): the player whose equipment
+// refreshed, and — when the refresh knows it — the change
+// (equipped, the item id, the slot). The Go refresh path
+// carries no change detail, so emitters set Player only;
+// handlers must not depend on the change fields.
+type EquipmentChangedEvent struct {
+	Player   *Player
+	Equipped bool
+	ItemID   int
+	Slot     int
+}
+
 // Equipment is the player's worn container. Construct with
 // NewEquipment; NewPlayer builds one per player.
 type Equipment struct {

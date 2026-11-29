@@ -1169,49 +1169,30 @@ func (s *shared) bankStorageOp(event *game.BankInventoryOpEvent) {
 	}
 }
 
-// deathContainer is one entry of the
-// "storage:death-containers" query (Guild deathContainers):
-// holds reports whether the item belongs in the container,
-// empty takes the stored contents out, varbit is the
-// empty-on-death setting, toBankInPvp sends the contents to
-// the bank in PvP. No Go death system emits this query yet;
-// the handler is registered so the shape is in place when
-// one does.
-type deathContainer struct {
-	holds       func(game.Item) bool
-	empty       func(*game.Player, game.Item) []game.Item
-	varbit      string
-	toBankInPvp bool
-}
-
-// deathContainersRequest is the payload of
-// "storage:death-containers".
-type deathContainersRequest struct {
-	Containers []deathContainer
-}
-
 // guildDeathContainers answers "storage:death-containers"
 // (Guild deathContainers): the herb sack and the seed box.
+// The container types live in internal/game so other
+// content (Runecrafting's pouches) answers the same query.
 func (s *shared) guildDeathContainers(payload any) {
-	req, ok := payload.(*deathContainersRequest)
+	req, ok := payload.(*game.DeathContainersRequest)
 	if !ok || req == nil {
 		return
 	}
 	req.Containers = append(req.Containers,
-		deathContainer{
-			holds: func(item game.Item) bool { return s.containerKind(item) == "herb" },
-			empty: func(p *game.Player, item game.Item) []game.Item {
+		game.DeathContainer{
+			Holds: func(item game.Item) bool { return s.containerKind(item) == "herb" },
+			Empty: func(p *game.Player, item game.Item) []game.Item {
 				return s.emptyStored(item)
 			},
-			varbit: "emptyondeath_herbsack",
+			Varbit: "emptyondeath_herbsack",
 		},
-		deathContainer{
-			holds: func(item game.Item) bool { return s.containerKind(item) == "seed" },
-			empty: func(p *game.Player, item game.Item) []game.Item {
+		game.DeathContainer{
+			Holds: func(item game.Item) bool { return s.containerKind(item) == "seed" },
+			Empty: func(p *game.Player, item game.Item) []game.Item {
 				return s.emptyStored(item)
 			},
-			varbit:      "emptyondeath_seedbox",
-			toBankInPvp: true,
+			Varbit:      "emptyondeath_seedbox",
+			ToBankInPvp: true,
 		},
 	)
 }

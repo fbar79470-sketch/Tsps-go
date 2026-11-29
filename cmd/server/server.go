@@ -295,6 +295,10 @@ func buildServer(opts Options) (*Server, error) {
 	// Agility world seams (see agilitywiring.go): the task
 	// manager and process cycle the obstacle runner reads.
 	installAgilityWorldSeams(world)
+	// Runecrafting world seams (see runecraftingwire.go):
+	// the task manager and process cycle the travel tasks
+	// and the Magic Imbue check read.
+	installRunecraftingWorldSeams(world)
 	// Definition loading + custom overlays + spawns (see
 	// definitionwiring.go): after the RegionManager is installed
 	// (object spawns clip through it) and before the engine
@@ -1058,7 +1062,7 @@ func (a *worldAdapter) AddPlayer(ep *session.EnteringPlayer) (int, session.TurnS
 	// BoatManager is safe on a nil Sailing.
 	boats := a.sailing.BoatManager()
 	if ep.Session != nil {
-		ep.Session.AttachSyncSource(&playerFlushSource{owner: p, boats: boats, worldEntities: a.world.WorldEntities()})
+		ep.Session.AttachSyncSource(&playerFlushSource{owner: p, boats: boats, worldEntities: a.world.WorldEntities(), npcDefs: a.npcDefs})
 		ep.Session.SetXteaProvider(a.XteaKey)
 		// Region-replacement streaming (see
 		// instancingwiring.go): on every replacement-window

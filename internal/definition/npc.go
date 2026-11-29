@@ -189,6 +189,69 @@ func (s *Store) NPC(id int) *NpcDefinition {
 	return def
 }
 
+// NPCForPlayer resolves the per-player NPC variant the
+// client displays (NPC.getCurrentDefinition,
+// CacheDefinitions.resolveNpc, CacheDefinitions.ts:571-580,
+// via NpcType.transform, NpcType.ts:612-633). A
+// non-multi-loc resolves to itself. The variant index
+// comes from the transform varbit, else the transform
+// varp, else -1; an in-range index selects that
+// transform, anything else selects the last (default)
+// transform, and a resolved id of -1 yields false. The
+// loop follows chained transforms with cycle protection
+// (TS caps the chain at 10). A nil reader means "no vars
+// set" and resolves to the default transform, as
+// ObjectForPlayer does.
+func (s *Store) NPCForPlayer(id int, vars cache.VarReader) (*NpcDefinition, bool) {
+	def := s.NPC(id)
+	if def.ID() != id {
+		return nil, false
+	}
+	if s.cache == nil {
+		return def, true
+	}
+	current := s.cache.GetNpc(id)
+	if current == nil || len(current.Transforms) == 0 {
+		return def, true
+	}
+	currentID := id
+	seen := map[int]bool{id: true}
+	for i := 0; i < 10; i++ {
+		index := -1
+		if vars != nil {
+			if current.TransformVarbit != -1 {
+				index = vars.GetVarbit(current.TransformVarbit)
+			} else if current.TransformVarp != -1 {
+				index = vars.GetVarp(current.TransformVarp)
+			}
+		}
+		target := current.Transforms[len(current.Transforms)-1]
+		if index >= 0 && index < len(current.Transforms)-1 {
+			target = current.Transforms[index]
+		}
+		if target == -1 {
+			return nil, false
+		}
+		if seen[target] {
+			break
+		}
+		seen[target] = true
+		next := s.cache.GetNpc(target)
+		if next == nil {
+			return nil, false
+		}
+		current, currentID = next, target
+		if len(current.Transforms) == 0 {
+			break
+		}
+	}
+	resolved := s.NPC(currentID)
+	if resolved.ID() != currentID {
+		return nil, false
+	}
+	return resolved, true
+}
+
 // ID returns the NPC id (-1 for the DEFAULT shape).
 func (d *NpcDefinition) ID() int { return d.id }
 

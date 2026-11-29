@@ -497,8 +497,8 @@ type pickaxeRequest struct {
 	Pickaxe *Pickaxe
 }
 
-// bestPickaxeRequest is the "mining:best-pickaxe" payload.
-type bestPickaxeRequest struct {
+// BestPickaxeRequest is the "mining:best-pickaxe" payload.
+type BestPickaxeRequest struct {
 	Player  *game.Player
 	Pickaxe *Pickaxe
 }
@@ -518,7 +518,7 @@ type gemRollRequest struct {
 // answerBestPickaxe answers "mining:best-pickaxe"
 // (plugin.js:476-480).
 func (m *mining) answerBestPickaxe(payload any) {
-	req, ok := payload.(*bestPickaxeRequest)
+	req, ok := payload.(*BestPickaxeRequest)
 	if !ok || req == nil || req.Player == nil || req.Pickaxe != nil {
 		return
 	}

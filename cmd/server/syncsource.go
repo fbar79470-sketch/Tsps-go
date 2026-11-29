@@ -4,6 +4,7 @@ import (
 	"sort"
 
 	"tsps-go/internal/game"
+	"tsps-go/internal/listeners"
 	"tsps-go/internal/protocol"
 	"tsps-go/internal/session"
 )
@@ -36,6 +37,14 @@ type playerFlushSource struct {
 	// nil and degenerate to the no-boats behavior.
 	boats         *game.BoatManager
 	worldEntities *game.WorldEntitySync
+	// npcDefs is the per-player NPC-definition source
+	// (NPC.getCurrentDefinition): the sync resolves multiloc
+	// transforms through the viewer's vars, as TS does, so a
+	// player who completed Rune Mysteries sees Aubury as
+	// 11435 (Teleport) while a fresh player sees 11434. Nil
+	// for a standalone adapter or tests: the snapshot then
+	// carries the spawn id (ContentID), the pre-fix behavior.
+	npcDefs listeners.NpcDefinitionSource
 }
 
 // SyncView returns the owner's snapshot, the local players
@@ -86,7 +95,7 @@ func (s *playerFlushSource) SyncView() (session.SyncPlayerSnapshot, []session.Sy
 		if n == nil {
 			continue
 		}
-		npcs = append(npcs, npcSnapshot(s.owner, n))
+		npcs = append(npcs, npcSnapshot(s.owner, n, s.npcDefs))
 	}
 	return owner, locals, npcs
 }
@@ -231,13 +240,28 @@ func forcedMovementDirection(d int) int {
 // npc_interaction.go). Step deltas are unit steps from Direction,
 // never combined displacements, as clientDirection requires (see
 // flush.go). viewer is the observing player (see hitSnapshots).
-func npcSnapshot(viewer *game.Player, n *game.NPC) session.SyncNpcSnapshot {
+//
+// The snapshot's TypeID is the definition the VIEWER sees:
+// NPC.getCurrentDefinition (NPC.ts:833-840) resolves multiloc
+// transforms through the viewer's vars, so the same spawned NPC
+// syncs as a different type id per player. A nil source, or a
+// source that reports the id unresolved (a transform of -1 —
+// the NPC is hidden from this player in TS), falls back to the
+// spawn id (ContentID), the pre-fix behavior: hiding is a
+// follow-up, not smuggled into this fix.
+func npcSnapshot(viewer *game.Player, n *game.NPC, npcDefs listeners.NpcDefinitionSource) session.SyncNpcSnapshot {
 	hits, health := hitSnapshots(viewer, &n.Mobile, false)
 	interaction := n.InteractionIndex()
+	typeID := n.ContentID()
+	if npcDefs != nil {
+		if def, ok := npcDefs.NpcForPlayer(n.ContentID(), viewer); ok {
+			typeID = def.ID()
+		}
+	}
 	snap := session.SyncNpcSnapshot{
 		Identity:         n,
 		Index:            n.Index,
-		TypeID:           n.ContentID(),
+		TypeID:           typeID,
 		X:                n.Loc.X,
 		Y:                n.Loc.Y,
 		Z:                n.Loc.Z,

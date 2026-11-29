@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"tsps-go/internal/game"
+	"tsps-go/internal/listeners"
 	"tsps-go/internal/protocol"
 	"tsps-go/internal/session"
 )
@@ -146,6 +147,89 @@ func TestPlayerFlushSourceSyncView(t *testing.T) {
 	}
 }
 
+func TestNpcSnapshotResolvesTransformPerViewer(t *testing.T) {
+	// The Phase 59 live finding: the NPC sync sent the spawn id
+	// (ContentID), so a multiloc NPC synced as its nameless base
+	// ("null", no actions) for every viewer — Aubury synced as
+	// 2886 even for a player with Rune Mysteries complete, whose
+	// client should see 11435 (Teleport). TS resolves per player
+	// in the sync (NPC.getCurrentDefinition -> resolveNpc). The
+	// fake source stands in for the store's NPCForPlayer: it
+	// resolves 2886 by the viewer's varp 63 through the same
+	// npcVarsReader the production source uses. The transform
+	// table itself is covered at the store level
+	// (internal/definition/npc_transform_test.go).
+	spawn := game.Location{X: 3252, Y: 3401, Z: 0}
+	world := game.NewWorld(spawn)
+
+	complete := game.NewPlayer("complete", spawn)
+	complete.Session = session.NewSession(session.NewHeadlessChannel("complete"))
+	complete.Session.(*session.Session).SendVarp(63, 6)
+
+	fresh := game.NewPlayer("fresh", game.Location{X: 3254, Y: 3401, Z: 0})
+	fresh.Session = session.NewSession(session.NewHeadlessChannel("fresh"))
+
+	aubury := game.NewNPC(2886, game.Location{X: 3253, Y: 3402, Z: 0})
+	aubury.Visible = true
+
+	world.QueueAddPlayer(complete)
+	world.QueueAddPlayer(fresh)
+	world.QueueAddNPC(aubury)
+	world.Process()
+
+	src := &playerFlushSource{owner: complete, npcDefs: varpNpcSource{}}
+	_, _, npcs := src.SyncView()
+	if len(npcs) != 1 {
+		t.Fatalf("npcs for complete player = %d, want 1", len(npcs))
+	}
+	if npcs[0].TypeID != 11435 {
+		t.Errorf("TypeID for Rune Mysteries-complete viewer = %d, want 11435", npcs[0].TypeID)
+	}
+
+	srcFresh := &playerFlushSource{owner: fresh, npcDefs: varpNpcSource{}}
+	_, _, npcsFresh := srcFresh.SyncView()
+	if len(npcsFresh) != 1 {
+		t.Fatalf("npcs for fresh player = %d, want 1", len(npcsFresh))
+	}
+	if npcsFresh[0].TypeID != 11434 {
+		t.Errorf("TypeID for fresh viewer = %d, want 11434", npcsFresh[0].TypeID)
+	}
+
+	// A nil source degenerates to the spawn id (pre-fix behavior).
+	srcNil := &playerFlushSource{owner: complete}
+	_, _, npcsNil := srcNil.SyncView()
+	if len(npcsNil) != 1 {
+		t.Fatalf("npcs with nil source = %d, want 1", len(npcsNil))
+	}
+	if npcsNil[0].TypeID != 2886 {
+		t.Errorf("TypeID with nil source = %d, want 2886", npcsNil[0].TypeID)
+	}
+}
+
+// varpNpcSource is the test stand-in for the store's
+// NPCForPlayer: Aubury (2886) resolves by the viewer's varp 63
+// (Rune Mysteries stage), 6 -> 11435 (Teleport form), anything
+// else -> 11434.
+type varpNpcSource struct{}
+
+func (varpNpcSource) NpcForPlayer(id int, p *game.Player) (listeners.NpcDefinition, bool) {
+	if id != 2886 {
+		return nil, false
+	}
+	if r := npcVarsReader(p); r != nil && r.GetVarp(63) == 6 {
+		return fakeSyncNpcDef{id: 11435}, true
+	}
+	return fakeSyncNpcDef{id: 11434}, true
+}
+
+type fakeSyncNpcDef struct{ id int }
+
+func (d fakeSyncNpcDef) ID() int            { return d.id }
+func (d fakeSyncNpcDef) Name() string       { return "" }
+func (d fakeSyncNpcDef) Actions() []string  { return nil }
+func (d fakeSyncNpcDef) Size() int          { return 1 }
+func (d fakeSyncNpcDef) IsAttackable() bool { return false }
+
 func TestBootstrapStoresSyncAppearance(t *testing.T) {
 	srv := testServer(t, 10)
 	srv.Start()
@@ -223,11 +307,11 @@ func TestSnapshotForcedChat(t *testing.T) {
 	}
 
 	n := game.NewNPC(1, spawn)
-	if got := npcSnapshot(p, n); got.ForcedChat != nil {
+	if got := npcSnapshot(p, n, nil); got.ForcedChat != nil {
 		t.Errorf("plain npc snapshot ForcedChat = %q, want nil", *got.ForcedChat)
 	}
 	n.ForceChat("npc says hi")
-	if got := npcSnapshot(p, n); got.ForcedChat == nil || *got.ForcedChat != "npc says hi" {
+	if got := npcSnapshot(p, n, nil); got.ForcedChat == nil || *got.ForcedChat != "npc says hi" {
 		t.Errorf("npc snapshot ForcedChat = %v, want \"npc says hi\"", got.ForcedChat)
 	}
 }
@@ -266,7 +350,7 @@ func TestSnapshotAnimationGraphic(t *testing.T) {
 	n := game.NewNPC(1, spawn)
 	n.PerformAnimation(836, 0)
 	n.PerformGraphicInSlot(1, 300, 100, 2)
-	nsnap := npcSnapshot(p, n)
+	nsnap := npcSnapshot(p, n, nil)
 	if nsnap.Animation == nil || nsnap.Animation.ID != 836 {
 		t.Errorf("npc snapshot Animation = %+v, want id 836", nsnap.Animation)
 	}
