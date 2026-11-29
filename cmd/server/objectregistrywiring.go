@@ -14,13 +14,20 @@ import (
 // lookups that run under the registry mutex, so they must never
 // call back into the registry.
 //
-// The vars seam (SetVarsSource) is deliberately NOT installed:
-// the varp store is per-session (phase 18) while the registry
-// resolves variants world-wide, so variant resolution runs with
-// a nil reader and resolves multi-loc variants to the default
-// (last) transform — the documented Store degradation, shared
-// with the examine and listener seams. Wiring a per-player
-// reader into the registry is a separate decision.
+// The vars seam (SetVarsSource) is installed in phase 56: the
+// H.A.M. trapdoor (5492) is a varbit-235 multiloc whose default
+// (last) transform is -1, so with the old nil reader the registry
+// resolved it to nothing and Find dropped every click on it —
+// the trapdoor was unclickable for every client, and so is any
+// other multiloc whose last transform is -1. The reader is the
+// player's attached session when it implements
+// game.ObjectVarReader (the real *session.Session does, via its
+// mutex-guarded varp store); a player with no session, or a test
+// fake that only implements SessionPort, reads nil and keeps the
+// documented nil-reader degradation. The reader never calls back
+// into the registry (it only reads the varp store), and the lock
+// order is registry.mu -> varpStore.mu — no path takes them in
+// the reverse order (SendVarp takes only varpStore.mu).
 
 // storeVariantSource implements game.ObjectVariantSource over a
 // *definition.Store: ObjectDefinition.forPlayer reduced to ids
@@ -59,6 +66,23 @@ func (s storeVariantSource) ObjectVariantForPlayer(id int, vars game.ObjectVarRe
 	return def.ID(), true
 }
 
+// sessionVarsReader is the registry's per-player var reader:
+// the player's attached session when it implements
+// game.ObjectVarReader, else nil (no vars set — the documented
+// nil-reader degradation). The real session satisfies the
+// interface through its varp store (internal/session); test
+// fakes that only implement SessionPort do not, so they keep
+// the old behavior. It never touches the registry.
+func sessionVarsReader(p *game.Player) game.ObjectVarReader {
+	if p == nil || p.Session == nil {
+		return nil
+	}
+	if reader, ok := p.Session.(game.ObjectVarReader); ok {
+		return reader
+	}
+	return nil
+}
+
 // installObjectRegistrySources installs the variant and rights
 // seams on world's registry. A nil world or registry installs
 // nothing; a nil store leaves identity variant resolution; a
@@ -75,6 +99,7 @@ func installObjectRegistrySources(world *game.World, store *definition.Store, ri
 	if store != nil {
 		reg.SetVariantSource(storeVariantSource{store: store})
 	}
+	reg.SetVarsSource(sessionVarsReader)
 	if rights != nil {
 		reg.SetRightsSource(rights)
 	}

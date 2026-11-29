@@ -1,6 +1,7 @@
 package main
 
 import (
+	"tsps-go/internal/cache"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
 	"tsps-go/internal/listeners"
@@ -60,16 +61,18 @@ func NewObjectDefinitionSource(store *definition.Store) listeners.ObjectDefiniti
 }
 
 // ObjectForPlayer is ObjectDefinition.forPlayer on the object's
-// id. The player argument is accepted for the interface shape
-// but the live var reader does not exist in Go, so the lookup
-// runs with a nil VarReader: the documented Store degradation
-// ("no vars set"), which resolves multi-loc variants to the
-// default (last) transform. The registry's own forPlayer rule
-// (its variant/vars sources, when the coordinator installs
-// them) runs first, at lookup time.
+// id, resolved with the player's own vars through the phase-56
+// session reader (sessionVarsReader): a multiloc resolves to the
+// variant that player sees (varbit 235 = 0 shows the closed
+// trapdoor 5490 for 5492). A player with no session, or a test
+// fake, reads nil and keeps the documented Store degradation
+// ("no vars set", default last transform).
 func (s storeObjectDefinitions) ObjectForPlayer(id int, player *game.Player) (listeners.ObjectDefinition, bool) {
-	_ = player
-	def, ok := s.store.ObjectForPlayer(id, nil)
+	var reader cache.VarReader
+	if vars := sessionVarsReader(player); vars != nil {
+		reader = objectVarReader{vars: vars}
+	}
+	def, ok := s.store.ObjectForPlayer(id, reader)
 	if !ok {
 		return nil, false
 	}
@@ -105,19 +108,20 @@ func InstallObjectResolvers(hub *plugins.Hub, store *definition.Store) {
 }
 
 // objectDefinitionResolver returns the forPlayer definition
-// lookup over store, or nil when store is nil. It is the same
-// closure InstallObjectResolvers installs on the hub, shared
-// here so the ObjectManagerAPI adapter's Definition method
-// (NewObjectManagerWithDefinitions) resolves through the
-// identical rule (nil-var degradation; see
-// ObjectForPlayer above).
+// lookup over store, or nil when store is nil. It resolves with
+// the player's own vars through the phase-56 session reader,
+// like ObjectForPlayer above; a player with no session reads
+// nil and keeps the documented Store degradation.
 func objectDefinitionResolver(store *definition.Store) plugins.ObjectDefinitionResolver {
 	if store == nil {
 		return nil
 	}
 	return func(id int, player *game.Player) plugins.ObjectDefinition {
-		_ = player // Nil-var degradation; see ObjectForPlayer above.
-		def, ok := store.ObjectForPlayer(id, nil)
+		var reader cache.VarReader
+		if vars := sessionVarsReader(player); vars != nil {
+			reader = objectVarReader{vars: vars}
+		}
+		def, ok := store.ObjectForPlayer(id, reader)
 		if !ok {
 			return nil
 		}

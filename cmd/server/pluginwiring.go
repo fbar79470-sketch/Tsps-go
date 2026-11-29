@@ -111,6 +111,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	if err := installHerbloreTables(worldDef, defs); err != nil {
 		return nil, err
 	}
+	if err := installThievingTables(worldDef, defs); err != nil {
+		return nil, err
+	}
 	if err := installDoorsCatalog(defs); err != nil {
 		return nil, err
 	}

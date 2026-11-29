@@ -282,6 +282,10 @@ func buildServer(opts Options) (*Server, error) {
 	world.SetAreaManager(areaManager)
 	installFishingWilderness(wilderness)
 	installSlayerWilderness(wilderness)
+	// Thieving world seams (see thievingwiring.go): installed
+	// after the RegionManager (the adapters capture it) and
+	// before the engine starts.
+	installThievingWorldSeams(world)
 	// Definition loading + custom overlays + spawns (see
 	// definitionwiring.go): after the RegionManager is installed
 	// (object spawns clip through it) and before the engine
