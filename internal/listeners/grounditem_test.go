@@ -214,6 +214,88 @@ func TestGroundItemsTakeEvent(t *testing.T) {
 	})
 }
 
+// TestGroundItemsTakenEvent pins the phase-58
+// ground-items:taken custom event (ItemOnGroundManager.ts:362):
+// fired after a successful credit, with the credited item id,
+// the credited amount, and the discarded amount — and never
+// fired when the transfer credits nothing.
+func TestGroundItemsTakenEvent(t *testing.T) {
+	loc := testPlayer().Location()
+	setup := func() (*game.Player, *managerStore, *game.ItemOnGround) {
+		p := testPlayer()
+		p.SetItemDefinitions(fixtureDefs())
+		store := newManagerStore()
+		stack := standingStack(loc, itemPlain, 4)
+		store.Register(stack)
+		return p, store, stack
+	}
+	t.Run("fires after a successful credit", func(t *testing.T) {
+		p, store, stack := setup()
+		var taken *GroundItemsTakenEvent
+		p.EmitCustomEvent = func(name string, payload any) {
+			if name == "ground-items:taken" {
+				taken, _ = payload.(*GroundItemsTakenEvent)
+			}
+		}
+		if got := transferToInventory(p, stack, store, "pickup"); got != 4 {
+			t.Errorf("transferToInventory = %d, want 4", got)
+		}
+		if taken == nil {
+			t.Fatal("no ground-items:taken event emitted")
+		}
+		if taken.Source != "pickup" || taken.ItemID != itemPlain || taken.Amount != 4 || taken.Discarded != 0 {
+			t.Errorf("taken event = %+v, want source pickup, item %d, amount 4, discarded 0", taken, itemPlain)
+		}
+		if taken.GroundItem != stack || taken.Player != p {
+			t.Error("taken event carries the wrong player or ground item")
+		}
+	})
+	t.Run("carries the discard", func(t *testing.T) {
+		p, store, stack := setup()
+		var taken *GroundItemsTakenEvent
+		p.EmitCustomEvent = func(name string, payload any) {
+			if name == "ground-items:take" {
+				if ev, ok := payload.(*GroundItemsTakeEvent); ok {
+					ev.Amount = 3
+					ev.Discard = 1
+				}
+			}
+			if name == "ground-items:taken" {
+				taken, _ = payload.(*GroundItemsTakenEvent)
+			}
+		}
+		if got := transferToInventory(p, stack, store, "pickup"); got != 3 {
+			t.Errorf("transferToInventory = %d, want 3", got)
+		}
+		if taken == nil {
+			t.Fatal("no ground-items:taken event emitted")
+		}
+		if taken.Amount != 3 || taken.Discarded != 1 {
+			t.Errorf("taken event = %+v, want amount 3, discarded 1", taken)
+		}
+	})
+	t.Run("never fires when nothing credits", func(t *testing.T) {
+		p, store, stack := setup()
+		fired := false
+		p.EmitCustomEvent = func(name string, payload any) {
+			if name == "ground-items:take" {
+				if ev, ok := payload.(*GroundItemsTakeEvent); ok {
+					ev.Allow = false
+				}
+			}
+			if name == "ground-items:taken" {
+				fired = true
+			}
+		}
+		if got := transferToInventory(p, stack, store, "pickup"); got != 0 {
+			t.Errorf("transferToInventory = %d, want 0 (refused)", got)
+		}
+		if fired {
+			t.Error("ground-items:taken fired on a refused transfer, want silence")
+		}
+	})
+}
+
 func TestSecondGroundItemOptionFallback(t *testing.T) {
 	loc := testPlayer().Location()
 	t.Run("unhandled click sends Nothing interesting happens", func(t *testing.T) {

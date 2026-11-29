@@ -29,6 +29,7 @@ import (
 
 	"tsps-go/internal/cache"
 	"tsps-go/internal/config"
+	"tsps-go/internal/content/agility"
 	"tsps-go/internal/content/farming"
 	"tsps-go/internal/content/firemaking"
 	"tsps-go/internal/content/prayer"
@@ -291,6 +292,9 @@ func buildServer(opts Options) (*Server, error) {
 	// manager, process cycle, player list and NPC list the
 	// farming tick and the Tithe/Hespori scans read.
 	installFarmingWorldSeams(world)
+	// Agility world seams (see agilitywiring.go): the task
+	// manager and process cycle the obstacle runner reads.
+	installAgilityWorldSeams(world)
 	// Definition loading + custom overlays + spawns (see
 	// definitionwiring.go): after the RegionManager is installed
 	// (object spawns clip through it) and before the engine
@@ -388,6 +392,12 @@ func buildServer(opts Options) (*Server, error) {
 	firemaking.SetRegisterGroundItem(groundItems.Register)
 	firemaking.SetDeregisterGroundItem(groundItems.Deregister)
 	firemaking.SetGetGroundItem(groundItems.GetGroundItem)
+	// Agility ground-item seam (see
+	// internal/content/agility/agility.go): marks of grace and
+	// obstacle finds register stacks through the manager.
+	// Installed here, before hub Load, so the content package
+	// reads it lazily at call time.
+	agility.SetRegisterGroundItem(groundItems.Register)
 	// Music data (see musicwiring.go): areas from the definitions
 	// directory, lengths from DbTable 44 when the cache facade
 	// exists. Installed on entering sessions by the adapter.

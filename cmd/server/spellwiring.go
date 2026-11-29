@@ -203,4 +203,23 @@ func InstallSpellListeners(deps *listeners.Deps, hub *plugins.Hub, defs *cache.C
 			}
 		})
 	}
+	// The onCanTeleport first-answer gate (phase 58: Agility's
+	// blockTeleportMidObstacle is its first consumer): the
+	// teleport handler asks the hub before a teleport starts.
+	game.OnCanTeleport = canTeleportAdapter(hub)
+}
+
+// canTeleportAdapter translates a game can-teleport gate query
+// to the hub onCanTeleport emit (PluginManager.emitCanTeleport,
+// PluginManager.ts:1379-1392) and returns its tri-state
+// answer: false denies, true allows, nil is no opinion. The
+// destination and spell name pass through (empty when the
+// caller has none).
+func canTeleportAdapter(hub *plugins.Hub) func(player *game.Player, wildernessLevelLimit int, destination game.Location, spellName string) *bool {
+	return func(player *game.Player, wildernessLevelLimit int, destination game.Location, spellName string) *bool {
+		if hub == nil {
+			return nil
+		}
+		return hub.EmitCanTeleport(player, wildernessLevelLimit, destination, spellName)
+	}
 }

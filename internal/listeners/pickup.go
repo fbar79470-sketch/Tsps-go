@@ -416,8 +416,17 @@ func transferToInventory(p *game.Player, groundItem *game.ItemOnGround, store Gr
 		store.Perform(groundItem, game.GroundItemAlter)
 	}
 
-	// ground-items:taken event (lines 369-374): GAP. No plugin
-	// system.
+	// ground-items:taken event (lines 369-374): fired after a
+	// successful credit, with the credited item id, the
+	// credited amount, and the discarded amount.
+	emitCustom(p, "ground-items:taken", &GroundItemsTakenEvent{
+		Player:     p,
+		GroundItem: groundItem,
+		Source:     source,
+		ItemID:     reward.ID(),
+		Amount:     credited,
+		Discarded:  discard,
+	})
 	return credited
 }
 

@@ -1923,7 +1923,7 @@ func Statuses() []Status {
 		{
 			Listener: "PickupItemPacketListener",
 			Opcodes:  "102, 43, 103, 56, 82 (ground_item_action) + 232 (GROUND_ITEM_ACTION), Take routing needs cache groundActions (shared with SecondGroundItemOption)",
-			Action:   "implemented: getOperableGroundItem preference order, canOperate, walkToGroundItem arrival, transferToInventory (capacity/credit/partial/deregister), 300ms throttle as a cycle stamp, click-run override, onGroundItemPickup emit (phase 52: run-all, handled blocks the transfer) and ground-items:take custom event (phase 52: Allow=false / out-of-range amount/discard credits 0); gaps: busy() degeneration, private-area checks, plugin reward/taken events, reach animation, sounds",
+			Action:   "implemented: getOperableGroundItem preference order, canOperate, walkToGroundItem arrival, transferToInventory (capacity/credit/partial/deregister), 300ms throttle as a cycle stamp, click-run override, onGroundItemPickup emit (phase 52: run-all, handled blocks the transfer), ground-items:take custom event (phase 52: Allow=false / out-of-range amount/discard credits 0) and ground-items:taken custom event (phase 58: after a successful credit); gaps: busy() degeneration, private-area checks, plugin reward event, reach animation, sounds",
 		},
 		{
 			Listener: "PlayerOptionPacketListener",

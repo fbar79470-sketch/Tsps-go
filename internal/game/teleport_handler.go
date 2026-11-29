@@ -173,11 +173,12 @@ var TeleportRightsSource func(*Player) int
 
 // OnCanTeleport is the onCanTeleport first-answer gate
 // (PluginManager.emitCanTeleport,
-// PluginManager.ts:1379-1392; the hub family is NOT
-// STARTED — internal/plugins/hooks.go:211). True =
-// allow, false = deny, nil = no opinion. The
-// coordinator wires it to Hub.EmitCanTeleport when the
-// family lands; until then the gate is inert.
+// PluginManager.ts:1379-1392; the hub family is ported in
+// internal/plugins/teleport.go, phase 58). True =
+// allow, false = deny, nil = no opinion. The coordinator
+// wires it to Hub.EmitCanTeleport in cmd/server
+// spellwiring.go (canTeleportAdapter); nil until then, and
+// the gate is inert.
 var OnCanTeleport func(player *Player, wildernessLevelLimit int, destination Location, spellName string) *bool
 
 // teleportTaskSubmit, when set, schedules a TeleportTask

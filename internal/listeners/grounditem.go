@@ -85,6 +85,23 @@ type GroundItemsTakeEvent struct {
 	Error      error
 }
 
+// GroundItemsTakenEvent is the listener-side form of the
+// "ground-items:taken" custom-event payload (TS
+// transferToInventory, ItemOnGroundManager.ts:362): fired
+// after a transfer credits the inventory — the player, the
+// ground item, the transfer source ("pickup" or "telegrab"),
+// the credited item id, the amount credited, and the amount
+// discarded from the stack. Content reads it; it answers
+// nothing.
+type GroundItemsTakenEvent struct {
+	Player     *game.Player
+	GroundItem *game.ItemOnGround
+	Source     string
+	ItemID     int
+	Amount     int
+	Discarded  int
+}
+
 // emitGroundItemPickup runs the pickup emit through the seam,
 // or reports unclaimed when no seam is wired (the no-hooks
 // default: the pickup proceeds).

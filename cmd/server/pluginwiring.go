@@ -117,6 +117,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	if err := installFarmingTables(worldDef, defs); err != nil {
 		return nil, err
 	}
+	if err := installAgilityTables(worldDef, defs); err != nil {
+		return nil, err
+	}
 	if err := installDoorsCatalog(defs); err != nil {
 		return nil, err
 	}

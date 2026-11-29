@@ -8,7 +8,7 @@
 // The PluginApi interface (PluginTypes.ts:999-1559) declares 108 distinct
 // hook families (on* methods; four have two overloads each and count once:
 // onObjectInteraction, onItemOnObject, onItemOnItem,
-// onItemAction). Sixty-nine get a registration method: the six lifecycle
+// onItemAction). Seventy get a registration method: the six lifecycle
 // families below (Hub.Emit* methods in this file; the coordinator wires
 // the production call sites) plus onCustomEvent (events.go), onCommand
 // (api.go; fired by the command registry through Hub.EmitCommandHooks,
@@ -76,7 +76,10 @@
 // wired in cmd/server/spellwiring.go; the emit is the action, with no fallback
 // cast), plus onSpellCast in the same file (phase 45: fired from routeWidgetAction
 // in the widget-action dispatch through the listeners' SpellHooks.EmitSpellCast
-// seam, wired in cmd/server/spellwiring.go; only when a spell name resolves), the two shop families
+// seam, wired in cmd/server/spellwiring.go; only when a spell name resolves), plus the teleport family in
+// teleport.go (onCanTeleport, phase 58: fired from TeleportHandler.canTeleport through the game-side
+// OnCanTeleport seam, wired in cmd/server/spellwiring.go; Agility's mid-obstacle block is its first
+// consumer), the two shop families
 // in shops.go (onCanShop, fired from ShopManager.open through the
 // game-side shop seam; onCanStockItem, fired per stock entry at
 // shop-definition load, after Hub.Load — see shops.go), the three
@@ -109,7 +112,7 @@
 // (onGroundItemPickup, onGroundItemClick; fired by the pickup
 // listener and the second-option route through the cmd/server
 // adapter — see grounditem.go).
-// The other 39 get NO registration method this phase.
+// The other 38 get NO registration method this phase.
 // Each is listed below with the missing engine system named. A family
 // gets a method only when its event type can be honestly typed AND an
 // emit site exists or is imminent; no family is silently dropped — if
@@ -227,7 +230,7 @@
 // in combat.go since phase 28, fired from the respawn tick and
 // the kept-items ranking through the CombatHooks seams.)
 //
-// Teleport — TeleportHandler NOT STARTED: `onCanTeleport`.
+// Teleport — `onCanTeleport` is ported in teleport.go (phase 58).
 //
 // Logout gate — the gate helper exists (gates.go) but there is no Hub emit
 // or coordinator call site at the logout-request seam yet (the
@@ -593,6 +596,7 @@ type hookRegistry struct {
 	combatHitResolved      []hookEntry[*CombatHitResolvedEvent]
 	combatAttackDistance   []hookEntry[*CombatAttackDistanceEvent]
 	canAttack              []hookEntry[*CanAttackEvent]
+	canTeleport            []hookEntry[*CanTeleportEvent]
 	// Incoming-damage modifiers (see combat.go): one list, in
 	// registration order; TS keeps them in the
 	// incomingDamageModifiers array (EquipmentEffects.ts:67)
