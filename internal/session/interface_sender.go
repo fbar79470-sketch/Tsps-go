@@ -65,6 +65,20 @@ func (s *Session) SendInterface(id int) {
 	s.MountSubInterface(mainModalTargetUID, id, 0)
 }
 
+// SendInventory sends one inventory's contents to the client
+// (PacketSender.sendInventory, PacketSender.ts:1045-1052):
+// the run-script -1 snapshot for inventoryID with the given
+// capacity and slots. The Farming seed box / seed vault /
+// tool storage windows sync through this (the plan's narrow
+// new seam); the bootstrap equipment snapshot
+// (bootstrap.go) is the in-repo precedent for the encoding.
+func (s *Session) SendInventory(inventoryID, capacity int, slots []protocol.ItemSlot) {
+	s.SendPacket(protocol.EncodeWidgetRunScript(-1, nil, nil, nil,
+		map[int]protocol.ScriptInventorySnapshot{
+			inventoryID: {Capacity: capacity, Slots: slots},
+		}))
+}
+
 // SendWalkableInterface opens a walkable overlay interface
 // (PacketSender.sendWalkableInterface, PacketSender.ts:422-425):
 // a non-modal widget open, untracked.

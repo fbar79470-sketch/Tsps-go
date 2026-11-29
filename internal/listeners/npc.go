@@ -57,19 +57,16 @@
 // transcript the NpcDialogues any-handler plays for the
 // "Talk-to" option). The seam returns whether a dialogue started;
 // false falls through to the interaction emit, exactly as a
-// missing binding falls through in TS. ORDERING CAVEAT: in TS the
-// transcript runs inside emitNpcInteraction, AFTER specific
-// plugin handlers, while the static binding runs BEFORE them.
-// onNpcClick (phase 33), onNpcInteraction (phase 35), and
-// onAnyNpcInteraction (phase 41) are firable now; only
-// onBeforeNpcInteraction stays table-only. The transcript has
-// NOT yet moved into the emit (any-hooks last), and StartDialogue
-// has NOT yet narrowed to static bindings only — the seam's
-// adapter, not this file, owns that split — so a Talk-to click
-// still starts the dialogue before the emit runs, where TS would
-// let a specific handler claim it first. In practice no shipped
-// specific handler claims Talk-to, so the order is unobservable
-// today.
+// missing binding falls through in TS. ORDERING (Phase 57): the
+// transcript now runs AFTER the plugin emit in npcOperate — in
+// TS it is the NpcDialogues any-handler inside
+// emitNpcInteraction, after specific plugin handlers — so a
+// handler that claims the click suppresses the transcript. The
+// seam's adapter answers Talk-to clicks only and carries no
+// static bindings, so the static-binding position (which in TS
+// runs BEFORE the emit) has no Go form yet; a Talk-to click with
+// no plugin handler still reaches the transcript exactly as
+// before.
 //
 // Walk-to: walkToEntity (MovementQueue.ts:1478-1589),
 // NPCOptionPacketListener.ts:78-93: the player walks to
@@ -744,9 +741,40 @@ func npcOperate(p *game.Player, npc *game.NPC, index, clickType int, def NpcDefi
 			return
 		}
 	}
-	// Static bindings + transcript (NpcInteractionManager
-	// .handle position; see the file header). A started
-	// dialogue claims the click.
+	// Plugin interaction emit (before → main → any, inside
+	// the hub emit). No families are ported yet, so a nil
+	// seam means unhandled. A claimed click emits
+	// npc:operated. The emit runs BEFORE the transcript:
+	// in TS the transcript is the NpcDialogues any-handler
+	// inside emitNpcInteraction, AFTER specific plugin
+	// handlers — so a handler that claims the click (Jane's
+	// contract choose, a Slayer task) suppresses the
+	// transcript. Previously the transcript ran first and
+	// claimed every Talk-to click on an NPC that has one,
+	// and no content handler for such an NPC could ever run
+	// (found live in Phase 57: Jane's transcript swallowed
+	// the contract choose).
+	if deps.NpcHooks.EmitNpcInteraction != nil {
+		ev := &NpcInteractionEvent{
+			Player:     p,
+			NPC:        npc,
+			Definition: def,
+			NpcID:      npc.ContentID(),
+			NpcIndex:   index,
+			ClickType:  clickType,
+			Location:   npcLoc,
+		}
+		if deps.NpcHooks.EmitNpcInteraction(ev) || ev.Handled {
+			npcEmitOperated(p, npc, option, hasOption, deps)
+			return
+		}
+	}
+	// Transcript (NpcInteractionManager.handle position; see
+	// the file header). A started dialogue claims the click.
+	// The seam answers Talk-to clicks only; a missing
+	// transcript falls through to the bank branch / fallback
+	// below. Skipped when a shop action consumed the static
+	// position (see above).
 	if !skipDialogue && deps.NpcHooks.StartDialogue != nil {
 		started := deps.NpcHooks.StartDialogue(&NpcDialogueRequest{
 			Player:     p,
@@ -760,24 +788,6 @@ func npcOperate(p *game.Player, npc *game.NPC, index, clickType int, def NpcDefi
 			Location:   npcLoc,
 		})
 		if started {
-			npcEmitOperated(p, npc, option, hasOption, deps)
-			return
-		}
-	}
-	// Plugin interaction emit (before → main → any, inside
-	// the hub emit). No families are ported yet, so a nil
-	// seam means unhandled.
-	if deps.NpcHooks.EmitNpcInteraction != nil {
-		ev := &NpcInteractionEvent{
-			Player:     p,
-			NPC:        npc,
-			Definition: def,
-			NpcID:      npc.ContentID(),
-			NpcIndex:   index,
-			ClickType:  clickType,
-			Location:   npcLoc,
-		}
-		if deps.NpcHooks.EmitNpcInteraction(ev) || ev.Handled {
 			npcEmitOperated(p, npc, option, hasOption, deps)
 			return
 		}

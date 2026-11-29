@@ -96,6 +96,21 @@ func InstallInterfaceActionListeners(deps *listeners.Deps, hub *plugins.Hub) {
 			ev.Handled = hubEvent.Handled
 			return hubEvent.Handled
 		},
+		// EmitButtonClick fires the onButtonClick / onButton
+		// hooks for a simple IF_BUTTON click. It was unwired
+		// (the seam stayed nil, so no onButtonClick handler
+		// ever ran) until Phase 57, when the Geomancy spell
+		// button — the only Farming path on this seam — was
+		// found live to never reach its handler.
+		EmitButtonClick: func(ev *listeners.ButtonClickEvent) bool {
+			if ev == nil {
+				return false
+			}
+			hubEvent := &plugins.ButtonClickEvent{Player: ev.Player, ButtonID: ev.ButtonID}
+			handled := hub.EmitButtonClick(hubEvent)
+			ev.Handled = hubEvent.Handled
+			return handled || hubEvent.Handled
+		},
 	}
 }
 

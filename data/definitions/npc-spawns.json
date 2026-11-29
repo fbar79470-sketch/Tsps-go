@@ -56,7 +56,7 @@
   {"level":0,"name":"Taylor","x":1246,"y":3753,"id":8629,"wanderRadius":1},
   {"level":0,"name":"Garden supplier","x":1247,"y":3735,"id":3103,"wanderRadius":2},
   {"level":0,"name":"Master Farmer","x":1247,"y":3750,"id":5730,"wanderRadius":3},
-  {"level":0,"name":"Guildmaster Jane","x":1248,"y":3727,"id":8628,"wanderRadius":2},
+  {"level":0,"name":"Guildmaster Jane","x":1248,"y":3727,"id":8586,"wanderRadius":2},
   {"level":0,"name":"Banker","x":1248,"y":3760,"id":8589,"direction":1,"wanderRadius":0},
   {"level":0,"name":"Banker","x":1249,"y":3760,"id":8590,"direction":1,"wanderRadius":0},
   {"level":0,"name":"Sergeant","x":1250,"y":3716,"id":10725,"wanderRadius":2},

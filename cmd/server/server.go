@@ -29,6 +29,7 @@ import (
 
 	"tsps-go/internal/cache"
 	"tsps-go/internal/config"
+	"tsps-go/internal/content/farming"
 	"tsps-go/internal/content/firemaking"
 	"tsps-go/internal/content/prayer"
 	"tsps-go/internal/definition"
@@ -286,6 +287,10 @@ func buildServer(opts Options) (*Server, error) {
 	// after the RegionManager (the adapters capture it) and
 	// before the engine starts.
 	installThievingWorldSeams(world)
+	// Farming world seams (see farmingwiring.go): the task
+	// manager, process cycle, player list and NPC list the
+	// farming tick and the Tithe/Hespori scans read.
+	installFarmingWorldSeams(world)
 	// Definition loading + custom overlays + spawns (see
 	// definitionwiring.go): after the RegionManager is installed
 	// (object spawns clip through it) and before the engine
@@ -363,6 +368,15 @@ func buildServer(opts Options) (*Server, error) {
 	// the manager's DELETE fan-out; without it the stack is
 	// only marked PendingRemoval and viewers see it for a tick.
 	prayer.SetDeregisterGroundItem(groundItems.Deregister)
+	// Farming ground-item + NPC spawn seams (see
+	// internal/content/farming/farming.go): the herb-sack and
+	// seed-box pickups deregister the claimed ground stack
+	// through the manager's DELETE fan-out, and Hespori
+	// spawns/despawns its flowers through the world queues.
+	// Installed here, before hub Load, so the content
+	// package reads them lazily at call time.
+	farming.SetDeregisterGroundItem(groundItems.Deregister)
+	farming.SetNpcSpawnSeams(world.QueueAddNPC, func(n *game.NPC) { world.QueueRemoveNPC(n.Index) })
 	// Firemaking ground-item seams (see
 	// internal/content/firemaking/firemaking.go): the
 	// inventory-mode log drop and dropAshes register stacks
