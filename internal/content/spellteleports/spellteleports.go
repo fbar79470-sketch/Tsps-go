@@ -16,15 +16,25 @@
 //     house portals / nexus.
 //
 // OUT OF SCOPE (item content, not this phase):
-// teleport tablets and scrolls, the house-tablet
-// options, the "spell-teleports:alternates" tablet
-// alternates (Varrock / Camelot / Watchtower op2 and
-// op10), the All Settings enable/disable-all warning
-// buttons, and the quest locks (Kourend Castle,
-// Ardougne, Civitas illa Fortis, Trollheim) and the
-// Ape Atoll rescue gate — no "quest:is-complete"
-// answerer exists in Go, so those spells cast without
-// the quest; see the residuals in the package doc.
+// teleport scrolls, the "spell-teleports:alternates"
+// tablet alternates (Varrock / Camelot / Watchtower
+// op2 and op10), the All Settings enable/disable-all
+// warning buttons, and the quest locks (Kourend
+// Castle, Ardougne, Civitas illa Fortis, Trollheim)
+// and the Ape Atoll rescue gate — no
+// "quest:is-complete" answerer exists in Go, so those
+// spells cast without the quest; see the residuals in
+// the package doc.
+//
+// Teleport tablets ARE in scope since Phase 60
+// (breakTablet below): the Phase 51 doc listed them
+// out of scope, but PHASE60_PLAN.md §1.5 assumes the
+// Phase 51 system emits "construction:house-tablet"
+// for the house tablet — and no break handler existed
+// anywhere, so every tablet break was silently
+// dropped (found live in the Phase 60 lectern leg,
+// 2026-11-30: breaking a made house tablet consumed
+// nothing and teleported nowhere).
 //
 // Faithfulness notes, documented not hidden:
 //
@@ -60,6 +70,7 @@
 package spellteleports
 
 import (
+	"fmt"
 	"math/rand/v2"
 	"strings"
 
@@ -114,6 +125,22 @@ var fixedLandings = map[string]bool{
 	"ape atoll teleport":  true,
 }
 
+// teleportTabletNames are the standard teleport
+// tablets (rev-242 cache item names — the same names
+// as the teleport spells): breaking one casts its
+// teleport. Tele-other / Arceuus tablets (8015-8021,
+// 19613+, ...) are not standard spellbook teleports
+// and stay unhandled.
+var teleportTabletNames = []string{
+	"Varrock teleport",
+	"Lumbridge teleport",
+	"Falador teleport",
+	"Camelot teleport",
+	"Ardougne teleport",
+	"Yanille teleport",
+	"Teleport to house",
+}
+
 // spellTeleports is the plugin's per-registration
 // state: the prompt surface (captured at Register),
 // the blocked-tile check (installed after Load), and
@@ -147,6 +174,14 @@ var Plugin = plugins.Plugin{
 		}
 		api.OnCustomEvent(game.SpellTeleportConfirmEventName, shared.confirmSpell)
 		api.OnCustomEvent(game.SpellLandingTileEventName, shared.landingTile)
+		for _, name := range teleportTabletNames {
+			name := name
+			api.OnItemActionNamed(name, map[string]plugins.ItemActionHandler{
+				"Break": func(event *plugins.PluginItemActionEvent) bool {
+					return shared.breakTablet(event, name)
+				},
+			}, nil)
+		}
 	},
 }
 
@@ -297,4 +332,71 @@ func (s *spellTeleports) landingTile(payload any) {
 		return
 	}
 	request.Tile = s.landing(*centre)
+}
+
+// breakTablet is "Break" on a teleport tablet: the
+// tablet casts its teleport — no runes, no XP (the
+// runes are in the tablet), with the tablet's own
+// TELE_TAB animation (TeleportType.ts:70-79). The
+// Magic level is still required, and the teleport
+// gates (TeleBlock, Wilderness level,
+// destination-allowed) still apply
+// (game.CheckTeleportReqs). The house tablet asks
+// Construction first through "construction:house-tablet"
+// (PHASE60_PLAN.md §1.5): Construction replaces the
+// destination with the house exit and supplies the
+// arrival that enters the house; a refusal (no house)
+// keeps the tablet. With no Construction answerer the
+// tablet lands on the spell's own destination, outside
+// the house.
+//
+// Residual: unlike a spell cast, a tablet break does
+// not ask through "spell:teleport-confirm" — a tablet
+// broken in the Wilderness teleports without the
+// warning prompt (the hard Wilderness-level and
+// TeleBlock refusals above still apply).
+func (s *spellTeleports) breakTablet(event *plugins.PluginItemActionEvent, itemName string) bool {
+	p := event.Player
+	if p == nil {
+		return false
+	}
+	info, ok := game.LookupTeleportSpell(itemName)
+	if !ok || info.Spellbook != game.SpellbookNormal {
+		return false
+	}
+	if p.Skills() == nil || p.Skills().CurrentLevel(game.SkillMagic) < info.Level {
+		p.SendMessage(fmt.Sprintf("You need a Magic level of %d to cast this spell.", info.Level))
+		return true
+	}
+	dest := info.Destination
+	var arrival func()
+	if info.Name == "teleport to house" {
+		payload := map[string]any{"player": p, "destination": dest}
+		if s.api != nil {
+			s.api.EmitCustomEvent("construction:house-tablet", payload)
+		}
+		if refused, _ := payload["refused"].(bool); refused {
+			return true
+		}
+		if d, ok := payload["destination"].(game.Location); ok {
+			dest = d
+		}
+		if onArr, ok := payload["onArrival"].(func(bool, bool)); ok && onArr != nil {
+			arrival = func() { onArr(false, false) }
+		}
+	} else {
+		// A standard teleport lands on a tile of its
+		// 5x5 square, as a cast does (landingTile).
+		request := &game.SpellLandingTileRequest{Name: info.Name, Tile: dest}
+		s.landingTile(request)
+		dest = request.Tile
+	}
+	if !game.CheckTeleportReqs(p, dest, game.DefaultWildernessLevelLimit, info.Name) {
+		return true
+	}
+	if inv := p.Inventory(); inv != nil {
+		inv.Delete(event.ItemID, 1)
+	}
+	game.Teleport(p, dest, game.TeleportTypeTeleTab, arrival, nil)
+	return true
 }

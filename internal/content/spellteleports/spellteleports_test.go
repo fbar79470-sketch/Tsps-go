@@ -19,6 +19,8 @@ type fakeSession struct {
 }
 
 func (s *fakeSession) SendChatboxInterface(groupID int, unclamp bool) { s.chatboxID = groupID }
+func (s *fakeSession) SendDestination(x, y int)                       {}
+func (s *fakeSession) SendVarp(id, value int)                         {}
 func (s *fakeSession) SendNpcHeadOnInterface(int, int)                {}
 func (s *fakeSession) SendPlayerHeadOnInterface(int)                  {}
 func (s *fakeSession) SendInterfaceAnimation(int, int)                {}
@@ -276,5 +278,123 @@ func TestWarningVarbitTable(t *testing.T) {
 		if !ok || w.varbit != varbit || w.warns != 1 {
 			t.Errorf("spellWarnings[%q] = %+v %v, want varbit %d warns 1", name, w, ok, varbit)
 		}
+	}
+}
+
+// TestBreakTeleportTablet covers breakTablet (Phase 60,
+// Bug 7): "Break" on a standard teleport tablet casts
+// its teleport with the TELE_TAB animation, consumes
+// the tablet, and needs the Magic level; the house
+// tablet lands on the spell destination when no
+// Construction answerer is loaded; a non-tablet
+// "Break" is not claimed.
+func TestBreakTeleportTablet(t *testing.T) {
+	hub := loadHub(t)
+	hub.SetItemResolver(func(id int) (string, bool) {
+		switch id {
+		case 8007:
+			return "Varrock teleport", false
+		case 8013:
+			return "Teleport to house", false
+		case 8014:
+			return "Bones to bananas", false
+		}
+		return "", false
+	})
+	hub.SetItemActionsResolver(func(id int) []string {
+		switch id {
+		case 8007:
+			return []string{"Break", "Varrock", "Grand Exchange", "Toggle", "Drop"}
+		case 8013, 8014:
+			return []string{"Break", "", "", "", "Drop"}
+		}
+		return nil
+	})
+	tm := game.NewTaskManager()
+	game.SetTeleportTaskSubmit(tm.Schedule)
+	t.Cleanup(func() { game.SetTeleportTaskSubmit(nil) })
+
+	breakIt := func(p *game.Player, itemID int) bool {
+		return hub.EmitItemAction(&plugins.PluginItemActionEvent{
+			Player: p, ItemID: itemID, Slot: 0, ClickType: 1,
+		})
+	}
+	drive := func() {
+		for cycle := int64(1); cycle <= 6; cycle++ {
+			tm.Process(cycle)
+		}
+	}
+
+	// Varrock tablet, Magic 45: handled, consumed,
+	// lands on a tile of the Varrock 5x5.
+	p := newTestPlayer("alice")
+	p.EmitCustomEvent = hub.EmitCustomEvent
+	p.Skills().SetLevel(game.SkillMagic, 45)
+	p.Inventory().Adds(8007, 1)
+	if !breakIt(p, 8007) {
+		t.Fatal("Break on the Varrock tablet was not handled")
+	}
+	if p.Inventory().Contains(8007) {
+		t.Error("Varrock tablet was not consumed")
+	}
+	drive()
+	withinRadius(t, p.Location(), game.Location{X: 3213, Y: 3424, Z: 0}, LandingRadius)
+
+	// Varrock tablet, Magic 1: refused, kept, unmoved.
+	low := newTestPlayer("bob")
+	low.EmitCustomEvent = hub.EmitCustomEvent
+	low.Skills().SetLevel(game.SkillMagic, 1)
+	low.Inventory().Adds(8007, 1)
+	start := low.Location()
+	if !breakIt(low, 8007) {
+		t.Fatal("Break on the Varrock tablet at Magic 1 was not handled")
+	}
+	if !low.Inventory().Contains(8007) {
+		t.Error("Varrock tablet was consumed despite the level refusal")
+	}
+	if low.Location() != start {
+		t.Errorf("low-Magic player moved to %v", low.Location())
+	}
+	if sess, ok := low.Session.(*fakeSession); ok {
+		found := false
+		for _, m := range sess.messages {
+			if m == "You need a Magic level of 25 to cast this spell." {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("no Magic-level refusal; messages=%q", sess.messages)
+		}
+	}
+
+	// House tablet with no Construction answerer:
+	// handled, consumed, lands on the spell destination
+	// outside the house.
+	house := newTestPlayer("carol")
+	house.EmitCustomEvent = hub.EmitCustomEvent
+	house.Skills().SetLevel(game.SkillMagic, 45)
+	house.Inventory().Adds(8013, 1)
+	if !breakIt(house, 8013) {
+		t.Fatal("Break on the house tablet was not handled")
+	}
+	if house.Inventory().Contains(8013) {
+		t.Error("house tablet was not consumed")
+	}
+	drive()
+	if house.Location() != (game.Location{X: 2953, Y: 3224, Z: 0}) {
+		t.Errorf("house tablet landed at %v, want the spell destination (2953,3224,0)", house.Location())
+	}
+
+	// Bones to Bananas is not a teleport tablet:
+	// unhandled, kept.
+	other := newTestPlayer("dave")
+	other.EmitCustomEvent = hub.EmitCustomEvent
+	other.Skills().SetLevel(game.SkillMagic, 45)
+	other.Inventory().Adds(8014, 1)
+	if breakIt(other, 8014) {
+		t.Error("Break on a non-teleport tablet was handled")
+	}
+	if !other.Inventory().Contains(8014) {
+		t.Error("non-teleport tablet was consumed")
 	}
 }

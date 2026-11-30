@@ -102,13 +102,21 @@ func TestNewPluginHubLoadsMembersContentOnMembersWorld(t *testing.T) {
 	// (ElementalStaves) and Wilderness. Farming (phase 57,
 	// members: true) loads between Woodcutting and Firemaking.
 	// Agility (phase 58, members: true) loads between Ladders
-	// and LumbridgeGuide.
+	// and LumbridgeGuide. Runecrafting (phase 59, no members
+	// flag — F2P) loads between Firemaking and Cooking.
+	// Construction (phase 60, members: true) loads between
+	// Agility and LumbridgeGuide. Load order is Go init order
+	// (alphabetical wiring files in cmd/server first import
+	// each content package), not the blank-import order in
+	// pluginwiring.go: constructionwire.go's import lands it
+	// here — the B slice's first guess (between Doors and
+	// GracefulOutfit) did not match the observed order.
 	hub, err := newPluginHub(&config.World{MembersWorld: true}, log.Default(), nil)
 	if err != nil {
 		t.Fatalf("newPluginHub: %v", err)
 	}
 	loaded := hub.Loaded()
-	want := []string{"AdminCommands", "BankBooths", "DateMinutes", "Doors", "GracefulOutfit", "Herblore", "Ladders", "Agility", "LumbridgeGuide", "Lunar", "NpcDrops", "SeekingArrows", "Shopkeepers", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Thieving", "Wilderness", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Fletching", "Mining", "Prayer", "Woodcutting", "Farming", "Firemaking", "Runecrafting", "Cooking", "Crafting", "Slayer", "Smithing"}
+	want := []string{"AdminCommands", "BankBooths", "DateMinutes", "Doors", "GracefulOutfit", "Herblore", "Ladders", "Agility", "Construction", "LumbridgeGuide", "Lunar", "NpcDrops", "SeekingArrows", "Shopkeepers", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Thieving", "Wilderness", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Fletching", "Mining", "Prayer", "Woodcutting", "Farming", "Firemaking", "Runecrafting", "Cooking", "Crafting", "Slayer", "Smithing"}
 	if len(loaded) != len(want) {
 		t.Fatalf("Loaded() = %v, want %v", loaded, want)
 	}

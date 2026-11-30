@@ -299,6 +299,10 @@ func buildServer(opts Options) (*Server, error) {
 	// the task manager and process cycle the travel tasks
 	// and the Magic Imbue check read.
 	installRunecraftingWorldSeams(world)
+	// Construction world seams (see constructionwire.go):
+	// the task manager, process cycle, players list, region
+	// manager and object registry the house instance reads.
+	installConstructionWorldSeams(world)
 	// Definition loading + custom overlays + spawns (see
 	// definitionwiring.go): after the RegionManager is installed
 	// (object spawns clip through it) and before the engine

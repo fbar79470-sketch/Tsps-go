@@ -14,6 +14,7 @@ import (
 	// compile-time by design (see internal/plugins/doc.go).
 	_ "tsps-go/internal/content/admincommands"
 	_ "tsps-go/internal/content/bank"
+	_ "tsps-go/internal/content/construction"
 	_ "tsps-go/internal/content/cooking"
 	_ "tsps-go/internal/content/crafting"
 	_ "tsps-go/internal/content/dateminutes"
@@ -122,6 +123,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 		return nil, err
 	}
 	if err := installRunecraftingTables(worldDef, defs); err != nil {
+		return nil, err
+	}
+	if err := installConstructionTables(worldDef, defs); err != nil {
 		return nil, err
 	}
 	if err := installDoorsCatalog(defs); err != nil {

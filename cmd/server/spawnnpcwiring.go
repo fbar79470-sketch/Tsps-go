@@ -52,6 +52,24 @@ func installNpcSpawner(hub *plugins.Hub, world *game.World, store *definition.St
 			// global unowned respawn clone
 			// (PluginManager.ts:1067-1072).
 			npc.SetSkipDefaultRespawn(true)
+			// Hand the owner's private area to the NPC:
+			// the AreaManager resolves areas spatially,
+			// but a templated instance area is never
+			// registered there (allocateHouse creates the
+			// TIA without registering it), so an NPC
+			// spawned at instance tiles would keep a nil
+			// area and UpdateLocalNPCs' syncAreaOf check
+			// would filter it out of every player's local
+			// list forever — a hired servant spawned in a
+			// house never appeared (found live
+			// 2026-11-30). This mirrors tia.Enter, which
+			// hands the same area to the entering player.
+			// The area sticks: the TIA's boundaries cover
+			// its tiles, and the unregistered area is never
+			// re-resolved away by AreaManager.Process.
+			if pa := owner.PrivateArea(); pa != nil {
+				pa.Add(npc)
+			}
 		}
 		// QueueAddNPC: the NPC appears on the NEXT cycle
 		// (drainAddNPCs installs the area manager,

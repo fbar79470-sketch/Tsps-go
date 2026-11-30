@@ -60,3 +60,50 @@ func TestInstallNpcSpawnerQueuesAndDrains(t *testing.T) {
 	installNpcSpawner(nil, world, nil)
 	installNpcSpawner(hub, nil, nil)
 }
+
+// Bug 6 regression (found live 2026-11-30): a hired servant
+// spawned in a house never appeared in the owner's NPC sync.
+// The NPC's PrivateArea stayed nil, so UpdateLocalNPCs'
+// syncAreaOf check filtered it out forever. The AreaManager
+// resolves areas spatially, but a templated instance area is
+// never registered there, so nothing standing at instance
+// tiles resolves to it — the spawner must hand the owner's
+// private area to an owner-spawned NPC, and the area must
+// survive the NPC's own ticks (the TIA's boundaries cover its
+// tiles, so AreaManager.Process keeps a pre-set area).
+func TestInstallNpcSpawnerHandsOwnerPrivateAreaToNpc(t *testing.T) {
+	world := game.NewWorld(game.Location{X: 3000, Y: 3000})
+	var api *plugins.Api
+	hub := plugins.NewHub([]plugins.Plugin{{
+		Name:     "SpawnProbe",
+		Register: func(a *plugins.Api) { api = a },
+	}}, plugins.HubOptions{Logger: discardLogger()})
+	hub.Load()
+	installNpcSpawner(hub, world, nil)
+	if api == nil {
+		t.Fatal("plugin Register never ran")
+	}
+	tia := game.NewTemplatedInstanceArea(2, 2)
+	owner := game.NewPlayer("owner", game.Location{X: tia.GetBaseX() + 1, Y: tia.GetBaseY() + 1, Z: 0})
+	tia.Add(owner)
+	if owner.PrivateArea() == nil {
+		t.Fatal("owner has no private area after TIA Add")
+	}
+	loc := game.Location{X: tia.GetBaseX() + 1, Y: tia.GetBaseY() + 1, Z: 0}
+	npc := api.SpawnNpc(100, loc, owner)
+	if npc == nil {
+		t.Fatal("SpawnNpc returned nil")
+	}
+	if npc.PrivateArea() != owner.PrivateArea() {
+		t.Fatalf("spawned NPC private area = %v, want the owner's %v", npc.PrivateArea(), owner.PrivateArea())
+	}
+	for i := 0; i < 3; i++ {
+		world.Process()
+	}
+	if !npc.IsRegistered() {
+		t.Fatal("spawned NPC must be registered after world cycles")
+	}
+	if npc.PrivateArea() != owner.PrivateArea() {
+		t.Fatalf("spawned NPC private area after 3 cycles = %v, want the owner's %v", npc.PrivateArea(), owner.PrivateArea())
+	}
+}

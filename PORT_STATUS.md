@@ -1159,6 +1159,127 @@ first, then adding all skills — see "Next modules".)
   per-unit preview deletion wipe all 10 essence for 1
   rune — the leg now seeds one essence per slot (see
   gap 42(f)).
+- Phase 60 (`go build ./...`, `go vet ./...`, `gofmt -l .`:
+  clean. `CGO_ENABLED=0 go build ./...`: clean. 1,183 `.go`
+  files, 45 packages (new `internal/content/construction`,
+  105 files; no new hub family — 69/108 firable, `Api.On*`
+  73 methods, unchanged).
+- Phase 60 `go test ./... -p 1 -count=1 -v`: all 45 packages
+  pass (6,116 passing test cases: 4,812 top-level + 1,304
+  subtests, 0 failures, 0 skips — 5,854 from phase 59 + 262
+  new: Construction tables (all 15 JSONs transcribed with
+  line citations + round-trip tests, no verbatim import) +
+  house/instance/rooms/furniture/estate/servants/storage/
+  mahogany/room-facility/dungeon/menagerie handlers + the
+  twelve live-found-fix regression tests + the NoCache
+  registration test; the temporary real-cache probe tests
+  were deleted after use).
+- Phase 60 `go test -race ./... -p 1`: clean (exit 0, 45/45
+  ok, 0 DATA RACE warnings).
+- Phase 60 LIVE verification (smoke60, port 47160, fresh
+  server per leg, this session): 14 of 14 legs PASS, 111
+  checks, 0 failures — buyhouse (6/6), enter (8/8),
+  buildroom (7/7), buildfurniture (9/9), removefurniture
+  (6/6), moveroom (7/7), servant (13/13), mahogany (10/10),
+  altar (7/7), lectern (7/7), nexus (8/8), dungeon (12/12),
+  maxhouse (5/5), regression60 (6/6). Eleven live-found
+  bugs fixed in-phase (see below); the other leg failures
+  were corrected leg premises, not server bugs (see below).
+- Phase 60 live-found bugs FIXED in-phase: (1)
+  `nearbyHouseLocation` looked portal OBJECT ids up with
+  `locationByID` (which matches `Locations.ID` 1..13), so
+  every lookup missed — fixed with `locationByPortal`
+  (matches `Locations[i].Portal`, Yanille diary portal
+  special-cased) and returning the location's ID
+  (`house_portal_test.go`). (2) `refreshHotspots`
+  registered only DOOR hotspot ghosts, so a build-hotspot
+  click (garden BIG_TREE ghost 15362) missed the object
+  lookup entirely — fixed by registering build-hotspot
+  ghosts too, except on a hotspot that already has
+  furniture, where the ghost would evict the built piece
+  from the registry (the built chair 6752 vanished from
+  Find) (`instance_hotspots_test.go`). (3)
+  `selectRoomFromInterface` was defined but never called
+  from `handleHouseInterface`'s dispatch chain, so picking
+  a room from the creation list did nothing — fixed by
+  calling it in the chain (`rooms_pick_test.go`). (4)
+  `servantMenu` passed bare `func()` callbacks to
+  `Api.SendMultiChatboxPrompt`, whose `PromptCallback`
+  assertion rejected them, so NO servant menu ever
+  appeared — fixed with `adaptMenuPairs`, which wraps
+  bare `func()`s (the cooking-gnome precedent)
+  (`servants_menu_test.go`). (5) `EnterServantHouse` was
+  never called from any house-entry path, so a hired
+  servant never appeared in the house — fixed by calling
+  it in `enterHouse` and `arriveAsGuest`
+  (`servants_entry_test.go`). (6) (Engine) An NPC spawned
+  at instance tiles kept a nil private area — a templated
+  instance area is never registered with the AreaManager
+  — so `UpdateLocalNPCs`' sync-area check filtered it out
+  of every player's local list forever. Fixed in
+  `cmd/server/spawnnpcwiring.go` by handing the owner's
+  private area to the NPC (`pa.Add(npc)`, mirroring
+  `tia.Enter`). (7) No teleport-tablet break handler
+  existed anywhere, so breaking a made house tablet
+  consumed nothing and teleported nowhere — fixed in
+  `spellteleports.go` (`breakTablet` +
+  `teleportTabletNames`: standard tablets cast their
+  teleport, no runes/XP, Magic level + TeleBlock +
+  Wilderness gates still apply; the house tablet asks
+  Construction first through
+  `construction:house-tablet`). (8) The nexus registered
+  "Marble/Gilded/Crystalline portal nexus" names that do
+  not exist in the cache — all three tiers share the cache
+  name "Portal Nexus" (exact lookup) — and the
+  "Configure" option, which the cache calls
+  "Configuration" (`TestNexusConfigureOptionName`). (9)
+  The nexus destination struct stores rune ids at params
+  664–667 and amounts at 668–671, paired by index — not
+  (item, amount) pairs at consecutive params; the old
+  pairing read 554 law runes + 1000 of item 1000, so
+  Confirm always refused (`TestNexusDestinationRunes`).
+  (10) A teleport out of a house never cleared the house:
+  the nexus teleport landed in Varrock but `logoutHouse`
+  dragged the player back to the house exit on logout —
+  fixed with a `teleportLanded` handler answering
+  `game.TeleportLandedEventName` (only when
+  `FromInstance`) (`house_teleport_test.go`). (11) House
+  staircase Climb-down clicks did nothing, two compounding
+  causes: the Ladders plugin's named "Staircase" handler
+  runs first in live load order and returns handled once
+  Construction claims the click via `ladders:climb`, so
+  the gate stops before Construction's handler ever runs;
+  and the hub lowercases `ev.Option` ("climb-down") while
+  the stairs handler switched on capitalized "Climb-down"
+  / "Build". Fixed with an `OnBeforeObjectInteraction`
+  hook in `registerStairs` (claims only actual staircase
+  buildables in a house) plus lowercase cases
+  (`stairs_climb_test.go`).
+- Phase 60 corrected leg premises (server correct
+  throughout): (1) Dungeon: the guard hotspot is on floor
+  0 and cannot be clicked from floor 1 — the leg seeds a
+  skill hall with a built oak staircase down, builds the
+  corridor beneath it, climbs down, then builds the guard.
+  (2) Dungeon: the guard build needs a hammer + saw, and
+  the 50,000-coin guard cost is a cache material. (3)
+  Regression: `findInvSlot` raced the login inventory
+  sync (poll up to 10 s); breaking a Varrock tablet needs
+  Magic 25. (4) Dungeon guards never spawn — asserted as
+  a documented gap (gap 43(c)), not faked: the leg builds
+  the room + skeleton guard and re-enters in normal mode
+  confirming no guard NPC appears.
+- Phase 60 NoCache fix (found by the full suite, not the
+  legs): `registerHouse` dereferenced `s.tables` with nil
+  tables, so the plugin panicked at Load and never loaded
+  in NoCache mode. Fixed in the `registerServants`
+  precedent shape — the table-dependent registrations in
+  `registerHouse` / `registerFurniture` / `registerRooms`
+  are guarded by `if s.tables != nil`, and empty id lists
+  are skipped (the hub logs them as invalid
+  registrations). The members-content test's expected load
+  order was corrected too: Construction loads between
+  Agility and LumbridgeGuide (Go init order), not between
+  Doors and GracefulOutfit as first guessed.
 - Phase 56 (`go build ./...`, `go vet ./...`, `gofmt -l .`:
   clean. `CGO_ENABLED=0 go build ./...`: clean. 1,009 `.go`
   files, 41 packages (new `internal/content/thieving`, 18
@@ -2313,7 +2434,7 @@ first, then adding all skills — see "Next modules".)
 | P2 | Interface runtime: `Player` interface id, `PacketSender` interface mounts, `InterfaceLayoutRegistry`, `InterfaceActionClickOpcode`, entered-amount/syntax prompts, the live varp/varbit store | `internal/game` (interface id + close gate, entered actions), `internal/session` (mount tracking + sender surface, varp store), `internal/definition` (layout open dispatch), `internal/listeners` (action dispatch, prompt answers, close case), `internal/plugins` (interface families), `cmd/server` (wiring) | DONE (phase 18, live-verified: interface open/close/layering + close-on-movement/logout/death + layout open dispatch on all 7 surfaces + action dispatch to hub hooks with prompt-first order + entered-amount/syntax prompts + varp/varbit store with change detection, varbit packing, and replay; session-only, nothing persists; `VarManager` transform plumbing, `registerCustomInterface`, bank interface flows, and the per-player vars seam are gaps — see notes) |
 | P2 | Clans/social: `PlayerRelations`, social-packet dispatch, friends-chat-snapshot + clan encoders | `internal/game` (relations, names, chat gate), `internal/protocol` (social decoders/encoders), `internal/session` (social senders), `internal/listeners` (social dispatch), `internal/persist` (relations ownership), `internal/plugins` (social-packet variants), `cmd/server` (wiring) | DONE (phase 19, live-verified: whole `PlayerRelations` port + live chat gate + all 8 social-packet kinds emitted to the hub + snapshot/clan encoders + relations owned save state + logout presence-offline; friends-chat channels + the clan system are plugin content (FriendsList/Clans, NOT ported — the engine unlocks them); the legacy friend/ignore presence sends are no-ops, exactly as in TS (`PlayerSession.write` is a no-op upstream) — live presence comes from the snapshot, which content sends; chat modes session-only — see notes) |
 | P3 | Plugin hub: `PluginManager`, `PluginTypes` | `internal/plugins` + `cmd/server` (`pluginwiring.go`) | DONE (compile-time registry, dependency-ordered loading, config-declaration validation, world.json switches, members-gating, lifecycle + custom-event + command/social-packet + object-interaction + dialogue + zone + combat + shop/trade + interface + skills + world-entity-interaction hooks with per-hook error isolation, gate contracts, scoped core surface, login extensions; the social-packet family fires all 8 kinds since phase 19 (same family, not a new one — the count is unchanged); onCanAttack became firable in phase 26; onSpellDisabled + onSpellRuneBypass became firable in phase 27; onShouldDropItemsOnDeath + onShouldKeepItemOnDeath + onPlayerDefeated + onPlayerDeathItemDrop + onPlayerDeathDrops became firable in phase 28 (51 of 108); the onItemAction family became firable in phase 32 (onItemAction/onItemActionNamed/onItemFirstAction/onCanUseItem, 54 of 108); the onNpcClick family became firable in phase 33 (onNpcClick, with the NPC remains-delay + transform seams in the death flow) and the onItemOnItem family became firable in phase 33 (onItemOnItem/onItemOnItemNamed, riding INVENTORY_USE_ON kind 4 — there is no separate item-on-item opcode), and the onNpcInteraction family became firable in phase 35 (onNpcInteraction, name hooks after the onNpcClick bindings — TS order, `NPCOptionPacketListener.ts:122/:132` — with the `DefinitionName`/`Action`/`Actions` fields on the hub event; `OnNpcsInteraction`/`OnBeforeNpcInteraction`/`OnNpcRoute` stay table-only), and the onAnyNpcInteraction family became firable in phase 41 (onAnyNpcInteraction, the generic list last after the name hooks — TS order, `PluginManager.ts:1246-1263` — with `Hub.AddNpcClickHook`/`Hub.AddAnyNpcInteractionHook` engine installs that bypass the load seal so Shopkeepers bindings can be installed post-Load; `OnNpcsInteraction`/`OnBeforeNpcInteraction`/`OnNpcRoute` stay table-only), and the onSpellOnItem family became firable in phase 43 (onSpellOnItem, fired from castSpellOnItem in the MagicOnItem listener through the listeners' `SpellHooks.EmitSpellOnItem` seam wired in spellwiring.go; Superheat Item is its first consumer), 59 of 108; the onButtonClick + onButton families became firable in phase 46 (fired by Hub.EmitButtonClick from the widget-action fallthrough's simple-click fallback; the Bank content is the first consumer), and the onSpellCast + onSpellOnObject families became firable in phase 45 (fired through the listeners' SpellHooks seams — wired in the paused Magic work, live-verified in the phase-45 resume via smoke45 leg (a)), 63 of 108; the onGroundItemPickup + onGroundItemClick families became firable in phase 52 (run-all pickup emit from the pickup listener + short-circuit click emit from the second-ground-item route; the Prayer content is the first consumer), 66 of 108; 42 of 108 hook families have no registration method yet — documented in the unfired-family table with the missing system named — and 29 of 95 non-hook members are ported, and 12 of 191 Core members — see notes; hub-count correction in phase 31: earlier versions of this document said 53/108, counting registration *methods* as *families* — Go has 63 `Api.On*` methods but four are named overloads of already-counted families (`OnObjectInteractionNamed`, `OnItemOnObjectNamed`, `OnItemActionNamed`, `OnItemOnItemNamed`), so 66 distinct families are firable (70 methods) and 42 are table-only; `hooks.go`'s header says sixty-six (updated in phase 53 by Worker E; the phase-35 plan's "5 named overloads" was wrong — recount: exactly 4 `*Named` methods). The +4 since phase 43 split two and two: Bank (phase 46) made `onButtonClick` + `onButton` firable (fired by Hub.EmitButtonClick from the widget-action fallthrough's simple-click fallback), and Magic (phase 45) made `onSpellCast` + `onSpellOnObject` firable (wired through the listeners' SpellHooks seams — the emit sites were missing until the phase-45 integration fixed them live; see the phase-45 paragraph); the +2 since phase 46 is Prayer (phase 52): `onGroundItemPickup` + `onGroundItemClick` (see the phase-52 paragraph); the +1 since phase 52 is `onItemOnGroundItem` (Worker E, phase-53 engine work: fired by the inventory-use-on listener's ground-kind route through the cmd/server adapter; Firemaking is its first consumer — see the phase-53 paragraph) |
-| P3 | All `plugins/` content (2,907 JS files, 789,355 lines) | Go packages under `internal/content/` | PARTIAL (37 of 577 entries ported: DateMinutes (phase 10), GracefulOutfit + WornWeights (phase 22), LumbridgeGuide (phase 23), SeekingArrows (phase 24), Woodcutting (phases 32–33 — core loop + all sub-units except the Guild, which needs Tyler's `woodcutting-guild.json` import approval), Fletching (phase 34 — full skill: Shared loop, Recipes, Spool, Diaries, CreationMenu seam, all live-verified), Fishing (phase 35 — core loop + 8 of 10 sub-units, MinnowPlatform / Gita exchange / Guild door deferred, live-verified in 4 modes), Cooking (phase 36 — full skill: Cookers, Recipes, Wine, Churn, SacredEel, LeapingFish, Gnome, live-verified on fire/range/wine legs), AdminCommands (phase 38 — `::item` only, the first registered command, live-verified: admin spawn + denial path), WildernessDitch (phase 40 — `Cross` on object 23271 with the ForceMovement glide + click delay, live-verified: south/north/turn crossings + the wall leg), Shopkeepers (phase 41 — `shops.json` npcInteractions bindings via onAnyNpcInteraction + 19 item / 13 point currencies, live-verified: shop-open/buy/sell/shared/tokkul legs, 32 checks), Mining (phase 42 — full skill: core loop + all 8 sub-units, live-verified: copper/tin, depletion, full-inventory, walk-away legs, 18 checks), Smithing (phase 43 — full skill: smelting + anvil + cannonballs + godswords + dragon shields + spears + Superheat, new onSpellOnItem seam, live-verified: smelt/smith/menu/walkaway/ore-on-furnace/bar-on-anvil/full legs, 38 checks), Crafting (phase 44 — full skill: core loop + all 12 sub-units, `crafting:spun` producer for Fletching's spool, live-verified: jewellery/spinning/cutting/leather/pottery/walkaway/fall-through legs, 68 of 71 checks — the 3 failures are a corrected leg premise, see the phase-44 paragraph), Bank (phase 46 — player-facing banking: open at booths + bankers, deposit/withdraw, bank interface, placeholders, tabs, search, new onButtonClick/onButton hub families; live-verified: open-booth/deposit/withdraw/persist/full/close/open-banker legs, 44 of 44 checks — see the phase-46 paragraph), Magic (phase 45 — standard-book effects: StandardBindings + StandardCurses + Freezes + TeleBlock + ElementalStaves, EnchantJewellery (7 spells, 7-tick repeat), Ancient combat spells in the engine (16 spells, not a content entry); new onSpellCast/onSpellOnObject hub families, live-verified; live-verified: hub-proof/bind/Ice Rush/Ancient combat/Enchant/autocast/failure legs — see the phase-45 paragraph), NpcDialogues (phase 47 — Talk-to bindings: `Predecessors` filled from the transcribed retired-NPC table (12 mappings), id-index resolution proven with fixtures + live-verified with a smoke-root overlay, name/alias fallback live-verified on 6 Lumbridge NPCs; the real `npc-dialogue-index.json` was imported 2026-11-22 on Tyler's approval (7,438 NPC ids / 12,450 page entries), so the id-index path now runs on real data — see gap 30; live-verified: guide/hans/banker/duke/aereck/man/shopkeeper-index legs, 7 of 8 — the 8th is a corrected leg premise, see the phase-47 paragraph), Doors (phase 48 — door mechanism: startup cache-scan catalog (556 closed→open pairs) + toggle engine (single/double/wooden-gate/composite/self-opening/in-place/own-tile) + pass-through gates + `crossingFor`, 500-tick auto-close, `door:toggle`/`door:open`/`door:state` events with no consumers yet; live-verified: single/double/wooden-gate/kitchen legs, all four PASS — see the phase-48 paragraph; one live-found wiring bug fixed in-phase, one first-tick LOC_DEL defect carried forward — see gap 31), Ladders (phase 49 — climb mechanism: ClimbLinks destination resolution (declared links + other-end search + inert-segment chains + underground ±6400 + landing tiles + `toEnd` chaining) + climb task (anim 828/827, 1-cycle delay, movement block) + 38-name plugin registrations + ambiguous-Climb prompt + gangplank Cross + `ladders:climb` / `ladders:climbUp` / `ladders:climbDown` events, boot-wired in `cmd/server`; live-verified: stairs-up/down, top-floor, trapdoor-down/up, tower-down/up, prompt, gangplank, no-end legs, 10 of 10 PASS — see the phase-49 paragraph; area/quest emitters + claimants NOT STARTED — see gap 32), NpcDrops (phase 50 — drop-table system: loader for the three imported files (1,106 tables, 3,193 NPCs, 14,737 entries + 1,592 tertiary) + roller (flat path: always / pre-roll groups / separate rolls / one weighted main roll over `main_max_roll` / tertiary groups / tertiary rolls, shared subtables incl. seed bands + depth cap 4, gem→mega-rare Legends' Quest gate) + `onNpcDeath` integration (loot-tracker script 7192, `::reloaddrops` OWNER command, `npc-drops:*` custom events emitted with no consumers yet); live-verified: goblin/chicken/cow/man/rat/fire-giant legs, all six PASS — see the phase-50 paragraph; ordered path + boss multiplier + Ring of Wealth + diary noted drops NOT STARTED — see gap 33), Lunar (phase 51 — Lunar spellbook core: 18 non-teleport spells + Vengeance + Vengeance Other + Spellbook Swap, live-verified on the vengeance/swap/lunarspots/failures legs — see the phase-51 paragraph; Dream Mentor gates fail closed, Monster Examine click route + potion shares NOT STARTED — see gaps 29/34), SpellTeleports (phase 51 — teleport system + 34 teleport spells across all books + the Wilderness-warning confirm handler + landing-tile pick, live-verified on the std/ancient/lunar/group teleports + teleblock legs — see the phase-51 paragraph; quest locks + tablet/house content NOT STARTED — see gaps 29/34), Wilderness (phase 51 — the `canAttack` PvP gate, first consumer of the `onCanAttack` family; the 17 `pvp` zones transcribed into `world.json` so the gate can read Wilderness membership, live-verified by the teleblock leg — see the phase-51 paragraph; sceptre/clan/PvP-world exemptions + the rest of the Wilderness plugin NOT STARTED — see gap 34), Prayer (phase 52 — the Prayer entry plugin in full: bury/scatter, ground-only bones with the ask-first prompt, altar recharge, prayer-book interface, new onGroundItemPickup/onGroundItemClick hub families; live-verified on nine legs, 42 checks — see the phase-52 paragraph; PrayerUnlocks / BoneAltars / BarbarianPyres / Ectofuntus / Quick Prayers runtime NOT STARTED — see gap 35), Firemaking (phase 53 — the Firemaking entry plugin in full: 17 plain + 5 coloured logs, lighting attempt task, campfire tend / check / convert / extend, Pyromancer outfit, `firemaking:log-xp` + `firemaking:xp-multiplier` answerers closing the Phase 33 infernal-axe loop; live-verified on smoke53 (10 of 10 legs, 65 checks — see the phase-53 paragraph; one live-found XP bug fixed in-phase); BarbarianPyres + Wintertodt NOT STARTED — see gap 36), Slayer (phase 54 — the Slayer entry plugin in full: tasks/masters/rewards/choice/offer, combat gate, equipment punishments + immunities, cave horror, both bracelets, finishers, superiors, keys, Morytania diary geometry, dev commands; new onItemOnNpc/onNpcBeforeDeath hub families; the 317-row Slayer-level table transcribed from monsters-complete.json (not imported); live-verified on smoke54 (14 of 14 legs, 104 checks — see the phase-54 paragraph; six live-found bugs fixed in-phase, two of them engine fixes); Grotesque Guardians + Slayer Tower area plugin NOT STARTED — see gap 37), Herblore (phase 55 — the Herblore entry plugin in full: cleaning, mixing (unfinished + finished, upgrades, barbarian), grinding, coconut, silver dust; no new hub family; live-verified on smoke55 (11 of 11 legs — see the phase-55 paragraph; Guthix balance recipes fail closed until a quest system exists, Zahur + Relicym's balm NOT STARTED — see gap 38), Thieving (phase 56 — the Thieving entry plugin in full: pickpocketing (26 targets, 183 loot rows), coin pouches, stalls (guard lookout, depletion/respawn), blackjacking (boundary only — no Knock-Out NPC spawns), H.A.M. trapdoor, Ardougne castle doors, Dorgesh-Kaan rich chest, SoulChest (minimal step-runner seam; full ObstacleRunner is Phase 58); no new hub family; one live-found engine fix in-phase (the multiloc vars seam); live-verified on smoke56 (11 of 11 legs, 68 checks — see the phase-56 paragraph; quest-gated targets + HAM Climb-down + Dorgesh 499-tick refill NOT STARTED — see gap 39), Farming (phase 57 — the Farming entry plugin in full: patches + growth model, compost bins, seedlings/saplings, sacks/baskets, leprechaun noting + tool storage, gardeners, Otto/barbarian training, Cure Plant / Fertile Soil / Resurrect Crops / Geomancy, Tithe Farm, Farming Guild (contracts, seed packs, herb sack, seed box, vault, door guard), Hespori (boss + retrieval), Tithe reward shop in menu form, redwood chopping; no new hub family; the `onButtonClick` listener seam + the transcript/emit order in `npcOperate` were fixed live in-phase; live-verified on smoke57 (19 of 19 legs, 109 checks — see the phase-57 paragraph; auto-harvest / diaries / quests / omnishop / spirit-tree network NOT STARTED — see gap 40), Agility (phase 58 — the Agility entry plugin in full: 20 courses + 322 shortcuts, the full 474-line ObstacleRunner, lap/progress/marks (Mark of Grace rolls + cooldowns + diary rerolls), the Pyramid (stairs landings, tilt blocks, doorway completion XP), Werewolf stick hand-in, Wyrm courses, grapple/barehanded requires, the `ground-items:taken` listener event (emitted on pickup credit) + `onCanTeleport` hub family; live-verified on smoke58 (11 of 11 legs, 44 checks — see the phase-58 paragraph; two live-found Agility bugs fixed in-phase, the `ctx.Object` wiring + the route-is-object-tile skip); AgilityDispenser / Brimhaven Arena / Hallowed Sepulchre / WerewolfAgility area plugin / ColossalWyrm termites NOT STARTED, and the wall-hole shortcuts (12656) are not in the rev-242 cache — see gap 41), Runecrafting (phase 59 — the Runecrafting entry plugin in full: altars + essence + runes + multipliers, talismans/tiaras (Locate/Hold/Enter), essence-mine teleports (Aubury/Sedridor/Distentor/Brimstail/Cromperty/Jalarast) with the recorded return tile, pouches (fill/empty/check/decay/repair), combination runes (altar-dependent XP), raiments, Ourania altar (weighted rolls + diary extra), Dark Altar (dense→dark essence, Prayer drain), Abyss obstacles + Mage of Zamorak dialogue teleport (quest-gated refusals live-verified); no new hub family; two live-found engine fixes in-phase (the per-viewer NPC transform sync + the Rune Mysteries stage persistence); live-verified on smoke59 (15 of 15 legs, 48 checks — see the phase-59 paragraph; Guardians of the Rift / SkillCapes / Rift guardian pet NOT STARTED — see gap 42), all live-verified; the rest per `CONTENT_MIGRATION_PLAN.md`, piece by piece with Tyler's direction; no wholesale port) |
+| P3 | All `plugins/` content (2,907 JS files, 789,355 lines) | Go packages under `internal/content/` | PARTIAL (38 of 577 entries ported: DateMinutes (phase 10), GracefulOutfit + WornWeights (phase 22), LumbridgeGuide (phase 23), SeekingArrows (phase 24), Woodcutting (phases 32–33 — core loop + all sub-units except the Guild, which needs Tyler's `woodcutting-guild.json` import approval), Fletching (phase 34 — full skill: Shared loop, Recipes, Spool, Diaries, CreationMenu seam, all live-verified), Fishing (phase 35 — core loop + 8 of 10 sub-units, MinnowPlatform / Gita exchange / Guild door deferred, live-verified in 4 modes), Cooking (phase 36 — full skill: Cookers, Recipes, Wine, Churn, SacredEel, LeapingFish, Gnome, live-verified on fire/range/wine legs), AdminCommands (phase 38 — `::item` only, the first registered command, live-verified: admin spawn + denial path), WildernessDitch (phase 40 — `Cross` on object 23271 with the ForceMovement glide + click delay, live-verified: south/north/turn crossings + the wall leg), Shopkeepers (phase 41 — `shops.json` npcInteractions bindings via onAnyNpcInteraction + 19 item / 13 point currencies, live-verified: shop-open/buy/sell/shared/tokkul legs, 32 checks), Mining (phase 42 — full skill: core loop + all 8 sub-units, live-verified: copper/tin, depletion, full-inventory, walk-away legs, 18 checks), Smithing (phase 43 — full skill: smelting + anvil + cannonballs + godswords + dragon shields + spears + Superheat, new onSpellOnItem seam, live-verified: smelt/smith/menu/walkaway/ore-on-furnace/bar-on-anvil/full legs, 38 checks), Crafting (phase 44 — full skill: core loop + all 12 sub-units, `crafting:spun` producer for Fletching's spool, live-verified: jewellery/spinning/cutting/leather/pottery/walkaway/fall-through legs, 68 of 71 checks — the 3 failures are a corrected leg premise, see the phase-44 paragraph), Bank (phase 46 — player-facing banking: open at booths + bankers, deposit/withdraw, bank interface, placeholders, tabs, search, new onButtonClick/onButton hub families; live-verified: open-booth/deposit/withdraw/persist/full/close/open-banker legs, 44 of 44 checks — see the phase-46 paragraph), Magic (phase 45 — standard-book effects: StandardBindings + StandardCurses + Freezes + TeleBlock + ElementalStaves, EnchantJewellery (7 spells, 7-tick repeat), Ancient combat spells in the engine (16 spells, not a content entry); new onSpellCast/onSpellOnObject hub families, live-verified; live-verified: hub-proof/bind/Ice Rush/Ancient combat/Enchant/autocast/failure legs — see the phase-45 paragraph), NpcDialogues (phase 47 — Talk-to bindings: `Predecessors` filled from the transcribed retired-NPC table (12 mappings), id-index resolution proven with fixtures + live-verified with a smoke-root overlay, name/alias fallback live-verified on 6 Lumbridge NPCs; the real `npc-dialogue-index.json` was imported 2026-11-22 on Tyler's approval (7,438 NPC ids / 12,450 page entries), so the id-index path now runs on real data — see gap 30; live-verified: guide/hans/banker/duke/aereck/man/shopkeeper-index legs, 7 of 8 — the 8th is a corrected leg premise, see the phase-47 paragraph), Doors (phase 48 — door mechanism: startup cache-scan catalog (556 closed→open pairs) + toggle engine (single/double/wooden-gate/composite/self-opening/in-place/own-tile) + pass-through gates + `crossingFor`, 500-tick auto-close, `door:toggle`/`door:open`/`door:state` events with no consumers yet; live-verified: single/double/wooden-gate/kitchen legs, all four PASS — see the phase-48 paragraph; one live-found wiring bug fixed in-phase, one first-tick LOC_DEL defect carried forward — see gap 31), Ladders (phase 49 — climb mechanism: ClimbLinks destination resolution (declared links + other-end search + inert-segment chains + underground ±6400 + landing tiles + `toEnd` chaining) + climb task (anim 828/827, 1-cycle delay, movement block) + 38-name plugin registrations + ambiguous-Climb prompt + gangplank Cross + `ladders:climb` / `ladders:climbUp` / `ladders:climbDown` events, boot-wired in `cmd/server`; live-verified: stairs-up/down, top-floor, trapdoor-down/up, tower-down/up, prompt, gangplank, no-end legs, 10 of 10 PASS — see the phase-49 paragraph; area/quest emitters + claimants NOT STARTED — see gap 32), NpcDrops (phase 50 — drop-table system: loader for the three imported files (1,106 tables, 3,193 NPCs, 14,737 entries + 1,592 tertiary) + roller (flat path: always / pre-roll groups / separate rolls / one weighted main roll over `main_max_roll` / tertiary groups / tertiary rolls, shared subtables incl. seed bands + depth cap 4, gem→mega-rare Legends' Quest gate) + `onNpcDeath` integration (loot-tracker script 7192, `::reloaddrops` OWNER command, `npc-drops:*` custom events emitted with no consumers yet); live-verified: goblin/chicken/cow/man/rat/fire-giant legs, all six PASS — see the phase-50 paragraph; ordered path + boss multiplier + Ring of Wealth + diary noted drops NOT STARTED — see gap 33), Lunar (phase 51 — Lunar spellbook core: 18 non-teleport spells + Vengeance + Vengeance Other + Spellbook Swap, live-verified on the vengeance/swap/lunarspots/failures legs — see the phase-51 paragraph; Dream Mentor gates fail closed, Monster Examine click route + potion shares NOT STARTED — see gaps 29/34), SpellTeleports (phase 51 — teleport system + 34 teleport spells across all books + the Wilderness-warning confirm handler + landing-tile pick, live-verified on the std/ancient/lunar/group teleports + teleblock legs — see the phase-51 paragraph; quest locks + tablet/house content NOT STARTED — see gaps 29/34), Wilderness (phase 51 — the `canAttack` PvP gate, first consumer of the `onCanAttack` family; the 17 `pvp` zones transcribed into `world.json` so the gate can read Wilderness membership, live-verified by the teleblock leg — see the phase-51 paragraph; sceptre/clan/PvP-world exemptions + the rest of the Wilderness plugin NOT STARTED — see gap 34), Prayer (phase 52 — the Prayer entry plugin in full: bury/scatter, ground-only bones with the ask-first prompt, altar recharge, prayer-book interface, new onGroundItemPickup/onGroundItemClick hub families; live-verified on nine legs, 42 checks — see the phase-52 paragraph; PrayerUnlocks / BoneAltars / BarbarianPyres / Ectofuntus / Quick Prayers runtime NOT STARTED — see gap 35), Firemaking (phase 53 — the Firemaking entry plugin in full: 17 plain + 5 coloured logs, lighting attempt task, campfire tend / check / convert / extend, Pyromancer outfit, `firemaking:log-xp` + `firemaking:xp-multiplier` answerers closing the Phase 33 infernal-axe loop; live-verified on smoke53 (10 of 10 legs, 65 checks — see the phase-53 paragraph; one live-found XP bug fixed in-phase); BarbarianPyres + Wintertodt NOT STARTED — see gap 36), Slayer (phase 54 — the Slayer entry plugin in full: tasks/masters/rewards/choice/offer, combat gate, equipment punishments + immunities, cave horror, both bracelets, finishers, superiors, keys, Morytania diary geometry, dev commands; new onItemOnNpc/onNpcBeforeDeath hub families; the 317-row Slayer-level table transcribed from monsters-complete.json (not imported); live-verified on smoke54 (14 of 14 legs, 104 checks — see the phase-54 paragraph; six live-found bugs fixed in-phase, two of them engine fixes); Grotesque Guardians + Slayer Tower area plugin NOT STARTED — see gap 37), Herblore (phase 55 — the Herblore entry plugin in full: cleaning, mixing (unfinished + finished, upgrades, barbarian), grinding, coconut, silver dust; no new hub family; live-verified on smoke55 (11 of 11 legs — see the phase-55 paragraph; Guthix balance recipes fail closed until a quest system exists, Zahur + Relicym's balm NOT STARTED — see gap 38), Thieving (phase 56 — the Thieving entry plugin in full: pickpocketing (26 targets, 183 loot rows), coin pouches, stalls (guard lookout, depletion/respawn), blackjacking (boundary only — no Knock-Out NPC spawns), H.A.M. trapdoor, Ardougne castle doors, Dorgesh-Kaan rich chest, SoulChest (minimal step-runner seam; full ObstacleRunner is Phase 58); no new hub family; one live-found engine fix in-phase (the multiloc vars seam); live-verified on smoke56 (11 of 11 legs, 68 checks — see the phase-56 paragraph; quest-gated targets + HAM Climb-down + Dorgesh 499-tick refill NOT STARTED — see gap 39), Farming (phase 57 — the Farming entry plugin in full: patches + growth model, compost bins, seedlings/saplings, sacks/baskets, leprechaun noting + tool storage, gardeners, Otto/barbarian training, Cure Plant / Fertile Soil / Resurrect Crops / Geomancy, Tithe Farm, Farming Guild (contracts, seed packs, herb sack, seed box, vault, door guard), Hespori (boss + retrieval), Tithe reward shop in menu form, redwood chopping; no new hub family; the `onButtonClick` listener seam + the transcript/emit order in `npcOperate` were fixed live in-phase; live-verified on smoke57 (19 of 19 legs, 109 checks — see the phase-57 paragraph; auto-harvest / diaries / quests / omnishop / spirit-tree network NOT STARTED — see gap 40), Agility (phase 58 — the Agility entry plugin in full: 20 courses + 322 shortcuts, the full 474-line ObstacleRunner, lap/progress/marks (Mark of Grace rolls + cooldowns + diary rerolls), the Pyramid (stairs landings, tilt blocks, doorway completion XP), Werewolf stick hand-in, Wyrm courses, grapple/barehanded requires, the `ground-items:taken` listener event (emitted on pickup credit) + `onCanTeleport` hub family; live-verified on smoke58 (11 of 11 legs, 44 checks — see the phase-58 paragraph; two live-found Agility bugs fixed in-phase, the `ctx.Object` wiring + the route-is-object-tile skip); AgilityDispenser / Brimhaven Arena / Hallowed Sepulchre / WerewolfAgility area plugin / ColossalWyrm termites NOT STARTED, and the wall-hole shortcuts (12656) are not in the rev-242 cache — see gap 41), Runecrafting (phase 59 — the Runecrafting entry plugin in full: altars + essence + runes + multipliers, talismans/tiaras (Locate/Hold/Enter), essence-mine teleports (Aubury/Sedridor/Distentor/Brimstail/Cromperty/Jalarast) with the recorded return tile, pouches (fill/empty/check/decay/repair), combination runes (altar-dependent XP), raiments, Ourania altar (weighted rolls + diary extra), Dark Altar (dense→dark essence, Prayer drain), Abyss obstacles + Mage of Zamorak dialogue teleport (quest-gated refusals live-verified); no new hub family; two live-found engine fixes in-phase (the per-viewer NPC transform sync + the Rune Mysteries stage persistence); live-verified on smoke59 (15 of 15 legs, 48 checks — see the phase-59 paragraph; Guardians of the Rift / SkillCapes / Rift guardian pet NOT STARTED — see gap 42), Construction (phase 60 — the Construction entry plugin in full: house core + instance (TIA allocation, palette, doors, furniture placement), rooms/furniture build/remove/move/rotate + viewer, estate agent (9 locations, 13 styles), servants (hire/fire/pay/tasks/fetch/cook/sawmill), storage (plank sack, costume rooms, steel storage), Mahogany Homes contracts, all 22 room facilities (altars, lectern/tablets, kitchen, workbench, workshop, study, bookcase, mounted, trophies, cape hanger, scrying [scry-only], tea, tip jar, throne room + challenge mode, jewellery box, nexus, portals, stairs, superior garden, garden plants, decorations, carpenter outfit), play rooms + dungeon (games room, combat room/rings, ranging games, elemental balance, attack stone, menagerie, treasure hunt, prizes, hangman, jester, clockwork toys) + `::maxhouse`/`::restorehouse`; no new hub family; eleven live-found bugs fixed in-phase (three location/hotspot/interface fixes, two servant fixes, one engine fix in the NPC spawner, the teleport-tablet break handler, two nexus fixes, the teleport-landed house clear, the staircase claim/case fix); live-verified on smoke60 (14 of 14 legs, 111 checks — see the phase-60 paragraph; dungeon guards never spawn, spirit-tree/BoneAltars/ShootingStars/diary gates fail closed — see gap 43), all live-verified; the rest per `CONTENT_MIGRATION_PLAN.md`, piece by piece with Tyler's direction; no wholesale port) |
 | P3 | Bots: `plugins/bots/` + bot runtime | undecided | NOT STARTED |
 | P3 | WebRTC transport | undecided | NOT STARTED |
 | P3 | Browser host: `BrowserHostHttpBridge`, IndexedDB persistence | undecided | NOT STARTED |
@@ -6565,6 +6686,68 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     are transcribed into Go source with line citations
     + round-trip tests. (i) No full OSRS parity claimed.
     No new hub family (69/108, `Api.On*` 73).
+43. Phase 60 residual gaps (Construction; all documented at
+    the port sites, none silent): (a) Live verification is
+    DONE (14 of 14 legs, 111 checks — see the phase-60
+    paragraph); eleven live-found bugs fixed in-phase
+    (three location/hotspot/interface fixes, two servant
+    fixes, one engine fix in the NPC spawner, the
+    teleport-tablet break handler, two nexus fixes, the
+    teleport-landed house clear, and the staircase
+    claim/case fix). (b) Retrieval.Construction.js (36
+    lines) NOT ported — required by nothing anywhere in
+    the whole server tree (survey §4), dead code as far
+    as measurement can tell. (c) Dungeon guards never
+    spawn: `refreshMonsters` spawns nothing (the leg
+    builds the room + skeleton guard and re-enters in
+    normal mode confirming no guard NPC appears); the
+    dungeon state, treasure chest, and challenge mode
+    are otherwise ported. (d) Scrying is scry-only
+    upstream — the plan first claimed pool restore +
+    spellbook swap; `Scrying.Construction.js` has
+    neither (plan §1.4/§1.6 corrected at port time).
+    Spirit-tree travel, BoneAltars offering, ShootingStars
+    forecast, and diary gates all fail closed (gaps 35/40
+    carry the first two). (e) `farming:use-water` is
+    unanswerable across packages (the request struct is
+    unexported), so GardenPlants watering cannot reach
+    Farming. (f) No `poh_amulet_glory` loc exists in the
+    rev-242 cache (only Xeric/Digsite mounted amulets);
+    no `TELESCOPE` / `ADVENTURE_LOG` / `LEVER`
+    buildables either (hotspot keys; the real ones are
+    `WOODEN_TELESCOPE`, `MAHOGANY_ADVENTURE_LOG`,
+    `OAK_LEVER`); the lowest head trophy needs
+    Construction 38, so there is no level-1 head trophy.
+    (g) A teleport tablet broken in the Wilderness skips
+    the `spell:teleport-confirm` warning prompt (the
+    hard Wilderness-level and TeleBlock refusals still
+    apply). (h) Cosmetic trailing `.s` / `.i` on two
+    chat lines (noBedroom mesbox, altar recharge)
+    undiagnosed. (i) The Servants' Guild inner door
+    (1535) click-to-open is untested live; the
+    closed-house-door toggle is wired but never
+    exercised live. (j) `houseHasFurniture`-class
+    collisions: the five slices defined the same
+    package-level helpers and `*shared` methods
+    independently; all were unified at merge, with
+    challenge mode corrected to live in C2's dungeon
+    state (TS `Dungeon.Construction.js` WeakMap), not
+    the house save. (k) House allocation uses Go's
+    `NewTemplatedInstanceArea(13,13)` slot allocator
+    (tiles 8192+), not the TS 16×16 grid at (6400,6400)
+    stride 112 — the session's REBUILD_REGION path only
+    works through `TemplatedInstanceArea.BuildScenePalette`.
+    (l) No `SendPlayerOption` frame exists in Go, so the
+    kick option is tracked state-only; no name-input
+    resume (`resume_p_namedialog`); no pathfinding query
+    (`isHousePortalReachable` returns true); chairs sit
+    via the `chair_sit` animation (no skill-animation
+    hold); roofs unused (TS `buildPalette` has no roof
+    step). (m) No verbatim import used: all 15 JSONs
+    transcribed into Go source with line citations +
+    round-trip tests (SHA-256s in PHASE60_PLAN.md). (n)
+    No full OSRS parity claimed. No new hub family
+    (69/108, `Api.On*` 73).
 
 ## Next modules, in priority order
 
