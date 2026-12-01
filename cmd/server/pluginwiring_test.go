@@ -49,7 +49,7 @@ func TestNewPluginHubLoadsCompiledInContent(t *testing.T) {
 		t.Fatalf("newPluginHub: %v", err)
 	}
 	loaded := hub.Loaded()
-	want := []string{"AdminCommands", "BankBooths", "DateMinutes", "Doors", "Ladders", "LumbridgeGuide", "NpcDrops", "Shopkeepers", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Mining", "Prayer", "Woodcutting", "Firemaking", "Runecrafting", "Cooking", "Crafting", "Smithing"}
+	want := []string{"AdminCommands", "BankBooths", "DateMinutes", "Doors", "Ladders", "LumbridgeGuide", "NpcDrops", "Sailing", "Shopkeepers", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Mining", "Prayer", "Woodcutting", "Firemaking", "Runecrafting", "Cooking", "Crafting", "Smithing"}
 	if len(loaded) != len(want) {
 		t.Fatalf("Loaded() = %v, want %v", loaded, want)
 	}
@@ -105,7 +105,9 @@ func TestNewPluginHubLoadsMembersContentOnMembersWorld(t *testing.T) {
 	// and LumbridgeGuide. Runecrafting (phase 59, no members
 	// flag — F2P) loads between Firemaking and Cooking.
 	// Construction (phase 60, members: true) loads between
-	// Agility and LumbridgeGuide. Load order is Go init order
+	// Agility and LumbridgeGuide. Sailing (phase 61, no members
+	// flag — F2P) loads between NpcDrops and Shopkeepers. Load
+	// order is Go init order
 	// (alphabetical wiring files in cmd/server first import
 	// each content package), not the blank-import order in
 	// pluginwiring.go: constructionwire.go's import lands it
@@ -116,7 +118,7 @@ func TestNewPluginHubLoadsMembersContentOnMembersWorld(t *testing.T) {
 		t.Fatalf("newPluginHub: %v", err)
 	}
 	loaded := hub.Loaded()
-	want := []string{"AdminCommands", "BankBooths", "DateMinutes", "Doors", "GracefulOutfit", "Herblore", "Ladders", "Agility", "Construction", "LumbridgeGuide", "Lunar", "NpcDrops", "SeekingArrows", "Shopkeepers", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Thieving", "Wilderness", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Fletching", "Mining", "Prayer", "Woodcutting", "Farming", "Firemaking", "Runecrafting", "Cooking", "Crafting", "Slayer", "Smithing"}
+	want := []string{"AdminCommands", "BankBooths", "DateMinutes", "Doors", "GracefulOutfit", "Herblore", "Ladders", "Agility", "Construction", "LumbridgeGuide", "Lunar", "NpcDrops", "Sailing", "SeekingArrows", "Shopkeepers", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Thieving", "Wilderness", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Fletching", "Mining", "Prayer", "Woodcutting", "Farming", "Firemaking", "Runecrafting", "Cooking", "Crafting", "Slayer", "Smithing"}
 	if len(loaded) != len(want) {
 		t.Fatalf("Loaded() = %v, want %v", loaded, want)
 	}
@@ -151,7 +153,7 @@ func TestNewPluginHubSwitchDisablesDateMinutes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("newPluginHub: %v", err)
 	}
-	if loaded := hub.Loaded(); len(loaded) != 26 || loaded[0] != "AdminCommands" || loaded[1] != "BankBooths" || loaded[2] != "Doors" || loaded[3] != "Ladders" || loaded[4] != "LumbridgeGuide" || loaded[5] != "NpcDrops" || loaded[6] != "Shopkeepers" || loaded[7] != "SpellTeleports" || loaded[8] != "Standard Bindings" || loaded[9] != "Standard Curses" || loaded[10] != "Freezes" || loaded[11] != "TeleBlock" || loaded[12] != "ElementalStaves" || loaded[13] != "Wilderness" || loaded[14] != "WildernessDitch" || loaded[15] != "WornWeights" || loaded[16] != "EnchantJewellery" || loaded[17] != "Fishing" || loaded[18] != "Mining" || loaded[19] != "Prayer" || loaded[20] != "Woodcutting" || loaded[21] != "Firemaking" || loaded[22] != "Runecrafting" || loaded[23] != "Cooking" || loaded[24] != "Crafting" || loaded[25] != "Smithing" {
+	if loaded := hub.Loaded(); len(loaded) != 27 || loaded[0] != "AdminCommands" || loaded[1] != "BankBooths" || loaded[2] != "Doors" || loaded[3] != "Ladders" || loaded[4] != "LumbridgeGuide" || loaded[5] != "NpcDrops" || loaded[6] != "Sailing" || loaded[7] != "Shopkeepers" || loaded[8] != "SpellTeleports" || loaded[9] != "Standard Bindings" || loaded[10] != "Standard Curses" || loaded[11] != "Freezes" || loaded[12] != "TeleBlock" || loaded[13] != "ElementalStaves" || loaded[14] != "Wilderness" || loaded[15] != "WildernessDitch" || loaded[16] != "WornWeights" || loaded[17] != "EnchantJewellery" || loaded[18] != "Fishing" || loaded[19] != "Mining" || loaded[20] != "Prayer" || loaded[21] != "Woodcutting" || loaded[22] != "Firemaking" || loaded[23] != "Runecrafting" || loaded[24] != "Cooking" || loaded[25] != "Crafting" || loaded[26] != "Smithing" {
 		t.Fatalf("Loaded() = %v, want [AdminCommands BankBooths Doors Ladders LumbridgeGuide NpcDrops Shopkeepers SpellTeleports Standard Bindings Standard Curses Freezes TeleBlock ElementalStaves Wilderness WildernessDitch WornWeights EnchantJewellery Fishing Mining Prayer Woodcutting Firemaking Runecrafting Cooking Crafting Smithing]", loaded)
 	}
 	if !strings.Contains(buf.String(), "disabled=") {

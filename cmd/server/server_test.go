@@ -74,6 +74,24 @@ func writeTestRoot(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// Phase 61: the sailing content loader (sailingcontentwiring.go)
+	// reads the imported sailing data files and fails the boot when
+	// they are missing, as SailingContent.content() does, so the
+	// test root ships the repo's real copies.
+	for name, content := range map[string]string{
+		"boats.json":              "../../data/definitions/boats.json",
+		"sailing-ports.json":      "../../data/definitions/sailing-ports.json",
+		"sailing-docks.json":      "../../data/definitions/sailing-docks.json",
+		"sailing-boat-names.json": "../../data/definitions/sailing-boat-names.json",
+	} {
+		raw, err := os.ReadFile(content)
+		if err != nil {
+			t.Fatalf("reading the repo's %s: %v", name, err)
+		}
+		if err := os.WriteFile(filepath.Join(defs, name), raw, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
 	t.Chdir(root)
 }
 

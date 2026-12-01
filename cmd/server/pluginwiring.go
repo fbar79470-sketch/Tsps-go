@@ -32,6 +32,7 @@ import (
 	_ "tsps-go/internal/content/npcdrops"
 	_ "tsps-go/internal/content/prayer"
 	_ "tsps-go/internal/content/runecrafting"
+	_ "tsps-go/internal/content/sailing"
 	_ "tsps-go/internal/content/seekingarrows"
 	_ "tsps-go/internal/content/shopkeepers"
 	_ "tsps-go/internal/content/slayer"
