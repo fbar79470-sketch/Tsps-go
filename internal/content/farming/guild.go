@@ -1278,3 +1278,27 @@ func (s *shared) guildButton(event *plugins.ButtonClickEvent) {}
 // guildWidgetAction handles widget actions on the guild
 // contracts interface: no Farming Guild widget actions.
 func (s *shared) guildWidgetAction(event *plugins.InterfaceActionClickEvent) {}
+
+// ---------------------------------------------------------------------------
+// Herbiboar accessor (Hunter, decision (a))
+// ---------------------------------------------------------------------------
+
+// SplitForOpenHerbSack splits [id, amount] pairs into what the
+// open herb sack would take and the rest, without storing
+// anything (Hunter's Herbiboar harvestInto; Guild
+// splitForOpenSack). Exported for the hunter package only.
+func SplitForOpenHerbSack(p *game.Player, items [][2]int) (stored, rest [][2]int) {
+	_, _, stored, rest = plugin.splitForOpenSack(p, items)
+	return stored, rest
+}
+
+// StoreInOpenHerbSack stores up to amount of id in the open
+// herb sack (the store step of Herbiboar harvestInto; Guild
+// storeCropIn) and returns how much was stored.
+func StoreInOpenHerbSack(p *game.Player, id, amount int) int {
+	_, slot, ok := plugin.openHerbSackItem(p)
+	if !ok {
+		return 0
+	}
+	return plugin.storeCropIn(p, slot, id, amount)
+}

@@ -8,7 +8,7 @@
 // The PluginApi interface (PluginTypes.ts:999-1559) declares 108 distinct
 // hook families (on* methods; four have two overloads each and count once:
 // onObjectInteraction, onItemOnObject, onItemOnItem,
-// onItemAction). Seventy get a registration method: the six lifecycle
+// onItemAction). Seventy-seven get a registration method: the six lifecycle
 // families below (Hub.Emit* methods in this file; the coordinator wires
 // the production call sites) plus onCustomEvent (events.go), onCommand
 // (api.go; fired by the command registry through Hub.EmitCommandHooks,
@@ -111,8 +111,17 @@
 // and the two ground-item families in grounditem.go
 // (onGroundItemPickup, onGroundItemClick; fired by the pickup
 // listener and the second-option route through the cmd/server
-// adapter — see grounditem.go).
-// The other 38 get NO registration method this phase.
+// adapter — see grounditem.go), plus the onNpcRoute family in
+// npcroute.go (phase 61: fired by the NPC-option listener's
+// route event and the item-on-NPC listener's route event
+// through the cmd/server adapter), the onItemOnPlayer family in
+// itemonplayer.go (phase 61: fired by the item-on-player
+// listener's arrival closure through the cmd/server adapter),
+// and the onCanEquip / onCanUnequip gates in canequip.go
+// (phase 61: fired by the equip/unequip listener paths through
+// the listeners' gate seams, wired in cmd/server
+// equipmentwiring.go).
+// The other 35 get NO registration method this phase.
 // Each is listed below with the missing engine system named. A family
 // gets a method only when its event type can be honestly typed AND an
 // emit site exists or is imminent; no family is silently dropped — if
@@ -165,11 +174,13 @@
 //
 // NPC interaction & routing — spawned NPCs have drivers but no NPC click
 // routing to the hub beyond the attack option and the click
-// family: `onNpcRoute`,
-// `onBeforeNpcInteraction`, `onNpcsInteraction`,
+// family: `onBeforeNpcInteraction`, `onNpcsInteraction`,
 // `onNpcFirstClick`,
 // `onNpcSecondClick`, `onNpcThirdClick`, `onNpcFourthClick`,
-// `onSpellOnNpc`. (`onItemOnNpc` is ported in itemonnpc.go
+// `onSpellOnNpc`. (`onNpcRoute` is ported in npcroute.go since
+// phase 61: fired by the NPC-option listener's route event and
+// the item-on-NPC listener's route event through the cmd/server
+// adapter. `onItemOnNpc` is ported in itemonnpc.go
 // since phase 54: fired by the item-on-NPC listener's arrival
 // closure through the cmd/server adapter. `onNpcAttackOption` is ported in
 // combat.go: it gates the NPC attack click in the NPC-option
@@ -255,8 +266,11 @@
 //
 // Consumables & equipment gates — no eat/drink content and no gate call
 // sites at the equip/unequip paths (the equip listener exists but calls no
-// hub gate): `onCanEat`, `onCanDrink`, `onFiremakingBlocked`,
-// `onCanEquip`, `onCanUnequip`. (`onCanUseItem` is ported in
+// hub gate): `onCanEat`, `onCanDrink`, `onFiremakingBlocked`.
+// (`onCanEquip` and `onCanUnequip` are ported in canequip.go
+// since phase 61: fired by the equip/unequip listener paths
+// through the listeners' gate seams, wired in cmd/server
+// equipmentwiring.go. `onCanUseItem` is ported in
 // itemaction.go: it fires from the item-action listener through
 // the cmd/server adapter.)
 //
@@ -264,8 +278,10 @@
 // `onCanSpawnNpc`.
 //
 // Item-on-X, spells & item actions — the drop listener calls no hub
-// emit: `onItemOnPlayer`, `onItemDropPolicy`. (`onItemOnGroundItem`
-// is ported in itemongrounditem.go, phase 53: fired by the
+// emit: `onItemDropPolicy`. (`onItemOnPlayer` is ported in
+// itemonplayer.go since phase 61: fired by the item-on-player
+// listener's arrival closure through the cmd/server adapter.
+// `onItemOnGroundItem` is ported in itemongrounditem.go, phase 53: fired by the
 // inventory-use-on listener's ground-kind route through the
 // cmd/server adapter; `onSpellOnItem` is ported in spells.go,
 // fired from castSpellOnItem through the listeners'
@@ -597,6 +613,19 @@ type hookRegistry struct {
 	combatAttackDistance   []hookEntry[*CombatAttackDistanceEvent]
 	canAttack              []hookEntry[*CanAttackEvent]
 	canTeleport            []hookEntry[*CanTeleportEvent]
+	// NPC-route hooks (see npcroute.go): one list, in
+	// registration order; TS runs every hook, then clamps
+	// the range (PluginManager.ts:1235-1243).
+	npcRoute []hookEntry[*NpcRouteEvent]
+	// Item-on-player hooks (see itemonplayer.go): one list,
+	// in registration order; TS has no fallback list for
+	// this family (PluginManager.ts:382).
+	itemOnPlayer []hookEntry[*PluginItemOnPlayerEvent]
+	// Equip gates (see canequip.go): the can-equip and
+	// can-unequip first-answer gates, one list per family,
+	// in registration order.
+	canEquip   []hookEntry[*CanEquipEvent]
+	canUnequip []hookEntry[*CanUnequipEvent]
 	// Incoming-damage modifiers (see combat.go): one list, in
 	// registration order; TS keeps them in the
 	// incomingDamageModifiers array (EquipmentEffects.ts:67)

@@ -265,6 +265,21 @@ func ObjectHooks(hub *plugins.Hub) listeners.ObjectHooks {
 			ev.Handled = hubEv.Handled
 			return handled
 		},
+		EmitItemOnPlayer: func(ev *listeners.ItemOnPlayerEvent) bool {
+			hubEv := &plugins.PluginItemOnPlayerEvent{
+				Player:      ev.Player,
+				Target:      ev.Target,
+				TargetIndex: ev.TargetIndex,
+				Item:        ev.Item,
+				ItemID:      ev.ItemID,
+				Slot:        ev.Slot,
+				InterfaceID: ev.InterfaceID,
+				Handled:     ev.Handled,
+			}
+			handled := hub.EmitItemOnPlayer(hubEv)
+			ev.Handled = hubEv.Handled
+			return handled
+		},
 		EmitOperated: func(ev *listeners.ObjectOperatedEvent) {
 			hub.EmitObjectOperated(&plugins.ObjectOperatedEvent{
 				Player:   ev.Player,

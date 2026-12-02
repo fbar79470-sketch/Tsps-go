@@ -72,9 +72,9 @@
 // NPCOptionPacketListener.ts:78-93: the player walks to
 // the NPC and the arrival closure operates on arrival.
 // Go's WalkToEntity is the default-range (range 1) form,
-// which is the route event's range in Go today (no
-// onNpcRoute emit exists to change it -- the clamp above
-// keeps it at 1). It carries the counter branch
+// which is the route event's range when no onNpcRoute hook
+// raises it (phase 61: the hub emit runs first; the clamp
+// below keeps a hook-raised range at 1..24). It carries the counter branch
 // (canInteractWithUnreachableNpc, MovementQueue.ts:1553
 // / 1579): a banker behind a bank-booth counter, with no
 // adjacent tile reachable, is operated from the nearest
@@ -384,8 +384,8 @@ type NpcAttackOptionEvent struct {
 // StartDialogue, EmitOperated, EmitNpcAttackOption,
 // Interactions, and OpenShop are wired.
 type NpcHooks struct {
-	// EmitNpcRoute fires the onNpcRoute hooks (table-only;
-	// no hub emit exists yet). Range and
+	// EmitNpcRoute fires the onNpcRoute hooks (phase 61: the
+	// hub emit, wired in cmd/server/dialoguewiring.go). Range and
 	// IgnoreProjectileClip are read back after the call.
 	EmitNpcRoute func(*NpcRouteRequest)
 	// EmitNpcAttackOption fires the onNpcAttackOption hooks
@@ -622,8 +622,9 @@ func npcAction(p *game.Player, msg protocol.NpcOption, cycle int64, deps Deps) n
 	// Route event (lines 72-77): range 1,
 	// ignoreProjectileClip false. Hooks may change them; the
 	// range is clamped to 1..24, the emitNpcRoute clamp
-	// (PluginManager.ts:1235-1243), applied here because no
-	// hub emit exists yet to apply it.
+	// (PluginManager.ts:1235-1243), applied here as well as
+	// in the hub emit (the listener's clamp is the backstop
+	// when the seam is unwired).
 	route := &NpcRouteRequest{
 		Player:     p,
 		NPC:        npc,

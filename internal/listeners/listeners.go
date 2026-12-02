@@ -162,14 +162,16 @@ const (
 	// INVENTORY_USE_ON routes to the onItemOnGroundItem emit);
 	// item-on-NPC since phase 54 (OPNPC_U and the npc kind of
 	// INVENTORY_USE_ON walk to the NPC and emit onItemOnNpc on
-	// arrival); spell-on-object since phase 45 (the walk-to
-	// arrival emits onSpellOnObject). Item-on-player stays a
-	// decode-drop (see useitem.go): it needs the unfired
-	// onItemOnPlayer family. This reason covers that remaining
-	// path, plus unwired NPC/object seams for the item-on-NPC
-	// and item-on-object paths (Deps.NPCs/Deps.NpcDefs or
-	// Deps.Objects/Deps.ObjectDefs is nil).
-	ReasonUseItem DropReason = "requires the unfired onItemOnPlayer family — NOT STARTED; item-on-NPC/object require the NPC/object seams — unwired"
+	// arrival); item-on-player since phase 61 (OPPLAYER_U and
+	// the player kind of INVENTORY_USE_ON walk to the target
+	// player and emit onItemOnPlayer on arrival);
+	// spell-on-object since phase 45 (the walk-to
+	// arrival emits onSpellOnObject). This reason covers the
+	// remaining paths, plus unwired NPC/object/player seams for
+	// the item-on-NPC, item-on-object and item-on-player paths
+	// (Deps.NPCs/Deps.NpcDefs, Deps.Objects/Deps.ObjectDefs or
+	// Deps.Players is nil).
+	ReasonUseItem DropReason = "requires the item-on-NPC/object/player seams — unwired"
 )
 
 // Dispatch-group drop reasons, for opcodes whose TS message is shared
@@ -946,7 +948,19 @@ func Handle(p *game.Player, pkt game.TurnPacket, cycle int64, deps Deps) Outcome
 		if worldInputPreamble(p, "item_on_player", msg, deps) {
 			return noAction()
 		}
-		return drop(ReasonUseItem)
+		// Item on player (UseItemPacketListener.itemOnPlayer,
+		// walkToEntity + onItemOnPlayer — ported in phase 61,
+		// see useitem.go): the click-run override is set first
+		// — item_on_player is in INTERACTION_CLICKS
+		// (NetworkBuilder.ts:246-260), so TS sets the override
+		// in the preamble before dispatch. A nil player or
+		// queue keeps the pure drop.
+		if p != nil {
+			if q := p.MovementQueue(); q != nil {
+				q.SetClickRunOverride(game.ClickRunOverride(p.IsRunning(), msg.ModifierFlags))
+			}
+		}
+		return routeItemOnPlayer(p, msg, cycle, deps, drop, acted, noAction)
 	case protocol.NativeOpNpcU:
 		msg, err := protocol.DecodeItemOnNpc(pkt.Payload)
 		if err != nil {
@@ -1883,7 +1897,7 @@ func Statuses() []Status {
 		{
 			Listener: "EquipPacketListener",
 			Opcodes:  "240 (INVENTORY_USE, wield options) + widget_action equipment/inventory paths (shared with ItemAction)",
-			Action:   "implemented: equip/unequip, 2H/shield rule, stackable merge, requirements via GetUnmetRequirement, appearance via refresh hooks, weapon-interface assign + fight-type/varp 43 update on weapon equip/unequip (WeaponInterfaceManager.assign), bonuses live through game.ComputeBonuses; gaps: resetWeapon special/autocast halves, spec-orb updateBar, following clear, interface-removal branch, refusal messages, plugin can-equip/unequip gates, sounds",
+			Action:   "implemented: equip/unequip, 2H/shield rule, stackable merge, requirements via GetUnmetRequirement, appearance via refresh hooks, weapon-interface assign + fight-type/varp 43 update on weapon equip/unequip (WeaponInterfaceManager.assign), bonuses live through game.ComputeBonuses, can-equip/unequip first-answer gates (phase 61: a deny refuses the equip/unequip, nil proceeds); gaps: resetWeapon special/autocast halves, spec-orb updateBar, following clear, interface-removal branch, refusal messages, sounds",
 		},
 		{
 			Listener: "FollowPlayerPacketListener",
@@ -1948,7 +1962,7 @@ func Statuses() []Status {
 		{
 			Listener: "UseItemPacketListener",
 			Opcodes:  "65, 36, 86, 79 (item_on_player/npc/object/ground) + 2 (OPLOC_T, spell_on_object) + 241 (INVENTORY_USE_ON)",
-			Action:   "implemented: item-on-object (slot/id verification, walk-to-object clickType 0, item-on-object emit, \"Nothing interesting happens.\" fallback) via OPLOCU and the loc kind of INVENTORY_USE_ON, item-on-item (slot verification, immediate onItemOnItem emit, silent fallthrough) via the inventory kind of INVENTORY_USE_ON since phase 33, item-on-ground-item (inventory-contains verification, immediate onItemOnGroundItem emit, silent fallthrough) via the ground kind of INVENTORY_USE_ON since phase 53, item-on-NPC (slot/id verification, NPC lookup, walk-to-entity, onItemOnNpc emit on arrival, silent fallthrough) via OPNPC_U and the npc kind of INVENTORY_USE_ON since phase 54, and spell-on-object (walk-to-object arrival emits onSpellOnObject — the emit is the action) since phase 45; decode-drop: item-on-player (unfired onItemOnPlayer family, click-run override still set); gap: canUseItem gate degenerates to allow",
+			Action:   "implemented: item-on-object (slot/id verification, walk-to-object clickType 0, item-on-object emit, \"Nothing interesting happens.\" fallback) via OPLOCU and the loc kind of INVENTORY_USE_ON, item-on-item (slot verification, immediate onItemOnItem emit, silent fallthrough) via the inventory kind of INVENTORY_USE_ON since phase 33, item-on-ground-item (inventory-contains verification, immediate onItemOnGroundItem emit, silent fallthrough) via the ground kind of INVENTORY_USE_ON since phase 53, item-on-NPC (slot/id verification, NPC lookup, walk-to-entity, onItemOnNpc emit on arrival, silent fallthrough) via OPNPC_U and the npc kind of INVENTORY_USE_ON since phase 54, item-on-player (slot/id verification, player lookup, walk-to-entity, onItemOnPlayer emit on arrival, silent fallthrough) via OPPLAYER_U and the player kind of INVENTORY_USE_ON since phase 61, and spell-on-object (walk-to-object arrival emits onSpellOnObject — the emit is the action) since phase 45; gap: canUseItem gate degenerates to allow",
 		},
 		{
 			// No listener file: the dialogue_amount /

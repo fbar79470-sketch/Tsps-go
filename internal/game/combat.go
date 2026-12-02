@@ -1424,6 +1424,13 @@ func (c *Combat) SetAutoRetaliate(autoRetaliate bool) { c.autoRetaliate = autoRe
 // Mobile.untargetable in TS; Go stores it here).
 func (c *Combat) SetUntargetable(untargetable bool) { c.untargetable = untargetable }
 
+// Untargetable reports the untargetable flag (the read half of
+// SetUntargetable; Hunter's available() needs it —
+// Context.Hunter.js reads npc.untargetable directly).
+func (c *Combat) Untargetable() bool {
+	return c != nil && c.untargetable
+}
+
 // isUntargetable reports whether mobile is untargetable.
 func isUntargetable(mobile *Mobile) bool {
 	return mobile != nil && mobile.GetCombat().untargetable

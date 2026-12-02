@@ -400,9 +400,14 @@ func (dialogueAccess) HandleOption(p *game.Player, option int) {
 // NpcHooks adapts the playback entry point and the hub's
 // npc:operated emit to listeners.NpcHooks. A nil playback yields
 // a StartDialogue that never starts (the click falls through to
-// the interaction emit); a nil hub yields no operated delivery
-// and no interaction emit. The route emit has no hub family yet
-// and stays nil. The interaction emit runs the onNpcClick hooks
+// the interaction emit); a nil hub yields no operated delivery,
+// no interaction emit, and no route emit. The route emit runs
+// the onNpcRoute hooks (phase 61, Hub.EmitNpcRoute) and reads
+// the range back — the adapter fills the hub event's
+// DefinitionName from the listener event's Definition; a
+// missing definition leaves it empty, so no name-dependent
+// hook can match on it (the route event carries no name match
+// in TS either: hooks read npcId). The interaction emit runs the onNpcClick hooks
 // first and the onNpcInteraction name hooks after them
 // (Hub.EmitNpcInteraction, Phase 33 + Phase 35), at the head —
 // exactly where TS runs NpcInteractionManager.handle relative
@@ -439,6 +444,28 @@ func NpcHooks(playback *game.DialoguePlayback, hub *plugins.Hub) listeners.NpcHo
 		}
 	}
 	if hub != nil {
+		hooks.EmitNpcRoute = func(req *listeners.NpcRouteRequest) {
+			if req == nil {
+				return
+			}
+			event := &plugins.NpcRouteEvent{
+				Player:               req.Player,
+				NPC:                  req.NPC,
+				NpcID:                req.NpcID,
+				NpcIndex:             req.NpcIndex,
+				ClickType:            req.ClickType,
+				Location:             req.Location,
+				ItemID:               req.ItemID,
+				Range:                req.Range,
+				IgnoreProjectileClip: req.IgnoreProjectileClip,
+			}
+			if req.Definition != nil {
+				event.DefinitionName = req.Definition.Name()
+			}
+			hub.EmitNpcRoute(event)
+			req.Range = event.Range
+			req.IgnoreProjectileClip = event.IgnoreProjectileClip
+		}
 		hooks.EmitNpcInteraction = func(ev *listeners.NpcInteractionEvent) bool {
 			if ev == nil {
 				return false

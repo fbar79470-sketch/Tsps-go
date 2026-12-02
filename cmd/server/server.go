@@ -32,6 +32,7 @@ import (
 	"tsps-go/internal/content/agility"
 	"tsps-go/internal/content/farming"
 	"tsps-go/internal/content/firemaking"
+	"tsps-go/internal/content/hunter"
 	"tsps-go/internal/content/prayer"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
@@ -244,6 +245,10 @@ func buildServer(opts Options) (*Server, error) {
 	// flushing the modifiers queued during plugin loading into
 	// it before the engine starts.
 	installEquipmentEffectsWiring(hub, world)
+	// Equip gates (phase 61, see equipmentwiring.go):
+	// install the hub's onCanEquip / onCanUnequip emits on
+	// the listeners' equip seams before the engine starts.
+	installEquipmentGateWiring(hub)
 	// Collision wiring: with definitions loaded, replace the world's
 	// empty open-ground RegionManager with a cache-backed one over
 	// the CacheMaps/CacheDefinitions facades (the adapter satisfies
@@ -303,6 +308,11 @@ func buildServer(opts Options) (*Server, error) {
 	// the task manager, process cycle, players list, region
 	// manager and object registry the house instance reads.
 	installConstructionWorldSeams(world)
+	// Hunter world seams (see hunterwiring.go): the task
+	// manager, process cycle, player and NPC lists, object
+	// registry and NPC spawn queues the trap lifecycle and
+	// the impling spawns read.
+	installHunterWorldSeams(world)
 	// Definition loading + custom overlays + spawns (see
 	// definitionwiring.go): after the RegionManager is installed
 	// (object spawns clip through it) and before the engine
@@ -406,6 +416,12 @@ func buildServer(opts Options) (*Server, error) {
 	// Installed here, before hub Load, so the content package
 	// reads it lazily at call time.
 	agility.SetRegisterGroundItem(groundItems.Register)
+	// Hunter ground-item seams (see
+	// internal/content/hunter/context.go): catch drops
+	// register stacks through the manager, and sack/box
+	// handlers deregister the claimed stack themselves.
+	hunter.SetRegisterGroundItem(groundItems.Register)
+	hunter.SetDeregisterGroundItem(groundItems.Deregister)
 	// Music data (see musicwiring.go): areas from the definitions
 	// directory, lengths from DbTable 44 when the cache facade
 	// exists. Installed on entering sessions by the adapter.

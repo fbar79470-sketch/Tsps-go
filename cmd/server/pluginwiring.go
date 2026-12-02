@@ -25,6 +25,7 @@ import (
 	_ "tsps-go/internal/content/fletching"
 	_ "tsps-go/internal/content/gracefuloutfit"
 	_ "tsps-go/internal/content/herblore"
+	_ "tsps-go/internal/content/hunter"
 	_ "tsps-go/internal/content/ladders"
 	_ "tsps-go/internal/content/lumbridgeguide"
 	_ "tsps-go/internal/content/lunar"
@@ -126,6 +127,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 		return nil, err
 	}
 	if err := installConstructionTables(worldDef, defs); err != nil {
+		return nil, err
+	}
+	if err := installHunterTables(worldDef, defs); err != nil {
 		return nil, err
 	}
 	if err := installDoorsCatalog(defs); err != nil {

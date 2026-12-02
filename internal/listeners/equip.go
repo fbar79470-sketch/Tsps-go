@@ -27,10 +27,16 @@
 //     UNEQUIP_NO_SPACE_MESSAGE. The equipment-slot -1 case
 //     logs server-side in TS (no player text), so nothing is
 //     sent there.
-//   - Plugin gates emitCanEquip / emitCanUnequip: no plugin
-//     system. With no hooks both return null, which TS treats as
-//     "proceed" (PluginManager.ts:1627-1638, 1706-1717), so the
-//     gates degenerate to proceed.
+//   - Plugin gates emitCanEquip / emitCanUnequip: the first-answer
+//     gates (phase 61, PluginManager.ts:1627-1638, 1706-1717) fire
+//     through the CanEquipGate / CanUnequipGate seams below, wired
+//     in cmd/server/equipmentwiring.go (the game.OnCanTeleport
+//     precedent: a package-level func seam the coordinator
+//     installs, because equip/unequip are called from the
+//     dispatch, the item-action fallback, and the bank hooks, none
+//     of which carries a Deps). With no gate installed both
+//     degenerate to proceed, which is what TS does with no hooks
+//     (both emits return null, treated as "proceed").
 //   - Sounds.sendSound: no sound system exists.
 // The APPEARANCE flag TS sets directly is set in Go by the
 // OnEquipmentChanged hook, which rebuilds the appearance block
@@ -42,6 +48,22 @@ package listeners
 import (
 	"tsps-go/internal/game"
 )
+
+// CanEquipGate is the onCanEquip first-answer gate seam: the
+// cmd/server adapter installs the hub's EmitCanEquip behind it
+// (see equipmentwiring.go). It answers whether the player may
+// equip item into equipment slot: false denies, true allows,
+// nil is no opinion (proceed). A nil seam proceeds, the
+// no-hooks default. The seam is package-level because equip()
+// is called from the dispatch, the item-action fallback, and
+// the bank hooks, none of which carries a Deps (the
+// game.OnCanTeleport precedent).
+var CanEquipGate func(p *game.Player, slot int, item game.Item) *bool
+
+// CanUnequipGate is the onCanUnequip first-answer gate seam,
+// the unequip half of CanEquipGate: false denies removing the
+// worn item from the equipment slot, true allows, nil proceeds.
+var CanUnequipGate func(p *game.Player, slot int, item game.Item) *bool
 
 // equipmentSlots is EQUIPMENT_SLOTS (EquipPacketListener.ts:52):
 // the equipment slot for each child index of the equipment widget,
@@ -210,10 +232,14 @@ func equip(p *game.Player, id, slot, interfaceID int) bool {
 		return false
 	}
 
-	// emitCanEquip (lines 164-167): GAP, degenerates to proceed.
-	// With no plugin hooks the emit returns null, which TS
-	// treats as "not false" and proceeds
-	// (PluginManager.ts:1627-1638).
+	// emitCanEquip (lines 164-167): the first-answer gate
+	// (phase 61). A deny refuses the equip; an allow or no
+	// opinion proceeds (PluginManager.ts:1627-1638).
+	if CanEquipGate != nil {
+		if answer := CanEquipGate(p, equipmentSlot, item); answer != nil && !*answer {
+			return false
+		}
+	}
 
 	currentlyEquipped := eq.ItemAt(equipmentSlot)
 	sameStack := sameStack(currentlyEquipped, item)
@@ -349,10 +375,14 @@ func unequip(p *game.Player, slot int) bool {
 		return false
 	}
 
-	// emitCanUnequip (lines 244-247): GAP, degenerates to
-	// proceed. With no plugin hooks the emit returns null,
-	// which TS treats as "not false" and proceeds
-	// (PluginManager.ts:1706-1717).
+	// emitCanUnequip (lines 244-247): the first-answer gate
+	// (phase 61). A deny refuses the unequip; an allow or no
+	// opinion proceeds (PluginManager.ts:1706-1717).
+	if CanUnequipGate != nil {
+		if answer := CanUnequipGate(p, slot, item); answer != nil && !*answer {
+			return false
+		}
+	}
 
 	// Stack into an existing inventory stack when the item
 	// stacks and a matching stack is held (lines 250-258).

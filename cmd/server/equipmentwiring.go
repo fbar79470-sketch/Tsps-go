@@ -2,6 +2,7 @@ package main
 
 import (
 	"tsps-go/internal/game"
+	"tsps-go/internal/listeners"
 	"tsps-go/internal/plugins"
 )
 
@@ -67,4 +68,25 @@ func installEquipmentEffectsWiring(hub *plugins.Hub, world *game.World) {
 		return
 	}
 	hub.SetRunEnergyModifierRegistry(equipmentEffectsRegistryAdapter{effects: world.EquipmentEffects()})
+}
+
+// installEquipmentGateWiring installs the hub's onCanEquip /
+// onCanUnequip first-answer gates on the listeners' equip
+// seams (phase 61): the equip/unequip paths ask the hub before
+// wearing or removing an item, and a deny refuses the change.
+// A nil hub installs nothing (the seams stay nil and the gates
+// degenerate to proceed, the no-hooks default). It must run
+// before the engine starts, like installEquipmentEffectsWiring;
+// the adapters read the hub at call time, so a hub loaded after
+// this call still answers.
+func installEquipmentGateWiring(hub *plugins.Hub) {
+	if hub == nil {
+		return
+	}
+	listeners.CanEquipGate = func(p *game.Player, slot int, item game.Item) *bool {
+		return hub.EmitCanEquip(p, slot, item)
+	}
+	listeners.CanUnequipGate = func(p *game.Player, slot int, item game.Item) *bool {
+		return hub.EmitCanUnequip(p, slot, item)
+	}
 }

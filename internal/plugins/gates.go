@@ -10,8 +10,10 @@ import "log"
 //
 // Gates are wired per family as their systems land: the first-answer
 // families onCanTrade, onCanShop, and onCanStockItem and the
-// handled family onTradeRequest are ported (shops.go, trades.go)
-// and fire from the shop/trade systems through the game-side
+// handled family onTradeRequest are ported (shops.go, trades.go),
+// onCanTeleport is ported (teleport.go), and onCanEquip /
+// onCanUnequip are ported (canequip.go) — all fire from the
+// shop/trade/teleport/equip systems through the game-side
 // seams; every other gate family below stays registered-but-unfired
 // (see the unfired-family table in hooks.go) with no production
 // call site yet. A future phase wires each remaining family to its
