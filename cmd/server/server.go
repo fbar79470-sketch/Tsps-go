@@ -548,6 +548,11 @@ func buildServer(opts Options) (*Server, error) {
 	// process-wide publication. The runtime is kept on the
 	// adapter for the login/logout call sites.
 	adapter.sailing = InstallSailing(hub, world)
+	// Sailing content wiring (see sailingcontentwiring.go): the
+	// boats/ports data load and the engine registration, once
+	// the runtime exists. Before the engine starts, like the
+	// wiring above.
+	installSailingContent(adapter.sailing, logger)
 	adapter.replacements = replacements
 	// Instancing wiring (see instancingwiring.go): the
 	// template-region seams, the replacement manager's
