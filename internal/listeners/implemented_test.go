@@ -591,7 +591,7 @@ func TestDropItemWildernessRegistersGlobally(t *testing.T) {
 	setInv(p, 5, itemPlain, 3)
 	store := newManagerStore()
 	inWilderness := func(game.Location) bool { return true }
-	if got := dropItemChecked(p, itemPlain, game.InventoryInterfaceID, 5, store, inWilderness); got != dropDone {
+	if got := dropItemChecked(p, itemPlain, game.InventoryInterfaceID, 5, store, inWilderness, nil, nil, false); got != dropDone {
 		t.Fatalf("dropItemChecked = %v, want dropDone", got)
 	}
 	stacks := store.Items()
@@ -613,7 +613,7 @@ func TestDropItemOutsideWildernessRegisters(t *testing.T) {
 	setInv(p, 5, itemPlain, 3)
 	store := newManagerStore()
 	outside := func(game.Location) bool { return false }
-	if got := dropItemChecked(p, itemPlain, game.InventoryInterfaceID, 5, store, outside); got != dropDone {
+	if got := dropItemChecked(p, itemPlain, game.InventoryInterfaceID, 5, store, outside, nil, nil, false); got != dropDone {
 		t.Fatalf("dropItemChecked = %v, want dropDone", got)
 	}
 	stack := store.Items()[0]

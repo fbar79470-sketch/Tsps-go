@@ -18,12 +18,14 @@ type fakeObjectEntry struct {
 	loc  game.Location
 	typ  int
 	face int
+	area *game.PrivateArea
 }
 
-func (e *fakeObjectEntry) ID() int                 { return e.id }
-func (e *fakeObjectEntry) Location() game.Location { return e.loc }
-func (e *fakeObjectEntry) Type() int               { return e.typ }
-func (e *fakeObjectEntry) Face() int               { return e.face }
+func (e *fakeObjectEntry) ID() int                        { return e.id }
+func (e *fakeObjectEntry) Location() game.Location        { return e.loc }
+func (e *fakeObjectEntry) Type() int                      { return e.typ }
+func (e *fakeObjectEntry) Face() int                      { return e.face }
+func (e *fakeObjectEntry) PrivateArea() *game.PrivateArea { return e.area }
 
 type objectFindCall struct {
 	id  int

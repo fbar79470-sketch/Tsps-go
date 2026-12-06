@@ -1345,11 +1345,16 @@ func TestTertiaryChanceRules(t *testing.T) {
 	// bones row then misses on its own draw (0.5*100 >= 1).
 	emits := 0
 	emitOutOf1 := func(name string, payload any) {
-		emits++
+		// The context and chance emits (phase 62) precede the
+		// tertiary ask; only the tertiary ask is counted here.
 		if name != "npc-drops:tertiary-chance" {
-			t.Errorf("emit name = %q, want npc-drops:tertiary-chance", name)
+			return
 		}
-		req := payload.(*TertiaryChanceEvent)
+		emits++
+		req, ok := payload.(*TertiaryChanceEvent)
+		if !ok {
+			return
+		}
 		req.Rules = append(req.Rules, TertiaryChanceRule{Pattern: "/^clue scroll \\(/", OutOf: 1})
 	}
 	r.RNG = &scriptedRNG{floats: []float64{0.5, 0.5}, ints: []int{0}}
@@ -1363,8 +1368,14 @@ func TestTertiaryChanceRules(t *testing.T) {
 	// the row drops nothing — the rule replaced the rate.
 	emits = 0
 	emitHuge := func(name string, payload any) {
+		if name != "npc-drops:tertiary-chance" {
+			return
+		}
 		emits++
-		req := payload.(*TertiaryChanceEvent)
+		req, ok := payload.(*TertiaryChanceEvent)
+		if !ok {
+			return
+		}
 		req.Rules = append(req.Rules, TertiaryChanceRule{Pattern: "Clue scroll (easy)", OutOf: 1000000})
 	}
 	r.RNG = &scriptedRNG{floats: []float64{0.5, 0.5}, ints: []int{0}}
@@ -1374,7 +1385,10 @@ func TestTertiaryChanceRules(t *testing.T) {
 	// Guarantee + Accept false drops nothing; the row is
 	// decided by the rule, not the table rate.
 	emitRefused := func(name string, payload any) {
-		req := payload.(*TertiaryChanceEvent)
+		req, ok := payload.(*TertiaryChanceEvent)
+		if !ok {
+			return
+		}
 		req.Rules = append(req.Rules, TertiaryChanceRule{
 			Pattern:   "Clue scroll (easy)",
 			Guarantee: true,
@@ -1389,7 +1403,10 @@ func TestTertiaryChanceRules(t *testing.T) {
 	// Bloodthirsty shape): no draw is consumed for the clue
 	// row, so the bones row draws first (0.5*100 >= 1, miss).
 	emitGuarantee := func(name string, payload any) {
-		req := payload.(*TertiaryChanceEvent)
+		req, ok := payload.(*TertiaryChanceEvent)
+		if !ok {
+			return
+		}
 		req.Rules = append(req.Rules, TertiaryChanceRule{Pattern: "Clue scroll (easy)", Guarantee: true})
 	}
 	r.RNG = &scriptedRNG{floats: []float64{0.5}, ints: []int{0}}
@@ -1400,7 +1417,10 @@ func TestTertiaryChanceRules(t *testing.T) {
 	// the row drops nothing even though a later OutOf-1 rule
 	// would hit it.
 	emitFirstWins := func(name string, payload any) {
-		req := payload.(*TertiaryChanceEvent)
+		req, ok := payload.(*TertiaryChanceEvent)
+		if !ok {
+			return
+		}
 		req.Rules = append(req.Rules,
 			TertiaryChanceRule{Pattern: "/^clue scroll \\(/", OutOf: 1000000},
 			TertiaryChanceRule{Pattern: "/^clue scroll \\(/", OutOf: 1},
@@ -1413,7 +1433,10 @@ func TestTertiaryChanceRules(t *testing.T) {
 	// A rule matching a different name leaves the 1/1 row
 	// skipped.
 	emitUnrelated := func(name string, payload any) {
-		req := payload.(*TertiaryChanceEvent)
+		req, ok := payload.(*TertiaryChanceEvent)
+		if !ok {
+			return
+		}
 		req.Rules = append(req.Rules, TertiaryChanceRule{Pattern: "Dragon bones", OutOf: 1})
 	}
 	r.RNG = &scriptedRNG{floats: []float64{0.5}, ints: []int{0}}
@@ -1430,7 +1453,10 @@ func TestTertiaryChanceRules(t *testing.T) {
 		},
 	}
 	emitBonesHuge := func(name string, payload any) {
-		req := payload.(*TertiaryChanceEvent)
+		req, ok := payload.(*TertiaryChanceEvent)
+		if !ok {
+			return
+		}
 		req.Rules = append(req.Rules, TertiaryChanceRule{Pattern: "Bones", OutOf: 1000000})
 	}
 	r.RNG = &scriptedRNG{floats: []float64{0.005}, ints: []int{0}}
@@ -1446,12 +1472,61 @@ func TestTertiaryChanceRules(t *testing.T) {
 	npc := game.NewNPC(3036, game.Location{X: 3001, Y: 3000, Z: 0})
 	var seen *TertiaryChanceEvent
 	emitSeen := func(name string, payload any) {
-		seen = payload.(*TertiaryChanceEvent)
+		if req, ok := payload.(*TertiaryChanceEvent); ok {
+			seen = req
+		}
 	}
 	r.RNG = &scriptedRNG{floats: []float64{0.5, 0.5}, ints: []int{0}}
 	r.RollTable(clueTable(), KillContext{Player: killer, NPC: npc, NpcID: 3036, Emit: emitSeen})
 	if seen == nil || seen.Player != killer || seen.NPC != npc || seen.NpcID != 3036 {
 		t.Fatalf("event = %+v, want the killer/NPC/3036", seen)
+	}
+}
+
+// TestKillChanceAndContextEmits pins the phase-62 wiring:
+// RollTable emits "npc-drops:context" (answerers fill the
+// kill context) and "npc-drops:chance" (answerers push the
+// rules every entry rolls under) once per kill, before the
+// rolls (NpcDrops.plugin.js killContext + chanceRules).
+func TestKillChanceAndContextEmits(t *testing.T) {
+	table := &Table{
+		ID:          "chance-test",
+		MainMaxRoll: 100,
+		Entries: []Entry{
+			{ItemID: 1001, Name: "Bones", Quantity: [2]int{1, 1}, Weight: 1, OutOf: 100},
+		},
+	}
+	killer := game.NewPlayer("killer", game.Location{X: 3000, Y: 3000})
+	var names []string
+	emit := func(name string, payload any) {
+		names = append(names, name)
+		switch req := payload.(type) {
+		case *KillContextEvent:
+			req.Context.BountyTask = "Bones"
+		case *KillChanceEvent:
+			*req.Rules = append(*req.Rules, ChanceRule{Pattern: "Bones", Multiplier: 1000})
+		}
+	}
+	r := NewRoller(nil)
+	// Unboosted the 1/100 main roll misses on 0.5; boosted
+	// x1000 the pool grows to 1099 and 0.5*1099 < 1000 hits.
+	r.RNG = &scriptedRNG{floats: []float64{0.5}, ints: []int{0}}
+	drops := r.RollTable(table, KillContext{Player: killer, Emit: emit})
+	if len(drops) != 1 || drops[0].ItemID != 1001 {
+		t.Fatalf("drops = %+v, want [{1001 1}]", drops)
+	}
+	if len(names) != 2 || names[0] != "npc-drops:context" || names[1] != "npc-drops:chance" {
+		t.Fatalf("emits = %v, want [npc-drops:context npc-drops:chance]", names)
+	}
+	// No player: no chance ask (chanceRules returns early),
+	// and the unboosted roll misses.
+	names = nil
+	r.RNG = &scriptedRNG{floats: []float64{0.5}, ints: []int{0}}
+	if drops := r.RollTable(table, KillContext{Emit: emit}); len(drops) != 0 {
+		t.Fatalf("no-player drops = %+v, want none", drops)
+	}
+	if len(names) != 1 || names[0] != "npc-drops:context" {
+		t.Fatalf("no-player emits = %v, want [npc-drops:context]", names)
 	}
 }
 

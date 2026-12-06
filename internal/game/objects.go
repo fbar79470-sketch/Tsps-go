@@ -916,13 +916,13 @@ func (r *ObjectRegistry) forPlayer(player *Player, id int) (int, bool) {
 
 // findObject is MapObjects.find (MapObjects.ts:58-80), the quiet
 // lookup behind Find: owned objects first (variant-resolved),
-// then get(), then a shared-tile scan (variant-resolved) over
-// the unclamped tile, then the bridge-tile z-1 fallback, then the
-// final forPlayer null guard. The private-area branches — the
-// area's own objects, template objects, resolveObject — are
-// skipped: no areas exist in Go, so they can contribute nothing.
-// A nil player skips the owner branch and reads vars as unset
-// (Go-only tolerance; TS always passes a player).
+// then get(), then the private area's own objects and the
+// shared-tile scan (variant-resolved) over the unclamped tile,
+// then the area's resolveObject (template locs), then the
+// bridge-tile z-1 fallback, then the final forPlayer null
+// guard. A nil player skips the owner and area branches and
+// reads vars as unset (Go-only tolerance; TS always passes a
+// player).
 func (r *ObjectRegistry) findObject(player *Player, id int, loc Location) *GameObject {
 	if player != nil {
 		if byTile := r.ownerObjects[player]; byTile != nil {
@@ -935,11 +935,46 @@ func (r *ObjectRegistry) findObject(player *Player, id int, loc Location) *GameO
 			}
 		}
 	}
-	obj := r.getByID(id, loc)
+	// get() checks the private area's objects by exact id
+	// before the tile map (MapObjects.ts:95-101): a deck
+	// loc's packet id is its base id, while its forPlayer
+	// variant is the transform the client draws.
+	var obj *GameObject
+	if player != nil {
+		if area := player.PrivateArea(); area != nil {
+			var matches []*GameObject
+			for _, entry := range area.GetObjects() {
+				if entry.ID() == id && entry.Location().Equals(loc) {
+					matches = append(matches, entry)
+				}
+			}
+			obj = preferReachable(matches)
+		}
+	}
+	if obj == nil {
+		obj = r.getByID(id, loc)
+	}
 	if obj == nil {
 		// TS scans [...areaCandidates, ...sharedTile] with the
-		// UNCLAMPED tile hash; the area candidates are empty
-		// here. getByID already loaded the region.
+		// UNCLAMPED tile hash. getByID already loaded the
+		// region. The area candidates are the player's
+		// private area's objects (a boat deck's locs, a
+		// house's furniture): they live in the area, not the
+		// tile map.
+		if player != nil {
+			if area := player.PrivateArea(); area != nil {
+				for _, entry := range area.GetObjects() {
+					if entry.Location().Equals(loc) {
+						if variant, ok := r.forPlayer(player, entry.ID()); ok && variant == id {
+							obj = entry
+							break
+						}
+					}
+				}
+			}
+		}
+	}
+	if obj == nil {
 		for _, entry := range r.tileObjects[loc] {
 			if entry.Location().Equals(loc) {
 				if variant, ok := r.forPlayer(player, entry.ID()); ok && variant == id {
@@ -947,6 +982,16 @@ func (r *ObjectRegistry) findObject(player *Player, id int, loc Location) *GameO
 					break
 				}
 			}
+		}
+	}
+	if obj == nil && player != nil {
+		if area := player.PrivateArea(); area != nil {
+			obj = area.ResolveObject(id, loc, func(entryID int) int {
+				if variant, ok := r.forPlayer(player, entryID); ok {
+					return variant
+				}
+				return -1
+			})
 		}
 	}
 	// Locs on bridge tiles are loaded one plane down

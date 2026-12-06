@@ -194,6 +194,45 @@ func (r *hookRegistry) snapshotAnyNpcInteraction() []hookEntry[*NpcInteractionEv
 	return matched
 }
 
+// --- hookRegistry storage for the onBeforeNpcInteraction family ---
+
+func (r *hookRegistry) addBeforeNpcInteraction(e hookEntry[*NpcInteractionEvent]) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.beforeNpcInteraction = append(r.beforeNpcInteraction, e)
+}
+
+func (r *hookRegistry) snapshotBeforeNpcInteraction() []hookEntry[*NpcInteractionEvent] {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	matched := make([]hookEntry[*NpcInteractionEvent], len(r.beforeNpcInteraction))
+	copy(matched, r.beforeNpcInteraction)
+	return matched
+}
+
+// OnBeforeNpcInteraction registers a before-NPC-interaction
+// hook, mirroring onBeforeNpcInteraction (PluginTypes.ts)
+// and its createApi registration (PluginManager.ts:
+// 3482-3484): the handler runs in emitNpcInteraction ahead
+// of the generic any list (PluginManager.ts:1246-1263),
+// after the specific click/name bindings have had their
+// chance (TS runs NpcInteractionManager.handle before the
+// emit). Setting event.Handled claims the click and stops
+// the later lists. A nil handler is ignored silently,
+// mirroring the createApi guard. Phase 62 (Sailing) is the
+// first content to register one (the Raley schematic
+// source intercepts Talk-to ahead of the dialogue
+// transcript).
+func (a *Api) OnBeforeNpcInteraction(handler func(*NpcInteractionEvent)) {
+	if handler == nil {
+		return
+	}
+	if !a.canRegister("onBeforeNpcInteraction") {
+		return
+	}
+	a.hub.hooks.addBeforeNpcInteraction(hookEntry[*NpcInteractionEvent]{pluginName: a.name, handler: handler})
+}
+
 // anyNpcInteractionEntry builds the hook entry for one
 // onAnyNpcInteraction actions map, shared by the Api
 // registration and the Hub engine install: the wrapper mirrors
@@ -479,11 +518,12 @@ func (h *Hub) AddAnyNpcInteractionHook(pluginName string, actions map[string]Npc
 // "npc_interaction": the entry guards (a nil event, player,
 // or NPC returns false), then the matching click hooks in
 // registration order, breaking once the event is handled.
-// The generic before list TS runs first is NOT ported
-// (table-only in hooks.go); the onNpcInteraction name hooks
-// run next, then the onAnyNpcInteraction generic list last —
-// TS order (before → specific → any), minus the unported
-// before list. A pre-handled event runs no hooks and returns
+// The onNpcInteraction name hooks run next, then the
+// onBeforeNpcInteraction generic list, then the
+// onAnyNpcInteraction generic list last — TS order (the
+// specific bindings of NpcInteractionManager.handle run
+// before the emit; inside the emit, before → generic →
+// any, PluginManager.ts:1246-1263). A pre-handled event runs no hooks and returns
 // true, as the TS loop does. A nil Hub or a Hub without a
 // registry returns false.
 //
@@ -508,6 +548,17 @@ func (h *Hub) EmitNpcInteraction(event *NpcInteractionEvent) bool {
 	// already claimed above never reaches them.
 	nameHooks := h.hooks.snapshotNpcInteraction(event.DefinitionName)
 	if runHandledGate(h.Logger(), "npc_interaction", nameHooks, event,
+		func(e *NpcInteractionEvent) bool { return e.Handled }) {
+		return true
+	}
+	// The onBeforeNpcInteraction generic list runs next
+	// (TS: the before list ahead of the any list inside the
+	// emit, PluginManager.ts:1246-1263; the specific
+	// bindings above stand in for NpcInteractionManager.
+	// handle, which TS runs before the emit). A click
+	// already claimed above never reaches it.
+	beforeHooks := h.hooks.snapshotBeforeNpcInteraction()
+	if runHandledGate(h.Logger(), "npc_interaction", beforeHooks, event,
 		func(e *NpcInteractionEvent) bool { return e.Handled }) {
 		return true
 	}

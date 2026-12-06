@@ -107,10 +107,11 @@ func (r *Roller) legendsComplete() bool {
 // implemented in this phase (plan §2): the boss rare multiplier
 // (at default config 1 every entry is in the main pool, so no boost
 // logic is exact), Ring of Wealth (nothing rows stay in the
-// rareDrop/gem/megaRare pools), the main-roll chance rules (the
-// "npc-drops:chance" emit is not wired into the main roll — see
-// chance.go; the multiplier stays 1 there), and location filtering
-// (drop-locations.json is not imported). Tertiary-chance rules ARE
+// rareDrop/gem/megaRare pools), and location filtering
+// (drop-locations.json is not imported). The main-roll chance
+// rules ARE wired (phase 62: "npc-drops:chance" and
+// "npc-drops:context" emit once per RollTable — see chance.go).
+// Tertiary-chance rules ARE
 // implemented (phase 54, tertiary.go): a ctx.Emit answers
 // "npc-drops:tertiary-chance" once per RollTable, and the first
 // matching rule supplies the row's chance.
@@ -118,6 +119,13 @@ func (r *Roller) RollTable(table *Table, ctx KillContext) []Drop {
 	if table == nil {
 		return nil
 	}
+	// The kill context and chance rules are asked once per
+	// kill, before any entry resolves (NpcDrops.plugin.js
+	// killContext + chanceRules): context answerers fill
+	// ctx (BountyTask for the quantity alternatives), chance
+	// answerers push the rules every entry rolls under.
+	fillKillContext(&ctx)
+	chance := killChanceRules(ctx)
 	verdicts := r.questVerdicts(table)
 
 	var drops []Drop
@@ -135,7 +143,7 @@ func (r *Roller) RollTable(table *Table, ctx KillContext) []Drop {
 			rolls = 1
 		}
 		for roll := 0; roll < rolls; roll++ {
-			drops = append(drops, r.rollOnce(table, ctx, roll == 0)...)
+			drops = append(drops, r.rollOnce(table, ctx, roll == 0, chance)...)
 		}
 	}
 
@@ -145,7 +153,7 @@ func (r *Roller) RollTable(table *Table, ctx KillContext) []Drop {
 			r.logf("unsupported tertiary group type %q on table %q; group skipped", g.Type, table.ID)
 			continue
 		}
-		if picked := r.exclusiveGroupPick(g); picked != nil {
+		if picked := r.exclusiveGroupPick(g, chance); picked != nil {
 			drops = append(drops, r.resolveEntry(picked, ctx)...)
 		}
 	}
@@ -196,7 +204,7 @@ func (r *Roller) RollTable(table *Table, ctx KillContext) []Drop {
 		if v, ok := verdicts[e.ItemID]; !(ok && v.answered && v.allowed) && e.OutOf <= 1 {
 			continue
 		}
-		if r.hits(e, 1) {
+		if r.hits(e, rulesMultiplier(e, chance)) {
 			drops = append(drops, r.resolveEntry(e, ctx)...)
 		}
 	}
@@ -278,7 +286,7 @@ func (r *Roller) RollOnce(table *Table, ctx KillContext) []Drop {
 	if table == nil {
 		return nil
 	}
-	return r.rollOnce(table, ctx, false)
+	return r.rollOnce(table, ctx, false, killChanceRules(ctx))
 }
 
 // rollOnce is one main-table roll (NpcDrops.plugin.js:867-955).
@@ -299,7 +307,7 @@ func (r *Roller) RollOnce(table *Table, ctx KillContext) []Drop {
 //     at multiplier 1 TS puts every entry in main), so every such
 //     entry lands in main and exactly one weighted main roll happens
 //     via rollWeighted(main, table.MainMaxRoll) when no pre-roll hit.
-func (r *Roller) rollOnce(table *Table, ctx KillContext, first bool) []Drop {
+func (r *Roller) rollOnce(table *Table, ctx KillContext, first bool, chance []ChanceRule) []Drop {
 	var drops []Drop
 	var main []*Entry
 	var preGroups, sepGroups [][]*Entry
@@ -329,7 +337,7 @@ func (r *Roller) rollOnce(table *Table, ctx KillContext, first bool) []Drop {
 			}
 			if e.RollGroup != "" {
 				collect(&preGroups, preGroupIndex, e.RollGroup, e)
-			} else if !preRollHit && r.hits(e, 1) {
+			} else if !preRollHit && r.hits(e, rulesMultiplier(e, chance)) {
 				drops = append(drops, r.resolveEntry(e, ctx)...)
 				preRollHit = true
 			}
@@ -339,7 +347,7 @@ func (r *Roller) rollOnce(table *Table, ctx KillContext, first bool) []Drop {
 			}
 			if e.RollGroup != "" {
 				collect(&sepGroups, sepGroupIndex, e.RollGroup, e)
-			} else if r.hits(e, 1) {
+			} else if r.hits(e, rulesMultiplier(e, chance)) {
 				drops = append(drops, r.resolveEntry(e, ctx)...)
 			}
 		default:
@@ -372,7 +380,7 @@ func (r *Roller) rollOnce(table *Table, ctx KillContext, first bool) []Drop {
 			continue
 		}
 		preRollHit = true
-		if picked := r.rollWeighted(group, totalWeight); picked != nil {
+		if picked := r.rollWeighted(group, totalWeight, chance); picked != nil {
 			drops = append(drops, r.resolveEntry(picked, ctx)...)
 		}
 	}
@@ -381,13 +389,13 @@ func (r *Roller) rollOnce(table *Table, ctx KillContext, first bool) []Drop {
 	// item (NpcDrops.plugin.js:937-940). A roll past the last slot
 	// is a miss.
 	for _, group := range sepGroups {
-		if picked := r.rollWeighted(group, group[0].OutOf); picked != nil {
+		if picked := r.rollWeighted(group, group[0].OutOf, chance); picked != nil {
 			drops = append(drops, r.resolveEntry(picked, ctx)...)
 		}
 	}
 
 	if !preRollHit && len(main) > 0 {
-		if picked := r.rollWeighted(main, table.MainMaxRoll); picked != nil {
+		if picked := r.rollWeighted(main, table.MainMaxRoll, chance); picked != nil {
 			drops = append(drops, r.resolveEntry(picked, ctx)...)
 		}
 	}
@@ -400,9 +408,11 @@ func (r *Roller) rollOnce(table *Table, ctx KillContext, first bool) []Drop {
 // the main-roll denominator). One uniform draw, walk cumulative
 // weights, first entry where the roll goes below zero wins. A roll
 // past the last slot is a miss (nil, no drop) — the empty part of the
-// pool. Chance-rule multipliers would grow the pool; the multiplier
-// is 1 in this phase (no providers), so no growth happens.
-func (r *Roller) rollWeighted(entries []*Entry, outOf float64) *Entry {
+// pool. Each entry's weight is multiplied by its chance
+// rules and the pool grows by what was added, so a boosted
+// rarity moves from w/N to mw/(N+(m-1)w) and the other
+// entries keep their weights (NpcDrops.plugin.js:847-865).
+func (r *Roller) rollWeighted(entries []*Entry, outOf float64, chance []ChanceRule) *Entry {
 	if len(entries) == 0 {
 		return nil
 	}
@@ -413,9 +423,14 @@ func (r *Roller) rollWeighted(entries []*Entry, outOf float64) *Entry {
 			total += e.Weight
 		}
 	}
+	weights := make([]float64, len(entries))
+	for i, e := range entries {
+		weights[i] = e.Weight * rulesMultiplier(e, chance)
+		total += weights[i] - e.Weight
+	}
 	roll := r.rng().Float64() * math.Max(1, total)
-	for _, e := range entries {
-		roll -= e.Weight
+	for i, e := range entries {
+		roll -= weights[i]
 		if roll < 0 {
 			return e
 		}
@@ -677,7 +692,7 @@ func selectSeedCategory(categories []SeedCategory, multiplier, combatLevel int, 
 // chance picks nothing. TS throws on an invalid rate or a base
 // chance above one; the roller logs and skips the group instead — a
 // kill must never crash on table data.
-func (r *Roller) exclusiveGroupPick(g *TertiaryGroup) *Entry {
+func (r *Roller) exclusiveGroupPick(g *TertiaryGroup, chance []ChanceRule) *Entry {
 	if len(g.Entries) == 0 {
 		return nil
 	}
@@ -689,7 +704,7 @@ func (r *Roller) exclusiveGroupPick(g *TertiaryGroup) *Entry {
 			r.logf("invalid exclusive tertiary rate weight=%v out_of=%v for entry %q; group skipped", e.Weight, e.OutOf, e.Name)
 			return nil
 		}
-		chances[i] = e.Weight / e.OutOf
+		chances[i] = e.Weight * rulesMultiplier(e, chance) / e.OutOf
 		base += chances[i]
 	}
 	if base > 1 {

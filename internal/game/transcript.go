@@ -968,6 +968,27 @@ func (pb *DialoguePlayback) variantChoice(event TranscriptEvent, pages []Transcr
 	return &choice
 }
 
+// VariantSteps returns one transcript page's steps for a
+// named variant, or nil when the page or variant is absent.
+// Content that reads transcript variants directly (the
+// Sailing crew at-sea lines, Lines.Crew.js:95-99) goes
+// through this; the playback itself resolves conversations
+// through wantedSteps.
+func (pb *DialoguePlayback) VariantSteps(page, variant string) []definition.DialogueStep {
+	if pb == nil || pb.deps.Data == nil {
+		return nil
+	}
+	record := pb.deps.Data.Record(page)
+	if record == nil {
+		return nil
+	}
+	steps, ok := wantedSteps(record, variant)
+	if !ok {
+		return nil
+	}
+	return steps
+}
+
 // wantedSteps resolves the steps for a wanted variant on one
 // page: the variant itself when the record has a variants
 // object, the flat steps for "standard-dialogue" on a flat page,

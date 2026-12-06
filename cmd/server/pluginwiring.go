@@ -33,6 +33,7 @@ import (
 	_ "tsps-go/internal/content/npcdrops"
 	_ "tsps-go/internal/content/prayer"
 	_ "tsps-go/internal/content/runecrafting"
+	_ "tsps-go/internal/content/sailing"
 	_ "tsps-go/internal/content/seekingarrows"
 	_ "tsps-go/internal/content/shopkeepers"
 	_ "tsps-go/internal/content/slayer"
@@ -130,6 +131,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 		return nil, err
 	}
 	if err := installHunterTables(worldDef, defs); err != nil {
+		return nil, err
+	}
+	if err := installSailingTables(worldDef, defs); err != nil {
 		return nil, err
 	}
 	if err := installDoorsCatalog(defs); err != nil {

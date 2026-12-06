@@ -34,6 +34,7 @@ import (
 	"tsps-go/internal/content/firemaking"
 	"tsps-go/internal/content/hunter"
 	"tsps-go/internal/content/prayer"
+	"tsps-go/internal/content/sailing"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
 	"tsps-go/internal/listeners"
@@ -313,6 +314,11 @@ func buildServer(opts Options) (*Server, error) {
 	// registry and NPC spawn queues the trap lifecycle and
 	// the impling spawns read.
 	installHunterWorldSeams(world)
+	// Sailing world seams (see sailingcontentwiring.go): the
+	// task manager, process cycle, player and NPC lists,
+	// blocked-tile check, object registry and NPC spawn
+	// queues the boat content reads.
+	installSailingWorldSeams(world)
 	// Definition loading + custom overlays + spawns (see
 	// definitionwiring.go): after the RegionManager is installed
 	// (object spawns clip through it) and before the engine
@@ -377,6 +383,10 @@ func buildServer(opts Options) (*Server, error) {
 		return nil, err
 	}
 	SubscribeDialogueStart(hub, dialoguePlayback)
+	// Sailing crew at-sea lines read transcript variants
+	// directly (Lines.Crew.js): hand the content the
+	// playback's variant lookup (phase 62).
+	sailing.SetCrewTranscriptSteps(dialoguePlayback.VariantSteps)
 	// Ground-item manager + spawns (see grounditemswiring.go):
 	// constructed after the definition load so the
 	// definition-backed sources see the loaded Store, spawns
@@ -422,6 +432,10 @@ func buildServer(opts Options) (*Server, error) {
 	// handlers deregister the claimed stack themselves.
 	hunter.SetRegisterGroundItem(groundItems.Register)
 	hunter.SetDeregisterGroundItem(groundItems.Deregister)
+	// Sailing ground-item seams: salvage and cargo drops
+	// register stacks through the manager.
+	sailing.SetRegisterGroundItem(groundItems.Register)
+	sailing.SetDeregisterGroundItem(groundItems.Deregister)
 	// Music data (see musicwiring.go): areas from the definitions
 	// directory, lengths from DbTable 44 when the cache facade
 	// exists. Installed on entering sessions by the adapter.
@@ -564,6 +578,11 @@ func buildServer(opts Options) (*Server, error) {
 	// process-wide publication. The runtime is kept on the
 	// adapter for the login/logout call sites.
 	adapter.sailing = InstallSailing(hub, world)
+	// Sailing content (see sailingcontentwiring.go): the boat
+	// types and docks, the built spec resolver, and the
+	// can-bank-item gate. After InstallSailing, which creates
+	// the runtime it registers into.
+	registerSailingContent(hub, adapter.sailing)
 	adapter.replacements = replacements
 	// Instancing wiring (see instancingwiring.go): the
 	// template-region seams, the replacement manager's
@@ -1235,6 +1254,12 @@ func (a *worldAdapter) AddPlayer(ep *session.EnteringPlayer) (int, session.TurnS
 	// for opcodes 220-225/214. A nil hub/manager leaves the
 	// seams unset and the clicks drop.
 	installWorldEntityListenerDeps(&deps, a.plugins, boats)
+	// Sailing deck wiring (see sailingcontentwiring.go): the
+	// object listener's boat-deck branches. After
+	// InstallObjectListeners, which replaces deps.ObjectHooks
+	// wholesale.
+	installSailingDeckDeps(&deps, a.plugins, boats, a.objectDefs, a.world.Tasks())
+	deps.DropWarning = sailingDropWarning(a.plugins)
 	warned := false
 	deps.UnresolvedInventoryWarned = &warned
 	p.TurnHandler = func(pl *game.Player, pkt game.TurnPacket, cycle int64) {

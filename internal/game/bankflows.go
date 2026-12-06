@@ -25,7 +25,10 @@ import (
 // GATES THAT DEGRADE TO "PROCEED". TS gates several flows on
 // plugin events with no subscribers in Go; each degenerates
 // to the TS no-plugin behaviour, documented at the site:
-//   - emitCanBank (open) / emitCanBankItem (deposit): allow.
+//   - emitCanBank (open): allow. emitCanBankItem (deposit)
+//     is firable since Phase 62 through SetCanBankItemGate
+//     (the port tasks' cargo block answers it); with no gate
+//     installed the deposit proceeds.
 //   - bank:capacity: capacity is always MAX_SLOTS.
 //   - bank:full / bank:opened / bank:refreshed /
 //     bank:placeholder-identity / bank:inventory-op /
@@ -175,6 +178,29 @@ var bankWornSlotOrder = [11]int{
 // bankResolveWornSlot maps a worn-panel child id to its
 // equipment slot, or -1 (resolveEquipmentSlot,
 // EquipPacketListener.ts:66-72, group 12 first child 68).
+// CanBankItemGate answers the emitCanBankItem gate
+// (PluginManager.ts:1524-1532): nil is no opinion (the
+// deposit proceeds), false refuses the item. The
+// coordinator installs the hub's EmitCanBankItem here
+// (cmd/server); the port tasks' cargo block is its first
+// consumer. Quiet marks a policy query.
+var CanBankItemGate func(p *Player, item Item, quiet bool) *bool
+
+// SetCanBankItemGate installs the emitCanBankItem gate.
+func SetCanBankItemGate(gate func(p *Player, item Item, quiet bool) *bool) {
+	CanBankItemGate = gate
+}
+
+// canBankItem reports whether the gate allows depositing
+// the item (emitCanBankItem(...) === false refuses).
+func canBankItem(p *Player, item Item) bool {
+	if CanBankItemGate == nil {
+		return true
+	}
+	answer := CanBankItemGate(p, item, false)
+	return answer == nil || *answer
+}
+
 func bankResolveWornSlot(childID int) int {
 	index := childID - BankWornSlotFirstChild
 	if index < 0 || index >= len(bankWornSlotOrder) {
@@ -824,8 +850,9 @@ func BankDeposit(p *Player, itemID, slot, amount int, ignore bool) {
 	if inventoryItem.ID() != itemID {
 		return
 	}
-	// emitCanBankItem gate: no plugin answers it in Go, so
-	// the deposit proceeds (see the file header).
+	if !canBankItem(p, inventoryItem) {
+		return
+	}
 	if amount == -1 || amount > inv.GetAmount(itemID) {
 		amount = inv.GetAmount(itemID)
 	}
@@ -895,7 +922,9 @@ func bankDepositFromSlots(p *Player, bank *Bank, slot, amount int, fromClickedSl
 		if item.ID() != id {
 			continue
 		}
-		// emitCanBankItem gate: no plugin answers it.
+		if !canBankItem(p, item) {
+			continue
+		}
 		clone := item.Clone()
 		inv.SwitchItem(bank, &clone, false, index, false)
 		moved++
@@ -932,7 +961,9 @@ func BankDepositItems(p *Player, from Container, ignoreReqs bool, onlySlot ...in
 		if item.ID() < 0 || item.Amount() <= 0 {
 			continue
 		}
-		// emitCanBankItem gate: no plugin answers it.
+		if !canBankItem(p, item) {
+			continue
+		}
 		// By slot: a delete by id would take a preset stack
 		// in a lower slot instead of this one.
 		clone := item.Clone()
@@ -1559,7 +1590,9 @@ func bankDepositDragged(p *Player, slot, itemID int, tab int, hasTab bool) {
 	if item.ID() < 0 || item.ID() != itemID {
 		return
 	}
-	// emitCanBankItem gate: no plugin answers it.
+	if !canBankItem(p, item) {
+		return
+	}
 	unnoted := itemID
 	if src := p.ItemDefinitions(); src != nil {
 		unnoted = src.UnNote(itemID)

@@ -15,15 +15,17 @@ import (
 // rule {pattern, multiplier} whose pattern matches the names of
 // that source's boosted items.
 //
-// This file is the "drops:chance" half only: the helpers a
-// consumer roller calls. The main NPC roll does NOT yet emit
-// "npc-drops:chance" (the roller's chance-rule multiplier stays
-// 1 there — see rollWeighted, roller.go): league boosts on
-// normal kills stay unimplemented until a follow-up wires the
-// emit into the main roll. Worker C calls AskChanceRules when
-// rolling superior uniques (the source name is Worker C's
-// choice — the superior table's name, or the superior NPC's
-// name — and is documented at the call site).
+// The main NPC roll emits both kill events (phase 62):
+// "npc-drops:context" fills the kill context (the Sailing
+// bounty tasks mark BountyTask) and "npc-drops:chance"
+// collects the kill's chance rules, applied to every entry
+// — pre-roll, main, separate and tertiary — as the product
+// of the matching rules' multipliers (NpcDrops.plugin.js
+// chanceRules/rulesMultiplier). Worker C calls
+// AskChanceRules when rolling superior uniques (the source
+// name is Worker C's choice — the superior table's name, or
+// the superior NPC's name — and is documented at the call
+// site).
 //
 // The rule shape is the consumer's shape, in Go types: Pattern
 // is the league matcher string (see MatchNamePattern,
@@ -56,6 +58,70 @@ func AskChanceRules(emit func(name string, payload any), player *game.Player, so
 	req := &ChanceEvent{Player: player, Source: source}
 	emit("drops:chance", req)
 	return req.Rules
+}
+
+// KillChanceEvent is the payload of "npc-drops:chance"
+// (NpcDrops.plugin.js:693-697): the killer, the killed NPC
+// and its content id, the kill's source name (the NPC's
+// name), and the rules list answerers append into.
+type KillChanceEvent struct {
+	Player *game.Player
+	NPC    *game.NPC
+	NpcID  int
+	Source string
+	Rules  *[]ChanceRule
+}
+
+// KillContextEvent is the payload of "npc-drops:context"
+// (NpcDrops.plugin.js:961-966): answerers fill the kill
+// context's source-stated conditions (BountyTask,
+// PerfectKill, HandledItemIDs) before the roll reads them.
+type KillContextEvent struct {
+	Player  *game.Player
+	NPC     *game.NPC
+	NpcID   int
+	Context *KillContext
+}
+
+// fillKillContext emits "npc-drops:context" once for this
+// kill, letting answerers fill ctx in place. A nil Emit
+// means no listeners answer: ctx rolls as built.
+func fillKillContext(ctx *KillContext) {
+	if ctx == nil || ctx.Emit == nil {
+		return
+	}
+	ctx.Emit("npc-drops:context", &KillContextEvent{
+		Player: ctx.Player, NPC: ctx.NPC, NpcID: ctx.NpcID, Context: ctx,
+	})
+}
+
+// killChanceRules emits "npc-drops:chance" once for this
+// kill and returns the pushed rules (NpcDrops.plugin.js
+// chanceRules: no player, no rules).
+func killChanceRules(ctx KillContext) []ChanceRule {
+	if ctx.Emit == nil || ctx.Player == nil {
+		return nil
+	}
+	var rules []ChanceRule
+	ctx.Emit("npc-drops:chance", &KillChanceEvent{
+		Player: ctx.Player, NPC: ctx.NPC, NpcID: ctx.NpcID,
+		Source: ctx.NPCName, Rules: &rules,
+	})
+	return rules
+}
+
+// rulesMultiplier is the product of the rules whose pattern
+// matches the entry's name (NpcDrops.plugin.js
+// rulesMultiplier; the tertiary rules' outOf floor lives in
+// tertiary.go's own rule type).
+func rulesMultiplier(e *Entry, rules []ChanceRule) float64 {
+	multiplier := 1.0
+	for _, rule := range rules {
+		if MatchNamePattern(rule.Pattern, e.Name) {
+			multiplier *= rule.Multiplier
+		}
+	}
+	return multiplier
 }
 
 // ChanceMultiplier returns the first rule (push order) matching

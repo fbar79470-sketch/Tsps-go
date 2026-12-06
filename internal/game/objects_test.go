@@ -651,6 +651,41 @@ func TestFindOwnerPriorityOverShared(t *testing.T) {
 	}
 }
 
+// TestFindPrivateAreaObject pins the MapObjects.find area
+// branch (phase 62 live find): a private area's locs (a boat
+// deck's helm) live in the area, not the tile map, and Find
+// must resolve them for a player in that area — and only
+// for that player.
+func TestFindPrivateAreaObject(t *testing.T) {
+	alice := NewPlayer("alice", objectTestLoc)
+	bob := NewPlayer("bob", objectTestLoc)
+	area := NewPrivateArea(nil)
+	deck := NewGameObject(59554, objectTestLoc, 10, 0, area)
+	r := NewObjectRegistry()
+	r.mapAdd(deck)
+	area.Add(alice)
+	if got := r.Find(alice, 59554, objectTestLoc); got != deck {
+		t.Error("Find must resolve a private-area loc for a player in the area")
+	}
+	// A multiloc deck loc (the helm 59554, transforms
+	// 59555/59556): the packet carries the base id, and
+	// get()'s exact-id area check resolves it even though
+	// the forPlayer variant differs (MapObjects.ts:95-101).
+	r.SetVariantSource(&fakeVariantSource{mapping: map[int]int{59554: 59556}})
+	if got := r.Find(alice, 59554, objectTestLoc); got != deck {
+		t.Error("Find must resolve a multiloc deck loc by its base id")
+	}
+	if got := r.Find(alice, 59556, objectTestLoc); got != deck {
+		t.Error("Find must resolve a multiloc deck loc by its variant id")
+	}
+	if got := r.Find(bob, 59554, objectTestLoc); got != nil {
+		t.Error("Find must not resolve another area's loc")
+	}
+	if got := r.Find(nil, 59554, objectTestLoc); got != nil {
+		t.Error("Find with no player must not resolve a private-area loc")
+	}
+}
+
 func TestFindBridgeTileFallback(t *testing.T) {
 	player := NewPlayer("alice", objectTestLoc)
 	r := NewObjectRegistry()

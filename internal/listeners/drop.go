@@ -12,10 +12,13 @@
 //   - The DEVELOPER debug message: no rights system exists to
 //     evaluate the gate (the chat encoder exists now; the
 //     gate is the gap, not the send). See the call site.
-//   - Plugin events item:drop-warning, item:drop policy, and
-//     item:discarded: no plugin system. With no hooks the policy
-//     emit returns handled=false (proceed) and the warning emit
-//     leaves warned=false (proceed) (PluginManager.ts:2045-2050).
+//   - Plugin events item:drop policy and item:discarded: no
+//     plugin system. With no hooks the policy emit returns
+//     handled=false (proceed) (PluginManager.ts:2045-2050).
+//     The item:drop-warning emit IS wired (Phase 62): Deps
+//     carries the emit; with no emit wired the warning leaves
+//     warned=false and the drop proceeds, as TS with no
+//     warning plugins.
 //   - Wilderness: the registerGlobal branch is implemented
 //     in dropItemChecked behind a wilderness-check seam
 //     (Wilderness.isIn, DropItemPacketListener.ts:107-111),
@@ -55,6 +58,11 @@ const (
 	// ground-item store is wired (Deps.GroundItems is nil), so
 	// the item could not be registered. Nothing changed.
 	dropNoGroundItems
+	// dropWarned: a drop-warning handler asked first
+	// (item:drop-warning, DropItemPacketListener.ts:96-105);
+	// the item stays put until the player's yes re-drops it
+	// through the request's Proceed.
+	dropWarned
 )
 
 // dropItem drops the item in inventory slot, checking that it is
@@ -71,7 +79,7 @@ const (
 // call site in listeners.go to dropItemChecked with a
 // Wilderness-backed check.
 func dropItem(p *game.Player, id, interfaceID, slot int, groundItems GroundItems) dropOutcome {
-	return dropItemChecked(p, id, interfaceID, slot, groundItems, nil)
+	return dropItemChecked(p, id, interfaceID, slot, groundItems, nil, nil, nil, false)
 }
 
 // dropItemChecked is dropItem with the Wilderness check
@@ -83,7 +91,7 @@ func dropItem(p *game.Player, id, interfaceID, slot int, groundItems GroundItems
 // no new dependency: the coordinator passes
 // func(loc game.Location) bool { return wilderness.IsInLocation(loc) }
 // (or IsIn(p)) from the world's Wilderness.
-func dropItemChecked(p *game.Player, id, interfaceID, slot int, groundItems GroundItems, wildernessIn func(game.Location) bool) dropOutcome {
+func dropItemChecked(p *game.Player, id, interfaceID, slot int, groundItems GroundItems, wildernessIn func(game.Location) bool, warn func(*game.DropWarningRequest), answered []string, confirmedAll bool) dropOutcome {
 	if !playerReady(p) {
 		return dropRefused
 	}
@@ -158,11 +166,35 @@ func dropItemChecked(p *game.Player, id, interfaceID, slot int, groundItems Grou
 	// (PluginManager.ts:2045-2050).
 
 	if item.IsDropable(defs(p)) {
-		// Drop-warning plugin event (lines 76-88): GAP,
-		// degenerates to proceed. With no hooks the event
-		// leaves warned=false, so TS never returns early and
-		// never re-invokes with confirmed=true. The
-		// `confirmed` parameter therefore never matters in Go.
+		// Drop-warning plugin event (DropItemPacketListener.ts:
+		// 96-105): unless every warning is confirmed, emit
+		// item:drop-warning; a handler that warns stops the
+		// drop until its Proceed re-drops with the warning
+		// answered. The proceed guard mirrors TS: the slot
+		// must still hold the same item.
+		if !confirmedAll && warn != nil {
+			request := &game.DropWarningRequest{
+				Player: p, Item: item, ItemID: id, Slot: slot, Answered: answered,
+			}
+			request.Proceed = func(name string) {
+				// TS guards on item identity; Go items are
+				// values, so id+amount is the identity check.
+				now := p.Inventory().ItemAt(slot)
+				if now.ID() != item.ID() || now.Amount() != item.Amount() {
+					return
+				}
+				if name == "" {
+					dropItemChecked(p, id, interfaceID, slot, groundItems, wildernessIn, warn, answered, true)
+					return
+				}
+				next := append(append([]string{}, answered...), name)
+				dropItemChecked(p, id, interfaceID, slot, groundItems, wildernessIn, warn, next, false)
+			}
+			warn(request)
+			if request.Warned {
+				return dropWarned
+			}
+		}
 
 		// Wilderness check (DropItemPacketListener.ts:107-111):
 		// Wilderness.isIn

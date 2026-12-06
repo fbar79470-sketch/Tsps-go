@@ -90,6 +90,13 @@ type Hub struct {
 	// Api.canRegister).
 	buttonClicks *buttonClickRegistry
 
+	// deckReach / usableFromDeck are the boat-deck object
+	// registries (deckreach.go; PluginManager.deckReach /
+	// usableFromDeck), created in NewHub.
+	deckReach      map[int]int
+	usableFromDeck map[string]bool
+	usableDeckIDs  map[int]bool
+
 	initialized  bool
 	loadedNames  []string
 	declarations map[string]DeclaredConfig
@@ -124,6 +131,9 @@ func NewHub(list []Plugin, opts HubOptions) *Hub {
 		disablePlayerBots: opts.DisablePlayerBots,
 		hooks:             newHookRegistry(),
 		buttonClicks:      newButtonClickRegistry(),
+		deckReach:         make(map[int]int),
+		usableFromDeck:    make(map[string]bool),
+		usableDeckIDs:     make(map[int]bool),
 		declarations:      make(map[string]DeclaredConfig),
 	}
 }

@@ -329,6 +329,13 @@ type Deps struct {
 	// behavior. See dropItemChecked in drop.go.
 	WildernessIn func(game.Location) bool
 
+	// DropWarning emits the item:drop-warning request before a
+	// droppable item lands (DropItemPacketListener.ts:103);
+	// the coordinator wires the hub's custom-event emit. Nil
+	// degenerates to no warnings (the drop proceeds), as TS
+	// with no warning plugins registered.
+	DropWarning func(*game.DropWarningRequest)
+
 	// Chat supplies the public-chat listener's world seams
 	// (command dispatch, broadcast delivery, nearby players,
 	// mute data, and the social-packet intercept). See ChatHooks
@@ -1393,8 +1400,8 @@ func routeInventoryAction(p *game.Player, widgetID, slot, itemID int, option str
 		if handleAction(p, widgetID, itemID, slot, clickType, option, deps.ItemActionHooks) == itemActionHandled {
 			return Outcome{Recognized: true, Implemented: true}
 		}
-		switch dropItemChecked(p, itemID, game.InventoryInterfaceID, slot, deps.GroundItems, deps.WildernessIn) {
-		case dropDone:
+		switch dropItemChecked(p, itemID, game.InventoryInterfaceID, slot, deps.GroundItems, deps.WildernessIn, deps.DropWarning, nil, false) {
+		case dropDone, dropWarned:
 			return Outcome{Recognized: true, Implemented: true}
 		case dropDestroy:
 			return Outcome{Recognized: true, Reason: ReasonDestroyInterface}

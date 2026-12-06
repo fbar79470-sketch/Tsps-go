@@ -174,7 +174,7 @@
 //
 // NPC interaction & routing — spawned NPCs have drivers but no NPC click
 // routing to the hub beyond the attack option and the click
-// family: `onBeforeNpcInteraction`, `onNpcsInteraction`,
+// family: `onNpcsInteraction`,
 // `onNpcFirstClick`,
 // `onNpcSecondClick`, `onNpcThirdClick`, `onNpcFourthClick`,
 // `onSpellOnNpc`. (`onNpcRoute` is ported in npcroute.go since
@@ -191,7 +191,10 @@
 // 35: the same emit runs the name-based hooks after the click
 // bindings. `onAnyNpcInteraction` is ported in npcinteraction.go
 // since Phase 41: the same emit runs the generic list last, after
-// the name hooks — TS order, `PluginManager.ts:1246-1263`.)
+// the name hooks — TS order, `PluginManager.ts:1246-1263`.
+// `onBeforeNpcInteraction` is ported in npcinteraction.go since
+// Phase 62: the same emit runs the before list between the name
+// hooks and the any list.)
 //
 // World entities & sailing — (onWorldEntityInteraction is
 // ported in sailing.go, fired by the world-entity listener
@@ -598,7 +601,16 @@ type hookRegistry struct {
 	// whose map holds the clicked option text — the generic
 	// list TS runs last in emitNpcInteraction
 	// (PluginManager.ts:1246-1263).
-	anyNpcInteraction      []anyNpcInteractionHook
+	anyNpcInteraction []anyNpcInteractionHook
+	// Before-NPC-interaction hooks (see npcinteraction.go):
+	// the generic list TS runs ahead of the any list in
+	// emitNpcInteraction (PluginManager.ts:1246-1263),
+	// after the specific bindings.
+	beforeNpcInteraction []hookEntry[*NpcInteractionEvent]
+	// Can-bank-item hooks (see canbankitem.go): the
+	// first-answer gate the bank deposits consult
+	// (PluginManager.ts:1524-1532).
+	canBankItem            []hookEntry[*CanBankItemEvent]
 	playerAttack           []hookEntry[*PlayerAttackEvent]
 	playerDeath            []hookEntry[*PlayerDeathEvent]
 	playerDeathItemDrop    []hookEntry[*PlayerDeathItemDropEvent]

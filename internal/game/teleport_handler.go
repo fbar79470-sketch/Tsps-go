@@ -676,3 +676,25 @@ func carriedTeleportItem(player *Player, item any, itemID int) (*Item, bool) {
 		return &found, true
 	}
 }
+
+// DropWarningRequest is the "item:drop-warning" payload
+// (DropItemPacketListener.ts:96-102): before an item lands
+// on the floor, a plugin may ask first. A handler whose
+// warning is not in Answered and which finds Warned false
+// sets Warned and asks; on the player's yes it calls
+// Proceed(name), which drops again with name answered (so
+// the next warning can ask); Proceed("") confirms all.
+// When no handler warns, the drop proceeds.
+type DropWarningRequest struct {
+	Player   *Player
+	Item     Item
+	ItemID   int
+	Slot     int
+	Answered []string
+	Warned   bool
+	Proceed  func(name string)
+}
+
+// DropWarningEventName is "item:drop-warning"
+// (DropItemPacketListener.ts:103).
+const DropWarningEventName = "item:drop-warning"
