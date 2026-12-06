@@ -2,7 +2,9 @@
 // lightable-log rows, coloured logs, firelighters, Pyromancer
 // outfit, tending animations, and fire/campfire loc ids of
 // server/plugins/skills/firemaking/Logs.Firemaking.js (1,206
-// lines, upstream commit bfd81e3), transcribed with per-row
+// lines, upstream commit bfd81e3), plus the BarbarianPyres
+// log rows and pyre state ids of BarbarianPyres.plugin.js
+// (266 lines, same commit), transcribed with per-row
 // citations and resolved against the cache at load time. Ids
 // are never hardcoded: every Obj/Loc gameval resolves through
 // an IDResolver — LoadFromCache adapts *cache.CacheDefinitions,
@@ -207,6 +209,73 @@ var campfireByFireRows = []struct {
 	{"trail_purple_fire", "forestry_fire_purple"},
 }
 
+// PyreLogRow is one BarbarianPyres log row
+// (BarbarianPyres.plugin.js:31-46, PYRE_LOGS): the obj
+// gameval, the Crafting and Firemaking levels the pyre
+// needs, and both XP grants in tenths. The pyre levels and
+// Crafting XP differ from the lighting rows above (oak
+// lights at 15 but builds a pyre at 25), so the pyres keep
+// their own transcription; the obj gamevals are the same
+// ones logRows resolves, so both tables agree on item ids.
+type PyreLogRow struct {
+	// Name is the TS row comment ("logs", "achey tree").
+	Name string
+	// Obj is the obj gameval ("logs").
+	Obj string
+	// CraftLevel is the Crafting level needed to build
+	// (TS craft).
+	CraftLevel int
+	// FiremakingLevel is the Firemaking level needed to
+	// load bones and to light (TS firemaking).
+	FiremakingLevel int
+	// CraftXPTenths is the build XP in tenths (TS craftXp
+	// in whole XP, x10).
+	CraftXPTenths int
+	// FiremakingXPTenths is the lighting XP in tenths
+	// (TS firemakingXp in whole XP, x10).
+	FiremakingXPTenths int
+	// ID is the resolved item id, 0 until Load resolves it.
+	ID int
+}
+
+// pyreLogRows is the transcribed PYRE_LOGS table
+// (BarbarianPyres.plugin.js:32-45), in file order. The
+// order matters: the Construct action builds from the
+// first row in table order the player carries
+// (carriedLog, :85-91), so plain logs win over magic logs
+// when both are carried. XP is in tenths.
+var pyreLogRows = []PyreLogRow{
+	// :32 — logs, craft 11, firemaking 11, craftXp 10, firemakingXp 40.
+	{Name: "logs", Obj: "logs", CraftLevel: 11, FiremakingLevel: 11, CraftXPTenths: 100, FiremakingXPTenths: 400},
+	// :33 — achey tree, 11/11, 10/40.
+	{Name: "achey tree", Obj: "achey_tree_logs", CraftLevel: 11, FiremakingLevel: 11, CraftXPTenths: 100, FiremakingXPTenths: 400},
+	// :34 — oak, 25/25, 15/60.
+	{Name: "oak", Obj: "oak_logs", CraftLevel: 25, FiremakingLevel: 25, CraftXPTenths: 150, FiremakingXPTenths: 600},
+	// :35 — willow, 40/40, 22.5/90.
+	{Name: "willow", Obj: "willow_logs", CraftLevel: 40, FiremakingLevel: 40, CraftXPTenths: 225, FiremakingXPTenths: 900},
+	// :36 — teak, 45/45, 26.2/105.
+	{Name: "teak", Obj: "teak_logs", CraftLevel: 45, FiremakingLevel: 45, CraftXPTenths: 262, FiremakingXPTenths: 1050},
+	// :37 — arctic pine, 52/52, 31.2/125.
+	{Name: "arctic pine", Obj: "arctic_pine_log", CraftLevel: 52, FiremakingLevel: 52, CraftXPTenths: 312, FiremakingXPTenths: 1250},
+	// :38 — maple, 55/55, 33.7/135.
+	{Name: "maple", Obj: "maple_logs", CraftLevel: 55, FiremakingLevel: 55, CraftXPTenths: 337, FiremakingXPTenths: 1350},
+	// :39 — mahogany, 60/60, 39.3/157.5.
+	{Name: "mahogany", Obj: "mahogany_logs", CraftLevel: 60, FiremakingLevel: 60, CraftXPTenths: 393, FiremakingXPTenths: 1575},
+	// :40 — yew, 70/70, 50.6/202.5.
+	{Name: "yew", Obj: "yew_logs", CraftLevel: 70, FiremakingLevel: 70, CraftXPTenths: 506, FiremakingXPTenths: 2025},
+	// :41 — camphor, 76/76, 61.2/245.
+	{Name: "camphor", Obj: "camphor_logs", CraftLevel: 76, FiremakingLevel: 76, CraftXPTenths: 612, FiremakingXPTenths: 2450},
+	// :42 — magic, 85/85, 75.9/303.8.
+	{Name: "magic", Obj: "magic_logs", CraftLevel: 85, FiremakingLevel: 85, CraftXPTenths: 759, FiremakingXPTenths: 3038},
+	// :43 — ironwood, 90/90, 80/320.
+	{Name: "ironwood", Obj: "ironwood_logs", CraftLevel: 90, FiremakingLevel: 90, CraftXPTenths: 800, FiremakingXPTenths: 3200},
+	// :44 — redwood, 95/95, 87/350. Plain redwood logs
+	// (19669); redwood pyre logs (19672) build nothing.
+	{Name: "redwood", Obj: "redwood_logs", CraftLevel: 95, FiremakingLevel: 95, CraftXPTenths: 870, FiremakingXPTenths: 3500},
+	// :45 — rosewood, 97/97, 105/420.
+	{Name: "rosewood", Obj: "rosewood_logs", CraftLevel: 97, FiremakingLevel: 97, CraftXPTenths: 1050, FiremakingXPTenths: 4200},
+}
+
 // itemIDConstants maps the one TS ItemIds name the rev-242
 // cache has no gameval for to its id (the cooking
 // itemIDConstants precedent). KINDLING_2 has no gameval:
@@ -222,12 +291,15 @@ var itemIDConstants = map[string]int{
 	"kindling_2": 20799, // Kindling
 }
 
-// IDResolver resolves obj and loc gameval names to ids, the
-// Go form of CacheDefinitions.getObjId / getLocId (the
-// woodcutting IDResolver shape).
+// IDResolver resolves obj, loc, and NPC gameval names to
+// ids, the Go form of CacheDefinitions.getObjId /
+// getLocId / getNpcId (the woodcutting IDResolver shape,
+// extended with the NPC lookup BarbarianPyres' spirit
+// needs).
 type IDResolver interface {
 	ObjID(name string) (int, bool, error)
 	LocID(name string) (int, bool, error)
+	NpcID(name string) (int, bool, error)
 }
 
 // cacheResolver adapts *cache.CacheDefinitions to IDResolver.
@@ -235,6 +307,7 @@ type cacheResolver struct{ defs *cache.CacheDefinitions }
 
 func (r cacheResolver) ObjID(name string) (int, bool, error) { return r.defs.GetObjId(name) }
 func (r cacheResolver) LocID(name string) (int, bool, error) { return r.defs.GetLocId(name) }
+func (r cacheResolver) NpcID(name string) (int, bool, error) { return r.defs.GetNpcId(name) }
 
 // Tables is the loaded Firemaking data: the log rows keyed by
 // resolved item id, the firelighter mapping, the Pyromancer
@@ -272,6 +345,36 @@ type Tables struct {
 	// CampfireID the ordinary campfire loc id.
 	FireID     int
 	CampfireID int
+	// PyreLogs is the 14 BarbarianPyres log rows, in
+	// PYRE_LOGS table order.
+	PyreLogs []*PyreLogRow
+	// PyreByID maps every pyre log item id to its row
+	// (TS PYRE_LOGS, keyed by item id).
+	PyreByID map[int]*PyreLogRow
+	// PyreSiteID is the "Pyre site" loc id (25286,
+	// gameval brut_burned_ground); PyreBoatID the pyre
+	// boat (25265, brut_funeral_pyre3); PyreBoatBonesID
+	// the boat with bones (25266,
+	// brut_funeral_pyre3_bones); PyreLitID the lit pyre
+	// (25267, brut_funeral_pyre3_fire); PyreFloatingID
+	// the floating boat (25293,
+	// brut_pyre_boat_station_launched).
+	PyreSiteID      int
+	PyreBoatID      int
+	PyreBoatBonesID int
+	PyreLitID       int
+	PyreFloatingID  int
+	// ChewedBonesID is the chewed bones item id (11338,
+	// brut_barbarian_bones); MangledBonesID the mangled
+	// bones (11337, brut_barbarian_bones_bad).
+	ChewedBonesID  int
+	MangledBonesID int
+	// MagicLogsID is the magic logs item id (1513), the
+	// diary-credit row's log.
+	MagicLogsID int
+	// FerociousSpiritID is the ferocious barbarian spirit
+	// NPC id (5566, brut_angry_spirit_bad).
+	FerociousSpiritID int
 }
 
 // LogByID returns the lightable row for item id, or nil (TS
@@ -281,6 +384,15 @@ func (t *Tables) LogByID(itemID int) *LogRow {
 		return nil
 	}
 	return t.ByID[itemID]
+}
+
+// PyreLogByID returns the pyre log row for item id, or nil
+// (TS PYRE_LOGS.get). A nil Tables answers nil.
+func (t *Tables) PyreLogByID(itemID int) *PyreLogRow {
+	if t == nil {
+		return nil
+	}
+	return t.PyreByID[itemID]
 }
 
 // LogsID returns the resolved plain-logs item id, or 0
@@ -388,11 +500,24 @@ func Load(r IDResolver) (*Tables, error) {
 		}
 		return id
 	}
+	resolveNpc := func(name string) int {
+		id, ok, err := r.NpcID(name)
+		if err != nil {
+			missing = append(missing, "npc "+name+": "+err.Error())
+			return 0
+		}
+		if !ok {
+			missing = append(missing, "npc "+name+": unknown gameval")
+			return 0
+		}
+		return id
+	}
 	t := &Tables{
 		ByID:              make(map[int]*LogRow, len(logRows)+len(colouredLogRows)),
 		Firelighter:       make(map[int]*LogRow, len(colouredLogRows)),
 		CampfireByFire:    make(map[int]int, len(campfireByFireRows)),
 		TendingAnimations: make(map[int]int, len(tendingAnimationRows)),
+		PyreByID:          make(map[int]*PyreLogRow, len(pyreLogRows)),
 	}
 	for i := range logRows {
 		row := logRows[i]
@@ -442,6 +567,35 @@ func Load(r IDResolver) (*Tables, error) {
 	t.MiningHelmetUnlitID = resolveObj("cave_goblin_mining_helmet_unlit")
 	t.FireID = resolveLoc("fire")
 	t.CampfireID = resolveLoc("forestry_fire")
+	// BarbarianPyres (BarbarianPyres.plugin.js:18-28): the
+	// state locs, the two bones, and the spirit NPC. The
+	// gamevals are the rev-242 cache names for the TS
+	// numeric constants (probe, 2026-12-05): the site
+	// brut_burned_ground, the boats brut_funeral_pyre3 /
+	// _bones / _fire, the floating boat
+	// brut_pyre_boat_station_launched, the bones
+	// brut_barbarian_bones[_bad], the spirit
+	// brut_angry_spirit_bad. The carved-log locs
+	// (25263/25264, brut_funeral_pyre1/2) are never swapped
+	// to upstream — the build goes site -> boat directly —
+	// so they are not resolved.
+	for i := range pyreLogRows {
+		row := pyreLogRows[i]
+		row.ID = resolveObj(row.Obj)
+		t.PyreLogs = append(t.PyreLogs, &row)
+		if row.ID != 0 {
+			t.PyreByID[row.ID] = &row
+		}
+	}
+	t.PyreSiteID = resolveLoc("brut_burned_ground")
+	t.PyreBoatID = resolveLoc("brut_funeral_pyre3")
+	t.PyreBoatBonesID = resolveLoc("brut_funeral_pyre3_bones")
+	t.PyreLitID = resolveLoc("brut_funeral_pyre3_fire")
+	t.PyreFloatingID = resolveLoc("brut_pyre_boat_station_launched")
+	t.ChewedBonesID = resolveObj("brut_barbarian_bones")
+	t.MangledBonesID = resolveObj("brut_barbarian_bones_bad")
+	t.MagicLogsID = resolveObj("magic_logs")
+	t.FerociousSpiritID = resolveNpc("brut_angry_spirit_bad")
 	if len(missing) > 0 {
 		return nil, errors.New("firemaking: unresolved gamevals: " + joinMissing(missing))
 	}

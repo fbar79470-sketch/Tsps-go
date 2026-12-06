@@ -5,6 +5,7 @@
 // (::give, ::clearinv, ...) port into; the registration pattern
 // established here (one Plugin value, one Register function calling
 // api.RegisterCommand per command) is the one they follow.
+// ::unlockprayers (Phase 64) follows it too.
 //
 // The ::item port is faithful to AdminCommands.plugin.js:1623-1635:
 // default amount 1, amount capped at Number.MAX_SAFE_INTEGER, invalid
@@ -33,6 +34,7 @@ import (
 	"math"
 	"strings"
 
+	"tsps-go/internal/content/prayerunlocks"
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
 )
@@ -133,15 +135,48 @@ func itemCommand(e *game.CommandEvent) bool {
 	return true
 }
 
+// unlockPrayersCommand is the ::unlockprayers handler
+// (AdminCommands.plugin.js:1645-1649): the argument picks
+// Preserve (0), Rigour (1) or Augury (2) and the
+// prayer:unlock event grants it. TS indexes
+// [PRESERVE, RIGOUR, AUGURY] with parseIntArg(parts[1])
+// and emits unconditionally: a missing, unparsable or
+// out-of-range argument indexes undefined and the emit
+// carries an undefined prayer, which PrayerUnlocks'
+// handler ignores. Go emits the same way, with prayer
+// -1 for the undefined case (the UnlockPrayerRequest
+// contract ignores it). The command prints nothing and
+// always claims the input, as TS returns true.
+func unlockPrayersCommand(api *plugins.Api, e *game.CommandEvent) bool {
+	if e == nil || e.Player == nil {
+		return false
+	}
+	prayer := -1
+	if len(e.Parts) > 1 {
+		if idx, ok := parseIntArg(e.Parts[1]); ok && idx >= 0 && idx < 3 {
+			prayer = [3]int{game.PrayerPreserve, game.PrayerRigour, game.PrayerAugury}[idx]
+		}
+	}
+	if api != nil {
+		api.EmitCustomEvent(prayerunlocks.UnlockEventName, &prayerunlocks.UnlockPrayerRequest{
+			Player: e.Player, Prayer: prayer,
+		})
+	}
+	return true
+}
+
 // Plugin is the registered AdminCommands plugin value: name and
 // description from the plugin file (AdminCommands.plugin.js:969-970).
-// Only ::item is registered so far; later admin commands register
-// in this same Register function.
+// ::item and ::unlockprayers are registered so far; later admin
+// commands register in this same Register function.
 var Plugin = plugins.Plugin{
 	Name:        "AdminCommands",
 	Description: "Staff commands: teleporting, items and spawns, levels, kicks, mutes and bans, reloading data, and logging and debug tools.",
 	Register: func(api *plugins.Api) {
 		api.RegisterCommand("item", itemCommand, game.RightsAdministrator, "Spawn an item")
+		api.RegisterCommand("unlockprayers", func(e *game.CommandEvent) bool {
+			return unlockPrayersCommand(api, e)
+		}, game.RightsOwner, "Unlock prayer")
 	},
 }
 

@@ -1,13 +1,18 @@
-// Custom events: the prayer:* family from Prayer.plugin.js
-// and the altar/diary events from objects/Altars.plugin.js.
-// Payload types are exported so later content (BoneAltars,
-// the Catacombs, diary content) can construct and answer
-// them; the prayer:bone-restore and prayer:buried shapes
-// are the ones those consumers read.
+// Custom events: the prayer:* family from Prayer.plugin.js,
+// the altar/diary events from objects/Altars.plugin.js, and
+// the bone-altars:* offer contracts from
+// BoneAltars.plugin.js. Payload types are exported so later
+// content (the Catacombs, diary content, Construction's
+// house altars) can construct and answer them; the
+// prayer:bone-restore and prayer:buried shapes are the ones
+// those consumers read.
 
 package prayer
 
-import "tsps-go/internal/game"
+import (
+	"tsps-go/internal/game"
+	"tsps-go/internal/plugins"
+)
 
 // Event names (Prayer.plugin.js register + Altars.plugin.js
 // emit sites).
@@ -56,6 +61,25 @@ const (
 	// TelegrabCheckEventName is "magic:can-telekinetic-grab"
 	// (MagicOnItemPacketListener.ts:225-231).
 	TelegrabCheckEventName = "magic:can-telekinetic-grab"
+	// BoneAltarsOfferEventName is "bone-altars:offer"
+	// (BoneAltars.plugin.js:9-14): another plugin's altar
+	// (Construction's house altars) offers bones through
+	// BoneAltars' loop.
+	BoneAltarsOfferEventName = "bone-altars:offer"
+	// BoneAltarsOfferingEventName is "bone-altars:offering"
+	// (BoneAltars.plugin.js:16-19): content may let a
+	// non-bone be offered as a bone. No Go answerer exists
+	// yet (the Golden God league relic is unported), so the
+	// query fails closed.
+	BoneAltarsOfferingEventName = "bone-altars:offering"
+	// InteractionClearedEventName is
+	// "player:interaction-cleared" (BoneAltars.plugin.js
+	// register): a walk or click clears the player's
+	// interaction and stops the repeating offering. No Go
+	// producer exists yet; the handler is registered anyway
+	// (the mining precedent), and the offering's walk-stop
+	// does not depend on it.
+	InteractionClearedEventName = "player:interaction-cleared"
 )
 
 // BuryRequest is the "prayer:bury" payload
@@ -156,4 +180,90 @@ type AltarNatureEvent struct {
 type NatureQuestPrayerRequest struct {
 	Player  *game.Player
 	Handled bool
+}
+
+// Blessing is one offering's reward from an altar
+// (BoneAltars.plugin.js:10-11: altar.blessing(bone) gives
+// { experience, message } per offering). TS carries the
+// experience as a float (bone.xp times the altar's scale);
+// Go carries the Scale of the bone's burying XP instead, so
+// the offering's XP is the bone's tenths times Scale,
+// truncated to whole XP (the Phase 32 XP-integer-truncation
+// precedent: the Chaos altar's 350% of bones' 4.5 grants 15,
+// not TS's 15.7). A nil *Blessing means the altar is gone
+// (the player left the house, the altar was removed) and
+// the offering stops.
+type Blessing struct {
+	// Scale multiplies the bone's burying XP (the data
+	// altar's xpScale, a house altar's bonus plus lit
+	// burners, 1.0 at a standard pray altar).
+	Scale float64
+	// Message is the spam line sent with the offering
+	// (unless the altar spares the bone, which sends the
+	// altar's SpareMessage instead).
+	Message string
+}
+
+// BoneAltar is an altar bones can be offered on
+// (BoneAltars.plugin.js:10-13: { blessing, spareChance,
+// spareMessage }). Blessing is asked again for every bone,
+// so a house's incense burners going out mid-batch count at
+// once; it returns nil once the altar is gone.
+type BoneAltar struct {
+	// Blessing gives the offering's reward for one bone,
+	// or nil when the altar is gone.
+	Blessing func(bone *BoneRow) *Blessing
+	// SpareChance is the chance an offering keeps its bone
+	// (the Chaos altar's 0.5; 0 elsewhere). The Zealot's
+	// robes roll only when this spare fails.
+	SpareChance float64
+	// SpareMessage is the spam line sent when the altar
+	// spares the bone (the robes' keep is silent and sends
+	// the blessing's Message).
+	SpareMessage string
+}
+
+// BoneAltarsOfferRequest is the "bone-altars:offer" payload
+// (BoneAltars.plugin.js:9-14, offerOnAltar :218-222): offer
+// ItemID on the producer's altar with BoneAltars' loop. The
+// handler sets Handled when the offering starts (the item
+// is a bone, or content counts it as one through
+// "bone-altars:offering"), including the claimed refusals
+// (too few to offer, Prayer level too low). Object is the
+// clicked altar loc and Location its tile; the offering's
+// graphic plays on the footprint tile nearest the player.
+type BoneAltarsOfferRequest struct {
+	Player   *game.Player
+	Object   plugins.GameObject
+	ObjectID int
+	Location game.Location
+	ItemID   int
+	Altar    *BoneAltar
+	Handled  bool
+}
+
+// BoneAltarsOfferingRequest is the "bone-altars:offering"
+// payload (BoneAltars.plugin.js:16-19, offeringFor :62-68):
+// content may let an item that is not a bone be offered as
+// one. An answerer sets BoneItemID to the bone the item
+// counts as (0 = none; it must resolve through
+// "prayer:bone" to a non-nil bone or the offer is refused),
+// Cost to how many of the item one offering takes (a value
+// under 1 reads as 1), and AnyAltar to let the item be
+// offered on any altar one can pray at, at the bone's
+// burying experience. With no answerer the item is not
+// offerable.
+type BoneAltarsOfferingRequest struct {
+	Player     *game.Player
+	ItemID     int
+	BoneItemID int
+	Cost       int
+	AnyAltar   bool
+}
+
+// InteractionClearedEvent is the "player:interaction-cleared"
+// payload (BoneAltars.plugin.js stopOffering): the player
+// whose interaction cleared. No Go producer exists yet.
+type InteractionClearedEvent struct {
+	Player *game.Player
 }

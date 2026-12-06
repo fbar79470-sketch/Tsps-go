@@ -8,7 +8,7 @@
 // The PluginApi interface (PluginTypes.ts:999-1559) declares 108 distinct
 // hook families (on* methods; four have two overloads each and count once:
 // onObjectInteraction, onItemOnObject, onItemOnItem,
-// onItemAction). Seventy-seven get a registration method: the six lifecycle
+// onItemAction). Seventy-eight get a registration method: the six lifecycle
 // families below (Hub.Emit* methods in this file; the coordinator wires
 // the production call sites) plus onCustomEvent (events.go), onCommand
 // (api.go; fired by the command registry through Hub.EmitCommandHooks,
@@ -120,8 +120,13 @@
 // and the onCanEquip / onCanUnequip gates in canequip.go
 // (phase 61: fired by the equip/unequip listener paths through
 // the listeners' gate seams, wired in cmd/server
-// equipmentwiring.go).
-// The other 35 get NO registration method this phase.
+// equipmentwiring.go), and the prayer gate in prayer.go
+// (onPrayerDisabled; phase 64: fired from
+// PrayerHandler.canUse through the game-side
+// CombatHooks.PrayerDisabled seam, wired in cmd/server
+// combatwiring.go; PrayerUnlocks' lock gate is its first
+// consumer).
+// The other 34 get NO registration method this phase.
 // Each is listed below with the missing engine system named. A family
 // gets a method only when its event type can be honestly typed AND an
 // emit site exists or is imminent; no family is silently dropped — if
@@ -264,8 +269,11 @@
 // `onCanStockItem` are ported in shops.go: the shop-open gate and
 // the load-time stock veto.)
 //
-// Prayer & special attack — prayer and special-attack systems NOT STARTED:
-// `onPrayerDisabled`, `onSpecialAttackDisabled`.
+// Prayer & special attack — the special-attack gate has no emit site yet:
+// `onSpecialAttackDisabled`. (`onPrayerDisabled` is ported
+// in prayer.go since phase 64: fired from
+// PrayerHandler.canUse, ahead of its level checks, through
+// the game-side CombatHooks.PrayerDisabled seam.)
 //
 // Consumables & equipment gates — no eat/drink content and no gate call
 // sites at the equip/unequip paths (the equip listener exists but calls no
@@ -318,7 +326,7 @@
 // ported: the command registry fires it through
 // Hub.EmitCommandHooks.)
 //
-// NON-HOOK PluginApi MEMBERS (95 total; 30 ported —
+// NON-HOOK PluginApi MEMBERS (95 total; 32 ported —
 // registerLoginExtension in login.go, getPluginConfig, core, and
 // emitCustomEvent on Api, persistAttribute as Api.PersistAttribute
 // (api.go, Phase 11), registerCommand, getRegisteredCommands,
@@ -356,8 +364,12 @@
 // npcinteraction.go (Phase 33, delegating to
 // Hub.EmitNpcInteraction), and onAnyNpcInteraction as
 // Api.OnAnyNpcInteraction in npcinteraction.go (Phase 41, the
-// generic list Hub.EmitNpcInteraction runs last) — the other
-// 64 have no Go equivalent yet):
+// generic list Hub.EmitNpcInteraction runs last), spawnNpc as
+// Api.SpawnNpc in spawnnpc.go (Phase 54, delegating to the
+// spawner installed through Hub.SetNpcSpawner), and removeNpc
+// as Api.RemoveNpc in removenpc.go (Phase 64, delegating to
+// the remover installed through Hub.SetNpcRemover) — the other
+// 63 have no Go equivalent yet):
 //
 // Engine accessors & logging — no Core surface beyond the scoped Core in
 // core.go; the systems are missing or adapter-owned: `getWorld`,
@@ -377,9 +389,15 @@
 // AreaManagerQuery installed through Hub.SetAreaManager.)
 //
 // Spawning, areas & definitions — NPC drivers and the
-// definition-loader source registry have no plugin seam: `spawnNpc`,
-// `removeNpc`, `registerDefinitionSource`,
+// definition-loader source registry have no plugin seam:
+// `registerDefinitionSource`,
 // `registerNpcInteraction`, `setDeckReach`, `setUsableFromDeck`.
+// (`spawnNpc` was in this group; it is ported as
+// Api.SpawnNpc in spawnnpc.go, delegating to the spawner
+// installed through Hub.SetNpcSpawner. `removeNpc` was in
+// this group; it is ported as Api.RemoveNpc in
+// removenpc.go since phase 64, delegating to the remover
+// installed through Hub.SetNpcRemover.)
 // (`registerArea` was in this group; it is ported as
 // Api.RegisterArea in areas.go, pushing onto the installed
 // AreaRegistry with queue-until-installed semantics.)
@@ -680,6 +698,16 @@ type hookRegistry struct {
 	// TaskManager precedent: an installed engine seam, not a
 	// hook list, held on the registry.
 	npcSpawner func(id int, loc game.Location, owner *game.Player) *game.NPC
+
+	// NPC remover (see removenpc.go): the installed world
+	// NPC remover (nil until the coordinator installs it),
+	// the spawner's pair.
+	npcRemover func(npc *game.NPC) bool
+
+	// Prayer-disabled hooks (see prayer.go): the
+	// first-answer gate PrayerHandler.canUse consults
+	// before its level checks (PluginManager.ts:1689-1695).
+	prayerDisabled []hookEntry[*PrayerDisabledEvent]
 
 	// Interface-action hooks (see interfaces.go): ONE list
 	// shared by the plain and button-filtered registrations,

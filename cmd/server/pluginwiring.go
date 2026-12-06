@@ -19,6 +19,7 @@ import (
 	_ "tsps-go/internal/content/crafting"
 	_ "tsps-go/internal/content/dateminutes"
 	_ "tsps-go/internal/content/doors"
+	_ "tsps-go/internal/content/ectofuntus"
 	_ "tsps-go/internal/content/enchantjewellery"
 	_ "tsps-go/internal/content/firemaking"
 	_ "tsps-go/internal/content/fishing"
@@ -32,6 +33,8 @@ import (
 	_ "tsps-go/internal/content/mining"
 	_ "tsps-go/internal/content/npcdrops"
 	_ "tsps-go/internal/content/prayer"
+	_ "tsps-go/internal/content/prayerunlocks"
+	_ "tsps-go/internal/content/ralosrise"
 	_ "tsps-go/internal/content/runecrafting"
 	_ "tsps-go/internal/content/sailing"
 	_ "tsps-go/internal/content/seekingarrows"
@@ -104,6 +107,19 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 		return nil, err
 	}
 	if err := installPrayerTables(worldDef, defs); err != nil {
+		return nil, err
+	}
+	// Prayer cluster (Phase 64): BoneAltars rides
+	// installPrayerTables; Ectofuntus, Ralos' Rise, and
+	// PrayerUnlocks install their own tables (BarbarianPyres
+	// rides installFiremakingTables).
+	if err := installEctofuntusTables(defs); err != nil {
+		return nil, err
+	}
+	if err := installRalosRiseTables(defs); err != nil {
+		return nil, err
+	}
+	if err := installPrayerUnlocksTables(defs); err != nil {
 		return nil, err
 	}
 	if err := installFiremakingTables(worldDef, defs); err != nil {

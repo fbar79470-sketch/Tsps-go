@@ -245,11 +245,23 @@ func sendTeleportVarbit(p *Player, id, value int) {
 	}
 }
 
-// playerBusy is Player.busy (Player.ts:831-845): an open
+// PlayerBusy is Player.busy (Player.ts:831-845): an open
 // interface, dead, awaiting placement, teleporting, in
-// a modal status, or under a force movement. A nil
-// player reads busy (fail closed).
-func playerBusy(p *Player) bool {
+// a modal status, or under a force movement. Every TS
+// term has a Go seam: GetInterfaceId (interfaceId),
+// Skills().CurrentLevel(SkillHitpoints) (getHitpoints),
+// NeedsPlacement (isNeedsPlacement), Teleporting
+// (isTeleportingReturn), Status (status != NONE — the
+// field plus the trade derivation, status.go), and
+// ForceMovement (forceMovement != null). The interface
+// term reads >= 0 where TS reads > 0: -1 is "none open"
+// on both sides and 0 is never a real open main
+// interface, so the readings agree on production state.
+// Content that
+// must not start mid-modal (the PrayerUnlocks scroll
+// Read flow) gates on this. A nil player reads busy
+// (fail closed).
+func PlayerBusy(p *Player) bool {
 	if p == nil {
 		return true
 	}
@@ -325,7 +337,7 @@ func CheckTeleportReqs(player *Player, destination Location, wildernessLevelLimi
 	if player == nil {
 		return false
 	}
-	if playerBusy(player) {
+	if PlayerBusy(player) {
 		player.SendMessage("You cannot do that right now.")
 		return false
 	}

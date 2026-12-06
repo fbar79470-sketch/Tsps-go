@@ -56,14 +56,15 @@ import (
 //     on the struct InstallDialogueListeners installed, and
 //     never clobbers StartDialogue or EmitOperated.
 //
-// Seam coverage. Twenty-two of the CombatHooks fields are populated —
+// Seam coverage. Twenty-three of the CombatHooks fields are populated —
 // the ones whose hub families Phase 16 ports: OnNpcDeath,
 // OnPlayerDeath, OnCombatHitPrepare, OnCombatHitRoll,
 // OnCombatHitDamage, OnCombatHitResolved,
 // OnCombatAttackDistance, and (Phase 26) OnCanAttack, plus
 // (Phase 27) the four spell fields SpellDisabled,
 // SpellRuneBypass, CheckSpellRuneSource, and
-// ConsumeSpellRuneSource, plus (Phase 28) the five death fields
+// ConsumeSpellRuneSource, plus (Phase 64) PrayerDisabled,
+// plus (Phase 28) the five death fields
 // OnPlayerDefeated, ShouldDropItemsOnDeath,
 // ShouldKeepItemOnDeath, OnPlayerDeathItemDrop, and
 // OnPlayerDeathDrops, plus (Phase 28) the skull trio
@@ -84,7 +85,7 @@ import (
 // OnCombatHitRolled, OnAttackTiming, OnAttackSpeed,
 // ManipulateHit, CanAttack, CheckAmmo,
 // DecrementAmmo, AmmoRecoveryPercent, SpecialAttackCost,
-// PrayerDisabled, ModifyMagicMaxHit, ModifyMagicHitBounds,
+// ModifyMagicMaxHit, ModifyMagicHitBounds,
 // ModifyRangedMaxHit, ModifyDefenceRoll, ModifyAccuracyOutcome,
 // AccuracyScale, OnPlayerRespawn, QueueDelayedDamage,
 // AreaAttackTargets, and RetaliationHomeCheck. (OnCombatHitRolled is a custom event —
@@ -266,6 +267,7 @@ func InstallCombatHooks(hub *plugins.Hub, world *game.World) {
 		return hub.EmitIncomingDamageModifier(target, hit, damage)
 	}
 	game.Hooks.SpellDisabled = spellDisabledAdapter(hub)
+	game.Hooks.PrayerDisabled = prayerDisabledAdapter(hub)
 	game.Hooks.SpellRuneBypass = spellRuneBypassAdapter(hub)
 	game.Hooks.CheckSpellRuneSource = spellRuneSourceCheckAdapter(hub)
 	game.Hooks.ConsumeSpellRuneSource = spellRuneSourceConsumeAdapter(hub)
@@ -850,6 +852,24 @@ func spellDisabledAdapter(hub *plugins.Hub) func(*game.Player, game.Spellbook, i
 			return false
 		}
 		return hub.EmitSpellDisabled(player, spellbook, spellID, spell)
+	}
+}
+
+// prayerDisabledAdapter translates a game prayer-disabled
+// gate query to the hub onPrayerDisabled emit
+// (PluginManager.emitPrayerDisabled, PluginManager.ts:
+// 1689-1695) and returns its mapped refusal: disabled
+// with the hook's message (the emit defaults an empty one
+// to "You cannot use that prayer here.") and messageBox
+// flag, or not-disabled. The game side delivers the
+// refusal (chat or statement dialogue, glow off first —
+// combat_prayer.go).
+func prayerDisabledAdapter(hub *plugins.Hub) func(*game.Player, int) (bool, string, bool) {
+	return func(player *game.Player, prayer int) (bool, string, bool) {
+		if hub == nil {
+			return false, "", false
+		}
+		return hub.EmitPrayerDisabled(player, prayer)
 	}
 }
 

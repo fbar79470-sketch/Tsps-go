@@ -59,3 +59,22 @@ type FiremakingSuccessPayload struct {
 type interactionClearedEvent struct {
 	Player *game.Player
 }
+
+// BarbarianPyreBuiltEventName is the custom-event name for
+// a chewed-bones magic-log pyre boat built
+// (BarbarianPyres.plugin.js:211). The Kandarin diary task
+// consumes it upstream; no Go diary package answers yet,
+// so the emit is inert until diaries land (the plan §1.2
+// emit-anyway decision).
+const BarbarianPyreBuiltEventName = "barbarian-pyre:built"
+
+// BarbarianPyreBuiltPayload is the "barbarian-pyre:built"
+// emit (BarbarianPyres.plugin.js:210-212): chewed bones
+// placed on a magic-log pyre boat. LogsID is the magic
+// logs id and BonesID the chewed bones id — the emit
+// fires for that pair only.
+type BarbarianPyreBuiltPayload struct {
+	Player  *game.Player
+	LogsID  int
+	BonesID int
+}

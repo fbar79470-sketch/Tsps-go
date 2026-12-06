@@ -339,6 +339,43 @@ func PrayerConfigID(prayer int) int {
 	return prayerTable[prayer].configID
 }
 
+// PrayerName returns a prayer's formatted name
+// (PrayerData.getPrayerName, PrayerHandler.ts:684-686:
+// "Protect from Melee", "Rigour"), or "" for an
+// out-of-range prayer. Content refusal messages name
+// prayers through it (e.g. the King's Ransom lock line)
+// without restating the table.
+func PrayerName(prayer int) string {
+	if prayer < 0 || prayer >= PrayerCount {
+		return ""
+	}
+	return prayerTable[prayer].name
+}
+
+// SyncPrayerUpgrade lights a learnt upgrade's own varbit
+// when its slot prayer is already on
+// (PrayerHandler.syncUpgrade, PrayerHandler.ts:85-89):
+// Deadeye's 16090 over Eagle Eye, Mystic Vigour's 16091
+// over Mystic Might. It sends 1 only when the upgrade is
+// learnt and the slot is active; an unlearnt upgrade, an
+// inactive slot, and a prayer with no upgrade row send
+// nothing (the deactivate path already sent 0 —
+// prayerGlowOff). The upgrade varbit ids stay unexported:
+// content syncs through this helper after a scroll learn
+// or a login unlock sync.
+func SyncPrayerUpgrade(player *Player, prayer int) {
+	if player == nil {
+		return
+	}
+	up, ok := prayerUpgradeLearnt(player, prayer)
+	if !ok {
+		return
+	}
+	if PrayerActive(&player.Mobile, prayer) {
+		prayerSendVarbit(player, up.varbit, 1)
+	}
+}
+
 // PrayerForButton maps a prayer-book button (child) id to its
 // prayer, reporting whether the button is a prayer button at
 // all (PrayerData.actionButton, built from the same button
@@ -462,25 +499,77 @@ type PrayerActivatedEvent struct {
 	PrayerID int
 }
 
+// prayerDisabledDefaultMessage is the refusal
+// emitPrayerDisabled returns when a hook disables a prayer
+// without giving a message (PluginManager.ts:1693). The
+// hub emit already defaults an empty message; the game
+// gate re-defaults so the seam contract holds for any
+// Hooks.PrayerDisabled implementation, wired or direct.
+const prayerDisabledDefaultMessage = "You cannot use that prayer here."
+
+// prayerDisabledGate consults Hooks.PrayerDisabled (the
+// onPrayerDisabled gate, PrayerHandler.ts:322): disabled
+// true refuses the prayer, with the refusal message
+// (defaulted when the hook gave none) and whether it
+// shows in a statement dialogue. A nil hook disables
+// nothing.
+func prayerDisabledGate(player *Player, prayer int) (disabled bool, message string, messageBox bool) {
+	if Hooks.PrayerDisabled == nil {
+		return false, "", false
+	}
+	disabled, message, messageBox = Hooks.PrayerDisabled(player, prayer)
+	if disabled && message == "" {
+		message = prayerDisabledDefaultMessage
+	}
+	return disabled, message, messageBox
+}
+
+// prayerMessageBox shows a prayer refusal in the chatbox's
+// messagebox (PrayerHandler.messageBox,
+// PrayerHandler.ts:312-318): a one-entry statement chain
+// through the dialogue manager, so "Click here to
+// continue" closes it. A player with no dialogue manager
+// (a zero-value Player) drops the box.
+func prayerMessageBox(player *Player, text string) {
+	if player == nil {
+		return
+	}
+	if dm := player.GetDialogueManager(); dm != nil {
+		dm.StartDialogues(NewDialogueChainBuilder().Add(NewStatementDialogue(0, text)))
+	}
+}
+
 // CanUsePrayer reports whether player may use prayer,
 // returning the refusal message for the widget branch to
 // send ("" when the refusal carries no message). It ports
-// ONLY the canUse checks ActivatePrayer does not have
+// the canUse checks the widget branch needs
 // (PrayerHandler.canUse, PrayerHandler.ts:320-399), in TS
-// order: the Prayer level requirement, the Deadeye 62 /
-// Mystic Vigour 63 upgrade levels, Chivalry Defence 65,
-// Piety / Rigour / Augury Defence 70, and Protect Item
-// with a red skull. The prayer-block, duel, and
-// PrayerDisabled checks already live in ActivatePrayer and
-// are NOT duplicated here. Levels are max levels (TS
-// getMaxLevel). On refusal the caller sends the message and
-// sendVarbit(configId, 0) (TS canUse with msg=true); the
-// Protect Item + red skull refusal is silent (the statement
-// dialogue is commented out in TS, :379), so it returns an
-// empty refusal string.
+// order: FIRST the onPrayerDisabled gate (the lock
+// refusal beats every level refusal, :322-329), then the
+// Prayer level requirement, the Deadeye 62 / Mystic
+// Vigour 63 upgrade levels, Chivalry Defence 65, Piety /
+// Rigour / Augury Defence 70, and Protect Item with a red
+// skull. The prayer-block and duel checks live in
+// ActivatePrayer and are NOT duplicated here. Levels are
+// max levels (TS getMaxLevel). On refusal the caller sends
+// the message and sendVarbit(configId, 0) (TS canUse with
+// msg=true); a messageBox refusal is the one exception —
+// CanUsePrayer opens the statement dialogue itself and
+// returns "", so the caller sends only the glow-off
+// varbit and never also a chat line. The Protect Item +
+// red skull refusal is silent (the statement dialogue is
+// commented out in TS, :379), so it returns an empty
+// refusal string.
 func CanUsePrayer(player *Player, prayer int) (bool, string) {
 	if player == nil || prayer < 0 || prayer >= PrayerCount {
 		return false, ""
+	}
+	if disabled, message, messageBox := prayerDisabledGate(player, prayer); disabled {
+		if messageBox {
+			prayerMessageBox(player, message)
+			return false, ""
+		}
+		return false, message
 	}
 	skills := player.Skills()
 	row := prayerTable[prayer]
@@ -511,6 +600,13 @@ func CanUsePrayer(player *Player, prayer int) (bool, string) {
 // false (with a message) when the prayer is disabled by
 // content, when a protection prayer is blocked by the prayer
 // block, or when the player has no Prayer points. The
+// onPrayerDisabled gate is consulted here as well as in
+// CanUsePrayer: direct content callers reach ActivatePrayer
+// without the widget branch's CanUsePrayer first, and TS
+// reaches canUse from activatePrayer itself
+// (PrayerHandler.ts:222-224). The widget path therefore
+// consults the gate twice (once per function); the gate is
+// a pure query, so the second consult only re-answers. The
 // per-prayer LEVEL requirements in TS canUse (Prayer level,
 // and Defence 70 for some prayers) are NOT checked here —
 // they are enforced by the interface layer (CanUsePrayer,
@@ -519,8 +615,11 @@ func CanUsePrayer(player *Player, prayer int) (bool, string) {
 // upgrade varbit 1 when the upgrade is learnt), the
 // activation sound plays, and the prayer:activated event
 // fires (PrayerHandler.ts:285-294). On refusal the glow
-// goes off (TS canUse with msg=true sends varbit 0), and
-// the no-points refusal also plays PRAYER_INSUFFICIENT
+// goes off (TS canUse with msg=true sends varbit 0), a
+// disabled refusal then shows its message (chat, or the
+// statement dialogue when messageBox — TS order: varbit
+// first, then the message, :326-328), and the no-points
+// refusal also plays PRAYER_INSUFFICIENT
 // (PrayerHandler.ts:218-222). Player-only: the function
 // takes a *Player, so NPC paths never send varbits or
 // sounds. The conflict reset sends the displaced prayers'
@@ -530,8 +629,13 @@ func ActivatePrayer(player *Player, prayer int) bool {
 	if player == nil || prayer < 0 || prayer >= PrayerCount {
 		return false
 	}
-	if Hooks.PrayerDisabled != nil && Hooks.PrayerDisabled(player, prayer) {
+	if disabled, message, messageBox := prayerDisabledGate(player, prayer); disabled {
 		prayerGlowOff(player, prayer)
+		if messageBox {
+			prayerMessageBox(player, message)
+		} else {
+			player.SendMessage(message)
+		}
 		return false
 	}
 	// PrayerHandler.canUse: while the prayer block (from

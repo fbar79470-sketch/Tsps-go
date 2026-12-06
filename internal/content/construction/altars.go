@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"tsps-go/internal/cache"
+	"tsps-go/internal/content/prayer"
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
 )
@@ -281,6 +282,40 @@ func (s *shared) findFurniture(p *game.Player, objectID int) (*House, RoomPositi
 	return house, RoomPosition{}, nil, b, ""
 }
 
+// findFurnitureAt resolves the furniture standing at one
+// tile: the instance placement at loc wins, so two pieces
+// sharing a loc id (the chapel's two incense burners) stay
+// distinct — findFurniture's object-id scan returns the
+// first match. The scan remains the fallback (no live
+// instance, or the click tile is not the placement origin);
+// placed reports whether the instance placement matched,
+// with its raw local tile for per-placement state keys.
+func (s *shared) findFurnitureAt(p *game.Player, objectID int, loc game.Location, typ int) (*House, RoomPosition, *RoomSave, *Buildable, string, int, int, bool) {
+	house := houseFor(p)
+	if house == nil || house.Save == nil || !s.tablesOK() {
+		return nil, RoomPosition{}, nil, nil, "", 0, 0, false
+	}
+	if inst := s.houseInstance(house); inst != nil {
+		if saved := inst.getFurnitureAt(loc, objectID, typ); saved != nil {
+			if room := house.RoomAt(saved.position.Floor, saved.position.X, saved.position.Y); room != nil {
+				if b := s.tables.BuildableByKey[saved.buildableKey]; b != nil {
+					return house, saved.position, room, b, saved.hotspotKey, saved.localX, saved.localY, true
+				}
+			}
+		}
+	}
+	h, pos, room, b, hotspot := s.findFurniture(p, objectID)
+	return h, pos, room, b, hotspot, 0, 0, false
+}
+
+// burnerKey is the per-placement lit-burner state key: the
+// chapel's two burners share one hotspot, so the hotspot
+// key alone would merge them (TS keys litBurners by the
+// furniture object itself, Altars.Construction.js:28).
+func burnerKey(pos RoomPosition, hotspot string, localX, localY int) string {
+	return fmt.Sprintf("%s@%d,%d", furnitureKey(pos, hotspot), localX, localY)
+}
+
 // furnitureKey is the per-furniture extra-state key for a room
 // position + hotspot.
 func furnitureKey(pos RoomPosition, hotspot string) string {
@@ -484,7 +519,12 @@ func expireHouseBurners(house *House, now int64) {
 }
 
 // litBurnerCount counts the lit burners in the altar's room,
-// at most 2 (Altars.Construction.js:46-56).
+// at most 2 (Altars.Construction.js:46-56): TS counts the
+// room's per-location furniture entries, so the chapel's
+// two burners (one hotspot, two placements) count
+// separately. With a live instance the count runs per
+// placement; without one (unit fixtures) it falls back to
+// the per-hotspot key lightHouseBurner also uses then.
 func (s *shared) litBurnerCount(house *House, pos RoomPosition) int {
 	expireHouseBurners(house, s.cycle())
 	lit := litBurners[house]
@@ -496,8 +536,17 @@ func (s *shared) litBurnerCount(house *House, pos RoomPosition) int {
 		return 0
 	}
 	count := 0
+	inst := s.houseInstance(house)
 	for hotspot, key := range room.FurnitureMap() {
 		if !altarBurners[key] {
+			continue
+		}
+		if inst != nil {
+			for _, placement := range inst.hotspotPlacements(room.Key(), hotspot) {
+				if until, ok := lit[burnerKey(pos, hotspot, placement.localX, placement.localY)]; ok && until > s.cycle() {
+					count++
+				}
+			}
 			continue
 		}
 		if until, ok := lit[furnitureKey(pos, hotspot)]; ok && until > s.cycle() {
@@ -518,7 +567,11 @@ func (s *shared) lightHouseBurner(ev *plugins.ObjectInteractionEvent) bool {
 	if ev == nil || ev.Player == nil || !s.tablesOK() {
 		return false
 	}
-	house, pos, _, b, hotspot := s.findFurniture(ev.Player, ev.ObjectID)
+	typ := 10
+	if ev.Object != nil {
+		typ = ev.Object.Type()
+	}
+	house, pos, _, b, hotspot, localX, localY, placed := s.findFurnitureAt(ev.Player, ev.ObjectID, ev.Location, typ)
 	if b == nil || !altarBurners[b.Key] {
 		return false
 	}
@@ -546,40 +599,75 @@ func (s *shared) lightHouseBurner(ev *plugins.ObjectInteractionEvent) bool {
 	// tail is a uniform draw — use the cycle + 200 + level
 	// here and let the random tail stay unmodelled (a few
 	// ticks either way on a cosmetic timer).
-	lit[furnitureKey(pos, hotspot)] = s.cycle() + 200 + int64(level)
+	key := furnitureKey(pos, hotspot)
+	if placed {
+		key = burnerKey(pos, hotspot, localX, localY)
+	}
+	lit[key] = s.cycle() + 200 + int64(level)
 	p.PerformAnimation(s.seqID("human_light_torch"), 0)
 	p.Skills().AddExperiences(game.SkillFiremaking, 50)
 	return true
 }
 
 // offerHouseBones offers bones on a house altar
-// (Altars.Construction.js:70-79): the offer goes through the
-// "bone-altars:offer" producer. BoneAltars is NOT STARTED
-// (gap 35), so with no producer the offer fails closed — the
-// map payload carries "handled", and only a producer setting
-// it true claims the use. Prayer at the altar itself is the
-// Prayer plugin's handler and is unaffected.
+// (Altars.Construction.js:70-79): the offer goes through
+// BoneAltars' loop via the typed "bone-altars:offer"
+// request, whose Blessing closure re-queries the house,
+// the altar furniture and the lit burners for every bone
+// (houseBlessing, Altars.Construction.js:58-68), so a
+// burner going out mid-batch counts at once and leaving
+// the house ends the offering. BoneAltars sets Handled
+// when the offering starts (the item is a bone); anything
+// else falls through unhandled. Prayer at the altar itself
+// is the Prayer plugin's handler and is unaffected.
 func (s *shared) offerHouseBones(ev *plugins.ItemOnObjectEvent) bool {
 	if ev == nil || ev.Player == nil || !s.tablesOK() {
 		return false
 	}
-	house, pos, _, b, _ := s.findFurniture(ev.Player, ev.ObjectID)
+	typ := 10
+	if ev.Object != nil {
+		typ = ev.Object.Type()
+	}
+	house, _, _, b, _, _, _, _ := s.findFurnitureAt(ev.Player, ev.ObjectID, ev.Location, typ)
 	if b == nil {
 		return false
 	}
-	multiplier, ok := altarBonus[b.Key]
-	if !ok {
+	if _, ok := altarBonus[b.Key]; !ok {
 		return false
 	}
-	lit := s.litBurnerCount(house, pos)
-	request := map[string]any{
-		"player": ev.Player, "itemId": ev.ItemID,
-		"altarBonus": multiplier, "litBurners": lit,
-		"message": offeringMessages[lit],
-		"handled": false,
+	player, objectID, altarLoc := ev.Player, ev.ObjectID, ev.Location
+	altar := &prayer.BoneAltar{
+		Blessing: func(bone *prayer.BoneRow) *prayer.Blessing {
+			// The room must be non-nil: findFurniture's
+			// fallback (the buildable owning the loc, no
+			// room placed) is not a standing altar — TS
+			// getFurnitureAt answers null once the altar
+			// is removed, and the blessing ends.
+			h, pos, room, furniture, _, _, _, _ := s.findFurnitureAt(player, objectID, altarLoc, typ)
+			if h == nil || h != house || room == nil || furniture == nil {
+				return nil
+			}
+			multiplier, ok := altarBonus[furniture.Key]
+			if !ok {
+				return nil
+			}
+			lit := s.litBurnerCount(h, pos)
+			return &prayer.Blessing{
+				Scale:   multiplier + 0.5*float64(lit),
+				Message: offeringMessages[lit],
+			}
+		},
 	}
-	s.emitEvent("bone-altars:offer", request)
-	if handled, _ := request["handled"].(bool); handled {
+	request := &prayer.BoneAltarsOfferRequest{
+		Player:   ev.Player,
+		Object:   ev.Object,
+		ObjectID: ev.ObjectID,
+		Location: ev.Location,
+		ItemID:   ev.ItemID,
+		Altar:    altar,
+	}
+	s.emitEvent(prayer.BoneAltarsOfferEventName, request)
+	if request.Handled {
 		ev.Handled = true
 		return true
 	}
@@ -594,7 +682,9 @@ func (s *shared) offerHouseBones(ev *plugins.ItemOnObjectEvent) bool {
 // an altar or a burner).
 func (s *shared) registerAltars(api *plugins.Api) {
 	api.OnObjectInteraction(func(ev *plugins.ObjectInteractionEvent) {
-		if ev == nil || ev.Option != "Light" {
+		// The event option is lower-cased by the emit fill-in
+		// (named handlers match the raw text instead).
+		if ev == nil || ev.Option != "light" {
 			return
 		}
 		if s.lightHouseBurner(ev) {

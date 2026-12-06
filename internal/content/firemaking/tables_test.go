@@ -43,6 +43,7 @@ func loadRealTables(t *testing.T) (*Tables, *cache.CacheDefinitions) {
 type fixtureResolver struct {
 	objs map[string]int
 	locs map[string]int
+	npcs map[string]int
 }
 
 func (r fixtureResolver) ObjID(name string) (int, bool, error) {
@@ -55,9 +56,15 @@ func (r fixtureResolver) LocID(name string) (int, bool, error) {
 	return id, ok, nil
 }
 
+func (r fixtureResolver) NpcID(name string) (int, bool, error) {
+	id, ok := r.npcs[name]
+	return id, ok, nil
+}
+
 func newFixtureResolver() fixtureResolver {
 	objs := make(map[string]int)
 	locs := make(map[string]int)
+	npcs := make(map[string]int)
 	for i, row := range logRows {
 		objs[row.Obj] = 1000 + i
 		locs[row.FireLoc] = 21000
@@ -89,7 +96,18 @@ func newFixtureResolver() fixtureResolver {
 	objs["cave_goblin_mining_helmet_unlit"] = 5014
 	locs["fire"] = 21000
 	locs["forestry_fire"] = 22000
-	return fixtureResolver{objs: objs, locs: locs}
+	// BarbarianPyres ids at their real rev-242 values, so
+	// the pyre tests read like the upstream ones. The pyre
+	// log rows share the logRows gamevals above.
+	locs["brut_burned_ground"] = 25286
+	locs["brut_funeral_pyre3"] = 25265
+	locs["brut_funeral_pyre3_bones"] = 25266
+	locs["brut_funeral_pyre3_fire"] = 25267
+	locs["brut_pyre_boat_station_launched"] = 25293
+	objs["brut_barbarian_bones"] = 11338
+	objs["brut_barbarian_bones_bad"] = 11337
+	npcs["brut_angry_spirit_bad"] = 5566
+	return fixtureResolver{objs: objs, locs: locs, npcs: npcs}
 }
 
 // fixtureID returns the fixture id for an obj gameval.

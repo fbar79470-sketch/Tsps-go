@@ -9,15 +9,31 @@ import (
 // NPC spawner wiring (phase 54, see
 // internal/plugins/spawnnpc.go): installs the world NPC spawner
 // on the Hub, closing over the world and the definition sources
-// (npcHitpointsSource / npcDefinitionSource, definitionwiring.go).
-// Installed after the definition load (the hitpoints and
-// definition sources read the loaded Store) and before the
-// engine starts. A nil hub or world installs nothing: Api
-// .SpawnNpc then returns nil.
+// (npcHitpointsSource / npcDefinitionSource, definitionwiring.go),
+// plus its pair, the world NPC remover (phase 64, see
+// internal/plugins/removenpc.go). Installed after the
+// definition load (the hitpoints and definition sources read
+// the loaded Store) and before the engine starts. A nil hub
+// or world installs nothing: Api.SpawnNpc then returns nil
+// and Api.RemoveNpc returns false.
 func installNpcSpawner(hub *plugins.Hub, world *game.World, store *definition.Store) {
 	if hub == nil || world == nil {
 		return
 	}
+	// The remover (PluginManager.removeNpc,
+	// PluginManager.ts:1084-1100): mark the NPC to skip the
+	// default respawn, then queue its removal — the NPC
+	// leaves on the next cycle (World.QueueRemoveNPC
+	// ignores unknown indices and duplicates). True means
+	// the removal was handed to the world.
+	hub.SetNpcRemover(func(npc *game.NPC) bool {
+		if npc == nil {
+			return false
+		}
+		npc.SetSkipDefaultRespawn(true)
+		world.QueueRemoveNPC(npc.Index)
+		return true
+	})
 	hp := npcHitpointsSource(store)
 	defs := npcDefinitionSource(store)
 	// Thrall summons (Phase 63) spawn through the same

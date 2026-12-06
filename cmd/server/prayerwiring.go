@@ -22,6 +22,12 @@ import (
 // server; the members-world flag is still installed, as it
 // does not depend on the cache.
 //
+// The BoneAltars tables (Phase 64) install the same way:
+// the offering seq/spotanim, the Chaos altar loc and the
+// Zealot's robes objs resolve against the cache, fail the
+// boot when a gameval is missing, and stay uninstalled
+// (handlers no-op) with nil defs.
+//
 // The members half of the TS sequential-burying check arrives
 // here too (Prayer.plugin.js:340-341, isMembersWorld gate):
 // the world definition's MembersWorld flag, and an isMembers
@@ -45,5 +51,10 @@ func installPrayerTables(worldDef *config.World, defs *cache.CacheDefinitions) e
 		item := defs.GetItem(id)
 		return item != nil && item.IsMembers
 	})
+	boneAltarsTables, err := prayer.LoadBoneAltarsFromCache(defs)
+	if err != nil {
+		return fmt.Errorf("loading bone altars tables: %w", err)
+	}
+	prayer.SetBoneAltarsTables(boneAltarsTables)
 	return nil
 }

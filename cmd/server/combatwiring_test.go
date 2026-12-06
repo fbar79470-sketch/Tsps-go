@@ -299,8 +299,9 @@ func TestInstallCombatHooksPopulatesSeam(t *testing.T) {
 		game.Hooks.ModifyIncomingDamage == nil ||
 		game.Hooks.SpellDisabled == nil || game.Hooks.SpellRuneBypass == nil ||
 		game.Hooks.CheckSpellRuneSource == nil || game.Hooks.ConsumeSpellRuneSource == nil ||
+		game.Hooks.PrayerDisabled == nil ||
 		game.Hooks.ApplySkull == nil || game.Hooks.IsSkulled == nil || game.Hooks.ExtendSkull == nil {
-		t.Fatal("the twenty-two ported seam fields must be populated")
+		t.Fatal("the twenty-three ported seam fields must be populated")
 	}
 	// The table-only families stay unset: the zero seam is inert.
 	if game.Hooks.OnPlayerBeforeDeath != nil ||
@@ -969,7 +970,42 @@ func TestInstallCombatHooksSpellSeamsNilHub(t *testing.T) {
 	game.Hooks = game.CombatHooks{}
 	InstallCombatHooks(nil, world)
 	if game.Hooks.SpellDisabled != nil || game.Hooks.SpellRuneBypass != nil ||
-		game.Hooks.CheckSpellRuneSource != nil || game.Hooks.ConsumeSpellRuneSource != nil {
+		game.Hooks.CheckSpellRuneSource != nil || game.Hooks.ConsumeSpellRuneSource != nil ||
+		game.Hooks.PrayerDisabled != nil {
 		t.Fatal("nil hub must leave the spell seam fields unset")
+	}
+}
+
+func TestInstallCombatHooksPrayerSeam(t *testing.T) {
+	saveCombatHooks(t)
+	world := game.NewWorld(game.Location{X: 3000, Y: 3000})
+	hub := combatTestHub(t, func(api *plugins.Api) {
+		api.OnPrayerDisabled(func(ev *plugins.PrayerDisabledEvent) {
+			if ev.Prayer == game.PrayerRigour {
+				ev.Disabled = plugins.BoolPtr(true)
+				ev.Message = "You have not unlocked that prayer."
+				ev.MessageBox = true
+			}
+			if ev.Prayer == game.PrayerPreserve {
+				ev.Disabled = plugins.BoolPtr(true)
+			}
+		})
+	})
+	InstallCombatHooks(hub, world)
+
+	player := game.NewPlayer("pray-er", game.Location{X: 3000, Y: 3000})
+	// The Rigour hook disables with its message and box.
+	disabled, message, box := game.Hooks.PrayerDisabled(player, game.PrayerRigour)
+	if !disabled || message != "You have not unlocked that prayer." || !box {
+		t.Fatalf("PrayerDisabled(Rigour) = (%v, %q, %v), want (true, lock message, true)", disabled, message, box)
+	}
+	// A bare disable takes the emit's default message.
+	disabled, message, box = game.Hooks.PrayerDisabled(player, game.PrayerPreserve)
+	if !disabled || message != "You cannot use that prayer here." || box {
+		t.Fatalf("PrayerDisabled(Preserve) = (%v, %q, %v), want (true, default message, false)", disabled, message, box)
+	}
+	// An unhooked prayer passes.
+	if disabled, _, _ := game.Hooks.PrayerDisabled(player, game.PrayerThickSkin); disabled {
+		t.Fatal("PrayerDisabled(Thick Skin) disabled, want pass")
 	}
 }

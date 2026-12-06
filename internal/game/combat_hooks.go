@@ -376,10 +376,17 @@ type CombatHooks struct {
 	// Hub.ConsumeSpellRuneSource). Nil is a no-op.
 	ConsumeSpellRuneSource func(player *Player, items []Item)
 
-	// PrayerDisabled answers whether a prayer is disabled for
-	// a player by content (PrayerHandler.canUse plugin gate).
-	// Nil means no prayer is disabled.
-	PrayerDisabled func(player *Player, prayer int) bool
+	// PrayerDisabled is the onPrayerDisabled first-answer
+	// gate (PluginManager.emitPrayerDisabled,
+	// PluginManager.ts:1689-1695; the hub side is
+	// Hub.EmitPrayerDisabled, internal/plugins/prayer.go).
+	// Disabled true refuses the prayer with Message: shown
+	// in the chatbox, or in a statement dialogue when
+	// MessageBox is set (PrayerHandler.canUse,
+	// PrayerHandler.ts:320-329). It is consulted before
+	// every level check, so a lock refusal beats a level
+	// refusal. Nil means no prayer is disabled.
+	PrayerDisabled func(player *Player, prayer int) (disabled bool, message string, messageBox bool)
 
 	// QuestGate answers whether a quest requirement is
 	// satisfied for a player (ArceuusTeleportSpell.cast,

@@ -107,3 +107,54 @@ func TestInstallNpcSpawnerHandsOwnerPrivateAreaToNpc(t *testing.T) {
 		t.Fatalf("spawned NPC private area after 3 cycles = %v, want the owner's %v", npc.PrivateArea(), owner.PrivateArea())
 	}
 }
+
+// NPC-remover wiring tests (phase 64): the production
+// remover queues a registered NPC's removal, and the next
+// world cycle drains it out of the world.
+func TestInstallNpcRemoverQueuesAndDrains(t *testing.T) {
+	world := game.NewWorld(game.Location{X: 3000, Y: 3000})
+	var api *plugins.Api
+	hub := plugins.NewHub([]plugins.Plugin{{
+		Name:     "RemoveProbe",
+		Register: func(a *plugins.Api) { api = a },
+	}}, plugins.HubOptions{Logger: discardLogger()})
+	hub.Load()
+	installNpcSpawner(hub, world, nil)
+	if api == nil {
+		t.Fatal("plugin Register never ran")
+	}
+	if hub.NpcRemover() == nil {
+		t.Fatal("installNpcSpawner must install the remover alongside the spawner")
+	}
+	npc := api.SpawnNpc(100, game.Location{X: 3001, Y: 3000, Z: 0}, nil)
+	if npc == nil {
+		t.Fatal("SpawnNpc returned nil")
+	}
+	world.Process()
+	if !npc.IsRegistered() {
+		t.Fatal("spawned NPC must be registered after one world cycle")
+	}
+	if !api.RemoveNpc(npc) {
+		t.Fatal("RemoveNpc = false, want the removal queued")
+	}
+	// Still registered until the removal queue drains.
+	if !npc.IsRegistered() {
+		t.Fatal("NPC left before the removal queue drained")
+	}
+	world.Process()
+	if npc.IsRegistered() {
+		t.Fatal("NPC still registered after the removal drained")
+	}
+	if _, ok := world.NPCs().Get(npc.GetIndex()); ok {
+		t.Fatal("NPC still in the world list after removal")
+	}
+	// Removing again still hands the request to the world
+	// (QueueRemoveNPC ignores the unknown index).
+	if !api.RemoveNpc(npc) {
+		t.Fatal("second RemoveNpc = false, want true (queued, then ignored by the world)")
+	}
+	// A nil NPC is refused by the seam itself.
+	if api.RemoveNpc(nil) {
+		t.Fatal("RemoveNpc(nil) = true, want false")
+	}
+}

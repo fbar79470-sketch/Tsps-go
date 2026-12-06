@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"tsps-go/internal/cache"
+	"tsps-go/internal/content/prayer"
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
 )
@@ -366,25 +367,229 @@ func TestLightHouseBurnerLevelGate(t *testing.T) {
 	}
 }
 
-func TestOfferHouseBonesFailsClosed(t *testing.T) {
+// c1BurnerDefinition is a fake burner definition whose first
+// interaction is the raw "Light" text.
+type c1BurnerDefinition struct{ id int }
+
+func (d c1BurnerDefinition) ID() int                   { return d.id }
+func (d c1BurnerDefinition) Name() string              { return "Incense burner" }
+func (d c1BurnerDefinition) SizeX() int                { return 1 }
+func (d c1BurnerDefinition) SizeY() int                { return 1 }
+func (d c1BurnerDefinition) BlockingMask() int         { return 0 }
+func (d c1BurnerDefinition) Interactions() []string    { return []string{"Light", "", "", "", "Remove"} }
+func (d c1BurnerDefinition) IsClippedDecoration() bool { return false }
+
+// TestLightBurnerThroughHubEmit is the Phase 64 regression for
+// the dead Light option: the emit fill-in lower-cases the
+// event option ("light"), and the registered generic handler
+// compared against "Light", so burner lighting never fired in
+// production (the direct lightHouseBurner tests above bypass
+// the option gate). The click must travel the real emit path.
+func TestLightBurnerThroughHubEmit(t *testing.T) {
+	s, _ := c1TestShared(t)
+	p, _ := c1TestPlayer("AltarEmit")
+	c1SetSkill(p, game.SkillFiremaking, 30)
+	house := c1House(t, s, p, "CHAPEL", map[string]string{"burner": "INCENSE_BURNER"})
+	burnerID := c1ObjectID(s, "INCENSE_BURNER")
+	if burnerID == 0 {
+		t.Skip("INCENSE_BURNER has no loc id")
+	}
+	p.Inventory().Adds(s.objID("tinderbox", "Tinderbox"), 1)
+	p.Inventory().Adds(s.objID("marrentill", "Marrentill"), 1)
+	hub := plugins.NewHub([]plugins.Plugin{{
+		Name: "ConstructionAltarsTest",
+		Register: func(api *plugins.Api) {
+			s.registerAltars(api)
+		},
+	}}, plugins.HubOptions{})
+	hub.Load()
+	ev := &plugins.ObjectInteractionEvent{
+		Player:     p,
+		Object:     game.NewGameObject(burnerID, game.Location{X: 3200, Y: 3200, Z: 0}, 10, 0, nil),
+		ObjectID:   burnerID,
+		ClickType:  1,
+		Definition: c1BurnerDefinition{id: burnerID},
+		// The production listener lower-cases the option and
+		// marks it present (objectaction.go), so the emit
+		// fill-in never runs: the handler sees "light".
+		Option:    "light",
+		HasOption: true,
+	}
+	if !hub.EmitObjectInteraction(ev) {
+		t.Fatal("EmitObjectInteraction did not claim the Light click")
+	}
+	if got := s.litBurnerCount(house, RoomPosition{Floor: 1, X: 4, Y: 4}); got != 1 {
+		t.Errorf("litBurnerCount = %d; want 1", got)
+	}
+}
+
+// TestLightBothChapelBurners is the Phase 64 regression for
+// the merged-burner count: the chapel's two burners share
+// the LAMP hotspot (two template placements), and the lit
+// state was keyed by hotspot alone, so lighting both still
+// counted one (TS keys litBurners by the furniture object,
+// Altars.Construction.js:28, and counts per-location
+// entries, :46-56). Both placements must count.
+func TestLightBothChapelBurners(t *testing.T) {
+	s, inst := testInstance(t)
+	save := defaultHouse()
+	room := SetRoomAt(save, 1, 4, 4, "CHAPEL", 0)
+	if room == nil {
+		t.Fatal("SetRoomAt(CHAPEL) returned nil")
+	}
+	room.SetFurniture("LAMP", "MARBLE_BURNER")
+	house := &House{Save: save}
+	inst.house = house
+	if s.instances == nil {
+		s.instances = map[*House]*PlayerHouseInstance{}
+	}
+	s.instances[house] = inst
+	p, _ := c1TestPlayer("AltarTwoBurners")
+	house.Owner = p
+	setActiveHouse(p, house)
+	t.Cleanup(func() { setActiveHouse(p, nil) })
+	c1SetSkill(p, game.SkillFiremaking, 50)
+	p.Inventory().Adds(s.objID("tinderbox", "Tinderbox"), 1)
+	p.Inventory().Adds(s.objID("marrentill", "Marrentill"), 2)
+	placements := inst.hotspotPlacements("CHAPEL", "LAMP")
+	if len(placements) != 2 {
+		t.Fatalf("LAMP placements = %d; want 2", len(placements))
+	}
+	pos := RoomPosition{Floor: 1, X: 4, Y: 4}
+	for i, placement := range placements {
+		rotX, rotY := inst.rotatedFootprint(placement.localX, placement.localY, placement.id, placement.face, 0)
+		loc := game.Location{X: (pos.X+houseGridOffset)*8 + rotX, Y: (pos.Y+houseGridOffset)*8 + rotY, Z: 1}
+		ev := &plugins.ObjectInteractionEvent{
+			Player:   p,
+			Object:   game.NewGameObject(13212, loc, 10, 0, nil),
+			ObjectID: 13212,
+			Location: loc,
+			Option:   "light",
+		}
+		if !s.lightHouseBurner(ev) {
+			t.Fatalf("lightHouseBurner(placement %d at %v) did not claim", i, loc)
+		}
+		if got := s.litBurnerCount(house, pos); got != i+1 {
+			t.Errorf("litBurnerCount after %d light(s) = %d; want %d", i+1, got, i+1)
+		}
+	}
+}
+
+// TestOfferHouseBonesTypedRequest: the house altar emits
+// the typed "bone-altars:offer" request (Phase 64), whose
+// Blessing closure re-queries the house, the altar bonus
+// and the lit burners per bone — scale 2.5/3.0/3.5 and the
+// matching message at a gilded altar, nil once the player
+// leaves the house. With no BoneAltars answerer the use
+// falls through unhandled and the bones stay; an answerer
+// setting Handled claims it.
+func TestOfferHouseBonesTypedRequest(t *testing.T) {
 	s, emits := c1TestShared(t)
 	p, _ := c1TestPlayer("AltarBones")
-	c1House(t, s, p, "CHAPEL", map[string]string{"altar": "OAK_ALTAR"})
-	altarID := c1ObjectID(s, "OAK_ALTAR")
+	house := c1House(t, s, p, "CHAPEL", map[string]string{
+		"altar": "GILDED_ALTAR", "burner1": "MARBLE_BURNER", "burner2": "MARBLE_BURNER",
+	})
+	altarID := c1ObjectID(s, "GILDED_ALTAR")
 	if altarID == 0 {
-		t.Skip("OAK_ALTAR has no loc id")
+		t.Skip("GILDED_ALTAR has no loc id")
 	}
 	bones := s.objID("bones", "Bones")
 	p.Inventory().Adds(bones, 1)
-	ev := &plugins.ItemOnObjectEvent{Player: p, ObjectID: altarID, ItemID: bones}
+	loc := game.Location{X: 3200, Y: 3200, Z: 0}
+	object := game.NewGameObject(altarID, loc, 10, 0, nil)
+	ev := &plugins.ItemOnObjectEvent{Player: p, Object: object, ObjectID: altarID, ItemID: bones, Location: loc}
 	if s.offerHouseBones(ev) {
-		t.Error("offerHouseBones should not claim the use with no producer")
+		t.Error("offerHouseBones should not claim the use with no BoneAltars answerer")
 	}
-	if !emits.saw("bone-altars:offer") {
-		t.Error("offerHouseBones should emit bone-altars:offer")
+	if ev.Handled {
+		t.Error("event should stay unhandled with no answerer")
+	}
+	if !emits.saw(prayer.BoneAltarsOfferEventName) {
+		t.Fatal("offerHouseBones should emit bone-altars:offer")
 	}
 	if !p.Inventory().Contains(bones) {
-		t.Error("bones should not be consumed when the offer fails closed")
+		t.Error("bones should not be consumed when the offer falls through")
+	}
+	var request *prayer.BoneAltarsOfferRequest
+	for _, payload := range emits.payloads {
+		if req, ok := payload.(*prayer.BoneAltarsOfferRequest); ok {
+			request = req
+		}
+	}
+	if request == nil {
+		t.Fatal("no *prayer.BoneAltarsOfferRequest emitted")
+	}
+	if request.Player != p || request.Object != object || request.ObjectID != altarID ||
+		request.ItemID != bones || !request.Location.Equals(loc) {
+		t.Errorf("request = %+v, want the player/object/id/item/location of the use", request)
+	}
+	if request.Altar == nil || request.Altar.Blessing == nil {
+		t.Fatal("request altar/blessing should be set")
+	}
+	if request.Handled {
+		t.Error("request should start unhandled")
+	}
+	bone := &prayer.BoneRow{Obj: "bones", XPTenths: 45}
+	blessing := request.Altar.Blessing(bone)
+	if blessing == nil || blessing.Scale != 2.5 || blessing.Message != "The gods accept your offering." {
+		t.Errorf("blessing with no burners = %+v, want scale 2.5 + the accept line", blessing)
+	}
+	// One lit burner: 2.5 + 0.5, the pleased line.
+	pos := RoomPosition{Floor: 1, X: 4, Y: 4}
+	litBurners[house] = map[string]int64{furnitureKey(pos, "burner1"): 100}
+	blessing = request.Altar.Blessing(bone)
+	if blessing == nil || blessing.Scale != 3.0 || blessing.Message != "The gods are pleased with your offering." {
+		t.Errorf("blessing with one burner = %+v, want scale 3.0 + the pleased line", blessing)
+	}
+	// Two lit burners: 2.5 + 1.0, the very-pleased line.
+	litBurners[house][furnitureKey(pos, "burner2")] = 100
+	blessing = request.Altar.Blessing(bone)
+	if blessing == nil || blessing.Scale != 3.5 || blessing.Message != "The gods are very pleased with your offering." {
+		t.Errorf("blessing with two burners = %+v, want scale 3.5 + the very-pleased line", blessing)
+	}
+	// Leaving the house ends the blessing.
+	setActiveHouse(p, nil)
+	if blessing := request.Altar.Blessing(bone); blessing != nil {
+		t.Errorf("blessing after leaving = %+v, want nil (altar gone)", blessing)
+	}
+	setActiveHouse(p, house)
+	// Removing the altar furniture ends the blessing too.
+	house.RoomAt(1, 4, 4).SetFurniture("altar", "")
+	if blessing := request.Altar.Blessing(bone); blessing != nil {
+		t.Errorf("blessing after altar removal = %+v, want nil (altar gone)", blessing)
+	}
+	house.RoomAt(1, 4, 4).SetFurniture("altar", "GILDED_ALTAR")
+
+	// Handled propagation: an answerer setting Handled
+	// claims the use.
+	s.emit = func(name string, payload any) {
+		if req, ok := payload.(*prayer.BoneAltarsOfferRequest); ok {
+			req.Handled = true
+		}
+	}
+	ev2 := &plugins.ItemOnObjectEvent{Player: p, Object: object, ObjectID: altarID, ItemID: bones, Location: loc}
+	if !s.offerHouseBones(ev2) || !ev2.Handled {
+		t.Error("offerHouseBones should claim the use when BoneAltars handles it")
+	}
+	// Non-altar furniture never emits.
+	emits.names = nil
+	s.emit = emits.emit
+	burnerID := c1ObjectID(s, "MARBLE_BURNER")
+	ev3 := &plugins.ItemOnObjectEvent{Player: p, ObjectID: burnerID, ItemID: bones, Location: loc}
+	if s.offerHouseBones(ev3) {
+		t.Error("offerHouseBones should not claim a burner use")
+	}
+	if emits.saw(prayer.BoneAltarsOfferEventName) {
+		t.Error("a burner use should not emit bone-altars:offer")
+	}
+	// A player outside a house never emits.
+	setActiveHouse(p, nil)
+	ev4 := &plugins.ItemOnObjectEvent{Player: p, Object: object, ObjectID: altarID, ItemID: bones, Location: loc}
+	if s.offerHouseBones(ev4) {
+		t.Error("offerHouseBones should not claim a use outside a house")
+	}
+	if emits.saw(prayer.BoneAltarsOfferEventName) {
+		t.Error("an outside-house use should not emit bone-altars:offer")
 	}
 }
 
