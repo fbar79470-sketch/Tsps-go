@@ -1044,10 +1044,13 @@ func SetNpcSlayerLevel(fn func(id int) int) { npcSlayerLevelFunc = fn }
 // npcSlayerLevel reads one NPC's Slayer level: the seam
 // (the definition Store) first, then the transcribed
 // slayerLevels table, else 1 (the TS "none counts as 1"
-// default). The seam returns 0 when the Store has no level
-// for the NPC — monsters-complete.json is not in the repo,
-// so the Store covers only the 963 npc-combat-defs.json
-// rows — and a 0 must fall through to the table, not win.
+// default). Since Phase 65 the Store sources levels from
+// the imported monsters-complete.json (all 3,889 entries
+// name-match the rev-242 cache), so the seam answers for
+// every table row with the identical value; the table is
+// the cache-less fallback. The seam returns 0 when the
+// Store has no level for the NPC, and a 0 must fall
+// through to the table, not win.
 func npcSlayerLevel(id int) int {
 	if npcSlayerLevelFunc != nil {
 		if level := npcSlayerLevelFunc(id); level > 0 {

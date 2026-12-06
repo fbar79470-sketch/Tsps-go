@@ -35,9 +35,10 @@
 //     port.
 //   - The "barbarian-pyre:built" emit has no Go consumer
 //     (no diary package yet); it fires anyway.
-//   - Spirit NPC 5566 has no npc-combat-defs row, so
-//     combat defaults apply until the approved
-//     monsters-complete.json import phase lands.
+//   - Spirit NPC 5566 has no npc-combat-defs row; since
+//     Phase 65 its combat stats come from the imported
+//     monsters-complete.json (HP 190, max hit 18, crush,
+//     aggressive) instead of the defaults.
 //   - Mangled bones have no Go supply (the confused/lost
 //     barbarian spirits are Barbarian Training spawns);
 //     the mangled path is ::item-only until that content
