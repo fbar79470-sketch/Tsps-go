@@ -93,6 +93,12 @@ type xpMultiplierRequest struct {
 	Multiplier float64
 }
 
+// XpMultiplierRequest is xpMultiplierRequest for other
+// content packages (ShootingStars raises its stardust XP
+// by the outfit): an alias, so both names are the one
+// payload type the answerer asserts.
+type XpMultiplierRequest = xpMultiplierRequest
+
 // answerProspectorMultiplier answers "mining:xp-multiplier"
 // (ProspectorOutfit.Mining.js:49-51): Mining XP earned outside
 // a rock session asks for the outfit.

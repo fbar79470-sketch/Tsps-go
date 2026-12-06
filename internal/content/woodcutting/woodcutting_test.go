@@ -75,13 +75,28 @@ func treeByName(tables *Tables, name string) *Tree {
 type fakeObjectDef struct {
 	name         string
 	interactions []string
+	// sizeX/sizeY/mask are the footprint size and blocking
+	// mask; a zero size reads as 1 (the Guild redwood
+	// landing-tile tests set real sizes).
+	sizeX, sizeY int
+	mask         int
 }
 
-func (d fakeObjectDef) ID() int                { return 0 }
-func (d fakeObjectDef) Name() string           { return d.name }
-func (d fakeObjectDef) SizeX() int             { return 1 }
-func (d fakeObjectDef) SizeY() int             { return 1 }
-func (d fakeObjectDef) BlockingMask() int      { return 0 }
+func (d fakeObjectDef) ID() int      { return 0 }
+func (d fakeObjectDef) Name() string { return d.name }
+func (d fakeObjectDef) SizeX() int {
+	if d.sizeX < 1 {
+		return 1
+	}
+	return d.sizeX
+}
+func (d fakeObjectDef) SizeY() int {
+	if d.sizeY < 1 {
+		return 1
+	}
+	return d.sizeY
+}
+func (d fakeObjectDef) BlockingMask() int      { return d.mask }
 func (d fakeObjectDef) Interactions() []string { return d.interactions }
 func (d fakeObjectDef) IsClippedDecoration() bool {
 	return false
@@ -100,6 +115,10 @@ type fakeObjects struct {
 	// getRemovedObjects): entries tests record with
 	// addRemoved, read back by RemovedObjects.
 	removed []plugins.GameObject
+	// defs are the object definitions Definition answers
+	// (the Guild redwood landing-tile tests install sizes);
+	// an absent id reads nil, as before.
+	defs map[int]plugins.ObjectDefinition
 }
 
 func newFakeObjects() *fakeObjects {
@@ -230,7 +249,7 @@ func (f *fakeObjects) ExistsObject(obj plugins.GameObject) bool {
 }
 
 func (f *fakeObjects) Definition(id int, player *game.Player) plugins.ObjectDefinition {
-	return nil
+	return f.defs[id]
 }
 
 func (f *fakeObjects) RemovePluginObjects() int { return 0 }

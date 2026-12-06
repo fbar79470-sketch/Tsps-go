@@ -1,21 +1,21 @@
-// Guild data for the Woodcutting Guild sub-units: the `ents` and
-// `shrine` sections of
-// server/plugins/skills/data/woodcutting-guild.json (upstream
+// Guild data for the Woodcutting Guild sub-units: every section
+// of server/plugins/skills/data/woodcutting-guild.json (upstream
 // commit bfd81e3), transcribed into Go tables with JSON line
 // citations, exactly as Phase 32 transcribed the plugin.js tables
 // into tables.go. The JSON file itself is NEVER copied into the
 // repo (see PHASE33_PLAN.md, "Guild-data decision"): verbatim
 // file imports need Tyler's approval, while ported values in Go
 // source with citations are the normal porting method. The
-// `gates`, `cave`, `vine`, `roots`, and `diary` sections of that
-// file belong to the Guild unit and are NOT transcribed here.
+// `ents` and `shrine` sections landed in Phase 33; the `gates`,
+// `cave`, `vine`, `roots`, and `diary` sections landed with the
+// Guild unit in Phase 66.
 // Every id below was verified against the real rev-242 seed
 // cache (see guilddata_test.go / the temporary probe, deleted
 // after use).
 //
 // Line numbers cite woodcutting-guild.json unless another file
-// is named. The tables are read-only after init; EntTrunk and
-// Shrine consume them.
+// is named. The tables are read-only after init; EntTrunk,
+// Shrine, and the Guild unit consume them.
 package woodcutting
 
 import "tsps-go/internal/game"
@@ -211,6 +211,167 @@ var Shrine = ShrineTable{
 		CountOne: "You have made <col=ff0000>one</col> offering.",
 		Count:    "You have made <col=ff0000>{count}</col> offerings.",
 	},
+}
+
+// GateHalf is one leaf of a guild gate pair
+// (woodcutting-guild.json:16-17): the closed leaf's object id
+// and the y it stands on (the pair's x is the pair's).
+type GateHalf struct {
+	ID int
+	Y  int
+}
+
+// GatePair is one two-leaf guild gate
+// (woodcutting-guild.json:16-17): the gate column x, its two
+// halves, the x a player steps to inside the guild, the x a
+// player steps to outside, and the x the open leaves stand on
+// while the gate is open.
+type GatePair struct {
+	Name     string
+	X        int
+	Halves   []GateHalf
+	InsideX  int
+	OutsideX int
+	OpenX    int
+}
+
+// GatesTable is the `gates` section
+// (woodcutting-guild.json:5-19).
+type GatesTable struct {
+	// IDs are the closed gate leaf ids (28851, 28852).
+	IDs []int
+	// Open maps a closed leaf id to its open leaf id
+	// (28851→28853, 28852→28854).
+	Open map[int]int
+	// OpenFace maps a closed leaf id to the face its open
+	// leaf stands with (28851→1, 28852→3).
+	OpenFace map[int]int
+	// InvisibleWall is the wall id that replaces each closed
+	// leaf's tile while the gate stands open (38848).
+	InvisibleWall int
+	// Face is the invisible wall's face (2).
+	Face int
+	// Sound is the gate swing sound (62).
+	Sound int
+	// ShutTicks is how many ticks after opening the gates
+	// shut again (2).
+	ShutTicks int
+	// Guard is the east gate guard's NPC id (7235).
+	Guard int
+	// Welcome is the guard's greeting for a player coming in.
+	Welcome string
+	// Pairs are the two gates, east then west, in JSON order.
+	Pairs []GatePair
+}
+
+// Gates is the transcribed `gates` section
+// (woodcutting-guild.json:5-19).
+var Gates = GatesTable{
+	IDs:           []int{28851, 28852},
+	Open:          map[int]int{28851: 28853, 28852: 28854},
+	OpenFace:      map[int]int{28851: 1, 28852: 3},
+	InvisibleWall: 38848,
+	Face:          2,
+	Sound:         62,
+	ShutTicks:     2,
+	Guard:         7235,
+	Welcome:       "Welcome to the Woodcutting Guild, adventurer.",
+	Pairs: []GatePair{
+		{Name: "east", X: 1657, Halves: []GateHalf{{ID: 28852, Y: 3504}, {ID: 28851, Y: 3505}}, InsideX: 1657, OutsideX: 1658, OpenX: 1658},
+		{Name: "west", X: 1562, Halves: []GateHalf{{ID: 28852, Y: 3487}, {ID: 28851, Y: 3488}}, InsideX: 1563, OutsideX: 1562, OpenX: 1563},
+	},
+}
+
+// CaveTable is the `cave` section (woodcutting-guild.json:20):
+// the cave entrance down to the Ent dungeon.
+type CaveTable struct {
+	// ID is the cave object id (28855).
+	ID int
+	// To is the dungeon tile the cave drops the player on.
+	To game.Location
+}
+
+// Cave is the transcribed `cave` section
+// (woodcutting-guild.json:20).
+var Cave = CaveTable{ID: 28855, To: game.Location{X: 1596, Y: 9900, Z: 0}}
+
+// VineTable is the `vine` section (woodcutting-guild.json:21):
+// the dungeon vine that climbs back out to the guild grounds.
+type VineTable struct {
+	// ID is the vine object id (28856).
+	ID int
+	// Anim is the climb animation (828).
+	Anim int
+	// To is the guild-grounds tile the vine climbs to.
+	To game.Location
+}
+
+// Vine is the transcribed `vine` section
+// (woodcutting-guild.json:21).
+var Vine = VineTable{ID: 28856, Anim: 828, To: game.Location{X: 1606, Y: 3508, Z: 0}}
+
+// RootsTable is the `roots` section (woodcutting-guild.json:22):
+// the Ent dungeon roots a player steps over.
+type RootsTable struct {
+	// IDs are the root object ids (26720, 26721).
+	IDs []int
+	// Anim is the step-over animation (1603).
+	Anim int
+	// Sound is the step-over sound (2461).
+	Sound int
+	// Cycles is the exact-move speed, [start, end] client
+	// cycles ([15, 30]).
+	Cycles [2]int
+}
+
+// Roots is the transcribed `roots` section
+// (woodcutting-guild.json:22).
+var Roots = RootsTable{IDs: []int{26720, 26721}, Anim: 1603, Sound: 2461, Cycles: [2]int{15, 30}}
+
+// DiaryTaskRef is one diary task the guild completes
+// (woodcutting-guild.json:69-70): the diary key and task key
+// the "diary:task" emit carries.
+type DiaryTaskRef struct {
+	Diary string
+	Task  string
+}
+
+// DiaryTable is the `diary` section
+// (woodcutting-guild.json:68-71).
+type DiaryTable struct {
+	// Enter is the task going in through a gate completes
+	// ("Enter the Woodcutting Guild").
+	Enter DiaryTaskRef
+	// Redwood is the task chopping a redwood log completes
+	// ("Chop some Redwood logs"), and the log id that counts
+	// (19669).
+	Redwood    DiaryTaskRef
+	RedwoodLog int
+}
+
+// Diary is the transcribed `diary` section
+// (woodcutting-guild.json:68-71).
+var Diary = DiaryTable{
+	Enter:      DiaryTaskRef{Diary: "kourend", Task: "enter-the-woodcutting-guild"},
+	Redwood:    DiaryTaskRef{Diary: "kourend", Task: "chop-some-redwood-logs"},
+	RedwoodLog: 19669,
+}
+
+// DiaryTaskEventName is the "diary:task" custom event the
+// Guild unit emits (Guild.Woodcutting.js: passGate,
+// redwoodChopped). No consumer exists in Go yet; the emit is
+// fire-and-forget, as in TS.
+const DiaryTaskEventName = "diary:task"
+
+// DiaryTaskEvent is the "diary:task" payload: the player, the
+// diary key and the task key (the TS `{player, ...DATA.diary.
+// enter}` spread). Each emitting package defines its own
+// payload type for the event (the fletching/prayer precedent);
+// the field shape is identical.
+type DiaryTaskEvent struct {
+	Player *game.Player
+	Diary  string
+	Task   string
 }
 
 // ShrineOfferingsAttribute is the persisted offerings count

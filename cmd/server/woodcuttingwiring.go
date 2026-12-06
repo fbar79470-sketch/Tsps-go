@@ -5,7 +5,9 @@ import (
 
 	"tsps-go/internal/cache"
 	"tsps-go/internal/config"
+	"tsps-go/internal/content/ladders"
 	"tsps-go/internal/content/woodcutting"
+	"tsps-go/internal/game"
 )
 
 // installWoodcuttingTables resolves the Woodcutting content
@@ -43,4 +45,24 @@ func installWoodcuttingTables(worldDef *config.World, defs *cache.CacheDefinitio
 		return item != nil && item.IsMembers
 	})
 	return nil
+}
+
+// installWoodcuttingGuildChecks installs the Guild unit's
+// redwood landing-tile checks (ClimbLinks.landingTile's
+// RegionManager.blocked / PathFinder.reachedObject) over the
+// world's RegionManager, reusing the ladders adapters. It
+// runs after the RegionManager is installed (the adapters
+// capture that manager) and before the engine starts; the
+// checks are consulted only per redwood click, so a post-Load
+// install is the designed order (the installLaddersMechanism
+// precedent). A nil world leaves the checks unset, and every
+// landing tile reads open and reachable.
+func installWoodcuttingGuildChecks(world *game.World) {
+	if world == nil {
+		return
+	}
+	woodcutting.SetGuildTileChecks(
+		ladders.RegionBlocked(world.RegionManager()),
+		ladders.RegionReached(world.RegionManager()),
+	)
 }

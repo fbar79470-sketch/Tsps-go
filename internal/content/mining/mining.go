@@ -298,6 +298,12 @@ type levelBoostRequest struct {
 	Boost  int
 }
 
+// LevelBoostRequest is levelBoostRequest for other content
+// packages (ShootingStars asks and answers the boost): an
+// alias, so both names are the one payload type the
+// answerers assert.
+type LevelBoostRequest = levelBoostRequest
+
 // successNumerator is the Wiki skilling success numerator out of
 // 256 for a chart's [low, high] at this level
 // (successNumerator, plugin.js:426-429).
@@ -508,6 +514,12 @@ type rollIntervalRequest struct {
 	Pickaxe *Pickaxe
 	Ticks   *int
 }
+
+// RollIntervalRequest is rollIntervalRequest for other
+// content packages (ShootingStars rolls its attempts on
+// the pickaxe's interval): an alias, so both names are the
+// one payload type the answerer asserts.
+type RollIntervalRequest = rollIntervalRequest
 
 // gemRollRequest is the "mining:gem-roll" payload.
 type gemRollRequest struct {
@@ -726,6 +738,12 @@ type countOreRequest struct {
 	Player *game.Player
 	Amount int
 }
+
+// CountOreRequest is countOreRequest for other content
+// packages (ShootingStars counts its stardust): an alias,
+// so both names are the one payload type the counter
+// asserts.
+type CountOreRequest = countOreRequest
 
 // answerOresMined answers "mining:ores-mined"
 // (plugin.js:1068-1070).
@@ -1244,6 +1262,11 @@ type successEvent struct {
 	Location  game.Location
 }
 
+// SuccessEvent is successEvent for other content packages
+// (ShootingStars emits it per stardust): an alias, so both
+// names are the one payload type the geode roller asserts.
+type SuccessEvent = successEvent
+
 // npcRockMinedEvent is the "mining:npc-rock-mined" payload.
 type npcRockMinedEvent struct {
 	Player *game.Player
@@ -1377,6 +1400,12 @@ type extraOreRequest struct {
 	RockLevel int
 	Bonuses   []ExtraOreBonus
 }
+
+// ExtraOreRequest is extraOreRequest for other content
+// packages (the celestial ring answers it): an alias, so
+// both names are the one payload type the answerers
+// assert.
+type ExtraOreRequest = extraOreRequest
 
 // ExtraOreBonus is one "mining:extra-ore" bonus.
 type ExtraOreBonus struct {

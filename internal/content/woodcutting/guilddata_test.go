@@ -1,6 +1,10 @@
 package woodcutting
 
-import "testing"
+import (
+	"testing"
+
+	"tsps-go/internal/game"
+)
 
 // TestGuildDataTables pins the transcribed ents + shrine tables
 // (guilddata.go; woodcutting-guild.json:23-67): every value the
@@ -120,5 +124,113 @@ func TestGuildDataTables(t *testing.T) {
 	}
 	if ShrineOfferingsAttribute != "woodcutting-guild:shrine-offerings" {
 		t.Errorf("ShrineOfferingsAttribute = %q", ShrineOfferingsAttribute)
+	}
+}
+
+// TestGuildDataGuildSections pins the transcribed gates,
+// cave, vine, roots, and diary tables (guilddata.go;
+// woodcutting-guild.json:5-22, 68-71): every value the Guild
+// unit reads, hand-checked against the JSON lines cited in
+// the table comments.
+func TestGuildDataGuildSections(t *testing.T) {
+	// Gates (JSON:5-19).
+	if len(Gates.IDs) != 2 || Gates.IDs[0] != 28851 || Gates.IDs[1] != 28852 {
+		t.Errorf("Gates.IDs = %v, want [28851 28852]", Gates.IDs)
+	}
+	wantOpen := map[int]int{28851: 28853, 28852: 28854}
+	for id, want := range wantOpen {
+		if got := Gates.Open[id]; got != want {
+			t.Errorf("Gates.Open[%d] = %d, want %d", id, got, want)
+		}
+	}
+	wantFace := map[int]int{28851: 1, 28852: 3}
+	for id, want := range wantFace {
+		if got := Gates.OpenFace[id]; got != want {
+			t.Errorf("Gates.OpenFace[%d] = %d, want %d", id, got, want)
+		}
+	}
+	if got := Gates.InvisibleWall; got != 38848 {
+		t.Errorf("Gates.InvisibleWall = %d, want 38848", got)
+	}
+	if got := Gates.Face; got != 2 {
+		t.Errorf("Gates.Face = %d, want 2", got)
+	}
+	if got := Gates.Sound; got != 62 {
+		t.Errorf("Gates.Sound = %d, want 62", got)
+	}
+	if got := Gates.ShutTicks; got != 2 {
+		t.Errorf("Gates.ShutTicks = %d, want 2", got)
+	}
+	if got := Gates.Guard; got != 7235 {
+		t.Errorf("Gates.Guard = %d, want 7235", got)
+	}
+	if got := Gates.Welcome; got != "Welcome to the Woodcutting Guild, adventurer." {
+		t.Errorf("Gates.Welcome = %q", got)
+	}
+	wantPairs := []GatePair{
+		{Name: "east", X: 1657, Halves: []GateHalf{{ID: 28852, Y: 3504}, {ID: 28851, Y: 3505}}, InsideX: 1657, OutsideX: 1658, OpenX: 1658},
+		{Name: "west", X: 1562, Halves: []GateHalf{{ID: 28852, Y: 3487}, {ID: 28851, Y: 3488}}, InsideX: 1563, OutsideX: 1562, OpenX: 1563},
+	}
+	if len(Gates.Pairs) != len(wantPairs) {
+		t.Fatalf("len(Gates.Pairs) = %d, want %d", len(Gates.Pairs), len(wantPairs))
+	}
+	for i, want := range wantPairs {
+		got := Gates.Pairs[i]
+		if got.Name != want.Name || got.X != want.X || got.InsideX != want.InsideX || got.OutsideX != want.OutsideX || got.OpenX != want.OpenX {
+			t.Errorf("Gates.Pairs[%d] = %+v, want %+v", i, got, want)
+		}
+		if len(got.Halves) != len(want.Halves) {
+			t.Fatalf("Gates.Pairs[%d].Halves = %v, want %v", i, got.Halves, want.Halves)
+		}
+		for j, wantHalf := range want.Halves {
+			if got.Halves[j] != wantHalf {
+				t.Errorf("Gates.Pairs[%d].Halves[%d] = %+v, want %+v", i, j, got.Halves[j], wantHalf)
+			}
+		}
+	}
+
+	// Cave (JSON:20) and vine (JSON:21).
+	if got := Cave.ID; got != 28855 {
+		t.Errorf("Cave.ID = %d, want 28855", got)
+	}
+	if want := (game.Location{X: 1596, Y: 9900, Z: 0}); Cave.To != want {
+		t.Errorf("Cave.To = %+v, want %+v", Cave.To, want)
+	}
+	if got := Vine.ID; got != 28856 {
+		t.Errorf("Vine.ID = %d, want 28856", got)
+	}
+	if got := Vine.Anim; got != 828 {
+		t.Errorf("Vine.Anim = %d, want 828", got)
+	}
+	if want := (game.Location{X: 1606, Y: 3508, Z: 0}); Vine.To != want {
+		t.Errorf("Vine.To = %+v, want %+v", Vine.To, want)
+	}
+
+	// Roots (JSON:22).
+	if len(Roots.IDs) != 2 || Roots.IDs[0] != 26720 || Roots.IDs[1] != 26721 {
+		t.Errorf("Roots.IDs = %v, want [26720 26721]", Roots.IDs)
+	}
+	if got := Roots.Anim; got != 1603 {
+		t.Errorf("Roots.Anim = %d, want 1603", got)
+	}
+	if got := Roots.Sound; got != 2461 {
+		t.Errorf("Roots.Sound = %d, want 2461", got)
+	}
+	if want := [2]int{15, 30}; Roots.Cycles != want {
+		t.Errorf("Roots.Cycles = %v, want %v", Roots.Cycles, want)
+	}
+
+	// Diary (JSON:68-71).
+	if want := (DiaryTaskRef{Diary: "kourend", Task: "enter-the-woodcutting-guild"}); Diary.Enter != want {
+		t.Errorf("Diary.Enter = %+v, want %+v", Diary.Enter, want)
+	}
+	if want := (DiaryTaskRef{Diary: "kourend", Task: "chop-some-redwood-logs"}); Diary.Redwood != want {
+		t.Errorf("Diary.Redwood = %+v, want %+v", Diary.Redwood, want)
+	}
+	if got := Diary.RedwoodLog; got != 19669 {
+		t.Errorf("Diary.RedwoodLog = %d, want 19669", got)
+	}
+	if DiaryTaskEventName != "diary:task" {
+		t.Errorf("DiaryTaskEventName = %q", DiaryTaskEventName)
 	}
 }

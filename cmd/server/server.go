@@ -30,6 +30,7 @@ import (
 	"tsps-go/internal/cache"
 	"tsps-go/internal/config"
 	"tsps-go/internal/content/agility"
+	"tsps-go/internal/content/agilitydispenser"
 	"tsps-go/internal/content/farming"
 	"tsps-go/internal/content/firemaking"
 	"tsps-go/internal/content/hunter"
@@ -279,6 +280,11 @@ func buildServer(opts Options) (*Server, error) {
 	// before the engine starts; the plugin loaded earlier, the
 	// mechanism is consulted only per click.
 	installLaddersMechanism(world, defs)
+	// Woodcutting Guild landing-tile checks (see
+	// woodcuttingwiring.go): same install order as the
+	// ladders mechanism — the adapters capture the
+	// RegionManager.
+	installWoodcuttingGuildChecks(world)
 	// Area + Wilderness wiring (see areaswiring.go): constructed
 	// after the RegionManager is installed (the Wilderness roof
 	// check reads through it) and before the engine starts. The
@@ -301,6 +307,10 @@ func buildServer(opts Options) (*Server, error) {
 	// Agility world seams (see agilitywiring.go): the task
 	// manager and process cycle the obstacle runner reads.
 	installAgilityWorldSeams(world)
+	// ShootingStars world seams (see leftoverswiring.go):
+	// the task manager, process cycle, and players list
+	// the landing schedule and mining loops read.
+	installShootingStarsWorldSeams(world)
 	// Runecrafting world seams (see runecraftingwire.go):
 	// the task manager and process cycle the travel tasks
 	// and the Magic Imbue check read.
@@ -426,6 +436,9 @@ func buildServer(opts Options) (*Server, error) {
 	// Installed here, before hub Load, so the content package
 	// reads it lazily at call time.
 	agility.SetRegisterGroundItem(groundItems.Register)
+	// AgilityDispenser ground-item seam: Tag overflow drops
+	// register stacks through the manager.
+	agilitydispenser.SetRegisterGroundItem(groundItems.Register)
 	// Hunter ground-item seams (see
 	// internal/content/hunter/context.go): catch drops
 	// register stacks through the manager, and sack/box

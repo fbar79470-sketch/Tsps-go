@@ -13,10 +13,13 @@ import (
 	// has no dynamic plugin loading, so registration is
 	// compile-time by design (see internal/plugins/doc.go).
 	_ "tsps-go/internal/content/admincommands"
+	_ "tsps-go/internal/content/agilitydispenser"
 	_ "tsps-go/internal/content/bank"
+	_ "tsps-go/internal/content/boltenchanting"
 	_ "tsps-go/internal/content/construction"
 	_ "tsps-go/internal/content/cooking"
 	_ "tsps-go/internal/content/crafting"
+	_ "tsps-go/internal/content/craftingspells"
 	_ "tsps-go/internal/content/dateminutes"
 	_ "tsps-go/internal/content/doors"
 	_ "tsps-go/internal/content/ectofuntus"
@@ -38,6 +41,7 @@ import (
 	_ "tsps-go/internal/content/runecrafting"
 	_ "tsps-go/internal/content/sailing"
 	_ "tsps-go/internal/content/seekingarrows"
+	_ "tsps-go/internal/content/shootingstars"
 	_ "tsps-go/internal/content/shopkeepers"
 	_ "tsps-go/internal/content/slayer"
 	_ "tsps-go/internal/content/smithing"
@@ -153,6 +157,12 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 		return nil, err
 	}
 	if err := installSailingTables(worldDef, defs); err != nil {
+		return nil, err
+	}
+	// Phase 66 leftovers: AgilityDispenser, CraftingSpells,
+	// and ShootingStars tables + members flags
+	// (BoltEnchanting needs no tables).
+	if err := installLeftoversTables(worldDef, defs); err != nil {
 		return nil, err
 	}
 	if err := installDoorsCatalog(defs); err != nil {

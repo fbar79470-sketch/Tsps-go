@@ -32,8 +32,9 @@
 //     "woodcutting:deplete-tree" (query, handled defaults false),
 //     "woodcutting:nest-chance" / "woodcutting:nest-drop" /
 //     "woodcutting:nest-search" (league fragments; no listeners),
-//     "woodcutting:success" (fire-and-forget; Guild listens —
-//     deferred), "pets:skilling-roll" (no answerer),
+//     "woodcutting:success" (fire-and-forget; the Guild unit
+//     listens for the redwood diary task), "pets:skilling-roll"
+//     (no answerer),
 //     "diary:is-complete" (no answerer), "storage:room" /
 //     "storage:gather" / "storage:amount" / "storage:take" (no
 //     storage content), "skillcape:has-perk" (no answerer —
@@ -61,8 +62,10 @@
 // shared instance behind Plugin is the only one, and tests build
 // their own. The tick task owns the tick counter.
 //
-// Deferred units (stubs named inline, never built here): Guild
-// (isInGuild false, invisibleBoost 0). CrystalAxe and
+// The Guild unit landed in Phase 66 (guild.go): isInGuild and
+// invisibleBoost are the real outline test and +7 boost, and
+// the gates, cave, carved redwoods, vine, and roots are live.
+// CrystalAxe and
 // InfernalAxe are ported (crystalaxe.go, infernalaxe.go);
 // the infernal burn never fires yet because Firemaking's
 // "firemaking:log-xp" answerer is unported — see
@@ -435,8 +438,13 @@ type woodcutting struct {
 	// (Shrine.Woodcutting.js, Phase 33, Worker A): each holds
 	// its own state and registers its own hooks through
 	// Register below.
-	ent       *entTrunk
-	shrine    *entShrine
+	ent    *entTrunk
+	shrine *entShrine
+	// guild is the Woodcutting Guild sub-unit
+	// (Guild.Woodcutting.js, Phase 66): the gates, cave,
+	// carved redwoods, vine, roots, and the redwood diary
+	// listener; see guild.go.
+	guild     *guildUnit
 	randFloat func() float64
 	randInt   func(min, max int) int
 }
@@ -463,6 +471,7 @@ func newWoodcutting(tables *Tables) *woodcutting {
 	}
 	w.ent = newEntTrunk(w)
 	w.shrine = newEntShrine(w)
+	w.guild = newGuildUnit(w)
 	return w
 }
 
@@ -566,6 +575,12 @@ func (w *woodcutting) plugin() plugins.Plugin {
 			// item-on-object hook for the shrine.
 			w.ent.register(api)
 			w.shrine.register(api)
+			// The Guild unit registers its own hooks (Phase
+			// 66): the door:toggle gate claim, the
+			// woodcutting:success redwood diary listener, and
+			// the Cave / Carved redwood / Vine / Root object
+			// interactions; see guild.go.
+			w.guild.register(api)
 			api.OnCustomEvent(game.EquipmentEffectsEventName, w.addLumberjackSetText)
 			// Bird's nests: the first action searches the nest
 			// (plugin.js:1560-1566). searchBirdNest returns
@@ -809,7 +824,8 @@ func calculateCutChance(level int, tree *Tree, axe *Axe) float64 {
 
 // rollLog rolls one log (rollLog, plugin.js:799-802): the
 // effective level is the current Woodcutting level plus the
-// guild boost (stub 0 — Guild deferred) plus the group bonus.
+// guild's invisible boost (+7 inside the guild, guild.go)
+// plus the group bonus.
 func (w *woodcutting) rollLog(player *game.Player, tree *Tree, axe *Axe, state *session) bool {
 	level := woodcuttingLevel(player) + invisibleBoost(player) + w.groupBonus(player, state)
 	return w.randFloat() < calculateCutChance(level, tree, axe)
@@ -819,8 +835,8 @@ func (w *woodcutting) rollLog(player *game.Player, tree *Tree, axe *Axe, state *
 // plugin.js:777-793): +1 per chopper on the same object id +
 // location + private area (including self), capped at 10; 0 for
 // requested sessions, normal trees, or in-guild players (the
-// guild stub never reports in-guild, so the exclusion never
-// fires). A level-up dialogue holds the session without
+// guild's invisible boost replaces the group bonus there). A
+// level-up dialogue holds the session without
 // chopping, so a paused OTHER chopper does not count; the
 // player themself counts even while paused.
 func (w *woodcutting) groupBonus(player *game.Player, state *session) int {
@@ -2209,24 +2225,4 @@ func (w *woodcutting) pauseWoodcutting(payload any) {
 	skillactions.PauseForLevelUp(event, sessions, func(player *game.Player) {
 		w.stopWoodcutting(player, false)
 	}, nil)
-}
-
-// ---- deferred stubs (explicit, named) ----
-
-// isInGuild reports whether the player is inside the
-// Woodcutting Guild (Guild.Woodcutting.js: isInGuild).
-// STUB: the Guild unit is deferred (it needs the
-// woodcutting-guild.json import, which needs Tyler's
-// approval), so no player is ever in the guild: the group-bonus
-// guild exclusion never fires and the guild boost is never
-// applied.
-func isInGuild(player *game.Player) bool {
-	return false
-}
-
-// invisibleBoost is the guild's +7 invisible Woodcutting boost
-// (Guild.Woodcutting.js: invisibleBoost).
-// STUB: the Guild unit is deferred, so the boost is always 0.
-func invisibleBoost(player *game.Player) int {
-	return 0
 }
