@@ -98,3 +98,63 @@ func TestNPCKillRespawnsCloneAndRemovesCorpse(t *testing.T) {
 		t.Errorf("dead goblin still in the world 60 ticks after the kill (hp=%d, dying=%v)", goblin.Hitpoints, goblin.Dying)
 	}
 }
+
+// TestNpcDeathEventCarriesLastDamager is the Phase 63
+// live-found regression: Death Charge's kill trigger read
+// Combat.LastDamager() at death-dispatch time, but
+// beginDeath's GetKiller(true) clears the damage map, so
+// LastDamager() read nil and the charge never triggered in
+// production. TS NPCDeathTask captures lastDamager at task
+// start (NPCDeathTask.ts:42); the Go death event now
+// carries the same capture. This kills through the real
+// pipeline and asserts the event's LastDamager (and that
+// the live read really is nil by dispatch time, pinning
+// why the capture exists).
+func TestNpcDeathEventCarriesLastDamager(t *testing.T) {
+	resetCombatHooks(t)
+	setFixedRandom(t, func(max int) int { return max }, 0.5)
+	w := NewWorld(Location{X: 3000, Y: 3000, Z: 0})
+	w.InstallNpcRespawnWiring()
+	w.Hooks.CombatHits = ProcessAllHitQueues
+	SetCombatCycleSource(w.ProcessCycle)
+	t.Cleanup(func() {
+		SetNpcRespawnScheduler(nil)
+		SetNpcRemover(nil)
+		SetUniqueHolderLiveness(nil)
+		SetCombatCycleSource(nil)
+		lastHitQueueCycle = 0
+	})
+	var event *CombatDeathEvent
+	Hooks.OnNpcDeath = func(e *CombatDeathEvent) { event = e }
+
+	player := NewPlayer("killer", Location{X: 3000, Y: 3000, Z: 0})
+	player.Session = newFakeSession()
+	player.GetCombat()
+	setPlayerLevels(player, map[int]int{
+		SkillHitpoints: 99, SkillAttack: 99, SkillStrength: 99, SkillDefence: 99,
+	})
+	goblin := NewNPC(3030, Location{X: 3001, Y: 3000, Z: 0})
+	goblin.SetDefinition(newCombatFakeDef())
+	goblin.Hitpoints = 5
+	goblin.GetCombat()
+	w.QueueAddPlayer(player)
+	w.QueueAddNPC(goblin)
+	w.Process()
+
+	player.GetCombat().Attack(&goblin.Mobile)
+	for i := 0; i < 200 && event == nil; i++ {
+		w.Process()
+	}
+	if event == nil {
+		t.Fatal("no NPC death event within 200 ticks")
+	}
+	if event.LastDamager != player {
+		t.Errorf("event LastDamager = %v, want the killer", event.LastDamager)
+	}
+	if event.Killer != player {
+		t.Errorf("event Killer = %v, want the killer", event.Killer)
+	}
+	if live := goblin.GetCombat().LastDamager(); live != nil {
+		t.Errorf("live LastDamager at dispatch = %v, want nil (damage map cleared at death start)", live)
+	}
+}

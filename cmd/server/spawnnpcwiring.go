@@ -20,6 +20,10 @@ func installNpcSpawner(hub *plugins.Hub, world *game.World, store *definition.St
 	}
 	hp := npcHitpointsSource(store)
 	defs := npcDefinitionSource(store)
+	// Thrall summons (Phase 63) spawn through the same
+	// definition sources so production thralls carry real
+	// definitions (attack animations, hitpoints).
+	world.InstallThrallWiring(hp, defs)
 	hub.SetNpcSpawner(func(id int, loc game.Location, owner *game.Player) *game.NPC {
 		// A negative id spawns nothing (PluginManager
 		// .spawnNpc returns null for a non-finite or

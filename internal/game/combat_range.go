@@ -272,10 +272,23 @@ func CombatRoute(attacker Combatant, target Combatant, method CombatMethod) bool
 // longer range it is RangedDestination. Fallbacks: the
 // nearest touching placement without an open edge, then the
 // target tile itself.
+//
+// An attacker overlapping the target (a reanimated NPC
+// spawning on the player's tile) steps off first: TS routes
+// the player with calculateEntityRoute, whose destination
+// area sits around the target footprint, so the player
+// walks to a tile beside it and attacks from there
+// (CombatRange.ts:112, PathFinder.ts:265-280).
+// RangedDestination alone returns the attacker's own tile
+// on overlap — no route, and the pursuit gives up with
+// "I can't reach that!" (Phase 63 live finding).
 func combatRouteDestination(attacker, target Combatant, attackDistance int) Location {
 	targetLoc := target.Mobile().Location()
 	attackerLoc := attacker.Mobile().Location()
 	if attackDistance > 1 {
+		if boundsOverlap(boundsOf(attackerLoc, attacker.Size()), boundsOf(targetLoc, target.Size())) {
+			return naiveEntityDestination(attacker.Mobile(), target.Mobile())
+		}
 		return RangedDestination(attacker, target, attackDistance)
 	}
 	targetBounds := boundsOf(targetLoc, target.Size())

@@ -202,6 +202,13 @@ type Combat struct {
 	// record).
 	deathKiller   *Player
 	deathDamagers []*Player
+	// deathLastDamager: the most recent damager, captured
+	// at death start before GetKiller(true) clears the
+	// damage map (NPCDeathTask.ts:42 captures lastDamager
+	// the same way; LastDamager() reads nil once the map
+	// is cleared, so the death event must carry the
+	// capture — Death Charge's kill trigger reads it).
+	deathLastDamager *Player
 
 	// remainsNPC / remainsTicksLeft / remainsAdvanceCycle: the
 	// deferred removal for a death whose hook set Remains
@@ -1532,7 +1539,10 @@ func (c *Combat) shouldRetreat(method CombatMethod) bool {
 	if npc == nil {
 		return false
 	}
-	if attributeInt(npc.GetAttribute("arceuus:dark-lure-until")) > int(combatCycle()) {
+	// Dark Lure (Combat.ts:822): an NPC under a live lure
+	// never retreats. The stamp is Dark Lure's effect
+	// (combat_spells_arceuus.go).
+	if attributeInt(npc.GetAttribute(ArceuusDarkLureUntilAttribute)) > int(combatCycle()) {
 		return false
 	}
 	if HasCombatFlag(c.owner, CombatFlagNoRetreat) {

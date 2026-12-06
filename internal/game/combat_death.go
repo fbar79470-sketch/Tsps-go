@@ -194,6 +194,7 @@ func (c *Combat) beginDeath() {
 	// other players' damage maps needs the world player
 	// list — skipped (no world reference from combat).
 	c.deathDamagers = c.RecentDamagers()
+	c.deathLastDamager = c.LastDamager()
 	c.deathKiller = c.GetKiller(true)
 	c.deathMessage = before.Message
 	if c.deathMessage == "" {
@@ -402,6 +403,7 @@ func (c *Combat) respawnPlayerInner(player *Player) {
 			Victim:       c.owner,
 			Killer:       killer,
 			Damagers:     c.deathDamagers,
+			LastDamager:  c.deathLastDamager,
 			Location:     deathPosition,
 			ItemsLost:    loseItems,
 			HasItemsLost: true,
@@ -469,10 +471,11 @@ func (c *Combat) defaultRespawn(player *Player) {
 // is skipped (content).
 func (c *Combat) dispatchNpcDeath(npc *NPC) {
 	event := &CombatDeathEvent{
-		Victim:   c.owner,
-		Killer:   c.deathKiller,
-		Damagers: c.deathDamagers,
-		Location: c.owner.Location(),
+		Victim:      c.owner,
+		Killer:      c.deathKiller,
+		Damagers:    c.deathDamagers,
+		LastDamager: c.deathLastDamager,
+		Location:    c.owner.Location(),
 	}
 	if c.deathKiller != nil && Hooks.OnNpcDeath != nil {
 		Hooks.OnNpcDeath(event)

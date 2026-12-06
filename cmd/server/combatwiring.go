@@ -269,6 +269,7 @@ func InstallCombatHooks(hub *plugins.Hub, world *game.World) {
 	game.Hooks.SpellRuneBypass = spellRuneBypassAdapter(hub)
 	game.Hooks.CheckSpellRuneSource = spellRuneSourceCheckAdapter(hub)
 	game.Hooks.ConsumeSpellRuneSource = spellRuneSourceConsumeAdapter(hub)
+	game.Hooks.QuestGate = questGateAdapter(hub)
 	// The skull trio (Phase 28, internal/game skull.go):
 	// HandleSkull/WouldSkull apply WHITE only, and the seam
 	// carries no type, so ApplySkull supplies WHITE; RED is a
@@ -585,11 +586,12 @@ func npcDeathAdapter(hub *plugins.Hub, world *game.World) func(*game.CombatDeath
 			return
 		}
 		ev := &plugins.NpcDeathEvent{
-			Killer:   e.Killer,
-			Damagers: e.Damagers,
-			NPC:      npc,
-			NpcID:    npc.ContentID(),
-			Location: e.Location,
+			Killer:      e.Killer,
+			Damagers:    e.Damagers,
+			LastDamager: e.LastDamager,
+			NPC:         npc,
+			NpcID:       npc.ContentID(),
+			Location:    e.Location,
 		}
 		hub.EmitNpcDeath(ev)
 		if ev.Remains != nil && ev.Remains.Ticks > 0 {
@@ -848,6 +850,31 @@ func spellDisabledAdapter(hub *plugins.Hub) func(*game.Player, game.Spellbook, i
 			return false
 		}
 		return hub.EmitSpellDisabled(player, spellbook, spellID, spell)
+	}
+}
+
+// questGateAdapter answers a game quest-gate query
+// (ArceuusTeleportSpell.cast, ArceuusSpells.ts:112-122): the
+// world's "quests:equipment-requirements" switch lifts the
+// quest with the other spellbook requirements — only a
+// literal false lifts it (TS getPluginConfig(...) !== false;
+// the Lunar questRequirementsOff precedent,
+// internal/content/lunar/cast.go) — otherwise the
+// "quest:is-complete" custom event asks content, and an
+// unanswered query fails closed (Complete defaults false).
+func questGateAdapter(hub *plugins.Hub) func(*game.Player, string) bool {
+	return func(player *game.Player, key string) bool {
+		if hub == nil || player == nil {
+			return false
+		}
+		if on, ok := hub.GetPluginConfig("quests:equipment-requirements", true).(bool); ok && !on {
+			return true
+		}
+		req := &game.QuestCompleteRequest{Player: player, Key: key}
+		if player.EmitCustomEvent != nil {
+			player.EmitCustomEvent("quest:is-complete", req)
+		}
+		return req.Complete
 	}
 }
 

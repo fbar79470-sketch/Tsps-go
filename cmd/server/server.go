@@ -547,6 +547,12 @@ func buildServer(opts Options) (*Server, error) {
 	// light up. Installs before the engine starts, like the
 	// standard book above.
 	game.InstallAncientSpells()
+	// Arceuus combat spells (internal/game/combat_spells_arceuus.go):
+	// registers the 3 grasps, 3 demonbanes, and Dark Lure by id
+	// and name, so GetCombatSpell resolves them and the autocast
+	// slots 53-58 light up. Installs before the engine starts,
+	// like the Ancient book above.
+	game.InstallArceuusSpells()
 	// Combat sources (see combatwiring.go): the world-backed
 	// cycle/clipping/multi/Wilderness sources, the combat_hits
 	// phase, NPC respawn + special-restore wiring, and the

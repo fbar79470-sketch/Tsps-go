@@ -22,8 +22,10 @@ import (
 //     PoisonClock, CombatPoisonEffect, CombatPoisonData,
 //     poisonEntity, and the executeHit call sites). Cure
 //     items (antipoison etc.) are content, not ported.
-//   - Ward of Arceuus, corruption, demonbane: content spell
-//     systems.
+//   - Corruption application: content behind the
+//     Hooks.OnAccuratePlayerHit seam (Phase 63); the Ward of
+//     Arceuus reduction and the demonbane multipliers are
+//     engine-side (RollHitDamage below, combat_formulas.go).
 //   - NPC roll factors, per-NPC combat-XP multiplier, defence
 //     overrides, max-level boosts: per-NPC mutable state with
 //     no Go fields; definition values read instead.
@@ -245,7 +247,19 @@ func RollHitDamage(attacker, victim *Mobile, t CombatType, bypassProtectionPraye
 	if attackerCombatant.IsPlayer() && damage == 0 && maximum > 0 {
 		damage = 1
 	}
-	// Ward of Arceuus: skipped (content spell system).
+	// Ward of Arceuus (CombatFactory.ts:252-255): a demon
+	// NPC's damage against a warded player drops by a tenth,
+	// that tenth floored first (damage -= damage / 10, integer
+	// division flooring for non-negative damage). The ward
+	// stamp is the victim's arceuus:ward-until attribute
+	// (HasArceuusWard, combat_spells_arceuus.go); the demon
+	// check is the attacker's definition IsDemon
+	// (combatant.go NPCCombatDefinition).
+	if victimCombatant := combatantFor(victim); victimCombatant.IsPlayer() && HasArceuusWard(victim) {
+		if def := attackerCombatant.NPCDef(); def != nil && def.IsDemon() {
+			damage -= damage / 10
+		}
+	}
 	mask := HitMaskRed
 	if damage == 0 {
 		mask = HitMaskBlue

@@ -432,11 +432,18 @@ func givenItems(given []rolledLoot) [][2]int {
 }
 
 // fail resolves a caught pickpocket (fail,
-// Pickpocket.Thieving.js:383-393): Shadow Veil first (no Go
-// equivalent — Arceuus is NOT STARTED, so the veil never
-// prevents), then the fail line, the NPC's catch line, the
-// gloves wear, and the caught task.
+// Pickpocket.Thieving.js:374-384): Shadow Veil first — a
+// veiled player is not noticed at all (no fail line, no
+// gloves wear, no caught task) — then the fail line, the
+// NPC's catch line, the gloves wear, and the caught task.
+// The dodgy necklace rolls later, in the caught task, as
+// TS orders it (the veil is rolled before the necklace,
+// Pickpocket.Thieving.js:44).
 func (s *shared) fail(player *game.Player, npc *game.NPC, target *targetRow, name string) {
+	if shadowVeilProtects(s, player) {
+		message(player, "Your shadow veil prevents you from being noticed.")
+		return
+	}
 	say(target, player, "You fail to pick "+name+"'s pocket.")
 	if npc != nil {
 		line := defaultCatchLine
@@ -592,6 +599,39 @@ func wearOutGloves(player *game.Player) {
 	player.Equipment().Set(game.HandsSlot, game.NewItem(-1, 0))
 	player.Equipment().RefreshItems()
 	message(player, "Your gloves of silence have worn out.")
+}
+
+// shadowVeilProtects rolls Shadow Veil's avoid (fail,
+// Pickpocket.Thieving.js:375: hasShadowVeil &&
+// Math.random() < SHADOW_VEIL_CHANCE): 15% while the veil
+// runs (arceuus:shadow-veil-until past the current cycle,
+// ArceuusSpells.hasShadowVeil). Rolled before the dodgy
+// necklace, which only rolls in the caught task.
+func shadowVeilProtects(s *shared, player *game.Player) bool {
+	if player == nil || attrCycle(player, game.ArceuusShadowVeilUntilAttribute) <= s.cycle() {
+		return false
+	}
+	return rand.Float64() < shadowVeilChance
+}
+
+// attrCycle reads a cycle-valued player attribute as an
+// int64: 0 when absent or of another shape (the Lunar
+// attrCycle shape; attrInt reads only int, and the Arceuus
+// stamps are int64 cycles).
+func attrCycle(player *game.Player, key string) int64 {
+	if player == nil {
+		return 0
+	}
+	switch v := player.GetAttribute(key).(type) {
+	case int64:
+		return v
+	case int:
+		return int64(v)
+	case float64:
+		return int64(v)
+	default:
+		return 0
+	}
 }
 
 // dodgyNecklaceProtects spends a necklace charge to avoid a

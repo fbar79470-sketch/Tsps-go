@@ -103,6 +103,20 @@ func TestCombatRouteDestination(t *testing.T) {
 	if dest != (Location{X: 3006, Y: 3000, Z: 0}) {
 		t.Errorf("ranged destination = %v, want [3006, 3000, 0]", dest)
 	}
+	// Overlap at range (Phase 63 live finding: a reanimated
+	// NPC spawns on the player's tile): the destination is a
+	// step-off tile beside the target, never the attacker's
+	// own tile — RangedDestination alone returns the own
+	// tile, the pursuit queues no route, and the attack
+	// gives up with "I can't reach that!".
+	onTop, _ := combatTestPlayer(t, "d", 3000, 3000)
+	dest = combatRouteDestination(combatantFor(&attacker.Mobile), combatantFor(&onTop.Mobile), 10)
+	if dest == (Location{X: 3000, Y: 3000, Z: 0}) {
+		t.Errorf("overlapping ranged destination = own tile %v, want a step-off tile", dest)
+	}
+	if !Beside(combatantFor(&attacker.Mobile), combatantFor(&onTop.Mobile)) && dest != naiveEntityDestination(&attacker.Mobile, &onTop.Mobile) {
+		t.Errorf("overlapping ranged destination = %v, want the naive step-off tile", dest)
+	}
 }
 
 func TestBesideAndOverlap(t *testing.T) {

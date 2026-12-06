@@ -243,10 +243,15 @@ type NpcBeforeDeathEvent struct {
 type NpcDeathEvent struct {
 	Killer   *game.Player
 	Damagers []*game.Player
-	NPC      *game.NPC
-	NpcID    int
-	Location game.Location
-	Remains  *NpcDeathRemains
+	// LastDamager is the most recent damager, captured at
+	// death start (NPCDeathTask.ts:42); Death Charge's
+	// kill trigger reads it (the live Combat.LastDamager
+	// reads nil once the damage map clears).
+	LastDamager *game.Player
+	NPC         *game.NPC
+	NpcID       int
+	Location    game.Location
+	Remains     *NpcDeathRemains
 }
 
 // NpcAttackOptionEvent is the payload of the onNpcAttackOption hooks.

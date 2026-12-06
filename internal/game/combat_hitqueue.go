@@ -754,7 +754,10 @@ func (p *PendingHit) prepareHits(hitAmount int, rollAccuracy bool, fixedDamage *
 				p.accurate = resolved.accurate
 			}
 		}
-		// Arceuus corruption: skipped (content spell system).
+		// Arceuus corruption seam (PendingHit.ts:447): an
+		// accurate player-vs-player hit applies corruption
+		// before the hit-damage event.
+		p.notifyAccuratePlayerHit()
 		p.emitHitDamage(damage)
 		if rollAccuracy && !p.accurate {
 			p.failedAccuracyChecks = 1
@@ -839,6 +842,10 @@ func (p *PendingHit) prepareHits(hitAmount int, rollAccuracy bool, fixedDamage *
 		} else {
 			damage = NewHitDamage(0, HitMaskBlue)
 		}
+		// Arceuus corruption seam (PendingHit.ts:509): each
+		// accurate player-vs-player splat applies corruption
+		// before its hit-damage event.
+		p.notifyAccuratePlayerHit()
 		p.emitHitDamage(damage)
 		ownRoll := !blockedByFirstMiss && !(i > 0 && traits != nil && traits.SharedAccuracyRollAcrossHits)
 		if ownRoll && rollAccuracy && !p.accurate {
@@ -1074,6 +1081,25 @@ func (p *PendingHit) resolveFirstSuccessfulRanges(traits *WeaponSpecialTraits, c
 	p.accurate = landed
 	p.totalDamage = total
 	return hits
+}
+
+// notifyAccuratePlayerHit fires the OnAccuratePlayerHit seam
+// (Hooks) when this hit resolved accurate and both
+// combatants are players (PendingHit.ts:447, 509:
+// `if (this.accurate && this.attacker.isPlayer() &&
+// this.target.isPlayer()) ArceuusSpells.applyCorruption(...)`).
+// Called at the two accuracy-resolution paths in prepareHits,
+// before each hit-damage event, as in TS. Nil-safe: an
+// unwired seam is inert.
+func (p *PendingHit) notifyAccuratePlayerHit() {
+	if Hooks.OnAccuratePlayerHit == nil || !p.accurate {
+		return
+	}
+	attacker := combatantFor(p.attacker).Player()
+	target := combatantFor(p.target).Player()
+	if attacker != nil && target != nil {
+		Hooks.OnAccuratePlayerHit(attacker, target)
+	}
 }
 
 // emitHitDamage fires the combat:hit-damage hook and writes

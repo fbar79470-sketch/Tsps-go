@@ -115,6 +115,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	if err := installHerbloreTables(worldDef, defs); err != nil {
 		return nil, err
 	}
+	// Arceuus (Phase 63): the AKD lock's spell-name
+	// resolver + Death Charge varbit resolver.
+	installArceuusResolvers(defs)
 	if err := installThievingTables(worldDef, defs); err != nil {
 		return nil, err
 	}

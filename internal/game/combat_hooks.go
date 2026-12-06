@@ -33,6 +33,11 @@ type CombatDeathEvent struct {
 	// Damagers lists the players who damaged the victim (NPC
 	// death only; empty for players).
 	Damagers []*Player
+	// LastDamager is the player who damaged the victim most
+	// recently, captured at death start before the damage
+	// map clears (NPCDeathTask.ts:42; Death Charge reads
+	// it — Combat.LastDamager reads nil after the clear).
+	LastDamager *Player
 	// Location is the victim's tile at death.
 	Location Location
 	// Remains, when set by a hook, names a remains object:
@@ -238,6 +243,17 @@ type CombatHooks struct {
 	OnCombatHitRolled   func(e *CombatHitRolledEvent)
 	OnCombatHitResolved func(e *CombatHitResolvedEvent)
 
+	// OnAccuratePlayerHit fires when a PendingHit's accuracy
+	// resolves accurate and both combatants are players
+	// (PendingHit.ts:447, 509: ArceuusSpells.applyCorruption
+	// at the two accuracy-resolution paths — once per
+	// single-hit resolution, once per accurate splat on the
+	// multi-hit path). The Arceuus content package wires it
+	// to applyCorruption (Phase 63 Slice C); the engine only
+	// calls the seam, nil-safely, and content resolves it at
+	// call time rather than snapshotting it at Load.
+	OnAccuratePlayerHit func(attacker, target *Player)
+
 	// OnCombatAttackDistance fires the attack-distance event.
 	OnCombatAttackDistance func(e *CombatAttackDistanceEvent)
 	// OnAttackTiming fires the attack-timing event; newTarget
@@ -365,6 +381,18 @@ type CombatHooks struct {
 	// Nil means no prayer is disabled.
 	PrayerDisabled func(player *Player, prayer int) bool
 
+	// QuestGate answers whether a quest requirement is
+	// satisfied for a player (ArceuusTeleportSpell.cast,
+	// ArceuusSpells.ts:111-122): true = the quest is complete
+	// (or quest requirements are lifted), so the cast may
+	// proceed; false = refuse. Nil = not satisfied (fail
+	// closed: no quest system answers yet). The coordinator
+	// wires it in cmd/server/combatwiring.go
+	// (InstallCombatHooks) to the
+	// "quests:equipment-requirements" plugin config plus the
+	// "quest:is-complete" custom event.
+	QuestGate func(player *Player, key string) bool
+
 	// ModifyMagicMaxHit is the combat:magic-max-hit event
 	// (DamageFormulas.sourceMaxHit): adjust a magic max hit.
 	// Nil keeps the computed value.
@@ -408,6 +436,18 @@ type CombatHooks struct {
 	// (CombatFactory.handleRetaliation). Nil falls back to
 	// the coordinator state read in combat code.
 	RetaliationHomeCheck func(npc *NPC) bool
+}
+
+// QuestCompleteRequest is the "quest:is-complete" query
+// payload (ArceuusSpells.ts:116: {player, key, complete:
+// false}): content answers Complete; it defaults false, so an
+// unanswered query FAILS CLOSED (no quest:is-complete answers
+// exist in Go yet). The coordinator's QuestGate wiring emits
+// it through Player.EmitCustomEvent and reads Complete back.
+type QuestCompleteRequest struct {
+	Player   *Player
+	Key      string
+	Complete bool
 }
 
 // Hooks is the populated combat hook seam. The coordinator /

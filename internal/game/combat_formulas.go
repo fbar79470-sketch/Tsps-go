@@ -12,11 +12,15 @@ import "math"
 // cycle, and Go has no per-cycle cache invalidation point).
 //
 // EquipmentEffects (salve, slayer helm, void, Dharok, bolt
-// effects, demonbane, charge spells) is IDENTITY throughout:
+// effects, charge spells) is IDENTITY throughout:
 // every apply*Modifiers call in TS is a no-op in Go, because
 // no equipment-effect system exists. The call sites are noted
 // where TS applies them, so the effects land in exactly one
-// place each when a later milestone ports them. The
+// place each when a later milestone ports them. The demonbane
+// multipliers are the exception: they are spell-driven, not
+// equipment effects, and land in attackMagicRoll /
+// GetMagicHitBounds through the spell's optional interfaces
+// (Phase 63, combat_spells_arceuus.go). The
 // combat:magic-base-max-hit, combat:magic-defence-roll,
 // combat:magic-attack-roll(-modify), and modifyRangedAttackRoll
 // plugin events are likewise skipped (no hook fields); the
@@ -503,13 +507,31 @@ func defenseMagicRoll(defender Combatant) int {
 }
 
 // attackMagicRoll is attackMagicRoll: the effective magic level
-// times (magic attack bonus + 64), then the accuracy traits.
-// The magic accuracy percent modifiers, demonbane multiplier,
-// and combat:magic-attack-roll events are skipped (see the
-// file header).
+// times (magic attack bonus + 64), then the accuracy traits,
+// then the demonbane accuracy multiplier. The magic accuracy
+// percent modifiers and combat:magic-attack-roll events are
+// skipped (see the file header).
 func attackMagicRoll(attacker Combatant) int {
 	attRoll := effectiveMagicLevel(attacker) * (attacker.AttackBonus(BonusAttackMagic) + 64)
-	return applyAccuracyTraits(int(math.Floor(float64(attRoll))), attacker, CombatTypeMagic, ActiveTraitsFor(attacker))
+	attRoll = applyAccuracyTraits(int(math.Floor(float64(attRoll))), attacker, CombatTypeMagic, ActiveTraitsFor(attacker))
+	// Demonbane accuracy (AccuracyFormulasDpsCalc.ts:727-730):
+	// after applyAccuracyTraits, the selected spell's
+	// demonbaneAccuracyMultiplier scales the roll through
+	// scaleSpecial (AccuracyFormulasDpsCalc.ts:57-59). A spell
+	// without the method (every non-Arceuus spell) leaves the
+	// roll untouched, as TS's optional call does.
+	if attacker.Mobile() != nil {
+		if spell := attacker.Mobile().GetCombat().SelectedSpell(); spell != nil {
+			if demonbane, ok := spell.(demonbaneAccuracySpell); ok {
+				var target Combatant
+				if t := attacker.Mobile().GetCombat().Target(); t != nil {
+					target = combatantFor(t)
+				}
+				attRoll = scaleSpecial(attRoll, demonbane.DemonbaneAccuracyMultiplier(attacker, target))
+			}
+		}
+	}
+	return attRoll
 }
 
 // ---- Accuracy resolution ----
@@ -872,10 +894,10 @@ func GetMagicMaxHit(attacker Combatant, spell CombatSpell, target Combatant) int
 // GetMagicHitBounds is getMagicHitBounds: the spell's declared
 // maximum (0 stays harmless), else the NPC definition max hit,
 // else 1 for a spell-less player; then the magic damage bonus,
-// the combat:magic-max-hit hook, and the
-// combat:magic-hit-bounds hook (minHit, default 0). The
-// combat:magic-base-max-hit event, charge-spell max hits, and
-// demonbane are skipped (see the file header).
+// the demonbane damage multiplier, the combat:magic-max-hit
+// hook, and the combat:magic-hit-bounds hook (minHit, default
+// 0). The combat:magic-base-max-hit event and charge-spell
+// max hits are skipped (see the file header).
 func GetMagicHitBounds(attacker Combatant, spellOverride CombatSpell, targetOverride Combatant) (minimum, maximum int) {
 	spell := spellOverride
 	if spell == nil && attacker.Mobile() != nil {
@@ -901,12 +923,27 @@ func GetMagicHitBounds(attacker Combatant, spellOverride CombatSpell, targetOver
 	}
 	// combat:magic-base-max-hit, applyChargeMaxHit: skipped.
 	maxHit = ApplyMagicDamageBonus(attacker, maxHit)
-	// demonbane, applyMagicHitModifiers: skipped / identity.
 	var target *Mobile
 	if targetOverride != nil {
 		target = targetOverride.Mobile()
 	} else if attacker.Mobile() != nil {
 		target = attacker.Mobile().GetCombat().Target()
+	}
+	// Demonbane damage (DamageFormulas.ts:232-235): after
+	// applyMagicDamageBonus, before applyMagicHitModifiers
+	// (identity in Go, see the file header), the spell's
+	// demonbaneDamageMultiplier scales the max hit through
+	// scaleSpecial (DamageFormulas.ts:51-53). A spell without
+	// the method leaves the max hit untouched, as TS's
+	// optional call does.
+	if spell != nil {
+		if demonbane, ok := spell.(demonbaneDamageSpell); ok {
+			var targetCombatant Combatant
+			if target != nil {
+				targetCombatant = combatantFor(target)
+			}
+			maxHit = scaleSpecial(maxHit, demonbane.DemonbaneDamageMultiplier(attacker, targetCombatant))
+		}
 	}
 	if Hooks.ModifyMagicMaxHit != nil {
 		if modified := Hooks.ModifyMagicMaxHit(attacker.Mobile(), target, maxHit); modified != nil && *modified >= 0 {
