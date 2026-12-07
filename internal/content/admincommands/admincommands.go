@@ -5,7 +5,9 @@
 // (::give, ::clearinv, ...) port into; the registration pattern
 // established here (one Plugin value, one Register function calling
 // api.RegisterCommand per command) is the one they follow.
-// ::unlockprayers (Phase 64) follows it too.
+// ::unlockprayers (Phase 64) follows it too. ::npc (Phase 67)
+// ports npcSpawnCommand from the same plugin; ::npcperm and
+// ::npcs remain unported.
 //
 // The ::item port is faithful to AdminCommands.plugin.js:1623-1635:
 // default amount 1, amount capped at Number.MAX_SAFE_INTEGER, invalid
@@ -135,6 +137,96 @@ func itemCommand(e *game.CommandEvent) bool {
 	return true
 }
 
+// maxNpcCommandSpawns is MAX_NPC_COMMAND_SPAWNS
+// (AdminCommands.plugin.js:46): the per-command spawn cap.
+const maxNpcCommandSpawns = 20
+
+// maxNpcTypeID is MAX_NPC_TYPE_ID (AdminCommands.plugin.js:47):
+// NPC updates encode the definition id in 16 bits.
+const maxNpcTypeID = 0xffff
+
+// npcCommand is the ::npc handler (npcSpawnCommand +
+// spawnNpcs + validateNpcSpawn, AdminCommands.plugin.js:
+// 302-371). It spawns amount copies (default 1, capped at
+// 20) of the NPC at the player's tile, offsetting repeats
+// in the TS 3x3 pattern, and reports with the TS messages.
+// Two TS warning paths have no Go seam and are not ported:
+// the world-capacity refusal (Go's QueueAddNPC never fails,
+// so the branch is unreachable) — the model-visibility and
+// local-display warnings ARE ported (Api.NpcSpawnInfo +
+// Player.LocalNPCs). Spawns are unowned, as TS NPC.create
+// leaves them; TS also adds the NPC to the player's
+// private area, which Go's spawner only does for owned
+// spawns, so a command spawn inside a house instance may
+// not sync (documented residual, gap 50).
+func npcCommand(api *plugins.Api, e *game.CommandEvent) bool {
+	if e == nil || e.Player == nil {
+		return false
+	}
+	p := e.Player
+	var id int64
+	var ok bool
+	if len(e.Parts) > 1 {
+		id, ok = parseIntArg(e.Parts[1])
+	}
+	amount := int64(1)
+	amountOk := true
+	if len(e.Parts) > 2 {
+		amount, amountOk = parseIntArg(e.Parts[2])
+	}
+	if !ok || id < 0 || !amountOk || amount < 1 {
+		p.SendMessage("Usage: ::npc id [amount]")
+		return true
+	}
+	name, hasModel, loaded := "", false, false
+	if api != nil && id <= maxNpcTypeID {
+		name, hasModel, loaded = api.NpcSpawnInfo(int(id), p)
+	}
+	if id > maxNpcTypeID || !loaded {
+		p.SendMessage(fmt.Sprintf("NPC %d is not loaded in this world. For custom NPCs, save your changes, restart the world and reconnect, then try again.", id))
+		return true
+	}
+	origin := p.Location()
+	spawnCount := amount
+	if spawnCount > maxNpcCommandSpawns {
+		spawnCount = maxNpcCommandSpawns
+	}
+	spawned := int64(0)
+	for i := int64(0); i < spawnCount; i++ {
+		loc := origin
+		if i > 0 {
+			loc.X = origin.X + int(i%3) - 1
+			loc.Y = origin.Y + int(i/3%3) - 1
+		}
+		npc := api.SpawnNpc(int(id), loc, nil)
+		if npc == nil {
+			break
+		}
+		if npc.Hitpoints <= 0 {
+			npc.Hitpoints = 10
+		}
+		spawned++
+	}
+	if spawned > 0 {
+		count := fmt.Sprintf("%d", spawned)
+		if spawned != amount {
+			count = fmt.Sprintf("%d of %d", spawned, amount)
+		}
+		limit := ""
+		if amount > maxNpcCommandSpawns {
+			limit = fmt.Sprintf(" (limit: %d per command)", maxNpcCommandSpawns)
+		}
+		p.SendMessage(fmt.Sprintf("Spawned %s x %s (%d) at %d,%d,%d%s.", count, name, id, origin.X, origin.Y, origin.Z, limit))
+		if !hasModel {
+			p.SendMessage(fmt.Sprintf("NPC %d is registered, but its current form has no visible model. Check the NPC's models and transforms.", id))
+		}
+		if len(p.LocalNPCs())+int(spawned) > game.MaxLocalNPCs {
+			p.SendMessage(fmt.Sprintf("You are at the nearby NPC display limit (%d); some spawns may be hidden. Remove nearby NPCs or move to a quieter area.", game.MaxLocalNPCs))
+		}
+	}
+	return true
+}
+
 // unlockPrayersCommand is the ::unlockprayers handler
 // (AdminCommands.plugin.js:1645-1649): the argument picks
 // Preserve (0), Rigour (1) or Augury (2) and the
@@ -167,8 +259,8 @@ func unlockPrayersCommand(api *plugins.Api, e *game.CommandEvent) bool {
 
 // Plugin is the registered AdminCommands plugin value: name and
 // description from the plugin file (AdminCommands.plugin.js:969-970).
-// ::item and ::unlockprayers are registered so far; later admin
-// commands register in this same Register function.
+// ::item, ::unlockprayers and ::npc are registered so far; later
+// admin commands register in this same Register function.
 var Plugin = plugins.Plugin{
 	Name:        "AdminCommands",
 	Description: "Staff commands: teleporting, items and spawns, levels, kicks, mutes and bans, reloading data, and logging and debug tools.",
@@ -177,6 +269,9 @@ var Plugin = plugins.Plugin{
 		api.RegisterCommand("unlockprayers", func(e *game.CommandEvent) bool {
 			return unlockPrayersCommand(api, e)
 		}, game.RightsOwner, "Unlock prayer")
+		api.RegisterCommand("npc", func(e *game.CommandEvent) bool {
+			return npcCommand(api, e)
+		}, game.RightsOwner, "Spawn NPC")
 	},
 }
 

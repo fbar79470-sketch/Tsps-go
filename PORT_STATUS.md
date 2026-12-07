@@ -1737,6 +1737,75 @@ first, then adding all skills — see "Next modules".)
   found; three harness bugs fixed in the harness.
   Skipped live (unit-covered): Dusuri exchange, the
   +7 guild boost observation, carved-redwood climb.
+- Phase 67 (`go build ./...`, `go vet ./...`,
+  `gofmt -l .`: clean. `CGO_ENABLED=0 go build ./...`:
+  clean. 55 packages, no new package, no new hub
+  family). The npc-status-immunities.json verbatim
+  import Tyler approved 2026-12-07: 544,182 bytes,
+  SHA-256 a648aad7da1a64715ee0cbaedf14cc74b1e3f45c4cafd3ed4cffb395f1e66553,
+  verified against the upstream file before copying
+  and re-verified after; the hash is pinned by a test
+  (Phase 65 precedent). The loader already read the
+  file optionally; this phase adds boot counters
+  (applied/mismatched/unmatched, appended to the boot
+  line) and wires the proof: boot applies all 3,947
+  entries with 0 name mismatches and 0 unmatched at
+  rev 242 (986 poison-immune, 1,098 venom-immune,
+  143 freeze-resistant of which 126 at 100). The
+  immunity consumers were already wired
+  (PoisonEntity, FreezeTicks, Lunar targeting); no
+  consumer code changed. Engine/data phase: content
+  rows unchanged at 52 of 577. One small system was
+  added inside the scope boundary because the live
+  proof needs it: `::npc id [amount]` (OWNER rights,
+  the faithful TS core: loaded validation with the
+  TS refusal text, the 3×3 offset pattern, cap 20,
+  HP-10 fix-up, no-model and local-display-limit
+  warnings) behind a new `NpcSpawnInfo` hub seam
+  (`Store.NPCSpawnInfo` + `Hub.SetNpcSpawnInfoResolver`
+  + `Api.NpcSpawnInfo`); `::npcperm`/`::npcs` stay
+  unported — see gap 50. Gap 48(a) is CLOSED.
+- Phase 67 `go test ./... -p 1 -count=1 -v`: all 55
+  packages pass (6,841 passing test cases: 5,520
+  top-level + 1,321 subtests, 0 failures, 0 skips —
+  6,831 from phase 66 + 10 new: 4 immunities-import
+  tests in definition (hash+size pin, real-cache boot
+  counts, consumer defs, file counts/schema) and 6
+  `::npc` command tests in admincommands).
+- Phase 67 `go test -race ./... -p 1`: clean (exit 0,
+  55/55 ok, 0 DATA RACE warnings).
+- Phase 67 LIVE verification (smoke67, port 47167,
+  fresh server per leg, this session): 7 of 7 legs
+  PASS, 38 checks, 0 failures — npccmd (6/6: usage,
+  non-numeric usage, 65535 not-loaded refusal, spawn
+  message + sync visibility, 20-of-25 cap + limit
+  text), freeze100 (5/5: Parasite 9452 at 100%
+  resistance keeps approaching through Ice Barrage —
+  freeze refused), freezecontrol (5/5: Fire giant
+  2075 at 0% frozen mid-approach, thaws and
+  approaches), freezepartial (5/5: Scarred greater
+  demon 12373 at 60% thaws at the shortened duration,
+  first movement 4.06s after the hitsplat inside the
+  3.5–9s window), poison (8/8: Angry goblin 1065,
+  poison+venom immune, takes 12 landed bronze-dagger
+  (p++) hits and zero poison ticks in 50s; Giant Mole
+  control ticks [6 6 6]), venom (6/6: Dagannoth Rex
+  2267, venom-only immune, converts venom to poison
+  ticks [6 6 5] — the severity-decay signature;
+  Bloodveld control escalates [6 8 10]), regression
+  (3/3: goblin dies to Wind Strike, Magic XP gained).
+  No server bugs found; the leg failures along the
+  way were all harness-side (spawn-drain waits,
+  chamber aggro + devil magic killing the player —
+  food eating is unported, see gap 50 — dragon-dagger
+  bursts killing the control mole before its first
+  pulse, walkTo pauses not stopping attacks, demon
+  magic triggering auto-retaliate into the tick
+  series), fixed in the harness. Skipped live
+  (unit-covered): the smoke-devil both-immunity
+  subject (dropped live for the goblin — devil magic
+  is unsurvivable without food), partial freeze at
+  resistances other than 60.
 - Phase 56 (`go build ./...`, `go vet ./...`, `gofmt -l .`:
   clean. `CGO_ENABLED=0 go build ./...`: clean. 1,009 `.go`
   files, 41 packages (new `internal/content/thieving`, 18
@@ -7496,11 +7565,13 @@ pick is Tyler's. Verification counts are unchanged from phase 24
 
 48. Phase 65 residual gaps (monsters-complete.json import;
     all documented at the port sites, none silent):
-    (a) `npc-status-immunities.json` is still absent
-    (separate file, separate import decision): poison/
-    venom immunity and freeze resistance stay at defaults
-    even though the dump's poisonous/venomous flags now
-    apply. (b) The `combat:demonbane-vulnerability`
+    (a) CLOSED in phase 67: `npc-status-immunities.json`
+    imported verbatim (Tyler approved 2026-12-07;
+    544,182 B, SHA-256 a648aad7… pinned by test) — poison
+    immunity (986 NPCs), venom immunity (1,098), and
+    freeze resistance (143, 126 at 100) now apply at boot
+    (applied=3947, mismatched=0, unmatched=0); see gap 50
+    for the residuals. (b) The `combat:demonbane-vulnerability`
     attribute has no content writer (from gap 46(e)):
     the demonbane accuracy multiplier reads vulnerability
     1 for every demon. (c) Dump fields stored but unread
@@ -7567,6 +7638,37 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     gap 29(j)'s CraftingSpells, gap 41's
     AgilityDispenser, and gap 43(d)'s ShootingStars
     forecast are CLOSED. Content rows 48–52 of 577.
+50. Phase 67 residual gaps (immunities import + `::npc`):
+    (a) The TS `::npc` world-capacity refusal is
+    unreachable in Go: `QueueAddNPC` never fails, so a
+    full world cannot refuse the spawn (the local
+    display-limit warning covers the client side).
+    (b) `::npc` spawns are unowned (owner=nil); inside
+    a house instance an unowned spawn may not sync to
+    the house owner (no private-area handoff for
+    unowned spawns) — untested live, TS spawns are
+    likewise unowned. (c) `::npcperm` and `::npcs`
+    stay unported. (d) The ToxicBlowpipe plugin is
+    unported, so blowpipe venom never applies (the
+    core path excludes 12926 as TS does); the venom
+    leg used the Noxious halberd core path. (e) The
+    `combat:freezable` flag has no Go producer: TS sets
+    it only in the unported Phantom Muspah, Whisperer,
+    and Wilderness Bears boss plugins, so size>2 NPCs
+    at freeze resistance 0 refuse freezes until those
+    bosses port (TS-faithful). (f) Per-NPC immunity
+    balance beyond the sampled live legs is
+    file-faithful by construction (the loader applies
+    the file verbatim behind the name guard); a future
+    cache revision could name-mismatch entries, which
+    the guard drops as TS does. (g) Food eating is
+    unported (no `Eat` item-action handler in the Go
+    tree — found live this phase when shark eating
+    could not keep the leg player alive against devil
+    magic); the TS food plugin is a future content
+    port, not Phase 67 scope. (h) No full OSRS parity
+    claimed. Gap 48(a) is CLOSED. Content rows
+    unchanged at 52 of 577 (engine/data phase).
 
 ## Next modules, in priority order
 

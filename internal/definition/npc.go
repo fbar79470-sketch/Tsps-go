@@ -189,6 +189,28 @@ func (s *Store) NPC(id int) *NpcDefinition {
 	return def
 }
 
+// NPCSpawnInfo mirrors the ::npc command's validation facts
+// (validateNpcSpawn + the model-visibility check,
+// AdminCommands.plugin.js:302-308,352-354): ok reports
+// whether the cache carries an NPC definition for id
+// (CacheDefinitions.hasDefinition("npc", id)); name is the
+// base definition's name (NpcDefinition.forId(id).getName(),
+// what the success message prints); hasModel reports
+// whether the per-player resolved form has model ids
+// (CacheDefinitions.resolveNpc(id, packetSender)?.modelIds).
+// A nil cache reports not-ok, as an unloaded world would.
+func (s *Store) NPCSpawnInfo(id int, vars cache.VarReader) (name string, hasModel bool, ok bool) {
+	if s.cache == nil {
+		return "", false, false
+	}
+	defined, _ := s.cache.HasDefinition("npc", id)
+	if !defined {
+		return "", false, false
+	}
+	resolved := s.cache.ResolveNpc(id, vars)
+	return s.NPC(id).Name(), resolved != nil && len(resolved.ModelIds) > 0, true
+}
+
 // NPCForPlayer resolves the per-player NPC variant the
 // client displays (NPC.getCurrentDefinition,
 // CacheDefinitions.resolveNpc, CacheDefinitions.ts:571-580,
@@ -1548,6 +1570,12 @@ func (s *Store) loadNpcDefinitions() error {
 	})
 
 	applied, mismatched := 0, 0
+	// Status-immunity counters (Phase 67 observability; TS
+	// counts none of this): seen = file entries the loop
+	// reached, applied = name guard passed, mismatched =
+	// name guard dropped. Entries never seen (non-integer
+	// or out-of-range ids) are len(statusImmunities)-seen.
+	statusSeen, statusApplied, statusMismatched := 0, 0, 0
 	for _, key := range keys {
 		idNum := jsParseNumber(key)
 		if !isJSInteger(idNum) {
@@ -1618,6 +1646,7 @@ func (s *Store) loadNpcDefinitions() error {
 		// combat-stat snapshots (applyStatusImmunities,
 		// NpcDefinitionLoader.ts:278-286).
 		if source, ok := statusImmunities[key]; ok && source != nil {
+			statusSeen++
 			if name, ok := mustNum(source, "name").(string); ok && normalizeName(name) == normalizeName(cached.Name) {
 				immunePoison := boolField(source, "immune_poison")
 				immuneVenom := boolField(source, "immune_venom")
@@ -1635,6 +1664,9 @@ func (s *Store) loadNpcDefinitions() error {
 				}
 				overlay.freezeResistance = &freeze
 				hasOverlay = true
+				statusApplied++
+			} else {
+				statusMismatched++
 			}
 		}
 
@@ -1694,8 +1726,9 @@ func (s *Store) loadNpcDefinitions() error {
 			s.npcOverlays[id] = overlay
 		}
 	}
-	s.logf("[npc-definitions] cache-backed; configured stats applied=%d, mismatched=%d, service animations captured=%d, inferred=%d (by name=%d), guessed=%d, by family=%d",
-		applied, mismatched, capturedAnimations, inferredAnimations, namedAnimations, guessedAnimations, familyAnimations)
+	s.logf("[npc-definitions] cache-backed; configured stats applied=%d, mismatched=%d, service animations captured=%d, inferred=%d (by name=%d), guessed=%d, by family=%d, status immunities applied=%d, mismatched=%d, unmatched=%d",
+		applied, mismatched, capturedAnimations, inferredAnimations, namedAnimations, guessedAnimations, familyAnimations,
+		statusApplied, statusMismatched, len(statusImmunities)-statusSeen)
 	return nil
 }
 

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"tsps-go/internal/cache"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
@@ -36,6 +37,18 @@ func installNpcSpawner(hub *plugins.Hub, world *game.World, store *definition.St
 	})
 	hp := npcHitpointsSource(store)
 	defs := npcDefinitionSource(store)
+	// The ::npc validation resolver (Phase 67): the Store's
+	// spawn-info facts through the player's session vars,
+	// mirroring objectDefinitionResolver's reader shape.
+	if store != nil {
+		hub.SetNpcSpawnInfoResolver(func(id int, player *game.Player) (string, bool, bool) {
+			var reader cache.VarReader
+			if vars := sessionVarsReader(player); vars != nil {
+				reader = objectVarReader{vars: vars}
+			}
+			return store.NPCSpawnInfo(id, reader)
+		})
+	}
 	// Thrall summons (Phase 63) spawn through the same
 	// definition sources so production thralls carry real
 	// definitions (attack animations, hitpoints).

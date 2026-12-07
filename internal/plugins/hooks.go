@@ -699,6 +699,11 @@ type hookRegistry struct {
 	// hook list, held on the registry.
 	npcSpawner func(id int, loc game.Location, owner *game.Player) *game.NPC
 
+	// NPC spawn-info resolver (see spawnnpc.go): the ::npc
+	// command's validation facts (nil until the coordinator
+	// installs it), the spawner's sibling seam.
+	npcSpawnInfoResolver NpcSpawnInfoResolver
+
 	// NPC remover (see removenpc.go): the installed world
 	// NPC remover (nil until the coordinator installs it),
 	// the spawner's pair.

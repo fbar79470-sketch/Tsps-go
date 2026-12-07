@@ -86,3 +86,52 @@ func (a *Api) SpawnNpc(id int, loc game.Location, owner *game.Player) *game.NPC 
 	}
 	return spawner(id, loc, owner)
 }
+
+// NpcSpawnInfoResolver answers the ::npc command's
+// validation facts for one NPC id as one player sees them
+// (validateNpcSpawn + the model-visibility check,
+// AdminCommands.plugin.js:302-308,352-354): ok reports
+// whether the cache carries the definition
+// (CacheDefinitions.hasDefinition("npc", id)); name is the
+// base definition's name for the success message;
+// hasModel reports whether the per-player resolved form
+// has model ids. Installed by the coordinator from the
+// definition Store (Store.NPCSpawnInfo).
+type NpcSpawnInfoResolver func(id int, player *game.Player) (name string, hasModel bool, ok bool)
+
+func (r *hookRegistry) setNpcSpawnInfoResolver(fn NpcSpawnInfoResolver) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.npcSpawnInfoResolver = fn
+}
+
+func (r *hookRegistry) installedNpcSpawnInfoResolver() NpcSpawnInfoResolver {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.npcSpawnInfoResolver
+}
+
+// SetNpcSpawnInfoResolver installs the ::npc validation
+// resolver on the Hub. A nil Hub or a Hub without a
+// registry is a no-op; installing nil clears it.
+func (h *Hub) SetNpcSpawnInfoResolver(fn NpcSpawnInfoResolver) {
+	if h == nil || h.hooks == nil {
+		return
+	}
+	h.hooks.setNpcSpawnInfoResolver(fn)
+}
+
+// NpcSpawnInfo answers the ::npc validation facts through
+// the installed resolver. With no resolver installed it
+// reports not-ok, so the command refuses exactly as an
+// unloaded world would.
+func (a *Api) NpcSpawnInfo(id int, player *game.Player) (string, bool, bool) {
+	if a == nil || a.hub == nil || a.hub.hooks == nil {
+		return "", false, false
+	}
+	resolver := a.hub.hooks.installedNpcSpawnInfoResolver()
+	if resolver == nil {
+		return "", false, false
+	}
+	return resolver(id, player)
+}
