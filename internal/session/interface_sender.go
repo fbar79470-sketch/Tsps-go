@@ -349,6 +349,61 @@ func (s *Session) IsSubInterfaceOpen(groupID int) bool {
 	return ok
 }
 
+// World-map senders (PacketSender.ts:1618-1663,
+// WorldMapProtocol.ts:4-26). The world map group mounts
+// on the floater target, the same target the quest
+// journal and overview use.
+const (
+	// WorldMapGroupID is the world map interface group.
+	WorldMapGroupID = 595
+	// WorldMapTargetUID is the floater target the world
+	// map mounts on.
+	WorldMapTargetUID = (161 << 16) | 18
+	// worldMapPositionScript is worldmap_transmitdata.
+	worldMapPositionScript = 1749
+)
+
+// packWorldMapCoord packs a tile for the world map marker
+// (WorldMapProtocol.packWorldMapCoord).
+func packWorldMapCoord(x, y, level int) int {
+	if level < 0 {
+		level = 0
+	}
+	if level > 3 {
+		level = 3
+	}
+	return (level << 28) | ((x & 0x3fff) << 14) | (y & 0x3fff)
+}
+
+// IsWorldMapOpen reports whether the world map is mounted
+// (PacketSender.isWorldMapOpen, PacketSender.ts:1618-1620).
+func (s *Session) IsWorldMapOpen() bool {
+	return s.IsSubInterfaceOpen(WorldMapGroupID)
+}
+
+// SendWorldMapPosition sends where the world map marks
+// the player (PacketSender.sendWorldMapPosition,
+// PacketSender.ts:1635-1637). The caller resolves the
+// location (TS resolves the boat world tile aboard a
+// boat; Go callers pass the player's tile — see gap 51).
+func (s *Session) SendWorldMapPosition(loc game.Location) {
+	s.SendInterfaceScriptArgs(worldMapPositionScript,
+		[]int{packWorldMapCoord(loc.X, loc.Y, loc.Z), -1, -1})
+}
+
+// ToggleWorldMap opens the world map, or closes it when
+// open (PacketSender.toggleWorldMap,
+// PacketSender.ts:1651-1659).
+func (s *Session) ToggleWorldMap(loc game.Location) {
+	if s.IsWorldMapOpen() {
+		s.CloseSubInterface(WorldMapTargetUID)
+		return
+	}
+	s.SendWorldMapPosition(loc)
+	s.SendSubInterface(WorldMapTargetUID, WorldMapGroupID, 0)
+	s.SendInterfaceFlagsRange((WorldMapGroupID<<16)|21, 0, 4, 1<<1)
+}
+
 // CloseSubInterface closes the mount at targetUID
 // (PacketSender.closeSubInterface, PacketSender.ts:1678-1688):
 // closing the chatbox modal target resets the unclamp varbit,

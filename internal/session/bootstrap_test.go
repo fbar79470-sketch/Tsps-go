@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"tsps-go/internal/game"
 	"tsps-go/internal/persist"
 	"tsps-go/internal/protocol"
 )
@@ -842,6 +843,28 @@ func TestBootstrapIdempotent(t *testing.T) {
 	}
 	if len(first) == 0 {
 		t.Error("no bootstrap packets on first flush")
+	}
+}
+
+func TestBootstrapCompleteHook(t *testing.T) {
+	// Step 6 (NetworkBuilder.ts:1735-1736): the
+	// player:bootstrap-complete emit runs once, after the
+	// bootstrap packets, naming the bound player; a repeat
+	// Bootstrap() does not re-fire it.
+	f := newConnFixture(t)
+	player := game.NewPlayer("Eve", game.Location{})
+	f.world.player = player
+	var got []*game.Player
+	f.login.deps.OnBootstrapComplete = func(p *game.Player) { got = append(got, p) }
+	f.loginAndEnter(t, "Eve", "secret")
+	if len(got) != 1 || got[0] != player {
+		t.Fatalf("OnBootstrapComplete calls = %v, want [bound player]", got)
+	}
+	if err := f.conn.Bootstrap(); err != nil {
+		t.Fatalf("Bootstrap after enter: %v", err)
+	}
+	if len(got) != 1 {
+		t.Errorf("OnBootstrapComplete calls after repeat Bootstrap = %d, want 1", len(got))
 	}
 }
 

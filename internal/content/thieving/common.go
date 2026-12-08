@@ -191,9 +191,10 @@ func thievingMaxLevel(player *game.Player) int {
 // questComplete answers whether a quest is complete: the
 // "quest:is-complete" query first, else the
 // quest.<key>.stage attribute >= 2 (questComplete,
-// Pickpocket.Thieving.js:103-107). No Go answerer exists, so
-// the attribute decides — and an absent attribute reads 0,
-// so quest-gated targets fail CLOSED (see plan §1.5).
+// Pickpocket.Thieving.js:103-107). The quest runtime
+// answers registered quests; for the rest the attribute
+// decides — and an absent attribute reads 0, so
+// quest-gated targets fail CLOSED (see plan §1.5).
 func questComplete(s *shared, player *game.Player, key string) bool {
 	if s == nil || player == nil || key == "" {
 		return false
@@ -213,8 +214,8 @@ func questComplete(s *shared, player *game.Player, key string) bool {
 }
 
 // questStage answers a quest's stage via the "quest:get-stage"
-// query (Blackjacking.Thieving.js ready). No Go answerer
-// exists, so the stage reads 0 — The Feud is never far enough
+// query (Blackjacking.Thieving.js ready). The Feud is
+// unported, so the stage reads 0 — never far enough
 // along, and blackjacking is refused (see plan §1.5).
 func questStage(s *shared, player *game.Player, key string) int {
 	if s == nil || player == nil || key == "" {

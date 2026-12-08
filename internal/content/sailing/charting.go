@@ -963,13 +963,9 @@ func (s *shared) chartLater(ticks int, action func()) {
 }
 
 // chartQuestRequest is the quest:is-complete query: an
-// unanswered query fails closed (no quest system in Go).
-type chartQuestRequest struct {
-	Player   *game.Player
-	Key      string
-	Started  bool
-	Complete bool
-}
+// unanswered query (quest unported) fails closed. The
+// shared shape (internal/game/quests.go).
+type chartQuestRequest = game.QuestStateRequest
 
 func (s *shared) questComplete(p *game.Player, key string) bool {
 	request := &chartQuestRequest{Player: p, Key: key}

@@ -245,12 +245,12 @@ func (s *shared) unmet(player *game.Player, alt *requireAlt) string {
 		req := &QuestRequest{Player: player, Key: q.Key}
 		if q.Started {
 			s.emitEvent(QuestStartedEventName, req)
-			if req.Started != nil && !*req.Started {
+			if req.Answered && !req.Started {
 				return q.Message
 			}
 		} else {
 			s.emitEvent(QuestCompleteEventName, req)
-			if req.Complete != nil && !*req.Complete {
+			if req.Answered && !req.Complete {
 				return q.Message
 			}
 		}

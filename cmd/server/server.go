@@ -329,6 +329,9 @@ func buildServer(opts Options) (*Server, error) {
 	// blocked-tile check, object registry and NPC spawn
 	// queues the boat content reads.
 	installSailingWorldSeams(world)
+	// Quest world seams (see questwiring.go): the NPC
+	// list and task manager the quest runtime reads.
+	installQuestWorldSeams(world)
 	// Definition loading + custom overlays + spawns (see
 	// definitionwiring.go): after the RegionManager is installed
 	// (object spawns clip through it) and before the engine
@@ -355,6 +358,9 @@ func buildServer(opts Options) (*Server, error) {
 	// the definition load (the hitpoints + definition sources
 	// read the loaded Store) and before the engine starts.
 	installNpcSpawner(hub, world, store)
+	// Quest name resolver (see questwiring.go): the NPC
+	// definition names startTranscript resolves.
+	installQuestNameResolver(store)
 	// Shop manager (see shopwiring.go): built after the
 	// definition load (the runtime shops initialize from the
 	// loaded definitions) and before the dialogue playback
@@ -666,6 +672,16 @@ func buildServer(opts Options) (*Server, error) {
 		// world definition, the default world-type label (no Go config
 		// carries a setWorldType override; GameConstants.ts:54), and
 		// the configured developer usernames (DEV_USERNAME).
+		// Step 6 of the login bootstrap: emit
+		// player:bootstrap-complete (NetworkBuilder.ts:
+		// 1735-1736) so content re-sends state the
+		// bootstrap clobbered (the Quests plugin's
+		// varps/list; Sailing's schematic varbits).
+		OnBootstrapComplete: func(p *game.Player) {
+			if adapter.plugins != nil {
+				adapter.plugins.EmitCustomEvent("player:bootstrap-complete", p)
+			}
+		},
 		BootstrapWorld: &session.BootstrapWorld{
 			MembersWorld: worldDef.MembersWorld,
 			TypeLabel:    "REGULAR",
@@ -1093,6 +1109,7 @@ func (a *worldAdapter) AddPlayer(ep *session.EnteringPlayer) (int, session.TurnS
 	// interface nil, and World skips flushing session-less players.
 	if ep.Session != nil {
 		p.Session = ep.Session
+		ep.Session.SetPlayer(p)
 	}
 	p.RemoteAddr = ep.RemoteAddr
 	// Entry application (enterWorld order, NetworkBuilder.ts:1653-1676):

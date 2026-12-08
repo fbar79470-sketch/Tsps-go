@@ -109,16 +109,12 @@ type DiaryCompleteRequest struct {
 
 // QuestStateRequest is the "quest:is-complete" /
 // "quest:is-started" query (Cookers.Cooking.js canCook):
-// content answers Started / Complete; both default false, so
-// an unanswered query FAILS CLOSED (quests are unported — the
-// Lumbridge Castle range stays refused and a duringQuest food
-// never cooks).
-type QuestStateRequest struct {
-	Player   *game.Player
-	Key      string
-	Started  bool
-	Complete bool
-}
+// the quest runtime answers Started / Complete; an
+// unanswered query FAILS CLOSED (the quest is unported —
+// the Lumbridge Castle range stays refused and a
+// duringQuest food never cooks). The shared shape
+// (internal/game/quests.go).
+type QuestStateRequest = game.QuestStateRequest
 
 // RumoursCompletedRequest is the "hunter:rumours-completed"
 // query (Cookers.Cooking.js rumoursMet): Completed defaults 0,

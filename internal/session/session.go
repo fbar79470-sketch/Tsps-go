@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"tsps-go/internal/config"
+	"tsps-go/internal/game"
 	"tsps-go/internal/protocol"
 )
 
@@ -21,14 +22,19 @@ var ErrSessionClosed = errors.New("session: channel closed")
 // the ported snapshot state; its doc lists exactly what it omits.
 //
 // Session satisfies game.SessionPort structurally (SendPacket/FlushTick/
-// Close/IsOpen); this package does not import game (game must never
-// import session), and sessionport_test.go asserts the match.
+// Close/IsOpen); game must never import session, and
+// sessionport_test.go asserts the match. The game import here
+// serves only the bound-player field (playerbind.go).
 type Session struct {
 	mu           sync.Mutex
 	ch           Channel
 	pending      [][]byte
 	pendingBytes int
 	closed       bool
+
+	// player is the game.Player bound to this session (see
+	// playerbind.go); nil in session-only tests.
+	player *game.Player
 
 	// Flush wiring, guarded by mu (see flush.go): the sync source,
 	// the XTEA provider, the region-replacement sender, and this

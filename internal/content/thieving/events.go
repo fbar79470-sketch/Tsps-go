@@ -176,22 +176,12 @@ type ThievingLootEvent struct {
 // pickpocket fallback needs the distinction (questComplete,
 // Pickpocket.Thieving.js:103-107: an unanswered query falls
 // back to the quest.<key>.stage attribute).
-type QuestStateRequest struct {
-	Player   *game.Player
-	Key      string
-	Started  bool
-	Complete bool
-	Answered bool
-}
+type QuestStateRequest = game.QuestStateRequest
 
 // QuestStageRequest is the "quest:get-stage" query
 // (Blackjacking.Thieving.js ready): the quest's stage, 0 when
 // unanswered — The Feud is never far enough along.
-type QuestStageRequest struct {
-	Player *game.Player
-	Key    string
-	Stage  int
-}
+type QuestStageRequest = game.QuestStageRequest
 
 // DiaryCompleteRequest is the "diary:is-complete" query (the
 // cooking DiaryCompleteRequest shape,

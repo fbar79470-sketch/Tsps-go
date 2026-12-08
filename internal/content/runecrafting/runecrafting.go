@@ -328,24 +328,18 @@ func attrInts(p *game.Player, key string) ([]int, bool) {
 
 // questCompleteRequest is the "quest:is-complete" payload
 // (Runecrafting.plugin.js:330-334): the quest key and
-// whether the player has completed it. No quest system
-// exists in Go; the Runecrafting plugin answers only the
-// rune_mysteries key, from its own stage attribute — every
-// other key stays unanswered and fails closed.
-type questCompleteRequest struct {
-	Player   *game.Player
-	Key      string
-	Complete bool
-}
+// whether the player has completed it. The quest runtime
+// answers registered quests; Runecrafting still answers
+// the rune_mysteries key itself (Rune Mysteries is
+// unported), from its own stage attribute — every other
+// unported key stays unanswered and fails closed. The
+// shared shape (internal/game/quests.go).
+type questCompleteRequest = game.QuestStateRequest
 
 // questStageRequest is the "quest:get-stage" payload
 // (Runecrafting.plugin.js:342-346): the quest key and its
-// stage, nil when unanswered.
-type questStageRequest struct {
-	Player *game.Player
-	Key    string
-	Stage  *int
-}
+// stage; Answered distinguishes an answer from silence.
+type questStageRequest = game.QuestStageRequest
 
 // diaryCompleteRequest is the "diary:is-complete" payload
 // (Runecrafting.plugin.js:401-405). Nothing in Go answers
@@ -402,6 +396,7 @@ func (s *shared) answerQuestComplete(payload any) {
 	if req.Key != "rune_mysteries" {
 		return
 	}
+	req.Answered = true
 	req.Complete = s.hasCompletedRuneMysteries(req.Player)
 }
 
@@ -416,8 +411,8 @@ func (s *shared) answerQuestStage(payload any) {
 		return
 	}
 	if stage, ok := attrNumber(req.Player, runeMysteriesStageAttr); ok {
-		v := int(stage)
-		req.Stage = &v
+		req.Answered = true
+		req.Stage = int(stage)
 	}
 }
 
@@ -446,7 +441,7 @@ func (s *shared) hasCompletedMourningsEndPartII(p *game.Player) bool {
 func (s *shared) hasReachedMourningsEndPartIIAltarAccess(p *game.Player) bool {
 	req := &questStageRequest{Player: p, Key: mourningsEndPartIIKey}
 	s.emitEvent("quest:get-stage", req)
-	if req.Stage == nil || *req.Stage < mourningsEndAltarStage || s.hasCompletedMourningsEndPartII(p) {
+	if !req.Answered || req.Stage < mourningsEndAltarStage || s.hasCompletedMourningsEndPartII(p) {
 		return false
 	}
 	t := s.tablesOrNil()

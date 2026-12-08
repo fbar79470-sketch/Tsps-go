@@ -67,7 +67,7 @@ func (a *arceuus) questRequirementsOff() bool {
 // query for A Kingdom Divided. Unanswered reads incomplete
 // (fails closed).
 func (a *arceuus) questComplete(player *game.Player) bool {
-	query := &game.QuestCompleteRequest{Player: player, Key: akdQuestKey}
+	query := &game.QuestStateRequest{Player: player, Key: akdQuestKey}
 	a.emitEvent("quest:is-complete", query)
 	return query.Complete
 }

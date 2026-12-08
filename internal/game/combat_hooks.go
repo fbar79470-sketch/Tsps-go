@@ -445,17 +445,9 @@ type CombatHooks struct {
 	RetaliationHomeCheck func(npc *NPC) bool
 }
 
-// QuestCompleteRequest is the "quest:is-complete" query
-// payload (ArceuusSpells.ts:116: {player, key, complete:
-// false}): content answers Complete; it defaults false, so an
-// unanswered query FAILS CLOSED (no quest:is-complete answers
-// exist in Go yet). The coordinator's QuestGate wiring emits
-// it through Player.EmitCustomEvent and reads Complete back.
-type QuestCompleteRequest struct {
-	Player   *Player
-	Key      string
-	Complete bool
-}
+// The "quest:is-complete" query payload is QuestStateRequest
+// (quests.go): the coordinator's QuestGate wiring emits it
+// through Player.EmitCustomEvent and reads Complete back.
 
 // Hooks is the populated combat hook seam. The coordinator /
 // Worker 3 wiring assigns its fields at boot; combat code

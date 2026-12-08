@@ -38,9 +38,10 @@ type QuestVerdictFunc func(itemID int, questKey, questMode string) (allowed, ans
 //   - QuestVerdict: nil means no quest plugin answers (see
 //     QuestVerdictFunc).
 //   - LegendsQuestComplete: nil means the player has NOT completed
-//     Legends' Quest. There is no quest system in Go yet, so this is
-//     a stub defaulting to false (plan §2 item 6); Worker C wires it
-//     to the quest system when it lands. It is read at roll time, so
+//     Legends' Quest. With a killer present the roller asks the
+//     quest runtime instead ("quest:is-complete", the TS emit at
+//     NpcDrops.plugin.js:748-749); this seam is the roller-only
+//     fallback (no killer, no emit). It is read at roll time, so
 //     a per-kill closure may be assigned before each RollTable call.
 //   - Log: nil means log.Printf with an "[npcdrops] " prefix.
 type Roller struct {
@@ -80,7 +81,20 @@ func (r *Roller) logf(format string, args ...any) {
 	log.Printf("[npcdrops] "+format, args...)
 }
 
-func (r *Roller) legendsComplete() bool {
+// legendsComplete answers the Legends' Quest gate for one
+// kill (NpcDrops.plugin.js:743-770): with a killer and an
+// emit it asks the quest runtime — the TS query
+// { player, key: "legends_quest", complete: false } — so
+// the answer is per-killer; roller-only use falls back to
+// the LegendsQuestComplete seam. Unanswered (Legends'
+// Quest unported) reads incomplete.
+func (r *Roller) legendsComplete(ctx KillContext) bool {
+	if ctx.Player != nil && ctx.Emit != nil {
+		query := map[string]any{"player": ctx.Player, "key": "legends_quest", "complete": false}
+		ctx.Emit("quest:is-complete", query)
+		complete, _ := query["complete"].(bool)
+		return complete
+	}
 	return r.LegendsQuestComplete != nil && r.LegendsQuestComplete()
 }
 
@@ -637,8 +651,8 @@ func (r *Roller) rollSharedTable(name string, ctx KillContext, depth int) []Drop
 				// a talisman — nature above ground, chaos
 				// underground. The rare table's own mega-rare slot
 				// needs no quest. The quest check defaults to
-				// false (no quest system in Go yet).
-				if name == "gem" && e.SharedTable == "megaRare" && !r.legendsComplete() {
+				// false (Legends' Quest is unported).
+				if name == "gem" && e.SharedTable == "megaRare" && !r.legendsComplete(ctx) {
 					return []Drop{{ItemID: r.locationTalisman(ctx), Amount: 1}}
 				}
 				return r.rollSharedTable(e.SharedTable, ctx, depth+1)

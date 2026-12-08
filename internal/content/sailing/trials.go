@@ -732,15 +732,9 @@ func (s *shared) trialPlayerByIndex(index int) *game.Player {
 
 // trialQuestDone answers a quest gate through
 // "quest:is-complete", failing closed (Master questDone).
-// The request shape is the fletching/cooking precedent
-// (a struct the answerer mutates); no quest system exists
-// in Go, so it stays false.
-type trialQuestRequest struct {
-	Player   *game.Player
-	Key      string
-	Started  bool
-	Complete bool
-}
+// The shared shape (internal/game/quests.go); an unported
+// quest stays false.
+type trialQuestRequest = game.QuestStateRequest
 
 func (s *shared) trialQuestDone(p *game.Player, key string) bool {
 	request := &trialQuestRequest{Player: p, Key: key}

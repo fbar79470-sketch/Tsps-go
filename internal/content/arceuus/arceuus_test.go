@@ -190,7 +190,7 @@ func newTestArceuus(t *testing.T) (*arceuus, *testHooks) {
 			if name == "skills:level-boost" && req.Skill == game.SkillHerblore {
 				req.Boost = hooks.herbloreBoost
 			}
-		case *game.QuestCompleteRequest:
+		case *game.QuestStateRequest:
 			if name == "quest:is-complete" && req.Key == akdQuestKey {
 				req.Complete = hooks.questComplete
 			}

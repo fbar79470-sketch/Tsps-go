@@ -128,9 +128,10 @@ const (
 //  1. HANDSHAKE, 2. default animations, 3. gameframe bootstrap,
 //  4. tab interface 6 (spellbook) + script 828 + inventory/equipment
 //     containers + skills snapshot + run energy,
-//  5. quick-prayer sync. The player:bootstrap-complete plugin event
-//     (step 6 in TS) is NOT ported: there is no plugin system, and
-//     the spell-unlock varp recovery it triggers is deliberately not
+//  5. quick-prayer sync. Step 6 (the player:bootstrap-complete
+//     emit) runs in enterWorldLocked through
+//     LoginDeps.OnBootstrapComplete, after this sequence; the
+//     spell-unlock varp recovery TS triggers from it is not
 //     faked beyond what step 4 sends.
 func (c *Connection) sendBootstrapLocked() {
 	if c.bootstrapped || !c.entered {
@@ -259,10 +260,9 @@ func (c *Connection) sendBootstrapLocked() {
 	c.sendLocked(protocol.EncodeVarbit(quickPrayerMaskVar, quickPrayerMask(save)))
 	c.sendLocked(protocol.EncodeVarbit(quickPrayerOnVar, 0))
 
-	// 6. The player:bootstrap-complete plugin event (NetworkBuilder.ts:
-	// 1735-1736) is NOT ported: no plugin system exists in Go. Its
-	// spell-unlock varp recovery is deliberately not reproduced beyond
-	// step 4a; a quest plugin would re-send its own varps on login.
+	// 6. The player:bootstrap-complete emit (NetworkBuilder.ts:
+	// 1735-1736) runs in enterWorldLocked after this sequence,
+	// through LoginDeps.OnBootstrapComplete.
 }
 
 // bootstrapWorld resolves the world-level bootstrap facts from

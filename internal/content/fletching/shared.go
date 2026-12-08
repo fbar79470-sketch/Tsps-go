@@ -330,14 +330,10 @@ type ActionsPerCycleRequest struct {
 
 // QuestStateRequest is the "quest:is-complete" /
 // "quest:is-started" query (Shared.Fletching.js:246-250):
-// content answers Started / Complete; both default false, so
-// an unanswered query FAILS CLOSED (quests are unported).
-type QuestStateRequest struct {
-	Player   *game.Player
-	Key      string
-	Started  bool
-	Complete bool
-}
+// the quest runtime answers Started / Complete; an
+// unanswered query FAILS CLOSED (the quest is unported).
+// The shared shape (internal/game/quests.go).
+type QuestStateRequest = game.QuestStateRequest
 
 // SlayerUnlockRequest is the "slayer:has-unlock" query
 // (Shared.Fletching.js:252-256): content answers Unlocked; it

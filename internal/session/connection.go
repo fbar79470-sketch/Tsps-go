@@ -539,6 +539,13 @@ func (c *Connection) enterWorldLocked(clientType, capabilities byte) error {
 	// TS calls sendPlayerBootstrap at the end of enterWorld; the
 	// bootstrap reads the retained state above.
 	c.sendBootstrapLocked()
+	// Step 6 (NetworkBuilder.ts:1735-1736): the
+	// player:bootstrap-complete emit, through the wiring hook.
+	if c.deps.OnBootstrapComplete != nil {
+		if player := session.Player(); player != nil {
+			c.deps.OnBootstrapComplete(player)
+		}
+	}
 	return nil
 }
 

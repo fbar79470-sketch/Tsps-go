@@ -135,13 +135,11 @@ const (
 // ---- custom-event payloads (the mining/fletching shapes) ----
 
 // questStateRequest is the "quest:is-complete" query
-// (Core.Smithing.js questComplete): Complete defaults false,
-// so an unanswered query FAILS CLOSED (quests are unported).
-type questStateRequest struct {
-	Player   *game.Player
-	Key      string
-	Complete bool
-}
+// (Core.Smithing.js questComplete): the quest runtime
+// answers Complete; an unanswered query FAILS CLOSED (the
+// quest is unported). The shared shape
+// (internal/game/quests.go).
+type questStateRequest = game.QuestStateRequest
 
 // levelBoostRequest is the "skills:level-boost" query
 // (Common.Smithing.js smithingLevel): Boost defaults 0.
@@ -209,14 +207,18 @@ type smithingSuccessEvent struct {
 	Source          string
 }
 
-// anvilAccessRequest is the "smithing:anvil-access" query
-// (Anvil.Smithing.js anvilAccess): Denied defaults false.
-// Dorics Quest listens; unported in Go, so it is never
-// denied (gap 26e).
-type anvilAccessRequest struct {
-	Player *game.Player
-	Object plugins.GameObject
-	Denied bool
+// AnvilAccessRequest is the "smithing:anvil-access" query
+// (Anvil.Smithing.js anvilAccess): a listener denies the
+// anvil by setting Denied, and claims the interaction by
+// setting Handled (TS's single event object carries both;
+// Doric's Quest sets both and plays its refusal
+// transcript). Denied defaults false: an unanswered query
+// allows the anvil.
+type AnvilAccessRequest struct {
+	Player  *game.Player
+	Object  plugins.GameObject
+	Denied  bool
+	Handled bool
 }
 
 // barForOreRequest is the "smithing:bar-for-ore" query

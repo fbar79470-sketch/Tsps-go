@@ -241,14 +241,11 @@ type DiaryCompleteRequest struct {
 
 // QuestRequest is the "quest:is-complete" /
 // "quest:is-started" payload (Agility.plugin.js:627): the
-// handler sets the matching pointer; nil means the quest is
-// unknown, which is no bar (only an explicit false blocks).
-type QuestRequest struct {
-	Player   *game.Player
-	Key      string
-	Complete *bool
-	Started  *bool
-}
+// quest runtime answers with Answered + the matching
+// bool; unanswered means the quest is unknown, which is
+// no bar (only an explicit false blocks). The shared
+// shape (internal/game/quests.go).
+type QuestRequest = game.QuestStateRequest
 
 // SlayerTaskRequest is the "slayer:current-task" payload
 // (Agility.plugin.js:641): the handler sets Task to the

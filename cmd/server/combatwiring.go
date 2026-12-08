@@ -890,7 +890,7 @@ func questGateAdapter(hub *plugins.Hub) func(*game.Player, string) bool {
 		if on, ok := hub.GetPluginConfig("quests:equipment-requirements", true).(bool); ok && !on {
 			return true
 		}
-		req := &game.QuestCompleteRequest{Player: player, Key: key}
+		req := &game.QuestStateRequest{Player: player, Key: key}
 		if player.EmitCustomEvent != nil {
 			player.EmitCustomEvent("quest:is-complete", req)
 		}

@@ -618,14 +618,10 @@ func (s *shared) crewSlotOf(p *game.Player, id int) int {
 // --- Requirement queries (Common.Crew.js questComplete et al.) ---
 
 // questCompleteRequest is the "quest:is-complete" query
-// (Common.Crew.js:171-175): content answers Complete; it
-// defaults false, so an unanswered query fails closed (no
-// quest system exists in Go).
-type questCompleteRequest struct {
-	Player   *game.Player
-	Key      string
-	Complete bool
-}
+// (Common.Crew.js:171-175): the quest runtime answers
+// Complete; an unanswered query (quest unported) fails
+// closed. The shared shape (internal/game/quests.go).
+type questCompleteRequest = game.QuestStateRequest
 
 // diaryCompleteRequest is the "diary:is-complete" query
 // (Common.Crew.js:177-181), failing closed the same way.

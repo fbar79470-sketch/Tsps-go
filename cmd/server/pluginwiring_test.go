@@ -44,12 +44,14 @@ func TestNewPluginHubLoadsCompiledInContent(t *testing.T) {
 	// Prayer (phase 52, no members flag — F2P) loads between
 	// Mining and Woodcutting. Firemaking (phase 53, no members
 	// flag — F2P) loads between Woodcutting and Cooking.
+	// Quests (phase 68, no members flag — Doric's Quest is
+	// F2P) loads last, after Smithing.
 	hub, err := newPluginHub(&config.World{}, log.Default(), nil)
 	if err != nil {
 		t.Fatalf("newPluginHub: %v", err)
 	}
 	loaded := hub.Loaded()
-	want := []string{"BankBooths", "DateMinutes", "Doors", "Ladders", "LumbridgeGuide", "NpcDrops", "AdminCommands", "Shopkeepers", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Mining", "Prayer", "Woodcutting", "Firemaking", "Runecrafting", "ShootingStars", "Cooking", "Crafting", "Smithing"}
+	want := []string{"BankBooths", "DateMinutes", "Doors", "Ladders", "LumbridgeGuide", "NpcDrops", "AdminCommands", "Shopkeepers", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Mining", "Prayer", "Woodcutting", "Firemaking", "Runecrafting", "ShootingStars", "Cooking", "Crafting", "Smithing", "Quests"}
 	if len(loaded) != len(want) {
 		t.Fatalf("Loaded() = %v, want %v", loaded, want)
 	}
@@ -129,7 +131,7 @@ func TestNewPluginHubLoadsMembersContentOnMembersWorld(t *testing.T) {
 		t.Fatalf("newPluginHub: %v", err)
 	}
 	loaded := hub.Loaded()
-	want := []string{"BankBooths", "BoltEnchanting", "DateMinutes", "Doors", "Ectofuntus", "GracefulOutfit", "Herblore", "Arceuus", "Ladders", "Agility", "AgilityDispenser", "LumbridgeGuide", "Lunar", "NpcDrops", "PrayerUnlocks", "AdminCommands", "SeekingArrows", "Shopkeepers", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Thieving", "Wilderness", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Fletching", "Mining", "BoneAltars", "Prayer", "Construction", "RalosRise", "Woodcutting", "Farming", "Firemaking", "BarbarianPyres", "Hunter", "Runecrafting", "Sailing", "ShootingStars", "Cooking", "Crafting", "CraftingSpells", "Slayer", "Smithing"}
+	want := []string{"BankBooths", "BoltEnchanting", "DateMinutes", "Doors", "Ectofuntus", "GracefulOutfit", "Herblore", "Arceuus", "Ladders", "Agility", "AgilityDispenser", "LumbridgeGuide", "Lunar", "NpcDrops", "PrayerUnlocks", "AdminCommands", "SeekingArrows", "Shopkeepers", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Thieving", "Wilderness", "WildernessDitch", "WornWeights", "EnchantJewellery", "Fishing", "Fletching", "Mining", "BoneAltars", "Prayer", "Construction", "RalosRise", "Woodcutting", "Farming", "Firemaking", "BarbarianPyres", "Hunter", "Runecrafting", "Sailing", "ShootingStars", "Cooking", "Crafting", "CraftingSpells", "Slayer", "Smithing", "Quests"}
 	if len(loaded) != len(want) {
 		t.Fatalf("Loaded() = %v, want %v", loaded, want)
 	}
@@ -156,7 +158,7 @@ func TestNewPluginHubSwitchDisablesDateMinutes(t *testing.T) {
 	// Wilderness; Wilderness between the standard-book effects
 	// and WildernessDitch; EnchantJewellery between WornWeights and
 	// Fishing; Fishing between EnchantJewellery and Mining;
-	// Smithing last, after Crafting);
+	// Smithing after Crafting, Quests (phase 68) last);
 	// GracefulOutfit stays gated out of the free world.
 	// Crafting loads between Cooking and Smithing.
 	var buf bytes.Buffer
@@ -164,8 +166,8 @@ func TestNewPluginHubSwitchDisablesDateMinutes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("newPluginHub: %v", err)
 	}
-	if loaded := hub.Loaded(); len(loaded) != 27 || loaded[0] != "BankBooths" || loaded[1] != "Doors" || loaded[2] != "Ladders" || loaded[3] != "LumbridgeGuide" || loaded[4] != "NpcDrops" || loaded[5] != "AdminCommands" || loaded[6] != "Shopkeepers" || loaded[7] != "SpellTeleports" || loaded[8] != "Standard Bindings" || loaded[9] != "Standard Curses" || loaded[10] != "Freezes" || loaded[11] != "TeleBlock" || loaded[12] != "ElementalStaves" || loaded[13] != "Wilderness" || loaded[14] != "WildernessDitch" || loaded[15] != "WornWeights" || loaded[16] != "EnchantJewellery" || loaded[17] != "Fishing" || loaded[18] != "Mining" || loaded[19] != "Prayer" || loaded[20] != "Woodcutting" || loaded[21] != "Firemaking" || loaded[22] != "Runecrafting" || loaded[23] != "ShootingStars" || loaded[24] != "Cooking" || loaded[25] != "Crafting" || loaded[26] != "Smithing" {
-		t.Fatalf("Loaded() = %v, want [BankBooths Doors Ladders LumbridgeGuide NpcDrops AdminCommands Shopkeepers SpellTeleports Standard Bindings Standard Curses Freezes TeleBlock ElementalStaves Wilderness WildernessDitch WornWeights EnchantJewellery Fishing Mining Prayer Woodcutting Firemaking Runecrafting ShootingStars Cooking Crafting Smithing]", loaded)
+	if loaded := hub.Loaded(); len(loaded) != 28 || loaded[0] != "BankBooths" || loaded[1] != "Doors" || loaded[2] != "Ladders" || loaded[3] != "LumbridgeGuide" || loaded[4] != "NpcDrops" || loaded[5] != "AdminCommands" || loaded[6] != "Shopkeepers" || loaded[7] != "SpellTeleports" || loaded[8] != "Standard Bindings" || loaded[9] != "Standard Curses" || loaded[10] != "Freezes" || loaded[11] != "TeleBlock" || loaded[12] != "ElementalStaves" || loaded[13] != "Wilderness" || loaded[14] != "WildernessDitch" || loaded[15] != "WornWeights" || loaded[16] != "EnchantJewellery" || loaded[17] != "Fishing" || loaded[18] != "Mining" || loaded[19] != "Prayer" || loaded[20] != "Woodcutting" || loaded[21] != "Firemaking" || loaded[22] != "Runecrafting" || loaded[23] != "ShootingStars" || loaded[24] != "Cooking" || loaded[25] != "Crafting" || loaded[26] != "Smithing" || loaded[27] != "Quests" {
+		t.Fatalf("Loaded() = %v, want [BankBooths Doors Ladders LumbridgeGuide NpcDrops AdminCommands Shopkeepers SpellTeleports Standard Bindings Standard Curses Freezes TeleBlock ElementalStaves Wilderness WildernessDitch WornWeights EnchantJewellery Fishing Mining Prayer Woodcutting Firemaking Runecrafting ShootingStars Cooking Crafting Smithing Quests]", loaded)
 	}
 	if !strings.Contains(buf.String(), "disabled=") {
 		t.Errorf("hub log %q does not report the disabled plugin", buf.String())

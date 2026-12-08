@@ -16,16 +16,12 @@ import (
 // the Bank PIN, the settings system) the request stays
 // unanswered and the gate fails closed — see the plan §3.
 
-// questStateRequest asks a quest system whether a quest is
-// started or complete (Services questStateRequest). No Go
-// quest system exists, so it is never answered: gates fail
-// closed.
-type questStateRequest struct {
-	Player   *game.Player
-	Key      string
-	Started  bool
-	Complete bool
-}
+// questStateRequest asks the quest runtime whether a
+// quest is started or complete (Services
+// questStateRequest). An unported quest is never answered:
+// gates fail closed. The shared shape
+// (internal/game/quests.go).
+type questStateRequest = game.QuestStateRequest
 
 // diaryCompleteRequest asks a diary system whether a diary
 // tier is complete (Services diaryCompleteRequest). No Go

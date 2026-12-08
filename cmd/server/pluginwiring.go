@@ -37,6 +37,7 @@ import (
 	_ "tsps-go/internal/content/npcdrops"
 	_ "tsps-go/internal/content/prayer"
 	_ "tsps-go/internal/content/prayerunlocks"
+	_ "tsps-go/internal/content/quests"
 	_ "tsps-go/internal/content/ralosrise"
 	_ "tsps-go/internal/content/runecrafting"
 	_ "tsps-go/internal/content/sailing"
@@ -138,6 +139,10 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// Arceuus (Phase 63): the AKD lock's spell-name
 	// resolver + Death Charge varbit resolver.
 	installArceuusResolvers(defs)
+	// Quests (Phase 68): the cache quest table.
+	if err := installQuestTables(defs); err != nil {
+		return nil, err
+	}
 	if err := installThievingTables(worldDef, defs); err != nil {
 		return nil, err
 	}

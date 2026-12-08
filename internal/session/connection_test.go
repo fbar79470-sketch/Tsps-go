@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"tsps-go/internal/game"
 	"tsps-go/internal/protocol"
 )
 
@@ -21,6 +22,7 @@ type fakeWorld struct {
 	logouts   []int
 	cycle     int64
 	sink      TurnSink
+	player    *game.Player // bound to the session at AddPlayer when set
 }
 
 func (w *fakeWorld) IsFull() bool { return w.full }
@@ -29,6 +31,9 @@ func (w *fakeWorld) AddPlayer(p *EnteringPlayer) (int, TurnSink, error) {
 		return -1, nil, w.addErr
 	}
 	w.added = append(w.added, p)
+	if w.player != nil && p.Session != nil {
+		p.Session.SetPlayer(w.player)
+	}
 	index := w.nextIndex
 	w.nextIndex++
 	return index, w.sink, nil

@@ -162,10 +162,7 @@ func (s *shared) redReefCompleted(payload any) {
 
 // questCompletedEvent is the "quest:completed" payload
 // shape this slice accepts.
-type questCompletedEvent struct {
-	Player *game.Player
-	Key    string
-}
+type questCompletedEvent = game.QuestCompletedEvent
 
 // registerSchematicSources wires the sources
 // (schematics/Sources.Schematics.js register).

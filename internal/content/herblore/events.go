@@ -81,23 +81,12 @@ type HerbloreHerbsEvent struct {
 // :136: { player, key, complete: null, started: null },
 // answered with the matching one). An unanswered quest
 // does not block.
-type questStateRequest struct {
-	Player   *game.Player
-	Key      string
-	Started  bool
-	Complete bool
-	Answered bool
-}
+type questStateRequest = game.QuestStateRequest
 
 // questStageRequest is the "quest:get-stage" query
 // (Common.Herblore.js questStage, :156: { player, key,
 // stage: null }): an unanswered query reads stage 0.
-type questStageRequest struct {
-	Player   *game.Player
-	Key      string
-	Stage    int
-	Answered bool
-}
+type questStageRequest = game.QuestStageRequest
 
 // diaryCompleteRequest is the "diary:is-complete" query
 // (Grinding.Herblore.js amount, :16: { player, diary,

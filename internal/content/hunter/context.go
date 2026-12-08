@@ -868,15 +868,10 @@ func (s *shared) ownsClue(p *game.Player, tier string) bool {
 
 // questCompleteRequest is the "quest:is-complete" query
 // (Context.Hunter.js questComplete, :309-313): Complete
-// answers whether the quest is done; nil when unanswered, in
-// which case questComplete falls back to the stage attribute.
-// (The fletching QuestStateRequest shape, re-declared locally
-// — see canReceiveClueRequest.)
-type questCompleteRequest struct {
-	Player   *game.Player
-	Key      string
-	Complete *bool
-}
+// answers whether the quest is done; when unanswered,
+// questComplete falls back to the stage attribute. The
+// shared shape (internal/game/quests.go).
+type questCompleteRequest = game.QuestStateRequest
 
 // questComplete is Context.Hunter.js questComplete (:309-313).
 func (s *shared) questComplete(p *game.Player, key string) bool {
@@ -885,8 +880,8 @@ func (s *shared) questComplete(p *game.Player, key string) bool {
 	}
 	req := &questCompleteRequest{Player: p, Key: key}
 	s.emitEvent("quest:is-complete", req)
-	if req.Complete != nil {
-		return *req.Complete
+	if req.Answered {
+		return req.Complete
 	}
 	return s.questStage(p, key) >= 2
 }

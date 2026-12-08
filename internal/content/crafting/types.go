@@ -191,11 +191,7 @@ type GemSickleAllowedRequest struct {
 // answers the player's saved stage for Quest; Stage defaults
 // 0, so an unanswered query reads stage 0 and the pot-lid
 // unlock (stage 34) stays locked (gap 27d).
-type QuestStageRequest struct {
-	Player *game.Player
-	Quest  string
-	Stage  int
-}
+type QuestStageRequest = game.QuestStageRequest
 
 // DiaryCompleteRequest is the "diary:is-complete" query
 // (Spinning.Crafting.js spinTicks): the diary runtime

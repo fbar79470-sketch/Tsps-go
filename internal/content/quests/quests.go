@@ -1,0 +1,108 @@
+// Package quests is the quest system: the runtime
+// (QuestRuntime.js + QuestList.QuestRuntime.js +
+// Quests.plugin.js registration mechanics), the ::quest
+// admin command, and the ported quests — Doric's Quest
+// first. The runtime answers the three quest queries
+// (quest:is-complete / is-started / get-stage) for
+// registered quests; unported quests stay unanswered and
+// fail closed at their readers, exactly as upstream with
+// the quest plugin absent.
+//
+// Residuals (gap 51): SideJournalDefaults (the side
+// journal tab mounting) is unported, so the quest tab
+// does not open 399 in real play yet — the runtime sends
+// login varps + header stats, refreshes flags on stage
+// change, and answers row actions at packet level.
+// Books, the startDialogue step runner, Chathead
+// Animations, and the quest-gated Equipment/Shops gates
+// are deferred; diaries stay closed (Tan Leather keeps
+// refusing).
+package quests
+
+import (
+	"tsps-go/internal/game"
+	"tsps-go/internal/plugins"
+)
+
+// shared is the instance behind Plugin; the Set*
+// installers operate on it.
+var shared = newRuntime()
+
+func init() {
+	plugins.Register(Plugin)
+}
+
+// SetMetadata installs the cache quest table. cmd/server
+// calls it before hub Load; nil reads as an empty table
+// (header totals zero, no list flags — the TS no-cache
+// reading).
+func SetMetadata(m *Metadata) { shared.metadata = m }
+
+// MetadataInstalled returns the installed metadata (for
+// tests).
+func MetadataInstalled() *Metadata { return shared.metadata }
+
+// SetWorldSeams installs the world seams: the online NPC
+// list (the Doric animation scan) and the task-manager
+// fallback. cmd/server calls it at world build.
+func SetWorldSeams(npcs func() []*game.NPC, tasks *game.TaskManager) {
+	shared.npcsFunc = npcs
+	shared.tasks = tasks
+}
+
+// SetNpcNameResolver installs the NPC definition name
+// resolver (startTranscript's definition name).
+// cmd/server calls it after the definition load.
+func SetNpcNameResolver(fn func(id int, p *game.Player) string) {
+	shared.npcName = fn
+}
+
+// Plugin is the registered Quests plugin value.
+var Plugin = shared.plugin()
+
+func (rt *runtime) plugin() plugins.Plugin {
+	return plugins.Plugin{
+		Name:        "Quests",
+		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest is ported; the remaining quests arrive one per phase.",
+		Register: func(api *plugins.Api) {
+			rt.api = api
+			rt.emit = api.EmitCustomEvent
+			rt.register(api)
+		},
+	}
+}
+
+// register wires the widgets, the quests, and the admin
+// command (Quests.plugin.js register, in its order:
+// widgets first so the login hold precedes every quest's
+// own login hook, then the quests). Attach-only.
+func (rt *runtime) register(api *plugins.Api) {
+	rt.registerWidgets(api)
+	registerDorics(rt, api)
+	api.RegisterCommand("quest", rt.questCommand, game.RightsAdministrator,
+		"Show or set a quest's progress: ::quest <name> [complete|reset|<stage>]")
+}
+
+// registerWidgets wires the runtime's widget hooks
+// (registerQuestWidgets, minus the deferred books).
+func (rt *runtime) registerWidgets(api *plugins.Api) {
+	api.OnInterfaceActionButton([]int{questListEntryUID}, rt.questListAction)
+	api.OnInterfaceActionButton([]int{
+		(journalGroup << 16) | journalCloseChild,
+		(journalGroup << 16) | journalSwitchChild,
+	}, rt.closeFloater)
+	api.OnInterfaceActionButton([]int{(overviewGroup << 16) | 9}, rt.closeFloater)
+	api.OnInterfaceActionButton([]int{(overviewGroup << 16) | 7}, rt.showStartOnMap)
+	api.OnInterfaceActionButton([]int{(completedGroup << 16) | completedCloseChild}, rt.closeScroll)
+	api.OnCustomEvent("quest:list-refresh", rt.listRefresh)
+	api.OnPlayerLevelUp(rt.refreshQuestRequirements)
+	api.OnCustomEvent("quest:is-complete", rt.answerIsComplete)
+	api.OnCustomEvent("quest:is-started", rt.answerIsStarted)
+	api.OnCustomEvent("quest:get-stage", rt.answerGetStage)
+	api.OnCustomEvent("npc-dialogue:shop", rt.pickQuestShopVersion)
+	api.OnPlayerLogin(rt.holdLoginQuestList)
+	api.OnCustomEvent("player:bootstrap-complete", rt.sendLoginQuestList)
+	api.OnPlayerLogout(rt.releaseLoginQuestList)
+	api.OnPlayerLogin(rt.loginHeaderStats)
+	api.OnPlayerLogin(rt.loginQuestVarps)
+}

@@ -10,16 +10,10 @@ import (
 
 // QuestStateRequest is the "quest:is-complete" query
 // (LunarSpells.ts refuseBeforeDreamMentor / SpellbookLocks
-// lockingQuest): content answers Complete; it defaults false,
-// so an unanswered query FAILS CLOSED (no quest:is-complete
-// answers exist in Go). The fletching/cooking QuestStateRequest
-// shape, restated here so this package does not import them.
-type QuestStateRequest struct {
-	Player   *game.Player
-	Key      string
-	Started  bool
-	Complete bool
-}
+// lockingQuest): the quest runtime answers Complete; an
+// unanswered query FAILS CLOSED (the quest is unported).
+// The shared shape (internal/game/quests.go).
+type QuestStateRequest = game.QuestStateRequest
 
 // WaterContainersRequest is the "magic:water-containers"
 // payload (LunarSpells.ts castHumidify): the player and the

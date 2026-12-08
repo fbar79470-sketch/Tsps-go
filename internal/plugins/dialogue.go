@@ -405,6 +405,17 @@ func (h *Hub) MultiChatboxPrompt() *game.MultiChatboxPrompt {
 	return h.hooks.multiChatboxPrompt()
 }
 
+// MultiChatboxPrompt returns the installed prompt
+// registry, or nil when none is installed. Content reads
+// pending prompts through it (the quest runtime's
+// completion-scroll chatbox poll).
+func (a *Api) MultiChatboxPrompt() *game.MultiChatboxPrompt {
+	if a == nil || a.hub == nil {
+		return nil
+	}
+	return a.hub.MultiChatboxPrompt()
+}
+
 // PromptCallback is the option callback shape of
 // sendMultiChatboxPrompt (PluginTypes.ts:1225-1231): the player,
 // the zero-based option index, and the option text.

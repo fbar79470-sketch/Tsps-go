@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"tsps-go/internal/persist"
+
+	"tsps-go/internal/game"
 )
 
 // Login response codes, sent literally by the live login path
@@ -171,6 +173,15 @@ type LoginDeps struct {
 	// MUST include queued players: TS refuses a login when a character
 	// is in the add queue. Nil means offline.
 	IsOnline func(accountKey string) bool
+	// OnBootstrapComplete runs once after the login bootstrap
+	// packets are sent (TS's player:bootstrap-complete emit,
+	// NetworkBuilder.ts:1735-1736): content re-sends state the
+	// bootstrap clobbered (quest varps/list). Nil skips it. The
+	// player is the one the world adapter bound to the session
+	// (Session.SetPlayer); a session without a bound player
+	// skips the call.
+	OnBootstrapComplete func(player *game.Player)
+
 	// ReserveName atomically reserves a pending-login name key
 	// (pendingKey form), returning false when another login already
 	// holds it. It backs the static pendingNames set in TS

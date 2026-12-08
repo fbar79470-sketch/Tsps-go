@@ -60,36 +60,21 @@ const (
 // requirement, as with quest equipment" (TS :104) — so
 // the King's Ransom gate FAILS OPEN until a quest system
 // answers kings_ransom false. That is a deliberate
-// TS-faithful choice (contrast the fail-closed
-// game.QuestCompleteRequest / fletching QuestStateRequest
-// shapes, whose plain Complete bool cannot tell
+// TS-faithful choice (contrast the fail-closed readers,
+// which read the plain Complete bool and cannot tell
 // "answered no" from "unanswered").
 //
-// When a quest system is ported, its producer must
-// answer THIS query type too (or the shapes should be
-// merged into one shared tri-state type) — answering
-// only the fail-closed shapes would leave Chivalry and
-// Piety fail-open forever. The slayer questStateQuery
-// precedent records the same obligation.
-type QuestCompleteQuery struct {
-	Player *game.Player
-	// Key is the quest key ("kings_ransom").
-	Key string
-	// Answered reports whether a producer answered.
-	Answered bool
-	// Complete is the producer's answer; meaningful
-	// only when Answered is true.
-	Complete bool
-}
+// Phase 68 merged the shapes into the shared tri-state
+// game.QuestStateRequest (internal/game/quests.go), which
+// the quest runtime answers; King's Ransom itself is
+// still unported, so this gate keeps failing open until
+// it lands — exactly as upstream with the quest disabled.
+type QuestCompleteQuery = game.QuestStateRequest
 
 // QuestStageChangedEvent is the "quest:stage-changed"
 // payload (PrayerUnlocks.plugin.js kingsRansomStageChanged:
 // { player, key }).
-type QuestStageChangedEvent struct {
-	Player *game.Player
-	// Key is the quest whose stage changed.
-	Key string
-}
+type QuestStageChangedEvent = game.QuestStageChangedEvent
 
 // UnlocksBypassRequest is the "prayer:unlocks-bypass"
 // payload (PrayerUnlocks.plugin.js:113-117: { player,

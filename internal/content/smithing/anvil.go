@@ -544,24 +544,32 @@ func (s *smithing) chooseProduct(event *plugins.InterfaceActionClickEvent) bool 
 }
 
 // anvilAccess gates anvil use (Anvil.Smithing.js anvilAccess):
-// Dorics Quest listens on "smithing:anvil-access"; unported
-// in Go, so it is never denied (gap 26e).
+// Doric's Quest listens on "smithing:anvil-access" and
+// denies its anvils until the quest completes. The
+// bar-on-anvil caller already claims the interaction, so
+// a denial needs no Handled propagation here.
 func (s *smithing) anvilAccess(event *plugins.ItemOnObjectEvent) bool {
 	if event == nil {
 		return false
 	}
-	req := &anvilAccessRequest{Player: event.Player, Object: event.Object}
+	req := &AnvilAccessRequest{Player: event.Player, Object: event.Object}
 	s.emitEvent("smithing:anvil-access", req)
 	return !req.Denied
 }
 
-// anvilAccessClick is the object-interaction form of the gate.
+// anvilAccessClick is the object-interaction form of the
+// gate. A denier that handled the interaction (Doric's
+// refusal transcript) claims the click, so it does not
+// fall through to the default object handling.
 func (s *smithing) anvilAccessClick(event *plugins.ObjectInteractionEvent) bool {
 	if event == nil {
 		return false
 	}
-	req := &anvilAccessRequest{Player: event.Player, Object: event.Object}
+	req := &AnvilAccessRequest{Player: event.Player, Object: event.Object}
 	s.emitEvent("smithing:anvil-access", req)
+	if req.Handled {
+		event.Handled = true
+	}
 	return !req.Denied
 }
 

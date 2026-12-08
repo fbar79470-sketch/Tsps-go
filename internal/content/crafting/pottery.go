@@ -90,7 +90,7 @@ func (c *crafting) recipeUnlocked(player *game.Player, recipe PotteryRecipe) boo
 	if !recipe.HasUnlock {
 		return true
 	}
-	request := &QuestStageRequest{Player: player, Quest: recipe.UnlockQuest, Stage: 0}
+	request := &QuestStageRequest{Player: player, Key: recipe.UnlockQuest}
 	c.emitEvent(QuestStageEventName, request)
 	return request.Stage >= recipe.UnlockStage
 }

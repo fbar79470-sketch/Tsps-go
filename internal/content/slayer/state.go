@@ -392,27 +392,20 @@ func (s *shared) blockedSlotVarbit(masterID int, slot string) string {
 // meetsQuests treats an UNANSWERED quest as not blocking the
 // task (answers.every(a => a == null) passes), while a
 // false bool cannot tell "answered no" from "unanswered".
-// The fletching plugins.QuestStateRequest has plain bools
-// and therefore fails closed; Slayer needs the third state,
-// so it queries with this type instead. When a quest system
-// is ported, its producer must answer this query type too
-// (or the two should be merged into one shared tri-state
-// type) — until then every quest answer is unanswered and
+// Slayer needs the third state (unanswered), so it reads
+// Answered on the shared tri-state game.QuestStateRequest
+// (merged Phase 68, internal/game/quests.go): an
+// unanswered query — the quest is unported — lets
 // quest-gated tasks pass, exactly as TS does with no quest
 // plugin. See gap 37.
-type questStateQuery struct {
-	Player   *game.Player
-	Key      string
-	Answered bool
-	Value    bool
-}
+type questStateQuery = game.QuestStateRequest
 
 // hasQuestStarted asks quest:is-started (tri-state; see
 // questStateQuery).
 func (s *shared) hasQuestStarted(p *game.Player, key string) (bool, bool) {
 	req := &questStateQuery{Player: p, Key: key}
 	s.ask("quest:is-started", req)
-	return req.Value, req.Answered
+	return req.Started, req.Answered
 }
 
 // hasQuestCompleted asks quest:is-complete (tri-state; see
@@ -420,7 +413,7 @@ func (s *shared) hasQuestStarted(p *game.Player, key string) (bool, bool) {
 func (s *shared) hasQuestCompleted(p *game.Player, key string) (bool, bool) {
 	req := &questStateQuery{Player: p, Key: key}
 	s.ask("quest:is-complete", req)
-	return req.Value, req.Answered
+	return req.Complete, req.Answered
 }
 
 // save snapshots the player's Slayer varps/varbits into the
