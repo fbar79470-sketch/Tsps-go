@@ -7,6 +7,7 @@ package prayer
 
 import (
 	"fmt"
+	"math"
 
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
@@ -126,7 +127,13 @@ func (p *prayer) award(player *game.Player, itemID, xpTenths, restore int, scale
 	if player == nil || player.Skills() == nil {
 		return
 	}
-	if xp := int(float64(xpTenths)*scale) / 10; xp > 0 {
+	// The +1e-6 mirrors TS SkillManager's sanitize epsilon
+	// (SkillManager.ts:145-147): a scale product that lands
+	// a float hair below a whole tenth (1600 x 1.025 =
+	// 1639.999...; the undershoot is magnitude-dependent)
+	// must not underpay by a tenth (gap 36(m); Phase 53's
+	// Firemaking precedent).
+	if xp := int(math.Floor(float64(xpTenths)*scale+1e-6)) / 10; xp > 0 {
 		player.Skills().AddExperiences(game.SkillPrayer, xp)
 	}
 	p.restorePrayer(player, itemID, restore)

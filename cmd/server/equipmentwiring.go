@@ -56,6 +56,12 @@ func (a equipmentEffectsRegistryAdapter) RegisterDrainModifier(modifier game.Run
 	a.effects.RegisterDrainModifier(modifier)
 }
 
+// RegisterStatusModifier appends a status modifier to the
+// world's registry, in registration order.
+func (a equipmentEffectsRegistryAdapter) RegisterStatusModifier(modifier game.RunEnergyStatusModifier) {
+	a.effects.RegisterStatusModifier(modifier)
+}
+
 // installEquipmentEffectsWiring installs the world's
 // EquipmentEffects registry on the hub, flushing every modifier
 // queued during plugin loading into it, in registration order.

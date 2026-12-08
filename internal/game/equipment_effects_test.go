@@ -50,6 +50,45 @@ func TestEquipmentEffectsApplyOrderAndGuards(t *testing.T) {
 	}
 }
 
+func TestEquipmentEffectsStatusModifiers(t *testing.T) {
+	effects := NewEquipmentEffects()
+	p := NewPlayer("alice", Location{X: 3200, Y: 3200, Z: 0})
+	p.equipmentEffects = effects
+	if got := p.StaminaTicks(); got != 0 {
+		t.Fatalf("empty status ticks = %d, want 0", got)
+	}
+	effects.RegisterStatusModifier(nil)
+	effects.RegisterStatusModifier(func(pl *Player, status *RunEnergyStatus) {
+		if pl != p {
+			t.Errorf("status modifier got player %v, want p", pl)
+		}
+		status.StaminaTicks = 42
+		status.StaminaMultiplier = 1
+	})
+	effects.RegisterStatusModifier(func(_ *Player, status *RunEnergyStatus) {
+		status.StaminaTicks += 8
+	})
+	status := p.RunEnergyStatus()
+	if status.StaminaTicks != 50 || status.StaminaMultiplier != 1 {
+		t.Fatalf("status = %+v, want ticks 50 multiplier 1", status)
+	}
+	if got := p.StaminaTicks(); got != 50 {
+		t.Fatalf("StaminaTicks = %d, want 50", got)
+	}
+	// Negative ticks clamp to 0 for the orb packet.
+	effects.RegisterStatusModifier(func(_ *Player, status *RunEnergyStatus) {
+		status.StaminaTicks = -5
+	})
+	if got := p.StaminaTicks(); got != 0 {
+		t.Fatalf("clamped StaminaTicks = %d, want 0", got)
+	}
+	// A standalone player (no registry) reads the zero status.
+	bare := NewPlayer("bob", Location{X: 3200, Y: 3200, Z: 0})
+	if got := bare.StaminaTicks(); got != 0 {
+		t.Fatalf("bare StaminaTicks = %d, want 0", got)
+	}
+}
+
 func TestEquipmentEffectsNilHandling(t *testing.T) {
 	p := NewPlayer("alice", Location{X: 3200, Y: 3200, Z: 0})
 	// Nil registrations are ignored (the TS non-function guard).

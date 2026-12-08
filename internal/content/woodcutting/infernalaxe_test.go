@@ -171,6 +171,53 @@ func TestTryBurnLogMultiplierAndOddXP(t *testing.T) {
 	}
 }
 
+// TestXPWholeFloatEpsilon pins gap 36(m): float products
+// a hair below a whole number must not underpay by 1 XP
+// (TS SkillManager's +1e-6 sanitize epsilon). The full
+// Lumberjack/Pyromancer multiplier is 1.025, whose
+// float64 form sits just below the true value.
+func TestXPWholeFloatEpsilon(t *testing.T) {
+	mult := float64(41) / float64(40) // 1.025 at runtime
+	if got := int(float64(400) * mult); got != 409 {
+		t.Fatalf("precondition: int(400*1.025) = %d, want 409 (the undershoot)", got)
+	}
+	for _, tc := range []struct {
+		xp   float64
+		want int
+	}{
+		{float64(200) * mult, 205},
+		{float64(400) * mult, 410},
+		{float64(800) * mult, 820},
+		{float64(25) * mult, 25}, // 25.625 still truncates
+		{float64(2) * mult, 2},
+		{37.5, 37},
+		{100, 100},
+	} {
+		if got := xpWhole(tc.xp); got != tc.want {
+			t.Fatalf("xpWhole(%v) = %d, want %d", tc.xp, got, tc.want)
+		}
+	}
+}
+
+// TestTryBurnLogFloatEpsilon: the infernal burn's half-XP
+// product undershoots at the Pyromancer multiplier
+// (800/2 x 1.025 = 409.999...), paying 409 without the
+// epsilon and 410 with it (gap 36(m)).
+func TestTryBurnLogFloatEpsilon(t *testing.T) {
+	w, _ := newTestWoodcutting(t, loadFixtureTables(t))
+	answerFiremaking(w, 800, float64(41)/float64(40))
+	w.randInt = func(min, max int) int { return 0 }
+	p := newTestPlayer("alice", 3000, 3000)
+	p.Equipment().SetItem(game.WeaponSlot, chargedInfernal(13241, 5000))
+	before := p.Skills().Experience(game.SkillFiremaking)
+	if !w.tryBurnLog(p, 13241, 1511) {
+		t.Fatal("the burn must fire")
+	}
+	if got := p.Skills().Experience(game.SkillFiremaking); got != before+410 {
+		t.Fatalf("Firemaking XP = %d, want %d", got, before+410)
+	}
+}
+
 func TestTryBurnLogZeroXPAnswer(t *testing.T) {
 	w, _ := newTestWoodcutting(t, loadFixtureTables(t))
 	answerFiremaking(w, 0, 0) // answered, but with no XP

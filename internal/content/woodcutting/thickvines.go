@@ -414,7 +414,7 @@ func (w *woodcutting) chopUse(player *game.Player, object plugins.GameObject, ax
 	if axe == nil {
 		return
 	}
-	w.useTool(player, object, game.SkillWoodcutting, int(float64(thickVineClearXP)*w.lumberjackMultiplier(player)), axe.AnimationID,
+	w.useTool(player, object, game.SkillWoodcutting, xpWhole(float64(thickVineClearXP)*w.lumberjackMultiplier(player)), axe.AnimationID,
 		fmt.Sprintf("You swing your axe at the %s.", display),
 		fmt.Sprintf("You chop the %s down.", display))
 }

@@ -5,6 +5,7 @@ import (
 	"io"
 	"log"
 	"slices"
+	"strconv"
 	"testing"
 
 	"tsps-go/internal/game"
@@ -767,6 +768,89 @@ func TestSnapshotVarpsRoundTrip(t *testing.T) {
 	}
 	if got := p.Session.(*fakeSession).varps[targetID]; got != 6 {
 		t.Errorf("restored slayer_target = %d, want 6", got)
+	}
+}
+
+// TestSnapshotToggleVarbitsRoundTrip pins gap 37: the three
+// Slayer toggle varbits persist in the TS "varbits"
+// sub-object by name and restore as varbits, never as
+// phantom varps.
+func TestSnapshotToggleVarbitsRoundTrip(t *testing.T) {
+	s := newTestShared(t)
+	p, sess := newTestPlayer("alice")
+	countID, _ := s.tables.VarpID("slayer_count")
+	superiorID, _ := s.tables.VarbitID("slayer_toggleoff_superiormobs")
+	longerID, _ := s.tables.VarbitID("slayer_toggleoff_longerrevenants")
+	setVarpDirect(t, s, p, "slayer_count", 20)
+	setVarbitDirect(t, s, p, "slayer_toggleoff_superiormobs", 1)
+	setVarbitDirect(t, s, p, "slayer_toggleoff_longerrevenants", 1)
+	s.save(p)
+
+	snapshot, ok := attr(p, "slayer:varps").(map[string]any)
+	if !ok {
+		t.Fatalf("snapshot type = %T, want map[string]any", attr(p, "slayer:varps"))
+	}
+	if _, ok := snapshot[strconv.Itoa(superiorID)]; ok {
+		t.Fatalf("snapshot flattened superior toggle under numeric key %d: %v", superiorID, snapshot)
+	}
+	rawVarbits, ok := snapshot["varbits"].(map[string]any)
+	if !ok {
+		t.Fatalf("snapshot varbits = %T %v, want map[string]any", snapshot["varbits"], snapshot["varbits"])
+	}
+	if rawVarbits["slayer_toggleoff_superiormobs"] != 1 || rawVarbits["slayer_toggleoff_longerrevenants"] != 1 {
+		t.Fatalf("snapshot varbits = %v, want both toggles set", rawVarbits)
+	}
+
+	raw, err := json.Marshal(snapshot)
+	if err != nil {
+		t.Fatalf("marshalling the snapshot: %v", err)
+	}
+	var loaded any
+	if err := json.Unmarshal(raw, &loaded); err != nil {
+		t.Fatalf("unmarshalling the snapshot: %v", err)
+	}
+	sess.varps = make(map[int]int)
+	sess.varbits = make(map[int]int)
+	setAttr(p, "slayer:varps", loaded)
+	s.restore(p)
+	if got := sess.varps[countID]; got != 20 {
+		t.Errorf("restored slayer_count = %d, want 20", got)
+	}
+	if got := sess.varbits[superiorID]; got != 1 {
+		t.Errorf("restored superior toggle = %d, want 1", got)
+	}
+	if got := sess.varbits[longerID]; got != 1 {
+		t.Errorf("restored longer-revenants toggle = %d, want 1", got)
+	}
+	if _, ok := sess.varps[superiorID]; ok {
+		t.Errorf("restore sent phantom varp %d for superior toggle", superiorID)
+	}
+	if _, ok := sess.varps[longerID]; ok {
+		t.Errorf("restore sent phantom varp %d for longer-revenants toggle", longerID)
+	}
+}
+
+// TestRestoreLegacyToggleVarbitSnapshot checks that saves
+// written by the old flat Go snapshot (toggle varbit id as
+// a numeric key) still restore the toggle as a varbit.
+func TestRestoreLegacyToggleVarbitSnapshot(t *testing.T) {
+	s := newTestShared(t)
+	p, sess := newTestPlayer("alice")
+	countID, _ := s.tables.VarpID("slayer_count")
+	superiorID, _ := s.tables.VarbitID("slayer_toggleoff_superiormobs")
+	setAttr(p, "slayer:varps", map[string]any{
+		strconv.Itoa(countID):    float64(20),
+		strconv.Itoa(superiorID): float64(1),
+	})
+	s.restore(p)
+	if got := sess.varps[countID]; got != 20 {
+		t.Errorf("restored slayer_count = %d, want 20", got)
+	}
+	if got := sess.varbits[superiorID]; got != 1 {
+		t.Errorf("restored superior toggle = %d, want 1", got)
+	}
+	if _, ok := sess.varps[superiorID]; ok {
+		t.Errorf("restore sent phantom varp %d for legacy superior toggle", superiorID)
 	}
 }
 

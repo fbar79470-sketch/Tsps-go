@@ -746,6 +746,60 @@ func (c *Combat) StartPoisonImmunity(seconds int) {
 	c.poisonImmunityTimer.Start(seconds)
 }
 
+// FireImmunityTimer returns the combat's dragonfire
+// SecondsTimer, creating it on first use (Combat.ts:813
+// getFireImmunityTimer's ??=). A nil Combat yields nil.
+func (c *Combat) FireImmunityTimer() *SecondsTimer {
+	if c == nil {
+		return nil
+	}
+	if c.fireImmunityTimer == nil {
+		c.fireImmunityTimer = newSecondsTimer()
+	}
+	return c.fireImmunityTimer
+}
+
+// FireImmunitySecondsRemaining is the fire timer's whole
+// seconds remaining (0 when never started). It feeds the
+// save's fireImmunityTimer (PlayerSave.ts:768).
+func (c *Combat) FireImmunitySecondsRemaining() int {
+	if c == nil || c.fireImmunityTimer == nil {
+		return 0
+	}
+	return c.fireImmunityTimer.SecondsRemaining()
+}
+
+// StartFireImmunity starts the fire timer for seconds
+// (the antifire potions' protection clock).
+func (c *Combat) StartFireImmunity(seconds int) {
+	if timer := c.FireImmunityTimer(); timer != nil {
+		timer.Start(seconds)
+	}
+}
+
+// StopFireImmunity stops the fire timer (protection
+// cleared).
+func (c *Combat) StopFireImmunity() {
+	if c != nil && c.fireImmunityTimer != nil {
+		c.fireImmunityTimer.Stop()
+	}
+}
+
+// RestoreFireImmunityFromSave restarts the fire timer from
+// a save's seconds remaining (PlayerSave.ts:661): offline
+// time does not consume protection. Non-positive seconds
+// leave the timer stopped.
+func (c *Combat) RestoreFireImmunityFromSave(seconds int) {
+	if c == nil {
+		return
+	}
+	if seconds > 0 {
+		c.StartFireImmunity(seconds)
+	} else {
+		c.StopFireImmunity()
+	}
+}
+
 // ---- Hit-pipeline application (CombatFactory.executeHit) ----
 
 // applyPoisonOnHit applies poison/venom from one landed hit

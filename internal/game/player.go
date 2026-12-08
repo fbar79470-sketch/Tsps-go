@@ -484,6 +484,18 @@ type Player struct {
 	// lock guards the field itself.
 	EmitCustomEvent func(name string, payload any)
 
+	// statRestoreDue / rapidRestoreDue / hitpointsTimerStart
+	// are the natural-restoration cycle deadlines
+	// (Player.ts:105-109, processStatRestoration); -1 means
+	// unstarted. rapidHealWasActive and hitpointsRegen carry
+	// the Hitpoints regen countdown state (see
+	// stat_restore.go).
+	statRestoreDue      int64
+	rapidRestoreDue     int64
+	hitpointsTimerStart int64
+	rapidHealWasActive  bool
+	hitpointsRegen      *hitpointsRegenState
+
 	// itemDefs supplies item-definition lookups (stackable, noted,
 	// weight, equipment slot, requirements, tradeable/dropable) to
 	// the container systems. It is nil until the coordinator
@@ -523,6 +535,9 @@ func NewPlayer(username string, loc Location) *Player {
 		logoutHoldCycle:     -1,
 		lastItemPickupCycle: -1,
 		clickDelayCycle:     -1,
+		statRestoreDue:      -1,
+		rapidRestoreDue:     -1,
+		hitpointsTimerStart: -1,
 		viewDistance:        PreferredViewDistance,
 		npcViewDistance:     NPCViewDistance,
 		running:             true,
@@ -687,6 +702,9 @@ func (p *Player) ItemName(id int) string {
 // hook, if any, is invoked so the sync appearance block can be
 // rebuilt from live state. Equipment refresh calls it.
 func (p *Player) onEquipmentChanged() {
+	// Worn items changed: the next Hitpoints regen asks gear
+	// again, keeping the countdown (Player.ts:661-664).
+	p.hitpointsRegen = nil
 	p.Flags = p.Flags.Set(FlagAppearance)
 	if p.OnEquipmentChanged != nil {
 		p.OnEquipmentChanged(p)
@@ -1113,18 +1131,25 @@ func (p *Player) Process(cycle int64) {
 	// of those, the area and skull-timer steps exist in Go
 	// (above), so the restore runs directly after them, preserving the
 	// after-movement order that matters (didRunThisCycle is only
-	// meaningful once movement has run). Stamina ticks are always
-	// 0: no stamina system exists (see runenergy.go).
+	// meaningful once movement has run). The packet's stamina
+	// ticks come from the run-energy status modifiers
+	// (PacketSender.sendRunEnergy; see equipment_effects.go).
 	if !p.IsBot && p.GetRunEnergyUnits() < RunEnergyMaxUnits && !ranThisCycle {
 		if restored := runEnergyRestoreUnits(p, p.GetCurrentAgilityLevel()); restored > 0 {
 			p.AddRunEnergyUnits(restored)
-			p.SendRunEnergy(p.GetRunEnergyUnits(), p.IsRunning(), p.GetWeightKg(), 0)
+			p.SendRunEnergy(p.GetRunEnergyUnits(), p.IsRunning(), p.GetWeightKg(), p.StaminaTicks())
 		}
 	}
 	// Prayer drain (Player.ts:568-570): only while draining;
 	// ProcessDrain no-ops when no drain loop is running, which
 	// is the Go form of the isDrainingPrayer gate.
 	ProcessDrain(p)
+	// Natural stat restoration + Hitpoints regen
+	// (Player.ts:573-576): after prayer drain, only while
+	// alive. Boost decay runs on the Potions content cycle.
+	if p.skills != nil && p.skills.CurrentLevel(SkillHitpoints) > 0 {
+		p.ProcessStatRestoration(cycle)
+	}
 	// Special-attack restore: TS starts the restore task on
 	// login (Player.ts:794) and on drain (CombatSpecial.ts:178);
 	// the ensure call here covers login (no tick-goroutine-safe

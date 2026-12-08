@@ -11,6 +11,7 @@ import (
 type recordingModifierRegistry struct {
 	restore []game.RunEnergyRestoreModifier
 	drain   []game.RunEnergyDrainModifier
+	status  []game.RunEnergyStatusModifier
 }
 
 func (r *recordingModifierRegistry) RegisterRestoreModifier(modifier game.RunEnergyRestoreModifier) {
@@ -19,6 +20,10 @@ func (r *recordingModifierRegistry) RegisterRestoreModifier(modifier game.RunEne
 
 func (r *recordingModifierRegistry) RegisterDrainModifier(modifier game.RunEnergyDrainModifier) {
 	r.drain = append(r.drain, modifier)
+}
+
+func (r *recordingModifierRegistry) RegisterStatusModifier(modifier game.RunEnergyStatusModifier) {
+	r.status = append(r.status, modifier)
 }
 
 func TestRegisterRunEnergyModifiersQueueUntilInstalled(t *testing.T) {
@@ -47,6 +52,34 @@ func TestRegisterRunEnergyModifiersQueueUntilInstalled(t *testing.T) {
 	newApi(h, "Late").RegisterRunEnergyDrainModifier(drain2)
 	if len(reg.restore) != 2 || len(reg.drain) != 2 {
 		t.Fatalf("after direct registration = %d restore, %d drain, want 2/2", len(reg.restore), len(reg.drain))
+	}
+}
+
+func TestRegisterRunEnergyStatusModifiersQueueUntilInstalled(t *testing.T) {
+	h, _ := newTestHub()
+	status := func(_ *game.Player, s *game.RunEnergyStatus) { s.StaminaTicks = 42 }
+	newApi(h, "Potions").RegisterRunEnergyStatusModifier(status)
+	newApi(h, "Potions").RegisterRunEnergyStatusModifier(nil)
+	reg := &recordingModifierRegistry{}
+	h.SetRunEnergyModifierRegistry(reg)
+	if len(reg.status) != 1 {
+		t.Fatalf("flushed status = %d, want 1", len(reg.status))
+	}
+	// Direct registration after installation, and nil Api safety.
+	newApi(h, "Late").RegisterRunEnergyStatusModifier(func(_ *game.Player, s *game.RunEnergyStatus) { s.StaminaTicks++ })
+	if len(reg.status) != 2 {
+		t.Fatalf("direct status = %d, want 2", len(reg.status))
+	}
+	var nilApi *Api
+	nilApi.RegisterRunEnergyStatusModifier(status)
+	newApi(nil, "NoHub").RegisterRunEnergyStatusModifier(status)
+	// The flushed modifiers apply through the game registry.
+	effects := game.NewEquipmentEffects()
+	for _, m := range reg.status {
+		effects.RegisterStatusModifier(m)
+	}
+	if got := effects.ApplyStatusModifiers(nil); got.StaminaTicks != 43 {
+		t.Fatalf("applied status ticks = %d, want 43", got.StaminaTicks)
 	}
 }
 

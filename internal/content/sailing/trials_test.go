@@ -614,6 +614,35 @@ func TestTrialGwenithImbue(t *testing.T) {
 	}
 }
 
+// TestTrialScoreboardTestIsolation pins the Phase 69 B4
+// fix: a completion recorded in a test world writes the
+// temp scoreboard file, never the tracked fixture at the
+// production default path (whose relative form resolves
+// into the package dir under go test).
+func TestTrialScoreboardTestIsolation(t *testing.T) {
+	w := newTrialTestWorld(t)
+	if w.s.trialState.scoreFile == trialScoreboardFile {
+		t.Fatalf("scoreFile = %q, want a temp file", w.s.trialState.scoreFile)
+	}
+	before, err := os.ReadFile(trialScoreboardFile)
+	if err != nil {
+		t.Skipf("tracked fixture absent (%v)", err)
+	}
+	p, _ := w.player(t, "isolated", 99)
+	trial := w.s.trialByKey("tempor_tantrum")
+	w.s.trialScoreboardRecord(map[string]any{"player": p, "trial": trial, "rank": 2, "ticks": 300, "achieved": true})
+	after, err := os.ReadFile(trialScoreboardFile)
+	if err != nil {
+		t.Fatalf("fixture read after record: %v", err)
+	}
+	if string(before) != string(after) {
+		t.Fatal("tracked scoreboard fixture changed during the test")
+	}
+	if _, err := os.Stat(w.s.trialState.scoreFile); err != nil {
+		t.Fatalf("temp scoreboard file: %v", err)
+	}
+}
+
 func TestTrialScoreboardPersistence(t *testing.T) {
 	w := newTrialTestWorld(t)
 	p, session := w.player(t, "scorer", 99)

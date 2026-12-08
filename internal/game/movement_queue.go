@@ -797,6 +797,26 @@ func (q *MovementQueue) AddCheckpoint(position Location) {
 	q.points = append(q.points, movementPoint{position: position, direction: DirNone})
 }
 
+// SetPursuitCheckpoint replaces the queue with a single
+// pursuit checkpoint at position: reset (keeping the
+// destination flag), record the destination, mark the route
+// found, queue the checkpoint unless already standing on it,
+// and sync the destination flag. MovementQueue.ts:321-330
+// (setPursuitCheckpoint). Combat pursuit calls it every cycle
+// (Combat.ts:449), so the NPC always steps toward the
+// target's current edge tile rather than a stale queue of
+// earlier destinations.
+func (q *MovementQueue) SetPursuitCheckpoint(position Location) {
+	q.Reset(false)
+	q.LastDestX = position.X
+	q.LastDestY = position.Y
+	q.SetRoute(true, false)
+	if !position.Equals(q.owner.Location()) {
+		q.AddCheckpoint(position)
+	}
+	q.SyncDestinationFlagToRoute()
+}
+
 // GetDestination returns where the queued walk ends, or false when
 // nothing is queued. MovementQueue.ts:435-437 (getDestination
 // returns the last point's position or null).
@@ -1278,11 +1298,16 @@ func (q *MovementQueue) drainRunEnergy(stepsMoved int) {
 // sendRunEnergyPacket forwards the run-energy orb packet with the
 // owner's LIVE state, porting the shared
 // PacketSender.sendRunEnergyPacket (PacketSender.ts:379-388):
-// encodeRunEnergy(units, running, weightKg, staminaTicks). Stamina
-// ticks are always 0: no stamina system exists, and the status
-// modifiers start from 0 ticks (EquipmentEffects.ts:311-316).
+// encodeRunEnergy(units, running, weightKg, staminaTicks). The
+// stamina ticks come from the run-energy status modifiers
+// (EquipmentEffects.ts:311-316) through the player owner;
+// NPC owners carry none.
 func (q *MovementQueue) sendRunEnergyPacket() {
-	q.owner.SendRunEnergy(q.owner.GetRunEnergyUnits(), q.owner.IsRunning(), q.owner.GetWeightKg(), 0)
+	staminaTicks := 0
+	if player := movementOwnerPlayer(q.owner); player != nil {
+		staminaTicks = player.StaminaTicks()
+	}
+	q.owner.SendRunEnergy(q.owner.GetRunEnergyUnits(), q.owner.IsRunning(), q.owner.GetWeightKg(), staminaTicks)
 }
 
 // Reset clears the queue and its per-route state, returning the

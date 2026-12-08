@@ -518,6 +518,40 @@ func TestSetSkillsNormalization(t *testing.T) {
 	}
 }
 
+// TestSetSkillsEditorXP pins the Phase 69 B2 level-from-XP
+// grounding: an editor-written save with XP 5000 but stored
+// levels 1 loads with the XP-implied base level (20) stored
+// as the max, while the current level stays 1 until natural
+// restoration raises it — exactly TS SkillManager.setSkills.
+// Hitpoints keeps its level-10 current floor.
+func TestSetSkillsEditorXP(t *testing.T) {
+	_, sm := newTestSkillManager()
+	lvl := make([]int, SkillCount)
+	max := make([]int, SkillCount)
+	xp := make([]int, SkillCount)
+	for i := range lvl {
+		lvl[i], max[i] = 1, 1
+	}
+	xp[SkillAttack] = 5000
+	xp[SkillHitpoints] = 5000
+	sm.SetSkills(lvl, max, xp)
+	if got := sm.MaxLevel(SkillAttack); got != 20 {
+		t.Errorf("Attack max = %d, want 20 (XP-implied)", got)
+	}
+	if got := sm.GetMaxLevels(SkillAttack); got != 20 {
+		t.Errorf("Attack stored max = %d, want 20", got)
+	}
+	if got := sm.CurrentLevel(SkillAttack); got != 1 {
+		t.Errorf("Attack current = %d, want 1 (not recomputed from XP)", got)
+	}
+	if got := sm.MaxLevel(SkillHitpoints); got != 20 {
+		t.Errorf("HP max = %d, want 20", got)
+	}
+	if got := sm.CurrentLevel(SkillHitpoints); got != 10 {
+		t.Errorf("HP current = %d, want 10 (HP floor)", got)
+	}
+}
+
 func TestSetSkillsSendsNothing(t *testing.T) {
 	_, sm := newTestSkillManager()
 	rec := &hookRecorder{}

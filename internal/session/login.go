@@ -1,6 +1,7 @@
 package session
 
 import (
+	"log"
 	"strings"
 	"time"
 
@@ -143,6 +144,12 @@ type ItemWeightSource interface {
 // the connection's deps bag and the wiring builds exactly one per
 // server.
 type LoginDeps struct {
+	// Logger receives server-side diagnostics for failures the
+	// client only sees as a generic login code (notably save
+	// load failures, which TS logs with console.error before
+	// failLogin(8)). Nil means log.Default().
+	Logger *log.Logger
+
 	// ActiveRevision is the cache revision clients must report
 	// (CachePipeline.getActive().revision in TS).
 	ActiveRevision int
@@ -213,6 +220,13 @@ func (d *LoginDeps) now() time.Time {
 		return d.Now()
 	}
 	return time.Now()
+}
+
+func (d *LoginDeps) logger() *log.Logger {
+	if d != nil && d.Logger != nil {
+		return d.Logger
+	}
+	return log.Default()
 }
 
 func (d *LoginDeps) profile() persist.Profile {
@@ -370,6 +384,7 @@ func Authenticate(deps *LoginDeps, username, password string, revision int32, fl
 	}
 	save, err := load(primaryName, profile)
 	if err != nil {
+		deps.logger().Printf("[login] failed to load %s: %v", typedName, err)
 		return fail(LoginCodeBusy, msgBusy)
 	}
 	var mainSave *persist.PlayerSave
@@ -378,6 +393,7 @@ func Authenticate(deps *LoginDeps, username, password string, revision int32, fl
 	} else {
 		mainSave, err = load(primaryName, persist.ProfileMain)
 		if err != nil {
+			deps.logger().Printf("[login] failed to load %s: %v", typedName, err)
 			return fail(LoginCodeBusy, msgBusy)
 		}
 	}
@@ -394,6 +410,7 @@ func Authenticate(deps *LoginDeps, username, password string, revision int32, fl
 		}
 		credentials, err = load(primaryName, other)
 		if err != nil {
+			deps.logger().Printf("[login] failed to load %s: %v", typedName, err)
 			return fail(LoginCodeBusy, msgBusy)
 		}
 	}

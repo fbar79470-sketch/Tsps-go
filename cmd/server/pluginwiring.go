@@ -17,11 +17,13 @@ import (
 	_ "tsps-go/internal/content/bank"
 	_ "tsps-go/internal/content/boltenchanting"
 	_ "tsps-go/internal/content/construction"
+	_ "tsps-go/internal/content/consumables"
 	_ "tsps-go/internal/content/cooking"
 	_ "tsps-go/internal/content/crafting"
 	_ "tsps-go/internal/content/craftingspells"
 	_ "tsps-go/internal/content/dateminutes"
 	_ "tsps-go/internal/content/doors"
+	_ "tsps-go/internal/content/dragons"
 	_ "tsps-go/internal/content/ectofuntus"
 	_ "tsps-go/internal/content/enchantjewellery"
 	_ "tsps-go/internal/content/firemaking"
@@ -171,6 +173,14 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 		return nil, err
 	}
 	if err := installDoorsCatalog(defs); err != nil {
+		return nil, err
+	}
+	// Consumables (Phase 69): Food + Potions tables and
+	// the Dragons family id sets.
+	if err := installConsumablesTables(worldDef, defs); err != nil {
+		return nil, err
+	}
+	if err := installDragonsTables(defs); err != nil {
 		return nil, err
 	}
 	installEnchantJewellery(worldDef)

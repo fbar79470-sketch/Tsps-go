@@ -60,6 +60,9 @@ type RunEnergyModifierRegistry interface {
 	// RegisterDrainModifier appends a drain modifier to the
 	// registry, in registration order.
 	RegisterDrainModifier(modifier game.RunEnergyDrainModifier)
+	// RegisterStatusModifier appends a status modifier to
+	// the registry, in registration order.
+	RegisterStatusModifier(modifier game.RunEnergyStatusModifier)
 }
 
 // SetRunEnergyModifierRegistry installs the registry
@@ -79,12 +82,15 @@ func (h *Hub) SetRunEnergyModifierRegistry(reg RunEnergyModifierRegistry) {
 	if h == nil || h.hooks == nil {
 		return
 	}
-	restore, drain := h.hooks.installRunEnergyModifierRegistry(reg)
+	restore, drain, status := h.hooks.installRunEnergyModifierRegistry(reg)
 	for _, modifier := range restore {
 		reg.RegisterRestoreModifier(modifier)
 	}
 	for _, modifier := range drain {
 		reg.RegisterDrainModifier(modifier)
+	}
+	for _, modifier := range status {
+		reg.RegisterStatusModifier(modifier)
 	}
 }
 
@@ -129,23 +135,38 @@ func (r *hookRegistry) runEnergyDrainModifierRegistrationTarget(modifier game.Ru
 	return nil
 }
 
+// runEnergyStatusModifierRegistrationTarget is the
+// status-family form of
+// runEnergyRestoreModifierRegistrationTarget.
+func (r *hookRegistry) runEnergyStatusModifierRegistrationTarget(modifier game.RunEnergyStatusModifier) RunEnergyModifierRegistry {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.runEnergyModifierRegistry != nil {
+		return r.runEnergyModifierRegistry
+	}
+	r.queuedRunEnergyStatusModifiers = append(r.queuedRunEnergyStatusModifiers, modifier)
+	return nil
+}
+
 // installRunEnergyModifierRegistry installs reg and returns the
 // modifiers queued before installation, in registration order
 // within each family, for the caller to push outside the lock.
 // Installing nil clears the registry but keeps the queue. It
 // mirrors installAreaRegistry (hooks.go).
-func (r *hookRegistry) installRunEnergyModifierRegistry(reg RunEnergyModifierRegistry) ([]game.RunEnergyRestoreModifier, []game.RunEnergyDrainModifier) {
+func (r *hookRegistry) installRunEnergyModifierRegistry(reg RunEnergyModifierRegistry) ([]game.RunEnergyRestoreModifier, []game.RunEnergyDrainModifier, []game.RunEnergyStatusModifier) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.runEnergyModifierRegistry = reg
 	if reg == nil {
-		return nil, nil
+		return nil, nil, nil
 	}
 	restore := r.queuedRunEnergyRestoreModifiers
 	drain := r.queuedRunEnergyDrainModifiers
+	status := r.queuedRunEnergyStatusModifiers
 	r.queuedRunEnergyRestoreModifiers = nil
 	r.queuedRunEnergyDrainModifiers = nil
-	return restore, drain
+	r.queuedRunEnergyStatusModifiers = nil
+	return restore, drain, status
 }
 
 func (r *hookRegistry) installedRunEnergyModifierRegistry() RunEnergyModifierRegistry {
@@ -198,5 +219,20 @@ func (a *Api) RegisterRunEnergyDrainModifier(modifier game.RunEnergyDrainModifie
 	}
 	if reg := a.hub.hooks.runEnergyDrainModifierRegistrationTarget(modifier); reg != nil {
 		reg.RegisterDrainModifier(modifier)
+	}
+}
+
+// RegisterRunEnergyStatusModifier registers a run-energy
+// status modifier, mirroring the PluginApi
+// registerRunEnergyStatusModifier member, which delegates
+// to EquipmentEffects.registerRunEnergyStatusModifier.
+// Queueing, gating, and nil handling are exactly as
+// RegisterRunEnergyRestoreModifier's.
+func (a *Api) RegisterRunEnergyStatusModifier(modifier game.RunEnergyStatusModifier) {
+	if a == nil || a.hub == nil || a.hub.hooks == nil || modifier == nil {
+		return
+	}
+	if reg := a.hub.hooks.runEnergyStatusModifierRegistrationTarget(modifier); reg != nil {
+		reg.RegisterStatusModifier(modifier)
 	}
 }

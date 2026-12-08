@@ -1,6 +1,7 @@
 package sailing
 
 import (
+	"path/filepath"
 	"testing"
 
 	"tsps-go/internal/game"
@@ -117,6 +118,15 @@ func newSailingTestWorld(t *testing.T) (*shared, *game.Sailing, *plugins.Hub) {
 	hub.Load()
 	tasks := game.NewTaskManager()
 	plugin.tasks = tasks
+	// Trial completions persist the scoreboard through
+	// scoreFile, whose production default is the relative
+	// data/saves path: from a test's working directory
+	// (the package dir) that is the tracked fixture, and
+	// every completion churned it. Point every test world
+	// at a temp file and drop any records an earlier test
+	// loaded (the shared plugin outlives one test).
+	plugin.trialState.scoreFile = filepath.Join(t.TempDir(), "barracuda-trials.json")
+	plugin.trialState.scoreSaved = nil
 	return plugin, core, hub
 }
 

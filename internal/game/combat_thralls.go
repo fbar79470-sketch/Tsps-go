@@ -470,14 +470,7 @@ func setThrallPursuitCheckpoint(thrall *NPC, destination Location) {
 	if queue == nil {
 		return
 	}
-	queue.Reset(false)
-	queue.LastDestX = destination.X
-	queue.LastDestY = destination.Y
-	queue.SetRoute(true, false)
-	if !destination.Equals(thrall.Location()) {
-		queue.AddCheckpoint(destination)
-	}
-	queue.SyncDestinationFlagToRoute()
+	queue.SetPursuitCheckpoint(destination)
 }
 
 // thrallAttack lands one thrall attack (ArceuusThralls.ts:93-106):

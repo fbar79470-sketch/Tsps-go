@@ -418,32 +418,40 @@ func (s *shared) hasQuestCompleted(p *game.Player, key string) (bool, bool) {
 
 // save snapshots the player's Slayer varps/varbits into the
 // `slayer:varps` attribute (State.Slayer.js: save): every
-// non-zero persisted varp, plus the three toggle varbits by
-// id. A varp that does not resolve is skipped (TS:
-// persisted() filters nulls).
+// non-zero persisted varp under its decimal id, plus the
+// three toggle varbits by NAME in the "varbits" sub-object.
+// A varp that does not resolve is skipped (TS: persisted()
+// filters nulls).
 //
-// The snapshot is a map[string]int, keyed by the decimal id:
+// The snapshot is a map[string]any, keyed by the decimal id:
 // the persist layer's cloneAttribute rule rejects non-string
 // map keys, so a map[int]int value would abort the whole
 // player save (liveAttributes fails the rebuild), and a
 // loaded value always decodes as map[string]any. This is the
-// TS shape too (a plain JS object, string keys).
+// TS shape too (a plain JS object, string keys). The toggle
+// varbits must not be flattened into numeric keys: restore
+// would send them as varps, and the toggles would be lost
+// on relogin (gap 37).
 func (s *shared) save(p *game.Player) {
 	if p == nil || s.tables == nil {
 		return
 	}
-	snapshot := make(map[string]int)
+	snapshot := make(map[string]any)
 	for _, id := range s.tables.PersistedVarpIDs {
 		if value := s.getVarp(p, id); value != 0 {
 			snapshot[strconv.Itoa(id)] = value
 		}
 	}
+	varbits := make(map[string]any)
 	for _, name := range persistedVarbits {
 		if id, ok := s.tables.VarbitID(name); ok {
 			if value := s.getVarbit(p, id); value != 0 {
-				snapshot[strconv.Itoa(id)] = value
+				varbits[name] = value
 			}
 		}
+	}
+	if len(varbits) > 0 {
+		snapshot["varbits"] = varbits
 	}
 	setAttr(p, "slayer:varps", snapshot)
 }
@@ -453,53 +461,129 @@ func (s *shared) save(p *game.Player) {
 // (slayer:task, slayer:points, slayer:streak).
 //
 // A loaded snapshot is map[string]any with float64 values
-// (the save JSON decoded to `any`); an in-memory snapshot is
-// map[string]int, and map[int]int is accepted for values set
-// before the string-keyed shape landed. Non-integer values
-// are skipped, as TS skips non-integers.
+// (the save JSON decoded to `any`), including the nested
+// "varbits" object. The older flat map[string]int and
+// map[int]int shapes are accepted for saves written before
+// the TS sub-object shape landed. Non-integer values are
+// skipped, as TS skips non-integers.
 func (s *shared) restore(p *game.Player) {
 	if p == nil || s.tables == nil {
 		return
 	}
-	for id, value := range snapshotVarps(attr(p, "slayer:varps")) {
+	numeric, varbits := snapshotParts(attr(p, "slayer:varps"))
+	persistedVarpIDs := make(map[int]bool, len(s.tables.PersistedVarpIDs))
+	for _, id := range s.tables.PersistedVarpIDs {
+		persistedVarpIDs[id] = true
+	}
+	toggleVarbitIDs := make(map[int]bool, len(persistedVarbits))
+	for _, name := range persistedVarbits {
+		if id, ok := s.tables.VarbitID(name); ok {
+			toggleVarbitIDs[id] = true
+		}
+	}
+	for id, value := range numeric {
+		// Legacy repair: flat snapshots written by the old
+		// Go save stored toggle varbits under their numeric
+		// varbit ids. Send those as varbits, not phantom
+		// varps, unless the id is also a persisted varp.
+		if toggleVarbitIDs[id] && !persistedVarpIDs[id] {
+			s.setVarbit(p, id, value)
+			continue
+		}
 		s.setVarp(p, id, value)
+	}
+	for name, value := range varbits {
+		if id, ok := s.tables.VarbitID(name); ok {
+			s.setVarbit(p, id, value)
+		}
 	}
 	delAttr(p, "slayer:task")
 	delAttr(p, "slayer:points")
 	delAttr(p, "slayer:streak")
 }
 
-// snapshotVarps parses a `slayer:varps` attribute value into
-// varp/varbit id -> value pairs, tolerating every shape the
-// value can hold: the loaded map[string]any (float64 values),
-// the in-memory map[string]int, and the legacy map[int]int.
-func snapshotVarps(value any) map[int]int {
-	out := make(map[int]int)
+// snapshotParts parses a `slayer:varps` attribute value into
+// numeric varp entries and named varbit entries, tolerating
+// every shape the value can hold: the loaded map[string]any
+// (float64 values, nested "varbits" object), the in-memory
+// map[string]any written by save, and the legacy flat
+// map[string]int / map[int]int shapes.
+func snapshotParts(value any) (map[int]int, map[string]int) {
+	numeric := make(map[int]int)
+	varbits := make(map[string]int)
 	switch snap := value.(type) {
 	case map[string]any:
 		for key, raw := range snap {
+			if key == "varbits" {
+				for name, n := range snapshotVarbitValues(raw) {
+					varbits[name] = n
+				}
+				continue
+			}
 			id, err := strconv.Atoi(key)
 			if err != nil {
 				continue
 			}
-			if n, ok := raw.(float64); ok && n == float64(int(n)) {
-				out[id] = int(n)
-			} else if n, ok := raw.(int); ok {
-				out[id] = n
+			if n, ok := snapshotInt(raw); ok {
+				numeric[id] = n
 			}
 		}
 	case map[string]int:
 		for key, n := range snap {
 			if id, err := strconv.Atoi(key); err == nil {
-				out[id] = n
+				numeric[id] = n
 			}
 		}
 	case map[int]int:
 		for id, n := range snap {
-			out[id] = n
+			numeric[id] = n
+		}
+	}
+	return numeric, varbits
+}
+
+// snapshotVarps returns only the numeric entries of a
+// snapshot. It remains for callers/tests that need the
+// varp half of the parsed snapshot.
+func snapshotVarps(value any) map[int]int {
+	numeric, _ := snapshotParts(value)
+	return numeric
+}
+
+func snapshotVarbitValues(value any) map[string]int {
+	out := make(map[string]int)
+	switch snap := value.(type) {
+	case map[string]any:
+		for name, raw := range snap {
+			if n, ok := snapshotInt(raw); ok {
+				out[name] = n
+			}
+		}
+	case map[string]int:
+		for name, n := range snap {
+			out[name] = n
 		}
 	}
 	return out
+}
+
+func snapshotInt(value any) (int, bool) {
+	switch n := value.(type) {
+	case int:
+		return n, true
+	case int64:
+		return int(n), true
+	case float64:
+		if n == float64(int(n)) {
+			return int(n), true
+		}
+	case float32:
+		f := float64(n)
+		if f == float64(int(f)) {
+			return int(f), true
+		}
+	}
+	return 0, false
 }
 
 // registerState wires State: the login restore, the

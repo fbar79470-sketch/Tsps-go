@@ -41,9 +41,10 @@
 //     poisonEntity, orb varp 102); the fire and teleblock
 //     timers are still cycle-stamped / not ported, and the
 //     prayer-block timer is cycle-stamped here.
-//   - setPursuitCheckpoint / ignoreOccupantThisCycle: no Go
-//     equivalents; pursuit uses AddCheckpoint, and the
+//   - ignoreOccupantThisCycle: no Go equivalent; the
 //     step-off path cannot ignore the target's occupancy.
+//     (setPursuitCheckpoint is ported: pursuit replaces its
+//     checkpoint every cycle, Combat.ts:449.)
 package game
 
 // CombatTargetPlayerVarp is COMBAT_TARGET_PLAYER_VARP
@@ -166,6 +167,11 @@ type Combat struct {
 	// (Combat.ts:805-806: getPoisonImmunityTimer returns a
 	// SecondsTimer for NPCs, the clock for players).
 	poisonImmunityTimer *SecondsTimer
+	// fireImmunityTimer is the dragonfire-protection
+	// SecondsTimer (Combat.ts:813 getFireImmunityTimer,
+	// lazily created by FireImmunityTimer). Persisted as
+	// seconds remaining; offline time does not consume it.
+	fireImmunityTimer *SecondsTimer
 	// poisonEffectRunning / poisonTicksUntilHit /
 	// poisonLastTickCycle / poisonSuspended are the
 	// CombatPoisonEffect runtime (poison.go): the effect
@@ -647,7 +653,7 @@ func (c *Combat) PreMovementProcess() {
 	}
 
 	if fighter.NPC() != nil {
-		movement.AddCheckpoint(naiveEntityDestination(c.owner, target))
+		movement.SetPursuitCheckpoint(naiveEntityDestination(c.owner, target))
 		state.routeRequested = true
 	} else if c.shouldRouteToward(movement, location, target) {
 		state.routeRequested = true
@@ -1710,40 +1716,70 @@ func (c *Combat) resetUnreachableTracking() {
 // the ring around the target's footprint nearest the
 // attacker. The TS form is a naive (unpathed) destination;
 // the ring-nearest tile is the same shape.
+// naiveEntityDestination is PathFinder.naiveEntityDestination
+// (PathFinder.ts:367-410): the shape-aware tile beside the
+// target's footprint edge nearest the attacker's approach
+// quadrant. The destination always borders the footprint
+// along an edge (never a diagonal corner), so an NPC standing
+// diagonally adjacent is sent to an orthogonal tile it can
+// attack from, not left standing on a corner it cannot reach
+// from.
 func naiveEntityDestination(attacker, target *Mobile) Location {
-	targetLoc := target.Location()
-	size := combatantFor(target).Size()
-	if size < 1 {
-		size = 1
+	sourceLocation := attacker.Location()
+	targetLocation := target.Location()
+	sourceSize := combatantFor(attacker).Size()
+	if sourceSize < 1 {
+		sourceSize = 1
 	}
-	attackerLoc := attacker.Location()
-	best := targetLoc
-	bestDistance := int64(1) << 60
-	for x := targetLoc.X - 1; x <= targetLoc.X+size; x++ {
-		for y := targetLoc.Y - 1; y <= targetLoc.Y+size; y++ {
-			if x >= targetLoc.X && x < targetLoc.X+size && y >= targetLoc.Y && y < targetLoc.Y+size {
-				continue
-			}
-			candidate := Location{X: x, Y: y, Z: targetLoc.Z}
-			dx := int64(candidate.X - attackerLoc.X)
-			dy := int64(candidate.Y - attackerLoc.Y)
-			if dx < 0 {
-				dx = -dx
-			}
-			if dy < 0 {
-				dy = -dy
-			}
-			distance := dx
-			if dy > distance {
-				distance = dy
-			}
-			if distance < bestDistance {
-				bestDistance = distance
-				best = candidate
-			}
+	targetSize := combatantFor(target).Size()
+	if targetSize < 1 {
+		targetSize = 1
+	}
+	diagonal := (sourceLocation.X - targetLocation.X) +
+		(sourceLocation.Y - targetLocation.Y)
+	anti := (sourceLocation.X - targetLocation.X) -
+		(sourceLocation.Y - targetLocation.Y)
+	southWest := anti < 0
+	northWest := diagonal >= targetSize-sourceSize
+	northEast := anti > 0
+	southEast := diagonal <= targetSize-sourceSize
+	offsetX := 0
+	offsetY := 0
+	switch {
+	case southWest && !northWest:
+		offsetX = -sourceSize
+		if diagonal >= -sourceSize {
+			offsetY = min(diagonal+sourceSize, targetSize-1)
+		} else if anti > -sourceSize {
+			offsetY = -(sourceSize + anti)
 		}
+	case northWest && !northEast:
+		if anti >= -targetSize {
+			offsetX = min(anti+targetSize, targetSize-1)
+		} else if diagonal < targetSize {
+			offsetX = max(diagonal-targetSize, -(sourceSize - 1))
+		}
+		offsetY = targetSize
+	case northEast && !southEast:
+		offsetX = targetSize
+		if anti <= targetSize {
+			offsetY = targetSize - anti
+		} else if diagonal < targetSize {
+			offsetY = max(diagonal-targetSize, -(sourceSize - 1))
+		}
+	default:
+		if diagonal > -sourceSize {
+			offsetX = min(diagonal+sourceSize, targetSize-1)
+		} else if anti < sourceSize {
+			offsetX = max(anti-sourceSize, -(sourceSize - 1))
+		}
+		offsetY = -sourceSize
 	}
-	return best
+	return Location{
+		X: targetLocation.X + offsetX,
+		Y: targetLocation.Y + offsetY,
+		Z: targetLocation.Z,
+	}
 }
 
 // ---- Attack execution ----

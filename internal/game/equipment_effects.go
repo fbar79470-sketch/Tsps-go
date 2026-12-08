@@ -56,6 +56,26 @@ type RunEnergyRestoreModifier func(*Player, float64) float64
 // the amount belongs to; see the narrowing note in the file header.
 type RunEnergyDrainModifier func(*Player, float64) float64
 
+// RunEnergyStatus is the Go form of the run-energy status
+// object PacketSender.sendRunEnergy builds before encoding
+// (PacketSender.ts:380, EquipmentEffects.ts:311-316): the
+// stamina ticks the orb packet carries and the stamina
+// multiplier status modifiers report. The packet encodes
+// only the ticks (ClientProtocol encodeRunEnergy); the
+// multiplier rides the status for readers that ask.
+type RunEnergyStatus struct {
+	StaminaTicks      int
+	StaminaMultiplier float64
+}
+
+// RunEnergyStatusModifier is the Go form of
+// RunEnergyStatusModifier (EquipmentEffects.ts): it mutates
+// the status being built for one run-energy send (the
+// stamina potion reports its remaining ticks and a
+// multiplier of 1). It receives the player the status
+// belongs to; see the narrowing note in the file header.
+type RunEnergyStatusModifier func(*Player, *RunEnergyStatus)
+
 // EquipmentEffects is the world-scoped run-energy modifier
 // registry: the Go form of the runEnergyRestoreModifiers /
 // runEnergyDrainModifiers module arrays (EquipmentEffects.ts:
@@ -67,6 +87,7 @@ type EquipmentEffects struct {
 	mu      sync.RWMutex
 	restore []RunEnergyRestoreModifier
 	drain   []RunEnergyDrainModifier
+	status  []RunEnergyStatusModifier
 }
 
 // NewEquipmentEffects returns an empty run-energy modifier
@@ -100,6 +121,61 @@ func (e *EquipmentEffects) RegisterDrainModifier(modifier RunEnergyDrainModifier
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	e.drain = append(e.drain, modifier)
+}
+
+// RegisterStatusModifier appends a status modifier, in
+// registration order. It is the Go form of
+// registerRunEnergyStatusModifier (EquipmentEffects.ts): a
+// nil modifier is ignored, the Go form of the
+// `typeof modifier === "function"` guard.
+func (e *EquipmentEffects) RegisterStatusModifier(modifier RunEnergyStatusModifier) {
+	if e == nil || modifier == nil {
+		return
+	}
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.status = append(e.status, modifier)
+}
+
+// ApplyStatusModifiers builds the run-energy status for p:
+// the Go form of applyRunEnergyStatusModifiers
+// (EquipmentEffects.ts:311-316), which runs the status
+// modifiers over a fresh {staminaTicks: 0,
+// staminaMultiplier: 0}. A nil registry yields the zero
+// status. Negative ticks a modifier leaves behind clamp
+// to 0: the orb packet carries a tick count.
+func (e *EquipmentEffects) ApplyStatusModifiers(p *Player) RunEnergyStatus {
+	var status RunEnergyStatus
+	if e == nil {
+		return status
+	}
+	e.mu.RLock()
+	modifiers := append([]RunEnergyStatusModifier(nil), e.status...)
+	e.mu.RUnlock()
+	for _, modifier := range modifiers {
+		modifier(p, &status)
+	}
+	if status.StaminaTicks < 0 {
+		status.StaminaTicks = 0
+	}
+	return status
+}
+
+// RunEnergyStatus returns the player's current run-energy
+// status through its installed world registry (identity —
+// the zero status — for a standalone player).
+func (p *Player) RunEnergyStatus() RunEnergyStatus {
+	if p == nil {
+		return RunEnergyStatus{}
+	}
+	return p.equipmentEffects.ApplyStatusModifiers(p)
+}
+
+// StaminaTicks returns the stamina ticks the next
+// run-energy packet for p carries
+// (PacketSender.sendRunEnergy's status application).
+func (p *Player) StaminaTicks() int {
+	return p.RunEnergyStatus().StaminaTicks
 }
 
 // ApplyRestoreModifiers runs the restore modifiers over units, in

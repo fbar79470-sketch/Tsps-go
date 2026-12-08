@@ -667,6 +667,9 @@ func (c *saveCoordinator) buildSnapshot(p *game.Player, base *persist.PlayerSave
 	snap.Venomed = poison.Venomed
 	snap.LastVenomDamage = poison.LastVenomDamage
 	snap.PoisonImmunityTimer = int(math.Round(poison.PoisonImmunitySeconds))
+	// Fire immunity snapshot (fromPlayer, PlayerSave.ts:768):
+	// the dragonfire SecondsTimer's whole seconds remaining.
+	snap.FireImmunityTimer = p.GetCombat().FireImmunitySecondsRemaining()
 	if poison.Clock != nil {
 		snap.PoisonClock = poisonClockSaveToPersist(poison.Clock)
 	} else {
@@ -1367,6 +1370,10 @@ func (a *worldAdapter) applyEntryLiveState(p *game.Player, save *persist.PlayerS
 	// per-tick resume re-check in processPoisonEffect);
 	// entry-time resume would no-op before registration.
 	p.GetCombat().RestorePoisonFromSave(save.PoisonDamage, save.Venomed, save.LastVenomDamage, poisonClockSaveFromPersist(save.PoisonClock), float64(save.PoisonImmunityTimer))
+	// Fire immunity restores from the save (applyToPlayer,
+	// PlayerSave.ts:661: the SecondsTimer restarts with the
+	// saved seconds; offline time does not consume it).
+	p.GetCombat().RestoreFireImmunityFromSave(save.FireImmunityTimer)
 	// Skull state restores from the save (applyToPlayer,
 	// PlayerSave.ts:667-668: setSkullTimer / setSkullType).
 	// Icon 1 is RED, anything else WHITE (the save hydrator

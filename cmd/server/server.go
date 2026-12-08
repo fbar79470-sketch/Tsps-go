@@ -658,6 +658,7 @@ func buildServer(opts Options) (*Server, error) {
 	world.Tasks().Schedule(coordinator.autosaveTask())
 
 	loginDeps := &session.LoginDeps{
+		Logger:         logger,
 		ActiveRevision: revision,
 		Accounts:       accounts,
 		Punishment:     punishment,
@@ -1324,12 +1325,20 @@ func (a *worldAdapter) AddPlayer(ep *session.EnteringPlayer) (int, session.TurnS
 		_ = cycle // Routing is immediate; stepping happens on later ticks via Player.Process.
 		// TS walk() steers a boat helm first: at a helm a
 		// click sets the heading instead of walking
-		// (NetworkBuilder.ts:1742-1743). The combat reset
-		// walk() also runs stays omitted, as before.
+		// (NetworkBuilder.ts:1742-1743).
 		// TargetLocID stays discarded: the TS "move" message
 		// has no target field (see game.MovementRequest).
 		if boats != nil && boats.SteerToward(&pl.Mobile, req.X, req.Y) {
 			return
+		}
+		// TS walk() then resets combat before requesting the
+		// walk (NetworkBuilder.ts:1746-1751): a manual walk
+		// breaks the player's current interaction, so the
+		// combat tick no longer resets the movement queue
+		// every cycle and the player can walk away (gap
+		// 34(d)). The NPC keeps its own target and pursues.
+		if combat := pl.GetCombat(); combat != nil {
+			combat.Reset()
 		}
 		destination := game.Location{X: req.X, Y: req.Y, Z: pl.Loc.Z}
 		var runOverride *bool

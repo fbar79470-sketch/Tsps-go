@@ -350,7 +350,7 @@ func (e *entTrunk) giveLogs(player *game.Player, trunk *entTrunkState, axe *Axe)
 		return false
 	}
 	inventory.Adds(itemID, trunk.ent.LogsPerSuccess)
-	xp := int(float64(Ents.XP) * e.w.lumberjackMultiplier(player))
+	xp := xpWhole(float64(Ents.XP) * e.w.lumberjackMultiplier(player))
 	if skills := player.Skills(); skills != nil {
 		skills.AddExperiences(game.SkillWoodcutting, xp)
 	}

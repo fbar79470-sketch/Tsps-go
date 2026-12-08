@@ -165,6 +165,24 @@ func withCycle(t *testing.T, cycle *int64) {
 	t.Cleanup(func() { game.SetCombatCycleSource(nil) })
 }
 
+// TestAwardFloatEpsilon pins gap 36(m) at the bury award:
+// a scale product a float hair below a whole tenth
+// (1600 x 1.025 = 1639.999...) must pay 164 XP, not 163
+// (TS SkillManager's +1e-6 sanitize epsilon).
+func TestAwardFloatEpsilon(t *testing.T) {
+	pr, _ := newTestPrayer(t)
+	p, _ := newTestPlayer("alice")
+	scale := float64(41) / float64(40) // 1.025 at runtime
+	if got := int(float64(1600) * scale); got != 1639 {
+		t.Fatalf("precondition: int(1600*1.025) = %d, want 1639 (the undershoot)", got)
+	}
+	before := p.Skills().Experience(game.SkillPrayer)
+	pr.award(p, 526, 1600, 0, scale)
+	if got := p.Skills().Experience(game.SkillPrayer); got != before+164 {
+		t.Fatalf("Prayer XP = %d, want %d", got, before+164)
+	}
+}
+
 func buryEvent(p *game.Player, itemID, slot int) *plugins.PluginItemActionEvent {
 	return &plugins.PluginItemActionEvent{
 		Player:      p,

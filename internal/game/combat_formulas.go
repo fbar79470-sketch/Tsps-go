@@ -655,6 +655,19 @@ func RollAccuracy(attacker, target Combatant, style CombatType, defenceType *Com
 	return accurate
 }
 
+// RollAccuracyMobiles is RollAccuracy for callers holding
+// Mobiles rather than Combatants (content combat methods —
+// the Dragons dragonfire resolver, DragonfireProtection.js
+// rollAccuracy(attacker, player, MAGIC)): the combatant
+// identities resolve through combatantFor, as every other
+// Mobile-level combat read does.
+func RollAccuracyMobiles(attacker, target *Mobile, style CombatType) bool {
+	if attacker == nil || target == nil {
+		return false
+	}
+	return RollAccuracy(combatantFor(attacker), combatantFor(target), style, nil, "", nil)
+}
+
 // RollAccuracyCount is rollAccuracyCount: the number of
 // successful independent accuracy rolls out of count.
 func RollAccuracyCount(attacker, target Combatant, style CombatType, count int, defenceType *CombatType, projectedDefenceLevel *int) int {

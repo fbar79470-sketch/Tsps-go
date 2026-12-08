@@ -1,7 +1,9 @@
 package session
 
 import (
+	"bytes"
 	"errors"
+	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -574,14 +576,22 @@ func TestAuthenticateUnmadeSave(t *testing.T) {
 }
 
 func TestAuthenticateBusyOnErrors(t *testing.T) {
-	// Save load failure -> 8, reservation released.
+	// Save load failure -> 8, reservation released, and the
+	// server-side log names the typed character and the load
+	// error (a corrupt save must be diagnosable; TS logs the
+	// same failure before failLogin(8)).
 	f := newLoginFixture(t)
-	f.store.loadErr = errors.New("disk on fire")
+	var logBuf bytes.Buffer
+	f.deps.Logger = log.New(&logBuf, "", 0)
+	f.store.loadErr = errors.New("persist: parsing save characters/alice.json: invalid character '}'")
 	if p, code, msg := auth(t, f, "Alice", "secret", 242, 0); p != nil || code != 8 || msg != "The login server is busy." {
 		t.Errorf("load error: pending=%v code=%d msg=%q", p, code, msg)
 	}
 	if len(f.resv.held) != 0 {
 		t.Errorf("reservation leaked after load error: %v", f.resv.held)
+	}
+	if got := logBuf.String(); !strings.Contains(got, "[login] failed to load Alice") || !strings.Contains(got, "characters/alice.json") || !strings.Contains(got, "invalid character") {
+		t.Errorf("load-error log = %q, want typed name + save path + parse error", got)
 	}
 	// Nil accounts -> 8.
 	f2 := newLoginFixture(t)

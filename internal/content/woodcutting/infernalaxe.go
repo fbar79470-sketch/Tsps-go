@@ -197,7 +197,7 @@ func (w *woodcutting) tryBurnLog(player *game.Player, axeID, logID int) bool {
 	outfit := &FiremakingXPMultiplierRequest{Player: player, Multiplier: 1}
 	w.emitEvent(firemakingXPMultiplierEventName, outfit)
 	if skills := player.Skills(); skills != nil {
-		skills.AddExperiences(game.SkillFiremaking, int(float64(request.XP)/2*outfit.Multiplier))
+		skills.AddExperiences(game.SkillFiremaking, xpWhole(float64(request.XP)/2*outfit.Multiplier))
 	}
 	player.PerformGraphic(infernalBurnGraphic, infernalBurnGraphicHeight, 0)
 	game.SendSoundEffect(player, game.SoundFireSuccessful.ID(), 1, 0, 1)

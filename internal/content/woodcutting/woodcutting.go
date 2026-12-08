@@ -1123,6 +1123,19 @@ func (w *woodcutting) treeBaseXP(player *game.Player, tree *Tree, location game.
 	return tree.XPReward
 }
 
+// xpWhole converts a float XP product to the whole XP
+// the Go SkillManager stores, with TS SkillManager's
+// +1e-6 sanitize epsilon (SkillManager.ts:145-147): a
+// product a float hair below a whole number (400 x
+// 1.025 = 409.999...; the undershoot is
+// magnitude-dependent — 80 x 1.025 rounds exact) must
+// not underpay by 1 XP (gap 36(m); Phase 53's
+// Firemaking precedent). Fractional XP still
+// truncates — the integer-experience deviation.
+func xpWhole(xp float64) int {
+	return int(math.Floor(xp + 1e-6))
+}
+
 // lumberjackMultiplier is the Lumberjack XP multiplier
 // (plugin.js:820-824): per-piece bonuses (Forestry pieces
 // count) plus 0.5% for all four.
@@ -2095,7 +2108,7 @@ func (w *woodcutting) chopSuccess(player *game.Player, state *session) {
 		w.tryUseCrystalCharge(player, state.axe.ID)
 	}
 	if skills := player.Skills(); skills != nil {
-		skills.AddExperiences(game.SkillWoodcutting, int(xp))
+		skills.AddExperiences(game.SkillWoodcutting, xpWhole(xp))
 	}
 	petRoll := &SkillingRollRequest{Player: player, Skill: game.SkillWoodcutting, PetBase: tree.PetBase, Handled: false}
 	w.emitEvent(petsSkillingRollEvent, petRoll)

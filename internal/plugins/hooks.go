@@ -275,9 +275,10 @@
 // PrayerHandler.canUse, ahead of its level checks, through
 // the game-side CombatHooks.PrayerDisabled seam.)
 //
-// Consumables & equipment gates — no eat/drink content and no gate call
-// sites at the equip/unequip paths (the equip listener exists but calls no
-// hub gate): `onCanEat`, `onCanDrink`, `onFiremakingBlocked`.
+// Consumables & equipment gates — `onFiremakingBlocked` has no gate
+// call site yet. (`onCanEat` and `onCanDrink` are ported in
+// caneatdrink.go since phase 69: fired by the Food and Potions
+// content through Api.EmitCanEat / Api.EmitCanDrink.)
 // (`onCanEquip` and `onCanUnequip` are ported in canequip.go
 // since phase 61: fired by the equip/unequip listener paths
 // through the listeners' gate seams, wired in cmd/server
@@ -431,8 +432,8 @@
 // Api.PersistAttribute in api.go, delegating to the persist registry.)
 //
 // Cross-plugin emits — the underlying gate/interaction emits do not exist
-// yet (see the family table above): `emitCanEat`, `emitCanDrink`,
-// `emitCanBank`, `emitCanBankItem`, `emitShouldKeepItemOnDeath`,
+// yet (see the family table above): `emitCanBank`, `emitCanBankItem`,
+// `emitShouldKeepItemOnDeath`,
 // `emitFiremakingBlocked`,
 // `emitPlayerLogin`. (`emitObjectInteraction` and `emitItemOnObject`
 // were in this group; they are ported as Api methods in objects.go,
@@ -656,6 +657,11 @@ type hookRegistry struct {
 	// in registration order.
 	canEquip   []hookEntry[*CanEquipEvent]
 	canUnequip []hookEntry[*CanUnequipEvent]
+	// Eat/drink gates (see caneatdrink.go): the can-eat and
+	// can-drink first-answer gates, one list per family, in
+	// registration order.
+	canEat   []hookEntry[*CanEatEvent]
+	canDrink []hookEntry[*CanDrinkEvent]
 	// Incoming-damage modifiers (see combat.go): one list, in
 	// registration order; TS keeps them in the
 	// incomingDamageModifiers array (EquipmentEffects.ts:67)
@@ -763,6 +769,7 @@ type hookRegistry struct {
 	runEnergyModifierRegistry       RunEnergyModifierRegistry
 	queuedRunEnergyRestoreModifiers []game.RunEnergyRestoreModifier
 	queuedRunEnergyDrainModifiers   []game.RunEnergyDrainModifier
+	queuedRunEnergyStatusModifiers  []game.RunEnergyStatusModifier
 
 	// Object definition / item resolvers and the installed
 	// ObjectManagerAPI (see objects.go): installed by the

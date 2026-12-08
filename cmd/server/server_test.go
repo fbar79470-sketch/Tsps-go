@@ -592,6 +592,75 @@ func TestTurnPacketBridgeEndToEnd(t *testing.T) {
 	}
 }
 
+// TestWalkAwayFromCombatResetsTarget pins gap 34(d): the
+// installed walk() hook resets combat before routing the
+// walk (TS NetworkBuilder.walk), so a player in combat can
+// walk away — the interaction clears and the new route is
+// queued instead of being reset by the combat tick.
+func TestWalkAwayFromCombatResetsTarget(t *testing.T) {
+	srv := testServer(t, 10)
+	srv.Start()
+
+	_, conn := enterTestPlayer(t, srv, "alice", "secret")
+	defer conn.Cleanup()
+
+	var player *game.Player
+	waitFor(t, "player registration", 2*time.Second, func() bool {
+		players := srv.world.Players().All()
+		if len(players) == 1 {
+			player = players[0]
+			return true
+		}
+		return false
+	})
+	original := player.OnMovementRequest
+	if original == nil {
+		t.Fatal("OnMovementRequest not installed by AddPlayer")
+	}
+	npc := game.NewNPC(200, game.Location{X: 3090, Y: 3524, Z: 0})
+
+	var mu sync.Mutex
+	var calls int
+	var targetBefore, targetAfter *game.Mobile
+	var dest game.Location
+	var destOK bool
+	var queueSize int
+	player.OnMovementRequest = func(p *game.Player, req game.MovementRequest, cycle int64) {
+		mu.Lock()
+		defer mu.Unlock()
+		calls++
+		p.GetCombat().SetTarget(&npc.Mobile)
+		targetBefore = p.GetCombat().Target()
+		original(p, req, cycle)
+		targetAfter = p.GetCombat().Target()
+		dest, destOK = p.MovementQueue().GetDestination()
+		queueSize = p.MovementQueue().Size()
+	}
+	walkPayload := []byte{0x0c, 0x1c, 0x0d, 0xca, 0x03} // (3100, 3530), flags 3
+	if err := conn.HandleFrame(clientFrame(t, protocol.ClientWalk, walkPayload)); err != nil {
+		t.Fatalf("HandleFrame(walk): %v", err)
+	}
+	waitFor(t, "walk hook call", 2*time.Second, func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return calls == 1
+	})
+	mu.Lock()
+	defer mu.Unlock()
+	if targetBefore != &npc.Mobile {
+		t.Fatalf("target before walk = %v, want the NPC Mobile", targetBefore)
+	}
+	if targetAfter != nil {
+		t.Fatalf("target after walk = %v, want nil (combat reset)", targetAfter)
+	}
+	if !destOK || dest.X != 3100 || dest.Y != 3530 {
+		t.Fatalf("destination = %v ok=%v, want (3100, 3530)", dest, destOK)
+	}
+	if queueSize == 0 {
+		t.Fatal("movement queue empty after walk-away (route not queued)")
+	}
+}
+
 func TestHandleTurnPacketDropsAndDecodes(t *testing.T) {
 	p := game.NewPlayer("alice", game.Location{X: 3089, Y: 3524, Z: 0})
 	var got []game.MovementRequest
