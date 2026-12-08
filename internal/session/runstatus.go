@@ -37,6 +37,7 @@ func (s *Session) SendDestination(x, y int) {
 // lands) degrades to send-only rather than dropping the packet.
 // Plugin content sends varps through this.
 func (s *Session) SendVarp(id, value int) {
+	s.recordVarp(id, value)
 	if s.varps != nil {
 		s.varps.set(id, value)
 	}
@@ -92,6 +93,7 @@ func (s *Session) GetVarbit(id int) int {
 // or no resolver is installed — TS sends it unconditionally, and
 // the record update is what degrades, not the send.
 func (s *Session) SendVarbit(id, value int) {
+	s.recordVarbit(id, value)
 	if s.varps != nil {
 		s.varps.applyVarbit(id, value)
 	}

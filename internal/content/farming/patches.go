@@ -2631,7 +2631,7 @@ func (s *shared) onPlayerDisconnect(event *plugins.PlayerDisconnectEvent) {
 // advanceTime): moves this player's farming clock `ms`
 // forward, then grows as normal.
 func (s *shared) onAdvanceTime(payload any) {
-	req, ok := payload.(*advanceTimeRequest)
+	req, ok := payload.(*AdvanceTimeRequest)
 	if !ok || req == nil || req.Player == nil || !s.tracked[req.Player] {
 		return
 	}

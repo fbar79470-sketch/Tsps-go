@@ -11,6 +11,7 @@ import "tsps-go/internal/protocol"
 // queued packet; SendPacket's mutex makes this safe to call
 // from the tick goroutine and the login goroutine alike.
 func (s *Session) SendGameMessage(message string) {
+	s.recordMessage(message)
 	s.SendPacket(protocol.EncodeChatMessage(protocol.OutgoingChatMessage{
 		Kind: protocol.ChatKindGame, Text: message, PlayerID: -1,
 	}))
@@ -24,6 +25,7 @@ func (s *Session) SendGameMessage(message string) {
 // -1, chatType). chatType is a protocol.ChatType value; from
 // is the sender name shown for channels that name one.
 func (s *Session) SendTypedGameMessage(chatType int, message, from string) {
+	s.recordMessage(message)
 	s.SendPacket(protocol.EncodeChatMessage(protocol.OutgoingChatMessage{
 		Kind: protocol.ChatKindGame, Text: message, From: from, PlayerID: -1,
 		ChatType: chatType, HasChatType: true,

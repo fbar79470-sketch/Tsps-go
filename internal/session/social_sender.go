@@ -110,6 +110,10 @@ func (s *Session) SendChatOptions(publicChat, privateChat, tradeChat int) {
 // with the tick, like any other queued packet.
 func (s *Session) SendPrivateMessage(sender *game.Player, message []byte, size int) {
 	text := ucFirstPackedText(strings.ToLower(unpackPackedText(message, size)))
+	// Phase 70: PM lines join the recorded message stream so
+	// AgentMcp observe/status can see them (TS tracking wraps
+	// only sendMessage/sendTypedMessage; this is more complete).
+	s.recordMessage(text)
 	from := ""
 	index := 0
 	if sender != nil {
@@ -131,6 +135,9 @@ func (s *Session) SendPrivateMessage(sender *game.Player, message []byte, size i
 // defined but never called) and no game interface needs it; it
 // exists for content, next to the other chat sends.
 func (s *Session) SendSpecialMessage(name string, messageType int, message string) {
+	// Phase 70: channel/clan lines join the recorded message
+	// stream for AgentMcp observability (see SendPrivateMessage).
+	s.recordMessage(message)
 	kind := protocol.ChatKindChannel
 	if messageType == 16 {
 		kind = protocol.ChatKindClan
@@ -202,6 +209,47 @@ func unpackPackedText(packed []byte, size int) string {
 		high = -1
 	}
 	return string(out)
+}
+
+// PackChatText is Misc.textPack (Misc.ts:417-455), the inverse
+// of unpackPackedText: the text is lowercased, each rune in the
+// first 13 table entries packs to one nibble, the rest to two
+// nibbles (index + 195 split high/low), runes outside the table
+// pack as spaces, and an odd nibble count is padded with a
+// trailing space nibble. It returns the packed bytes and the
+// size unpackPackedText expects (the packed byte count, so the
+// pad surfaces as a trailing space exactly as TS does). Phase
+// 70's social consumer is its first caller: the decoded
+// private_message packet carries plain text, while
+// Relations.Message takes packed bytes.
+func PackChatText(text string) (packed []byte, size int) {
+	var nibbles []int
+	for _, r := range strings.ToLower(text) {
+		idx := -1
+		for i, t := range packedTextTable {
+			if t == r {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			idx = 0
+		}
+		if idx < 13 {
+			nibbles = append(nibbles, idx)
+		} else {
+			v := idx + 195
+			nibbles = append(nibbles, v>>4, v&0xf)
+		}
+	}
+	if len(nibbles)%2 == 1 {
+		nibbles = append(nibbles, 0)
+	}
+	packed = make([]byte, len(nibbles)/2)
+	for i := 0; i < len(nibbles); i += 2 {
+		packed[i/2] = byte(nibbles[i]<<4 | nibbles[i+1])
+	}
+	return packed, len(packed)
 }
 
 // ucFirstPackedText is Misc.ucFirst (Misc.ts:291-299): the input

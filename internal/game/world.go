@@ -20,6 +20,13 @@ import (
 // runner and reported via OnPhaseError; the tick continues with the next
 // phase (see World.Process).
 type WorldHooks struct {
+	// TickStart runs first in Process, before task_manager:
+	// the marshal point for work queued from other goroutines
+	// (Phase 70: the AgentMcp tool-handler queue drains here,
+	// so MCP handlers execute on the tick goroutine and never
+	// race the engine). A nil hook runs nothing.
+	TickStart func(cycle int64)
+
 	// GroundItems runs the ground-item phase (despawn/respawn).
 	// ItemOnGroundManager.process — NOT STARTED.
 	GroundItems func(cycle int64)
@@ -595,6 +602,11 @@ func (w *World) Process() {
 	cycle := w.cycle.Load()
 	w.npcsAddedThisCycle = make(map[int]bool)
 
+	w.runPhase("tick_start", func() {
+		if h := w.Hooks.TickStart; h != nil {
+			h(cycle)
+		}
+	})
 	w.runPhase("task_manager", func() { w.tasks.Process(cycle) })
 	w.runPhase("shops", func() {
 		if h := w.Hooks.Shops; h != nil {

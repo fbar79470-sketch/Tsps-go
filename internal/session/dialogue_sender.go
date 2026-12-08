@@ -66,6 +66,7 @@ func (s *Session) SendInterfaceAnimation(uid, animationID int) {
 // per-player FrameUpdater; Go has none, so every call sends (see
 // the DialogueSender contract).
 func (s *Session) SendString(text string, uid int) {
+	s.recordString(text, uid)
 	s.SendPacket(protocol.EncodeWidgetSetText(uid, text, nil))
 }
 

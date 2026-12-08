@@ -39,6 +39,7 @@ import "sync"
 // through the same field and flag (their producers are combat/NPC
 // content, NOT STARTED, so no NPC sets one yet).
 func (m *Mobile) ForceChat(message string) {
+	stampForceChat(m, message)
 	m.forcedChat = &message
 	m.Flags = m.Flags.Set(FlagForcedChat)
 }

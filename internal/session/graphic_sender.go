@@ -34,6 +34,7 @@ import (
 // sendClientPacket. The packet joins the pending queue
 // and flushes with the tick.
 func (s *Session) SendGraphic(graphicID, height, delay, x, y, level int) {
+	s.recordGraphic(graphicID, x, y, level)
 	s.SendPacket(protocol.EncodeTileSpotAnim(graphicID, x, y, level, height, delay))
 }
 

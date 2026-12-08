@@ -102,6 +102,33 @@ func parseIntArg(value string) (int64, bool) {
 // (AdminCommands.plugin.js:1623-1635). Parts is the parsed command:
 // Parts[0] is the base name, Parts[1] the id, Parts[2] the optional
 // amount; extra parts are ignored, as in TS.
+// teleCommand ports ::tele (AdminCommands.plugin.js:979-993):
+// raw placement at x y [z] (z defaults to the current plane),
+// usage message on bad args, ADMINISTRATOR gate. Phase 70
+// port: the AgentMcp command tool's examples lean on it.
+func teleCommand(e *game.CommandEvent) bool {
+	if e == nil || e.Player == nil {
+		return false
+	}
+	if len(e.Parts) < 3 || len(e.Parts) > 4 {
+		e.Player.SendMessage("Usage: ::tele x y [z]")
+		return true
+	}
+	x, okX := parseIntArg(e.Parts[1])
+	y, okY := parseIntArg(e.Parts[2])
+	z := int64(e.Player.Location().Z)
+	okZ := true
+	if len(e.Parts) == 4 {
+		z, okZ = parseIntArg(e.Parts[3])
+	}
+	if !okX || !okY || !okZ {
+		e.Player.SendMessage("Usage: ::tele x y [z]")
+		return true
+	}
+	e.Player.SetLocation(game.Location{X: int(x), Y: int(y), Z: int(z)})
+	return true
+}
+
 func itemCommand(e *game.CommandEvent) bool {
 	if e == nil || e.Player == nil {
 		return false
@@ -265,6 +292,7 @@ var Plugin = plugins.Plugin{
 	Name:        "AdminCommands",
 	Description: "Staff commands: teleporting, items and spawns, levels, kicks, mutes and bans, reloading data, and logging and debug tools.",
 	Register: func(api *plugins.Api) {
+		api.RegisterCommand("tele", teleCommand, game.RightsAdministrator, "Teleport to coordinates")
 		api.RegisterCommand("item", itemCommand, game.RightsAdministrator, "Spawn an item")
 		api.RegisterCommand("unlockprayers", func(e *game.CommandEvent) bool {
 			return unlockPrayersCommand(api, e)

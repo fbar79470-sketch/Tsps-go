@@ -142,6 +142,68 @@ func SetDelayedAnimationSubmit(submit func(delay int, action func())) {
 	delayedAnimationSubmit = submit
 }
 
+// activityCycleSource, when set, supplies the current process
+// cycle for the activity stamps (Phase 70, AgentMcp activity
+// detection + NPC scene reporting). Installed at boot from
+// World.ProcessCycle; with none installed the stamps record
+// cycle 0.
+var activityCycleSource func() int64
+
+// SetActivityCycleSource installs the activity-stamp cycle
+// source. Call once at boot, before ticking.
+func SetActivityCycleSource(source func() int64) {
+	activityCycleSource = source
+}
+
+func activityCycle() int64 {
+	if activityCycleSource == nil {
+		return 0
+	}
+	return activityCycleSource()
+}
+
+// stampAnimation records a PerformAnimation call (id >= 0;
+// the reset marker is not activity, mirroring the TS
+// wrapper's truthy-animation check).
+func stampAnimation(m *Mobile, id int) {
+	if m == nil || id < 0 {
+		return
+	}
+	m.lastAnimationID = id
+	m.lastAnimationCycle = activityCycle()
+	m.hasActivity = true
+}
+
+// stampForceChat records a ForceChat call.
+func stampForceChat(m *Mobile, message string) {
+	if m == nil {
+		return
+	}
+	m.lastForceChat = message
+	m.lastForceChatCycle = activityCycle()
+	m.hasActivity = true
+}
+
+// LastAnimation returns the last PerformAnimation call's id
+// and process cycle (Phase 70 activity stamps). ok is false
+// when the mobile has never animated (or no stamp exists).
+func (m *Mobile) LastAnimation() (id int, cycle int64, ok bool) {
+	if m == nil || !m.hasActivity {
+		return 0, 0, false
+	}
+	return m.lastAnimationID, m.lastAnimationCycle, true
+}
+
+// LastForceChat returns the last ForceChat text and process
+// cycle (Phase 70 activity stamps). ok is false when the
+// mobile has never force-chatted.
+func (m *Mobile) LastForceChat() (text string, cycle int64, ok bool) {
+	if m == nil || !m.hasActivity || m.lastForceChat == "" {
+		return "", 0, false
+	}
+	return m.lastForceChat, m.lastForceChatCycle, true
+}
+
 // PerformAnimation plays an animation id after delay
 // ticks (Mobile.performAnimation, Mobile.ts:369-392, via
 // the Animation(id, delay) constructor: priority LOW).
@@ -155,6 +217,7 @@ func SetDelayedAnimationSubmit(submit func(delay int, action func())) {
 // animation — Mobile callers (combat methods hold a
 // *Mobile) reach the same behavior through this method.
 func (m *Mobile) PerformAnimation(id, delay int) {
+	stampAnimation(m, id)
 	anim := &Animation{ID: id, Delay: delay, Priority: AnimationPriorityLow}
 	if m.performAnimationValue(anim) {
 		m.measureAnimation(anim)

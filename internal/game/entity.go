@@ -138,6 +138,17 @@ type Mobile struct {
 	// animationGeneration bumps on every accepted animation
 	// (Mobile.ts:91, 390, getAnimationGeneration).
 	animationGeneration int
+	// Activity stamps (Phase 70, AgentMcp): the last
+	// PerformAnimation / ForceChat call and the process cycle
+	// it happened on, for activity detection and NPC scene
+	// reporting. Unlike animation/forcedChat these survive
+	// ResetUpdating. Stamped from the activity cycle source
+	// (SetActivityCycleSource); zero when no source is wired.
+	lastAnimationID    int
+	lastAnimationCycle int64
+	lastForceChat      string
+	lastForceChatCycle int64
+	hasActivity        bool
 	// graphic is this tick's spotanim in slot 0
 	// (Mobile.ts:394-402, `graphic: Graphic`, null until
 	// set). Set by PerformGraphic; cleared by ResetUpdating.

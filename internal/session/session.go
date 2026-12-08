@@ -32,6 +32,10 @@ type Session struct {
 	pendingBytes int
 	closed       bool
 
+	// recorder is the optional Phase 70 send recorder (see
+	// recorder.go), guarded by mu.
+	recorder *SendRecorder
+
 	// player is the game.Player bound to this session (see
 	// playerbind.go); nil in session-only tests.
 	player *game.Player

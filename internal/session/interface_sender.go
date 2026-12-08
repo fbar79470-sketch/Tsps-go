@@ -59,6 +59,7 @@ const mainModalTargetUID = (161 << 16) | 16
 // message.go bot guard: session presence is the watched
 // distinction). The branch is dead for every Session receiver.
 func (s *Session) SendInterface(id int) {
+	s.recordInterface(interfaceEventOpen(id))
 	if deps := s.interfaceDeps(); deps.SetInterfaceID != nil {
 		deps.SetInterfaceID(id)
 	}
@@ -107,6 +108,7 @@ func (s *Session) SendInterfaceSet(interfaceID, sidebarInterfaceID int) {
 // PacketSender.ts:427-430). uid is the full component uid
 // (group << 16 | child).
 func (s *Session) SendInterfaceDisplayState(uid int, hide bool) {
+	s.recordInterface(interfaceEventDisplayState(uid, hide))
 	s.SendPacket(protocol.EncodeWidgetSetHidden(uid, hide))
 }
 
@@ -251,6 +253,7 @@ func (s *Session) MountSubInterface(targetUID, groupID, typ int) *SubInterfaceMo
 // main-inventory flags range, and interface:opened emit are
 // the same as MountSubInterface.
 func (s *Session) MountSubInterfaceWithOptions(targetUID, groupID, typ int, options protocol.WidgetOpenSubOptions) *SubInterfaceMount {
+	s.recordInterface(interfaceEventOpenSub(groupID, targetUID))
 	s.mu.Lock()
 	mount, displaced := s.rememberMountLocked(targetUID, groupID, typ)
 	s.mu.Unlock()
@@ -411,6 +414,7 @@ func (s *Session) ToggleWorldMap(loc game.Location) {
 // frame goes out. The frame is sent unconditionally, even when
 // nothing was tracked at the target, as in TS.
 func (s *Session) CloseSubInterface(targetUID int) {
+	s.recordInterface(interfaceEventCloseSub(targetUID))
 	s.mu.Lock()
 	sendVarbit, value := false, 0
 	if targetUID == protocol.ChatboxModalTargetUID {
@@ -633,6 +637,7 @@ func (s *Session) CloseInterface(groupID int) {
 // SendInterfaceRemoval (dialogue_sender.go) delegates to this
 // at integration.
 func (s *Session) removeInterfaces() {
+	s.recordInterface("close main")
 	interfaceID := s.resetInterfaceState()
 	closed := s.closeTrackedInterfaces()
 	if deps := s.interfaceDeps(); deps.EndBankSearch != nil {
