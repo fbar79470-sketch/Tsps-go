@@ -82,6 +82,17 @@ var errNoCarriedSave = errors.New("savewiring: no activated carried save for pla
 // see the skip-persistence note on saveCoordinator.
 var errBotPlayer = errors.New("savewiring: bot players are never saved")
 
+// skipPersistenceAttribute is ATTR_SKIP_PERSISTENCE
+// (World.ts:27): holders are never saved.
+const skipPersistenceAttribute = "bot-skip-persistence"
+
+// skipPersistence reports whether p must never be saved: bots
+// (IsBot) and holders of the skip-persistence attribute
+// (AgentMcp load players).
+func skipPersistence(p *game.Player) bool {
+	return p.IsBot || p.GetAttribute(skipPersistenceAttribute) == true
+}
+
 // carriedEntry is one player's carried save: the save object loaded at
 // login (or built for a new character) that snapshots merge live state
 // onto. It is created in AddPlayer but only ACTIVATED when the add-wait
@@ -101,15 +112,16 @@ type carriedEntry struct {
 // autosave due-map and tick counter, and the shutdown snapshot
 // handshake. One coordinator exists per server, built in buildServer.
 //
-// SKIP-PERSISTENCE DEGENERATION: TS gates saves on the
+// SKIP-PERSISTENCE: TS gates saves on the
 // "bot-skip-persistence" player attribute (World.ts:27, 214;
-// Player.ts:69, 761; Autosave.plugin.js:9), which only bots carry.
-// Nothing in the Go port sets that attribute — bots are created with
-// IsBot and no attribute — so IsBot is the proxy: bots are the only
-// skip-persistence holders in the ported runtime, and every save
-// path skips them. The disconnect hook itself is already gated on
-// non-bot registered players by World.drainRemovePlayers, so the IsBot
-// checks here are defense in depth for the save-all/autosave paths.
+// Player.ts:69, 761; Autosave.plugin.js:9). Bots carry IsBot
+// and no attribute; AgentMcp load players (Phase 71b) carry
+// the attribute and are not bots. skipPersistence honours
+// both, and every save path skips holders. The disconnect
+// hook itself is already gated on non-bot registered players
+// by World.drainRemovePlayers, so the checks here are defense
+// in depth for the save-all/autosave paths (and the only gate
+// for attribute holders, who are non-bot).
 type saveCoordinator struct {
 	store  persist.SaveStore
 	world  *game.World
@@ -483,7 +495,7 @@ func (c *saveCoordinator) reschedule(p *game.Player, due int64) {
 // carried save yield errBotPlayer / errNoCarriedSave; callers treat
 // those as "nothing to preserve", not failures.
 func (c *saveCoordinator) snapshot(p *game.Player, reason string) error {
-	if p.IsBot {
+	if skipPersistence(p) {
 		return errBotPlayer
 	}
 	save, activated := c.carriedSave(p)
@@ -787,7 +799,7 @@ func liveAttributes(p *game.Player) (map[string]json.RawMessage, error) {
 
 // saveAll ports World.savePlayers (World.ts:207-230): iterate the
 // world's CURRENT registered players in slot order, skip
-// skip-persistence players (IsBot here; see the struct note), save each
+// skip-persistence players (see the struct note), save each
 // with per-player recovery, count saved/failed, and log the summary
 // line when either count is nonzero. The cancelRequestedSave call in TS
 // has no Go equivalent: requestSave coalescing is out of scope, so
@@ -843,7 +855,7 @@ func (c *saveCoordinator) saveAll(reason string) (saved, failed int) {
 func (c *saveCoordinator) disconnectSave(p *game.Player) {
 	c.forget(p)
 	save, activated := c.takeEntry(p)
-	if save == nil || !activated || p.IsBot {
+	if save == nil || !activated || skipPersistence(p) {
 		return
 	}
 	if err := c.snapshotSave(p, save, "logout"); err != nil {
@@ -916,7 +928,7 @@ func (c *saveCoordinator) runAutosave() {
 		// Reschedule BEFORE the skip check, as TS does: skipped
 		// players still advance their due tick.
 		c.reschedule(p, tick+int64(c.intervalOf(p)))
-		if p.IsBot {
+		if skipPersistence(p) {
 			continue
 		}
 		saved++ // TS counts the attempt before the try: failures consume budget too.
@@ -936,7 +948,7 @@ func (c *saveCoordinator) runAutosave() {
 func (c *saveCoordinator) snapshotAllForShutdown() []*persist.PlayerSave {
 	var out []*persist.PlayerSave
 	for _, p := range c.world.Players().All() {
-		if p == nil || p.IsBot {
+		if p == nil || skipPersistence(p) {
 			continue
 		}
 		save, activated := c.carriedSave(p)

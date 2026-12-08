@@ -592,6 +592,36 @@ func TestDisconnectSavesMovedPosition(t *testing.T) {
 	}
 }
 
+// TestSkipPersistenceAttributeNeverSaves (Phase 71b): a
+// non-bot holder of bot-skip-persistence (AgentMcp load
+// players) is never written by any save path, and its
+// carried entry is still dropped on disconnect.
+func TestSkipPersistenceAttributeNeverSaves(t *testing.T) {
+	h := newManualHarness(t, 1000, 500)
+	save := saveAtPosition("Load1", 3222, 3218, 0, false)
+	p, index := h.enter(t, &session.EnteringPlayer{Username: "Load1", Profile: "main", Save: save, PasswordHash: "h"})
+	p.SetAttribute(skipPersistenceAttribute, true)
+	p.SetLocation(game.Location{X: 3230, Y: 3220, Z: 0})
+
+	if err := h.coord.snapshot(p, "autosave"); !errors.Is(err, errBotPlayer) {
+		t.Fatalf("snapshot err = %v, want errBotPlayer", err)
+	}
+	if saved, failed := h.coord.saveAll("tick-error"); saved != 0 || failed != 0 {
+		t.Fatalf("saveAll = %d/%d, want 0/0", saved, failed)
+	}
+	if snaps := h.coord.snapshotAllForShutdown(); len(snaps) != 0 {
+		t.Fatalf("shutdown snapshots = %d, want 0", len(snaps))
+	}
+
+	h.remove(t, index)
+	if records := h.store.snapshot(); len(records) != 0 {
+		t.Fatalf("records = %v, want no writes for a skip-persistence holder", records)
+	}
+	if h.coord.carriedCount() != 0 {
+		t.Errorf("carried entries = %d after disconnect, want 0 (dropped, not saved)", h.coord.carriedCount())
+	}
+}
+
 func TestDisconnectSaveWritesJSONFile(t *testing.T) {
 	// The same disconnect path through the real JSON file store: a
 	// file lands on disk and reloads with the moved position.

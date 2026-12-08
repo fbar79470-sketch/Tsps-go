@@ -43,6 +43,14 @@ func installAgentMcpSeams(world *game.World, adapter *worldAdapter, loginDeps *s
 		Replacements: replacements,
 		Regions:      regions,
 	})
-	world.Hooks.TickStart = agentmcp.TickStart()
+	// Tick start: login activation tasks first (so a login
+	// completing this tick is fully activated before MCP
+	// marshaled work observes it), then the MCP marshal drain
+	// + load wander.
+	mcpTickStart := agentmcp.TickStart()
+	world.Hooks.TickStart = func(cycle int64) {
+		adapter.tickTasks.drain()
+		mcpTickStart(cycle)
+	}
 	game.SetActivityCycleSource(world.ProcessCycle)
 }

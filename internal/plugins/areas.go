@@ -155,13 +155,15 @@ func (a *Api) RegisterArea(area *game.Area) {
 
 // isolatingAreaCaller is the hub's game.AreaMethodCaller: it runs each area
 // method with per-call isolation, porting PluginManager.callArea
-// (PluginManager.ts:481-512) without the perf branch. A panicking method is
-// recovered, logged as "[plugins] area <method> failed (<pluginName or area
-// name>)" plus the recovered value, and the caller receives the zero value
-// (MusicTrack: no opinion) — the Go form of callArea's catch-and-return-null.
-// The method names in the log lines are the TS callArea method strings:
-// "enter", "leave", "process", "getMusicTrack" (the call sites in Area.ts,
-// AreaManager.ts, and PlayerSession.ts pass those exact strings).
+// (PluginManager.ts:481-512) including the perf branch (perf.go:
+// event "area:<method>"). A panicking method is recovered, logged
+// as "[plugins] area <method> failed (<pluginName or area name>)"
+// plus the recovered value, and the caller receives the zero
+// value (MusicTrack: no opinion) — the Go form of callArea's
+// catch-and-return-null. The method names in the log lines are
+// the TS callArea method strings: "enter", "leave", "process",
+// "getMusicTrack" (the call sites in Area.ts, AreaManager.ts,
+// and PlayerSession.ts pass those exact strings).
 type isolatingAreaCaller struct {
 	logger *log.Logger
 }
@@ -206,32 +208,29 @@ func (c isolatingAreaCaller) fail(method string, area *game.Area, recovered any)
 
 // Enter runs area.Enter with isolation (callArea "enter").
 func (c isolatingAreaCaller) Enter(area *game.Area, actor game.AreaActor) {
-	defer func() {
-		if r := recover(); r != nil {
-			c.fail("enter", area, r)
-		}
-	}()
-	area.Enter(actor)
+	if r := perfTime(c.areaLabel(area), "area:enter", c.areaHandlerName(area, "enter"), func() {
+		area.Enter(actor)
+	}); r != nil {
+		c.fail("enter", area, r)
+	}
 }
 
 // Leave runs area.Leave with isolation (callArea "leave").
 func (c isolatingAreaCaller) Leave(area *game.Area, actor game.AreaActor, logout bool) {
-	defer func() {
-		if r := recover(); r != nil {
-			c.fail("leave", area, r)
-		}
-	}()
-	area.Leave(actor, logout)
+	if r := perfTime(c.areaLabel(area), "area:leave", c.areaHandlerName(area, "leave"), func() {
+		area.Leave(actor, logout)
+	}); r != nil {
+		c.fail("leave", area, r)
+	}
 }
 
 // Process runs area.Process with isolation (callArea "process").
 func (c isolatingAreaCaller) Process(area *game.Area, actor game.AreaActor) {
-	defer func() {
-		if r := recover(); r != nil {
-			c.fail("process", area, r)
-		}
-	}()
-	area.Process(actor)
+	if r := perfTime(c.areaLabel(area), "area:process", c.areaHandlerName(area, "process"), func() {
+		area.Process(actor)
+	}); r != nil {
+		c.fail("process", area, r)
+	}
 }
 
 // MusicTrack runs area.GetMusicTrack with isolation (callArea
@@ -239,11 +238,22 @@ func (c isolatingAreaCaller) Process(area *game.Area, actor game.AreaActor) {
 // Go form of the TS null return, meaning the normal map/instance track
 // is retained (see Area.GetMusicTrack).
 func (c isolatingAreaCaller) MusicTrack(area *game.Area, player *game.Player) (track int, ok bool) {
-	defer func() {
-		if r := recover(); r != nil {
-			c.fail("getMusicTrack", area, r)
-			track, ok = 0, false
-		}
-	}()
-	return area.GetMusicTrack(player)
+	if r := perfTime(c.areaLabel(area), "area:getMusicTrack", c.areaHandlerName(area, "getMusicTrack"), func() {
+		track, ok = area.GetMusicTrack(player)
+	}); r != nil {
+		c.fail("getMusicTrack", area, r)
+		track, ok = 0, false
+	}
+	return track, ok
+}
+
+// areaHandlerName is the perf handler label for an area call:
+// "<areaName>.<method>" (TS: constructor name + "." + method;
+// Go areas carry no constructor name).
+func (c isolatingAreaCaller) areaHandlerName(area *game.Area, method string) string {
+	name := ""
+	if area != nil {
+		name = area.GetName()
+	}
+	return name + "." + method
 }

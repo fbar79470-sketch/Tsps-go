@@ -447,10 +447,12 @@
 // this group; it is ported as Api.EmitWorldEntityInteraction
 // in sailing.go, delegating to Hub.EmitWorldEntityInteraction.)
 //
-// Performance & profiling — no perf profiling (explicit gap):
-// `withProfileLabel`, `getPluginPerformanceSnapshot`,
+// Performance & profiling — ported in Phase 71b (perf.go):
+// `getPluginPerformanceSnapshot`,
 // `resetPluginPerformanceStats`, `setPluginPerformanceProfilingEnabled`,
-// `isPluginPerformanceProfilingEnabled`.
+// `isPluginPerformanceProfilingEnabled` (Api.PluginPerf*).
+// `withProfileLabel` stays unported (handler names derive
+// from the Go function value).
 //
 // Busy refusal — (`refuseWhileBusy` was in this group; it is
 // ported as Api.RefuseWhileBusy in interfaces.go, recording
@@ -499,10 +501,10 @@ import (
 // hookEntry is one registered hook: the owning plugin's name (for error
 // labelling) plus the handler. It mirrors PluginHook<T>
 // (PluginManager.ts:141-146) minus the profiling fields (profileName,
-// handlerName): there is no perf profiling in Go (explicit gap), and minus
-// PluginContext: Go has no thread-locals, so there is no ambient
-// current-plugin — hook errors already label the plugin name (documented
-// deviation).
+// handlerName): perf profiling derives handler names from the Go
+// function value instead (perf.go), and minus PluginContext: Go has
+// no thread-locals, so there is no ambient current-plugin — hook
+// errors already label the plugin name (documented deviation).
 type hookEntry[T any] struct {
 	pluginName string
 	handler    func(T)
@@ -1320,23 +1322,23 @@ func (r *hookRegistry) sharedCommands() *game.CommandRegistry {
 }
 
 // executeHook runs one handler with error isolation, mirroring
-// PluginManager.executeHook (PluginManager.ts:429-466) without the perf
-// branch: a panicking handler is recovered, logged as
-// "[plugins] <label> hook failed (<pluginName>)" plus the recovered value,
-// and the emit continues with the next hook. A nil logger falls back to
-// log.Default(). PluginContext enter/exit has no Go equivalent (no
-// thread-locals); the plugin name in the log line carries the same
-// attribution.
+// PluginManager.executeHook (PluginManager.ts:429-466) including
+// the perf branch (perf.go): a panicking handler is recovered,
+// logged as "[plugins] <label> hook failed (<pluginName>)" plus
+// the recovered value, and the emit continues with the next
+// hook. A nil logger falls back to log.Default(). PluginContext
+// enter/exit has no Go equivalent (no thread-locals); the
+// plugin name in the log line carries the same attribution.
 func executeHook[T any](logger *log.Logger, pluginName string, label string, handler func(T), event T) {
-	defer func() {
-		if r := recover(); r != nil {
-			if logger == nil {
-				logger = log.Default()
-			}
-			logger.Printf("[plugins] %s hook failed (%s): %v", label, pluginName, r)
+	recovered := perfTime(pluginName, perfProfileName(label), perfHandlerName(handler), func() {
+		handler(event)
+	})
+	if recovered != nil {
+		if logger == nil {
+			logger = log.Default()
 		}
-	}()
-	handler(event)
+		logger.Printf("[plugins] %s hook failed (%s): %v", label, pluginName, recovered)
+	}
 }
 
 // emitHooks runs hooks in registration order through executeHook.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"math"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -39,11 +40,12 @@ import (
 // the schedule. The observable contract is the same: ticks fire at most
 // once per rate, never overlap, and never catch up.
 //
-// The event-loop probe, ServerPerf timings, lag/overrun/freeze
-// diagnostics (GameEngine.ts probeEventLoopDelay/logTickLag/
-// logTickOverrun/logFreezeDiagnostic) are observability, NOT STARTED
-// here (ANALYSIS §6.1: "port last or not at all"). OnOverlap is the only
-// diagnostic hook in this foundation.
+// The event-loop probe and freeze diagnostics (GameEngine.ts
+// probeEventLoopDelay/logFreezeDiagnostic) are observability,
+// NOT STARTED here (ANALYSIS §6.1: "port last or not at all").
+// ServerPerf tick timings are collected through the PerfBegin/
+// PerfEnd hooks (Phase 71b; see serverperf.go). OnOverlap is
+// the only diagnostic hook in this foundation.
 type Engine struct {
 	tickRate    time.Duration
 	process     func(cycle int64)
@@ -54,6 +56,16 @@ type Engine struct {
 	// scheduler goroutine and must return quickly and must not panic.
 	// Nil means skips are only counted (see SkippedCount).
 	OnOverlap func(tick int64)
+
+	// PerfBegin runs on the tick goroutine just before process,
+	// with the TS-style tick number and the firing drift in
+	// whole milliseconds (GameEngine.logTickLag). PerfEnd runs
+	// just after process returns (including after a recovered
+	// panic), with the tick duration in milliseconds
+	// (GameEngine.run's ServerPerf.beginTick/endTick bracket).
+	// Skipped firings call neither. Nil means no collection.
+	PerfBegin func(tick int64, driftMs float64)
+	PerfEnd   func(tick int64, durationMs float64)
 
 	mu      sync.Mutex
 	running bool
@@ -162,24 +174,27 @@ func (e *Engine) loop(ctx context.Context) {
 			return
 		case startedAt := <-timer.C:
 			// Advance the drift-corrected schedule, mirroring
-			// logTickLag: the first firing sets the schedule; later
-			// firings advance it by one rate, resetting when more
-			// than a tick behind.
+			// logTickLag: the first firing sets the schedule
+			// (drift 0); later firings measure drift against
+			// their schedule slot, advance it by one rate,
+			// and reset when more than a tick behind.
+			driftMs := 0.0
 			if first {
 				nextExpected = startedAt.Add(e.tickRate)
 				first = false
 			} else {
+				driftMs = math.Round(float64(startedAt.Sub(nextExpected)) / float64(time.Millisecond))
 				nextExpected = nextExpected.Add(e.tickRate)
 				if startedAt.After(nextExpected.Add(e.tickRate)) {
 					nextExpected = startedAt.Add(e.tickRate)
 				}
 			}
-			e.fire()
+			e.fire(driftMs)
 		}
 	}
 }
 
-func (e *Engine) fire() {
+func (e *Engine) fire(driftMs float64) {
 	tick := e.attempts.Add(1)
 	if !e.inProgress.CompareAndSwap(false, true) {
 		e.skipped.Add(1)
@@ -190,17 +205,26 @@ func (e *Engine) fire() {
 	}
 	e.executed.Add(1)
 	e.ticks.Add(1)
-	go e.runTick(tick)
+	go e.runTick(tick, driftMs)
 }
 
-func (e *Engine) runTick(tick int64) {
+func (e *Engine) runTick(tick int64, driftMs float64) {
 	defer e.ticks.Done()
 	defer e.inProgress.Store(false)
+	started := time.Now()
+	defer func() {
+		if e.PerfEnd != nil {
+			e.PerfEnd(tick, float64(time.Since(started).Microseconds())/1000)
+		}
+	}()
 	defer func() {
 		if r := recover(); r != nil {
 			e.onTickError(tick, fmt.Errorf("panic: %v", r))
 		}
 	}()
+	if e.PerfBegin != nil {
+		e.PerfBegin(tick, driftMs)
+	}
 	if e.process != nil {
 		e.process(tick)
 	}

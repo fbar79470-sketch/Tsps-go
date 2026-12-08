@@ -274,6 +274,13 @@ type World struct {
 	// removals proceed regardless of the combat hold
 	// (World.ts queue_remove_players phase).
 	Updating bool
+
+	// perf is the world's ServerPerf tick-sample collector
+	// (util/ServerPerf.ts; see serverperf.go). Constructed by
+	// NewWorld; the Engine's PerfBegin/PerfEnd hooks bracket
+	// Process with it and runPhase records world.* phases.
+	// Tick-goroutine-owned.
+	perf *ServerPerf
 }
 
 // NewWorld returns a World whose players/NPCs lists have the TS
@@ -303,7 +310,17 @@ func NewWorld(spawn Location) *World {
 	w.objects.SetRegionManager(w.regions)
 	w.areas = NewAreaManager()
 	w.equipmentEffects = NewEquipmentEffects()
+	w.perf = &ServerPerf{}
 	return w
+}
+
+// Perf returns the world's ServerPerf collector (see
+// serverperf.go). A zero World lazily creates one.
+func (w *World) Perf() *ServerPerf {
+	if w.perf == nil {
+		w.perf = &ServerPerf{}
+	}
+	return w.perf
 }
 
 // Areas returns the world's area registry. It is never nil for a
@@ -685,9 +702,12 @@ func (w *World) Process() {
 // runPhase executes a phase, recovering panics into a phase error report
 // so the tick continues. (TS wraps the task/ground-item phases in
 // try/catch explicitly and isolates per-entity failures; the foundation
-// applies the same failure-safety uniformly, per the port spec.)
+// applies the same failure-safety uniformly, per the port spec.) The
+// phase duration is recorded as world.<name> (World.ts timed()).
 func (w *World) runPhase(name string, fn func()) {
+	started := time.Now()
 	defer func() {
+		w.Perf().AddPhaseDuration("world."+name, float64(time.Since(started).Microseconds())/1000)
 		if r := recover(); r != nil {
 			w.phaseError(name, fmt.Errorf("panic: %v", r))
 		}

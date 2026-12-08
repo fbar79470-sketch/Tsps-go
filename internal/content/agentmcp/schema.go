@@ -52,6 +52,22 @@ func schemaBool(desc string) map[string]any {
 	return m
 }
 
+func schemaNumber(desc string, min, max *float64) map[string]any {
+	m := map[string]any{"type": "number"}
+	if desc != "" {
+		m["description"] = desc
+	}
+	if min != nil {
+		m["minimum"] = *min
+	}
+	if max != nil {
+		m["maximum"] = *max
+	}
+	return m
+}
+
+func floatPtr(v float64) *float64 { return &v }
+
 func schemaEnum(desc string, values ...string) map[string]any {
 	m := map[string]any{"type": "string", "enum": values}
 	if desc != "" {

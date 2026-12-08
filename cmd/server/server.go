@@ -485,6 +485,7 @@ func buildServer(opts Options) (*Server, error) {
 	intervalTicks, minIntervalTicks := autosaveIntervalsFromEnv()
 	coordinator := newSaveCoordinator(saves, world, logger, tickRateMs, intervalTicks, minIntervalTicks)
 	adapter.saves = coordinator
+	adapter.tickTasks = &tickTaskQueue{}
 	adapter.devUsernames = env.DevUsernames
 	// Trade seams (see shopwiring.go): the hub trade families,
 	// the ground-item fallback for aborted offers, and the
@@ -742,6 +743,18 @@ func buildServer(opts Options) (*Server, error) {
 		saved, failed := coordinator.saveAll("tick-error")
 		logger.Printf("[tick] cycle %d error: %v (tick-error save: saved=%d failed=%d)", cycle, err, saved, failed)
 	})
+	// ServerPerf collection (Phase 71b): the Engine brackets
+	// every tick with the world's collector, counts read fresh
+	// at both ends (GameEngine.run). The phase-measure source
+	// points Player.Process/combat segments at the same
+	// collector.
+	game.SetPerfSource(world.Perf())
+	s.engine.PerfBegin = func(tick int64, driftMs float64) {
+		world.Perf().BeginTick(tick, driftMs, world.Players().Len(), world.NPCs().Len(), world.Tasks().Count())
+	}
+	s.engine.PerfEnd = func(tick int64, durationMs float64) {
+		world.Perf().EndTick(durationMs, world.Players().Len(), world.NPCs().Len(), world.Tasks().Count())
+	}
 	s.handler = session.NewHandler(func(ch session.Channel) *session.Connection {
 		return session.NewConnection(ch, loginDeps, adapter, tickRateMs)
 	}, session.NewGatewayTarget(
@@ -946,7 +959,11 @@ type worldAdapter struct {
 	world      *game.World
 	spawn      game.Location
 	addTimeout time.Duration
-	keys       cache.Keys // nil in NoCache mode; Keys.Get is nil-safe
+	// tickTasks marshals the login activation block onto the
+	// tick goroutine (ticktasks.go). Nil for a standalone
+	// adapter: activation runs inline. Set by buildServer.
+	tickTasks *tickTaskQueue
+	keys      cache.Keys // nil in NoCache mode; Keys.Get is nil-safe
 	// devUsernames grants DEVELOPER rights on new-character saves
 	// (DEV_USERNAME, via prepareCarriedSave). Set by buildServer.
 	devUsernames []string
@@ -1416,35 +1433,44 @@ func (a *worldAdapter) AddPlayer(ep *session.EnteringPlayer) (int, session.TurnS
 		}
 	}
 	if entered {
-		// Activation: the player is in the world, so its carried
-		// save may now be written, and its autosave schedule
-		// starts. Both happen before returning, so no removal can
-		// observe an unactivated entry for an entered player.
-		if a.saves != nil {
-			a.saves.activate(p)
-			a.saves.schedule(p)
-		}
-		// Back aboard a boat they logged out on at sea
-		// (NetworkBuilder.ts:1692: after the login
-		// extension, before the login emit + bootstrap).
-		// Nil for a standalone adapter: skipped.
-		if a.sailing != nil {
-			a.sailing.OnLogin(p)
-		}
-		// Player-login plugin hooks (TS: emitPlayerLogin in
-		// enterWorld, NetworkBuilder.ts:1694-1700, after world
-		// entry and before the bootstrap, which the session
-		// layer sends after this returns). IsNewAccount is true
-		// only when no save existed for the profile
-		// (pending.save == null).
-		if a.plugins != nil {
-			a.plugins.EmitPlayerLogin(&plugins.PlayerLoginEvent{
-				Player:       p,
-				Username:     p.Username,
-				IsNewAccount: ep.Save == nil,
-				Profile:      p.Profile,
-			})
-		}
+		// Activation runs on the tick goroutine (ticktasks.go):
+		// content login handlers touch shared maps written for
+		// TS's single-threaded loop, so they must execute
+		// serially with ticks, not on this connection goroutine
+		// concurrently with other logins. Enter still returns
+		// only after activation completes, preserving the
+		// emit-before-bootstrap order.
+		a.tickTasks.run(func() {
+			// Activation: the player is in the world, so its carried
+			// save may now be written, and its autosave schedule
+			// starts. Both happen before returning, so no removal can
+			// observe an unactivated entry for an entered player.
+			if a.saves != nil {
+				a.saves.activate(p)
+				a.saves.schedule(p)
+			}
+			// Back aboard a boat they logged out on at sea
+			// (NetworkBuilder.ts:1692: after the login
+			// extension, before the login emit + bootstrap).
+			// Nil for a standalone adapter: skipped.
+			if a.sailing != nil {
+				a.sailing.OnLogin(p)
+			}
+			// Player-login plugin hooks (TS: emitPlayerLogin in
+			// enterWorld, NetworkBuilder.ts:1694-1700, after world
+			// entry and before the bootstrap, which the session
+			// layer sends after this returns). IsNewAccount is true
+			// only when no save existed for the profile
+			// (pending.save == null).
+			if a.plugins != nil {
+				a.plugins.EmitPlayerLogin(&plugins.PlayerLoginEvent{
+					Player:       p,
+					Username:     p.Username,
+					IsNewAccount: ep.Save == nil,
+					Profile:      p.Profile,
+				})
+			}
+		})
 		return index, sink, nil
 	}
 	a.mu.Lock()

@@ -1036,15 +1036,19 @@ func (p *Player) TurnPacketCount() int {
 // logout for the player (World.ts process_players phase); Process does
 // not recover.
 func (p *Player) Process(cycle int64) {
-	packets := p.DrainTurnPackets()
-	if len(packets) > 0 {
-		p.LastInputCycle = cycle
-		if p.TurnHandler != nil {
-			for _, pkt := range packets {
-				p.TurnHandler(p, pkt, cycle)
+	// Sub-phase timings mirror Player.ts's timed() segments
+	// (player.process.* ServerPerf phases).
+	MeasurePerfPhase("player.process.client_input", func() {
+		packets := p.DrainTurnPackets()
+		if len(packets) > 0 {
+			p.LastInputCycle = cycle
+			if p.TurnHandler != nil {
+				for _, pkt := range packets {
+					p.TurnHandler(p, pkt, cycle)
+				}
 			}
 		}
-	}
+	})
 	// Queued impacts land before this player acts (Player.ts:498,
 	// combat_hits), ahead of timers: a hit that kills here stops
 	// the rest of the turn via the isDying/hitpoints guards. The
@@ -1052,8 +1056,8 @@ func (p *Player) Process(cycle int64) {
 	// use, so combat checks later this tick do not fail closed
 	// on an unbound fighter (see combat.go).
 	combat := p.GetCombat()
-	combat.ProcessHitQueue(cycle)
-	p.ProcessTimers(cycle)
+	MeasurePerfPhase("player.process.combat_hits", func() { combat.ProcessHitQueue(cycle) })
+	MeasurePerfPhase("player.process.timers", func() { p.ProcessTimers(cycle) })
 	// Movement (see the doc comment). A zero-value Player has no
 	// queue; NewPlayer always installs one.
 	ranThisCycle := false
@@ -1064,16 +1068,16 @@ func (p *Player) Process(cycle int64) {
 		// cycle guards inside Pre/PostMovementProcess make
 		// the no-work call cheap, and pending retaliation
 		// must fire even with no target (see combat.go).
-		combat.PreMovementProcess()
+		MeasurePerfPhase("player.process.combat_pre_movement", func() { combat.PreMovementProcess() })
 		if q.HasPendingWork() {
-			q.Process(cycle)
+			MeasurePerfPhase("player.process.movement", func() { q.Process(cycle) })
 		}
 		if q.IsMoving() {
 			p.Flags = p.Flags.Set(FlagAppearance)
 		}
 		// Combat post-movement (Player.ts:521-523): landing
 		// hits in range, after this cycle's steps.
-		combat.PostMovementProcess()
+		MeasurePerfPhase("player.process.combat_post_movement", func() { combat.PostMovementProcess() })
 		// Release last cycle's held arrival animation, unless
 		// this cycle stepped again (Player.ts:525-528).
 		p.releaseArrivalAnimation()
@@ -1086,7 +1090,7 @@ func (p *Player) Process(cycle int64) {
 	// walk_to_sweep phase, after process_players), before area
 	// processing. ProcessPlayerAggression skips bots and runs
 	// the tolerance update plus the local-NPC pass.
-	ProcessPlayerAggression(p, p.aggressionEnv())
+	MeasurePerfPhase("player.process.npc_aggression", func() { ProcessPlayerAggression(p, p.aggressionEnv()) })
 	// Area processing (Player.ts:547-554): after movement,
 	// walk-to reach checks, and aggression, before the skull
 	// timer and run-energy restore. The walk-to and aggression
@@ -1113,7 +1117,7 @@ func (p *Player) Process(cycle int64) {
 			shouldProcessArea = p.botAreaProcessTick == 0
 		}
 		if shouldProcessArea {
-			p.areaManager.Process(p)
+			MeasurePerfPhase("player.process.area", func() { p.areaManager.Process(p) })
 		}
 	}
 	// Skull timer (Player.ts:556): after area processing,
@@ -1143,12 +1147,12 @@ func (p *Player) Process(cycle int64) {
 	// Prayer drain (Player.ts:568-570): only while draining;
 	// ProcessDrain no-ops when no drain loop is running, which
 	// is the Go form of the isDrainingPrayer gate.
-	ProcessDrain(p)
+	MeasurePerfPhase("player.process.prayer_drain", func() { ProcessDrain(p) })
 	// Natural stat restoration + Hitpoints regen
 	// (Player.ts:573-576): after prayer drain, only while
 	// alive. Boost decay runs on the Potions content cycle.
 	if p.skills != nil && p.skills.CurrentLevel(SkillHitpoints) > 0 {
-		p.ProcessStatRestoration(cycle)
+		MeasurePerfPhase("player.process.stats", func() { p.ProcessStatRestoration(cycle) })
 	}
 	// Special-attack restore: TS starts the restore task on
 	// login (Player.ts:794) and on drain (CombatSpecial.ts:178);

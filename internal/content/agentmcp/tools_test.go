@@ -8,9 +8,11 @@ import (
 )
 
 // TestToolInventory pins the tool set: the 41 Phase 70 core
-// tools plus the 36 Phase 71a Edit*/Cache tools (77 total).
-// EditSizes' find_similar_locs is held out pending Tyler's
-// loc-sizes.json import decision; Load/Perf/Vision are 71b.
+// tools, the 36 Phase 71a Edit*/Cache tools, and the 8 Phase
+// 71b Load/Perf/Vision tools (85 total). EditSizes'
+// find_similar_locs is held out pending Tyler's
+// loc-sizes.json import decision; QuestHelper's 3 tools are
+// excluded (unported Java-bridge runtime).
 func TestToolInventory(t *testing.T) {
 	want := []string{
 		"login", "logout", "disconnect",
@@ -41,13 +43,16 @@ func TestToolInventory(t *testing.T) {
 		"clear_terrain", "list_region_packs",
 		"cache_kinds", "cache_inspect", "cache_search",
 		"cache_used_by",
+		"load_spawn", "load_despawn", "load_status",
+		"server_perf", "plugin_perf", "perf_sample",
+		"vision_screenshot", "vision_clip",
 	}
-	if len(want) != 77 {
-		t.Fatalf("want list has %d tools, expected 77", len(want))
+	if len(want) != 85 {
+		t.Fatalf("want list has %d tools, expected 85", len(want))
 	}
 	got := NewToolServer().ToolNames()
-	if len(got) != 77 {
-		t.Fatalf("registered %d tools, want 77: %v", len(got), got)
+	if len(got) != 85 {
+		t.Fatalf("registered %d tools, want 85: %v", len(got), got)
 	}
 	sort.Strings(want)
 	sort.Strings(got)

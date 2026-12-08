@@ -1921,6 +1921,57 @@ first, then adding all skills — see "Next modules".)
   builds (dry-run + plan unit coverage), terrain
   too-large fallback, cache_inspect multiloc
   resolvedForPlayer.
+- Phase 71b (`go build ./...`, `go vet ./...`,
+  `gofmt -l .`: clean. `CGO_ENABLED=0 go build
+  ./...`: clean. 60 packages, no new packages;
+  tools 77 → 85). AgentMcp Load/Perf/Vision,
+  completing Phase 71 (85 of 89 upstream tools;
+  QuestHelper excluded, find_similar_locs held
+  out). Load (3): real headless logins in
+  batches of 25 through the Phase 70 login path,
+  bot-skip-persistence honoured by every save
+  path, tick-start wander. Perf (3): ServerPerf
+  (300-tick ring; world.* + player.process.* +
+  combat.process.can_attack phases; Engine
+  drift/duration hooks) and opt-in PluginPerf
+  (hook + area timing in executeHook/callArea,
+  p95 over the last 128 samples per event);
+  server_perf/plugin_perf/perf_sample match TS
+  shapes. Vision (2): spawns the TS capture
+  harness (VISION_HARNESS_PATH), exports layout
+  + run logs TS-shaped; VISION_RENDERER selects
+  the client renderer (default webgpu).
+  Engine fix: login activation marshaled onto
+  the tick goroutine (ticktasks.go) after the
+  load leg crashed the server with concurrent
+  map writes from concurrent login hooks.
+- Phase 71b `go test ./... -p 1 -count=1 -v`:
+  all pass (7,085 tests: 5,764 top-level +
+  1,321 subtests; 60 packages).
+- Phase 71b `go test -race ./... -p 1`: clean
+  (exit 0, 60/60 ok, 0 DATA RACE warnings).
+- Phase 71b LIVE verification (smoke71b, game
+  port 47172, MCP port 49700, fresh server per
+  leg; RESULT lines saved per leg): 4 of 4 legs
+  PASS, 65 checks — load (19: spawn 8 at
+  Lumbridge, status grouping, scattered +
+  wandering positions, count-0 rejected, control
+  logout writes a save while load1 never does,
+  despawn 8, server still ticking), perf (17:
+  server_perf phases present, plugin rows with
+  p95, perf_sample 5s idle vs 25 load players —
+  plugin calls and process_players totalMs both
+  move up, profiling off restores), vision (12:
+  real 1280×800 scene screenshot >50KB through
+  the WebGL renderer, harness log written,
+  20s clip → ffmpeg MP4 with ftyp box),
+  regression (17: handshake 85 tools,
+  find_similar_locs absent, login_observe, 71a
+  spawn_npc/remove_npc). Skipped live
+  (unit-covered): see gap 55(e). WebGPU
+  captures on this VM return a blank scene
+  (headless-shell swapchain limitation, gap
+  55(d)); the leg captures through WebGL.
 - Phase 69 (`go build ./...`, `go vet ./...`,
   `gofmt -l .`: clean. `CGO_ENABLED=0 go build ./...`:
   clean. 59 packages, new
@@ -8115,9 +8166,9 @@ pick is Tyler's. Verification counts are unchanged from phase 24
 53. Phase 70 residual gaps (AgentMcp core):
     (a) Phase 71 scope: Edit* + Cache landed in
     Phase 71a (see gap 54); Load (3), Perf (3),
-    Vision (2) remain Phase 71b; `loc-sizes.json`
-    import decision presented 2026-12-08, awaiting
-    Tyler (not imported).
+    Vision (2) landed in Phase 71b (see gap 55);
+    `loc-sizes.json` import decision presented
+    2026-12-08, awaiting Tyler (not imported).
     QuestHelper (3) excluded — needs the unported
     Java-bridge runtime. (b) `advance_time`
     consumers: Farming + Hunter birdhouses answer;
@@ -8181,8 +8232,8 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     defaults (wall 37, roof 12). All four are
     TS's absent-file behavior; approval lands the
     import (hash-pinned) + real sizes. (b) Phase
-    71b scope unported: Load (3), Perf (3), Vision
-    (2). QuestHelper stays excluded (Java-bridge
+    71b scope landed (Load/Perf/Vision, gap 55).
+    QuestHelper stays excluded (Java-bridge
     runtime unported). (c) Preset/sets catalogs are
     embedded transcriptions (edit-presets.json
     c361cd9d…, edit-sets.json b2692583…); TS
@@ -8233,6 +8284,88 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     backlog for the first ~2 minutes (pre-existing
     eager-spawn gap); only spawn_npc takes the
     front-of-queue seam. (j) No full OSRS parity
+    claimed. Content rows 57 of 577 (AgentMcp).
+55. Phase 71b residual gaps (AgentMcp Load/Perf/
+    Vision): Phase 71 complete — 85 tools live (89
+    upstream − QuestHelper 3 excluded −
+    find_similar_locs held out, gap 54(a)).
+    (a) Perf coverage: ServerPerf phases are
+    world.* (World.runPhase), player.process.*
+    (10 of TS's 11; walk_to_interaction has no Go
+    Process segment — the world walk-to sweep
+    covers it), and combat.process.can_attack.
+    TS's network.flush.*, task.<name>,
+    world.activate_npc_spawns, and other combat.*
+    sub-phases are not instrumented. The
+    SERVER_PERF_* snapshot-file writers are not
+    ported (no tool reads them). Drift is
+    measured per firing as in TS; the Go engine's
+    schedule self-corrects differently after a
+    >1-tick stall (TS resets its schedule).
+    ServerPerf collection is always on (TS
+    parity): a phase measure is two clock reads
+    plus a map add on the tick goroutine.
+    PluginPerf is opt-in (off = one atomic load
+    per hook call); handler names derive from Go
+    function values (withProfileLabel/profileName
+    unported); area handler names use the area
+    name (TS: constructor name); the collector is
+    process-wide like TS's statics. Dialogue hooks
+    are untimed (TS parity).
+    (b) Load: wander runs at tick start (TS: a
+    tick-rate interval timer); load players keep
+    the DEVELOPER grant (TS parity — TS load
+    logins take the same headless path). Save
+    skipping now honours the
+    bot-skip-persistence attribute on every save
+    path (snapshot, disconnect, autosave,
+    shutdown); Go writes no character file at
+    account creation, so a load player's file
+    simply never appears (live-verified against
+    a control player's logout write).
+    (c) Engine fix the Load leg exposed: login
+    activation (save activation, sailing OnLogin,
+    EmitPlayerLogin) now runs on the tick
+    goroutine via a tick-start task queue
+    (cmd/server/ticktasks.go). It previously ran
+    on the connection goroutine, so concurrent
+    logins raced shared content maps (observed:
+    farming onPlayerLogin concurrent map writes
+    under an 8-login load_spawn batch). Enter
+    still returns only after activation, keeping
+    the emit-before-bootstrap order.
+    (d) Vision: Go env additions
+    VISION_HARNESS_PATH, VISION_NODE, and
+    VISION_RENDERER (default webgpu = TS
+    behavior). The client URL comes from
+    VISION_CLIENT_URL only (TS also reads the
+    worktree .env PORT). Tick fields read 0 when
+    no world is wired (tests). On this VM the
+    Playwright headless shell cannot present a
+    WebGPU swapchain under SwiftShader GL: the
+    device is destroyed on swapchain resize
+    (SharedImageBackingFactory has no
+    WebgpuSwapChainTexture backing), so WebGPU
+    captures return a blank scene (login/world
+    state correct) — the same result TS's tools
+    would produce with this browser. The live
+    leg therefore captures through
+    VISION_RENDERER=webgl (the client's WebGL
+    renderer under SwiftShader): real scene
+    pixels and an ffmpeg MP4 clip verified.
+    Screencast frames trickle in the headless
+    shell (~1 frame per few seconds), so short
+    clips can legitimately report frames: 0;
+    the leg's 20-second clip produced a video.
+    Harness browser profiles under /tmp leak on
+    kill (TS harness behavior); on a small tmpfs
+    they can starve CacheStorage — the leg
+    clears stale vision-cap-* profiles first.
+    (e) Live-skipped, unit-covered: perf_sample
+    profiling-restore on tool error, load_spawn
+    partial-failure error list, vision exports-off
+    temp path + clip frames-deletion, harness
+    timeout path. (f) No full OSRS parity
     claimed. Content rows 57 of 577 (AgentMcp).
 
 ## Next modules, in priority order

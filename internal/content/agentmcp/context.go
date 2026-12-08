@@ -13,10 +13,12 @@ package agentmcp
 
 import (
 	"fmt"
+	"math/rand"
 	"regexp"
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"tsps-go/internal/cache"
 	"tsps-go/internal/definition"
@@ -65,15 +67,25 @@ type runtime struct {
 	trips   map[string]*tripState
 
 	clans *clanRegistry
+
+	// Load-tool registry (Load.AgentMcp.js module-scope Map):
+	// username -> spawn spec. Entries are added/removed from
+	// HTTP goroutines and pruned on the tick; player pointers
+	// are only dereferenced on the tick goroutine.
+	loadMu      sync.Mutex
+	loadPlayers map[string]*loadEntry
+	loadRand    *rand.Rand
 }
 
 var rt = &runtime{
-	queue:    newMarshalQueue(),
-	tracked:  map[*game.Player]*tracked{},
-	headless: map[string]*session.Connection{},
-	rights:   map[*game.Player]int{},
-	trips:    map[string]*tripState{},
-	clans:    newClanRegistry(),
+	queue:       newMarshalQueue(),
+	tracked:     map[*game.Player]*tracked{},
+	headless:    map[string]*session.Connection{},
+	rights:      map[*game.Player]int{},
+	trips:       map[string]*tripState{},
+	clans:       newClanRegistry(),
+	loadPlayers: map[string]*loadEntry{},
+	loadRand:    rand.New(rand.NewSource(time.Now().UnixNano())),
 }
 
 // SetSeams installs the live-server dependencies. Called once
@@ -81,9 +93,14 @@ var rt = &runtime{
 func SetSeams(s Seams) { rt.seams = s }
 
 // TickStart returns the WorldHooks.TickStart hook that drains
-// marshaled tool work at the head of every engine tick.
+// marshaled tool work at the head of every engine tick and
+// steps the load-player wander (Load.AgentMcp.js's tick-rate
+// interval).
 func TickStart() func(cycle int64) {
-	return func(int64) { rt.queue.drain() }
+	return func(int64) {
+		rt.queue.drain()
+		rt.wanderStep()
+	}
 }
 
 func (r *runtime) cycle() int64 {
@@ -1338,6 +1355,39 @@ func (r *runtime) onLogout(p *game.Player) {
 }
 
 // ---------- headless registry ----------
+
+// headlessLogin brings a player online with no client
+// attached, through the normal login path (TS
+// connectHeadlessClient): a fresh Connection over a
+// HeadlessChannel, login + handshake dispatched, then wait
+// for the world add or a login failure. On success the
+// connection is registered under the username. Runs on the
+// caller's goroutine (HTTP handler / load batch worker);
+// world state is touched only through Dispatch and the
+// connection's atomic accessors.
+func (r *runtime) headlessLogin(username, password string) (*session.Connection, error) {
+	conn := session.NewConnection(
+		session.NewHeadlessChannel("headless"),
+		r.seams.LoginDeps, r.seams.WorldPort, r.seams.TickMs)
+	conn.Dispatch([]protocol.Packet{
+		buildLoginPacket(username, password, int32(r.seams.Revision), 0),
+		buildHandshakePacket(username, 0, 0),
+	})
+	deadline := time.Now().Add(30 * time.Second)
+	for !conn.Entered() {
+		if failure := conn.LoginFailure(); failure != "" {
+			conn.Close(1000, "login failed")
+			return nil, fmt.Errorf("%s", failure)
+		}
+		if time.Now().After(deadline) {
+			conn.Close(1000, "login timed out")
+			return nil, fmt.Errorf("Login did not complete.")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	r.registerHeadless(username, conn)
+	return conn, nil
+}
 
 func (r *runtime) registerHeadless(username string, conn *session.Connection) {
 	r.mu.Lock()

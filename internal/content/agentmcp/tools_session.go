@@ -6,10 +6,8 @@ package agentmcp
 import (
 	"encoding/json"
 	"fmt"
-	"time"
 
 	"tsps-go/internal/protocol"
-	"tsps-go/internal/session"
 )
 
 func registerSessionTools(s *Server) {
@@ -42,28 +40,9 @@ func registerSessionTools(s *Server) {
 			if rt.seams.WorldPort == nil || rt.seams.LoginDeps == nil {
 				return nil, fmt.Errorf("headless login is not wired")
 			}
-			conn := session.NewConnection(
-				session.NewHeadlessChannel("headless"),
-				rt.seams.LoginDeps, rt.seams.WorldPort, rt.seams.TickMs)
-			conn.Dispatch([]protocol.Packet{
-				buildLoginPacket(args.Username, args.Password, int32(rt.seams.Revision), 0),
-				buildHandshakePacket(args.Username, 0, 0),
-			})
-			// Wait for the world add (tick-goroutine queue) or a
-			// login failure, like connectHeadlessClient's await.
-			deadline := time.Now().Add(30 * time.Second)
-			for !conn.Entered() {
-				if failure := conn.LoginFailure(); failure != "" {
-					conn.Close(1000, "login failed")
-					return nil, fmt.Errorf("%s", failure)
-				}
-				if time.Now().After(deadline) {
-					conn.Close(1000, "login timed out")
-					return nil, fmt.Errorf("Login did not complete.")
-				}
-				time.Sleep(5 * time.Millisecond)
+			if _, err := rt.headlessLogin(args.Username, args.Password); err != nil {
+				return nil, err
 			}
-			rt.registerHeadless(args.Username, conn)
 			sleepTicks(rt.cycle, 1)
 			// Headless sessions are normal players: drop the
 			// login grant (TS agent-mcp:normal-player), then skip

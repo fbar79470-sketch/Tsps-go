@@ -523,7 +523,14 @@ func duelStateOf(m *Mobile) *Dueling {
 // never runs), outside a duel the area/plugin policy —
 // the method's pursue check, special energy, stun, duel
 // rules, and target attack immunity.
-func CanAttackPermission(attacker, target *Mobile, skipTargetValidation bool, method CombatMethod) CanAttackResponse {
+func CanAttackPermission(attacker, target *Mobile, skipTargetValidation bool, method CombatMethod) (response CanAttackResponse) {
+	MeasurePerfPhase("combat.process.can_attack", func() {
+		response = canAttackPermission(attacker, target, skipTargetValidation, method)
+	})
+	return response
+}
+
+func canAttackPermission(attacker, target *Mobile, skipTargetValidation bool, method CombatMethod) CanAttackResponse {
 	if !skipTargetValidation && !ValidTarget(attacker, target) {
 		return CanAttackInvalidTarget
 	}
