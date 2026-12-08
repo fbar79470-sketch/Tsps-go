@@ -7,8 +7,10 @@ import (
 	"tsps-go/internal/game"
 )
 
-// TestToolInventory pins the Phase 70 core tool set: 41 tools
-// with TS names (Edit*/Cache/Load/Perf/Vision are Phase 71).
+// TestToolInventory pins the tool set: the 41 Phase 70 core
+// tools plus the 36 Phase 71a Edit*/Cache tools (77 total).
+// EditSizes' find_similar_locs is held out pending Tyler's
+// loc-sizes.json import decision; Load/Perf/Vision are 71b.
 func TestToolInventory(t *testing.T) {
 	want := []string{
 		"login", "logout", "disconnect",
@@ -24,13 +26,28 @@ func TestToolInventory(t *testing.T) {
 		"clan_chat_setup", "clan_chat",
 		"command", "can_attack", "set_npc_hitpoints", "can_teleport",
 		"player_option", "cast_spell", "advance_time",
+		"search_objects", "describe_object", "place_object",
+		"remove_object", "clear_area", "restore_area",
+		"list_placed_objects",
+		"place_objects", "build_shape", "build_preset", "plan_build",
+		"list_presets",
+		"search_npcs", "describe_npc", "spawn_npc", "remove_npc",
+		"list_spawned_npcs",
+		"capture_style", "list_styles", "build_wall",
+		"find_buildings", "capture_template", "list_templates",
+		"paste_template",
+		"build_house", "build_graveyard", "build_farm",
+		"describe_tile", "paint_ground", "set_height",
+		"clear_terrain", "list_region_packs",
+		"cache_kinds", "cache_inspect", "cache_search",
+		"cache_used_by",
 	}
-	if len(want) != 41 {
-		t.Fatalf("want list has %d tools, expected 41", len(want))
+	if len(want) != 77 {
+		t.Fatalf("want list has %d tools, expected 77", len(want))
 	}
 	got := NewToolServer().ToolNames()
-	if len(got) != 41 {
-		t.Fatalf("registered %d tools, want 41: %v", len(got), got)
+	if len(got) != 77 {
+		t.Fatalf("registered %d tools, want 77: %v", len(got), got)
 	}
 	sort.Strings(want)
 	sort.Strings(got)

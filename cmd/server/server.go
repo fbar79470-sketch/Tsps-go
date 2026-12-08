@@ -709,7 +709,7 @@ func buildServer(opts Options) (*Server, error) {
 		loginDeps.ItemWeights = itemWeights{defs: loaded.defs}
 	}
 
-	installAgentMcpSeams(world, adapter, loginDeps, tickRateMs, revision, groundItems, store, defs, prompts, shops)
+	installAgentMcpSeams(world, adapter, loginDeps, tickRateMs, revision, groundItems, store, defs, prompts, shops, replacements, regions)
 
 	s := &Server{
 		env:        env,

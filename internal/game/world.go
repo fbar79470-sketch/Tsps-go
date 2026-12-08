@@ -526,6 +526,22 @@ func (w *World) QueueAddNPC(n *NPC) {
 	}
 }
 
+// QueueAddNPCFront enqueues an NPC at the head of the add
+// queue, so it registers on the next cycle even while the
+// boot spawn backlog (30,827 eager spawns draining at
+// QueueDrainCap per tick) is still clearing. The AgentMcp
+// spawn_npc tool needs TS's "visible at once" semantics: TS
+// defers boot spawns by region, so its add queue never holds
+// a backlog; Go's eager boot queue would otherwise delay a
+// tool spawn by minutes. Safe to call from any goroutine.
+func (w *World) QueueAddNPCFront(n *NPC) {
+	if n != nil {
+		w.queueMu.Lock()
+		w.addNPCQueue = append([]*NPC{n}, w.addNPCQueue...)
+		w.queueMu.Unlock()
+	}
+}
+
 // QueueRemoveNPC enqueues the registered NPC at index for removal on the
 // next cycle. Unknown indices and duplicates are ignored.
 // Safe to call from any goroutine.

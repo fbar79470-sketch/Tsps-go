@@ -19,7 +19,7 @@ import (
 // installAgentMcpSeams is called from buildServer once the
 // world, adapter, shops, prompts, ground items and login deps
 // exist, before the engine starts.
-func installAgentMcpSeams(world *game.World, adapter *worldAdapter, loginDeps *session.LoginDeps, tickRateMs, revision int, groundItems *game.GroundItemManager, store *definition.Store, defs *cache.CacheDefinitions, prompts *game.MultiChatboxPrompt, shops *game.ShopManager) {
+func installAgentMcpSeams(world *game.World, adapter *worldAdapter, loginDeps *session.LoginDeps, tickRateMs, revision int, groundItems *game.GroundItemManager, store *definition.Store, defs *cache.CacheDefinitions, prompts *game.MultiChatboxPrompt, shops *game.ShopManager, replacements *game.MapRegionReplacementManager, regions game.RegionDataSource) {
 	var transports *agentmcp.TransportIndex
 	raw, err := os.ReadFile(filepath.Join("data", "definitions", "transports.json"))
 	if err != nil {
@@ -29,17 +29,19 @@ func installAgentMcpSeams(world *game.World, adapter *worldAdapter, loginDeps *s
 		transports = ix
 	}
 	agentmcp.SetSeams(agentmcp.Seams{
-		World:       world,
-		LoginDeps:   loginDeps,
-		WorldPort:   adapter,
-		TickMs:      tickRateMs,
-		Revision:    revision,
-		GroundItems: groundItems,
-		Store:       store,
-		Defs:        defs,
-		Prompts:     prompts,
-		Shops:       shops,
-		Transports:  transports,
+		World:        world,
+		LoginDeps:    loginDeps,
+		WorldPort:    adapter,
+		TickMs:       tickRateMs,
+		Revision:     revision,
+		GroundItems:  groundItems,
+		Store:        store,
+		Defs:         defs,
+		Prompts:      prompts,
+		Shops:        shops,
+		Transports:   transports,
+		Replacements: replacements,
+		Regions:      regions,
 	})
 	world.Hooks.TickStart = agentmcp.TickStart()
 	game.SetActivityCycleSource(world.ProcessCycle)

@@ -41,6 +41,12 @@ type Seams struct {
 	Prompts     *game.MultiChatboxPrompt
 	Shops       *game.ShopManager
 	Transports  *TransportIndex
+
+	// Phase 71a (Edit* + Cache): the region-replacement manager
+	// terrain commits register with, and the native (unwrapped)
+	// cache region source base/cache terrain bytes read through.
+	Replacements *game.MapRegionReplacementManager
+	Regions      game.RegionDataSource
 }
 
 type runtime struct {
