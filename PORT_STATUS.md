@@ -1973,11 +1973,23 @@ first, then adding all skills — see "Next modules".)
   on the smoke73 legs (barrage 10/10, curse
   13/13, freeze 8/8, ammo 7/7, stationary 5/5,
   regression 8/8; spawned NPCs via AgentMcp
-  spawn_npc, def-driven consumers). PvP live
-  verification follows in phase 73b.
+  spawn_npc, def-driven consumers). Phase 73b
+  PvP live verification (docs only — the leg
+  exposed no defects): smoke73 pvp 14/14 —
+  Wilderness level-difference gate refuses with
+  the TS line and deals no damage; a
+  deep-Wilderness kill respawns the victim at
+  spawn keeping exactly the 3 most valuable
+  items and dropping Bones + the 2 cheapest;
+  Protect Item (varbit 4112) keeps 4; skull
+  proof: the skulled attacker dies to a
+  skeleton keeping 0 items. Sceptre/clan/
+  PvP-world exemptions remain residuals
+  (gap 57(a)).
 - Phase 73 `go test ./... -p 1 -count=1 -v`:
   all pass — 7,145 tests (5,818 top-level +
   1,327 subtests), 60 packages.
+- Phase 73 `go test -race ./...`: clean 60/60.
 - Phase 72b (`go build ./...`, `go vet ./...`,
   `gofmt -l .`: clean. `CGO_ENABLED=0 go build
   ./...`: clean. 60 packages, no new packages;

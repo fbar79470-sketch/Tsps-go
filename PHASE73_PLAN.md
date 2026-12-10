@@ -261,4 +261,19 @@ spawns acceptable where consumer is def-driven (say so).
 
 ### Commit 2 — PvP live verification
 
-(Filled after the PvP leg.)
+- PvP leg (smoke73 pvp): PASS 14/14 — Wilderness
+  level-difference gate refuses with the TS line and
+  deals no damage; deep-Wilderness kill: B respawns
+  at spawn keeping exactly the 3 most valuable items
+  (Rune platelegs, Rune scimitar, Adamant platebody),
+  dropping Bones + Bronze dagger + Bronze mace;
+  Protect Item activates (varbit 4112) and B keeps 4
+  (only the Bronze dagger drops); skull proof: A
+  (skulled from attacking B) dies to a skeleton and
+  keeps 0 items (empty inventory and equipment).
+- No PvP defects exposed; no code changes in this
+  commit (docs only). Sceptre/clan/PvP-world attack
+  exemptions remain residuals (gap 57(a)).
+- Race: `GOTMPDIR=/home/hatch/.gotmp go test -race
+  -timeout 60m ./...` — see the phase-73b
+  PORT_STATUS line for the result.
