@@ -57,13 +57,21 @@ func SetNpcNameResolver(fn func(id int, p *game.Player) string) {
 	shared.npcName = fn
 }
 
+// SetMembersWorld installs the members-world flag
+// (WorldDefinition.isMembersWorld()). cmd/server calls
+// it before hub Load with the world definition's flag;
+// it defaults true (the TS no-world fixture path).
+func SetMembersWorld(members bool) {
+	shared.membersWorld = members
+}
+
 // Plugin is the registered Quests plugin value.
 var Plugin = shared.plugin()
 
 func (rt *runtime) plugin() plugins.Plugin {
 	return plugins.Plugin{
 		Name:        "Quests",
-		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest is ported; the remaining quests arrive one per phase.",
+		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest, Cook's Assistant, Witch's Potion, Druidic Ritual and Rune Mysteries are ported; the remaining quests arrive one per phase.",
 		Register: func(api *plugins.Api) {
 			rt.api = api
 			rt.emit = api.EmitCustomEvent
@@ -79,6 +87,10 @@ func (rt *runtime) plugin() plugins.Plugin {
 func (rt *runtime) register(api *plugins.Api) {
 	rt.registerWidgets(api)
 	registerDorics(rt, api)
+	registerCooks(rt, api)
+	registerWitchs(rt, api)
+	registerDruidic(rt, api)
+	registerRuneMysteries(rt, api)
 	api.RegisterCommand("quest", rt.questCommand, game.RightsAdministrator,
 		"Show or set a quest's progress: ::quest <name> [complete|reset|<stage>]")
 }

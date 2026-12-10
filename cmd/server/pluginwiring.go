@@ -143,7 +143,7 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// resolver + Death Charge varbit resolver.
 	installArceuusResolvers(defs)
 	// Quests (Phase 68): the cache quest table.
-	if err := installQuestTables(defs); err != nil {
+	if err := installQuestTables(worldDef, defs); err != nil {
 		return nil, err
 	}
 	if err := installThievingTables(worldDef, defs); err != nil {

@@ -4,6 +4,7 @@ import (
 	"math"
 	"sync"
 
+	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
 )
@@ -356,6 +357,10 @@ type runtime struct {
 	npcsFunc func() []*game.NPC
 	npcName  func(id int, p *game.Player) string
 	tasks    *game.TaskManager
+	// membersWorld is the world-definition members flag
+	// (WorldDefinition.isMembersWorld()); defaults true
+	// (the TS no-world fixture path).
+	membersWorld bool
 
 	mu        sync.Mutex
 	loginHold map[*game.Player]bool // held -> refresh requested
@@ -365,10 +370,11 @@ type runtime struct {
 
 func newRuntime() *runtime {
 	return &runtime{
-		byKey:     make(map[string]*Quest),
-		loginHold: make(map[*game.Player]bool),
-		sentMax:   make(map[*game.Player]int),
-		overviews: make(map[*game.Player]*Row),
+		byKey:        make(map[string]*Quest),
+		loginHold:    make(map[*game.Player]bool),
+		sentMax:      make(map[*game.Player]int),
+		overviews:    make(map[*game.Player]*Row),
+		membersWorld: true,
 	}
 }
 
@@ -659,6 +665,16 @@ func (rt *runtime) sendQuestVarps(p *game.Player) {
 // resolves through the installed seam (TS
 // NpcDefinition.forId(npcId).getName()).
 func (rt *runtime) startTranscript(p *game.Player, npcID int, page, variant string, npc *game.NPC) bool {
+	return rt.startTranscriptSelect(p, npcID, page, variant, npc, nil)
+}
+
+// startTranscriptSelect is startTranscript with a step
+// transform (startTranscript's steps argument): selectFn
+// narrows the resolved variant's steps before playback
+// (Rune Mysteries resumes a conversation after a
+// hand-over step). DefinitionID carries the NPC id so
+// bare NPC steps speak with the right chathead.
+func (rt *runtime) startTranscriptSelect(p *game.Player, npcID int, page, variant string, npc *game.NPC, selectFn func([]definition.DialogueStep) []definition.DialogueStep) bool {
 	if p == nil {
 		return false
 	}
@@ -668,10 +684,12 @@ func (rt *runtime) startTranscript(p *game.Player, npcID int, page, variant stri
 		NPCID:           npcID,
 		HasNPCID:        true,
 		DefinitionName:  rt.npcDefinitionName(npcID, p),
+		DefinitionID:    npcID,
 		Variant:         variant,
 		VariantPage:     page,
 		HasVariant:      true,
 		VariantIsObject: true,
+		Select:          selectFn,
 		Exact:           true,
 	}
 	rt.emitEvent("npc-dialogue:start", request)

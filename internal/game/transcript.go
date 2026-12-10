@@ -777,13 +777,23 @@ func (pb *DialoguePlayback) ResolveTranscript(event TranscriptEvent) *ResolvedTr
 	}
 	// A transform the index doesn't know falls back to the
 	// spawned parent (the live NPC's id), and a successor of a
-	// retired NPC to the NPC it replaced (PREDECESSOR).
-	ids := []int{event.NPCID}
+	// retired NPC to the NPC it replaced (PREDECESSOR). The
+	// morph-resolved definition id leads: a placeholder spawn
+	// (Sedridor 5034, Aubury 2886) is indexed under the child
+	// its gating varp selects (11432/11434), which is TS's
+	// npcId (getContentId(player)).
+	ids := []int{}
+	if event.DefinitionID > 0 {
+		ids = append(ids, event.DefinitionID)
+	}
+	ids = append(ids, event.NPCID)
 	if event.NPC != nil {
 		ids = append(ids, event.NPC.ID)
 	}
-	if predecessor, ok := data.Predecessors[event.NPCID]; ok {
-		ids = append(ids, predecessor)
+	for _, id := range []int{event.DefinitionID, event.NPCID} {
+		if predecessor, ok := data.Predecessors[id]; ok {
+			ids = append(ids, predecessor)
+		}
 	}
 	var entries []definition.DialogueIndexEntry
 	for _, id := range ids {

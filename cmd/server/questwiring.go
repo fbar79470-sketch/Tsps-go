@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"tsps-go/internal/cache"
+	"tsps-go/internal/config"
 	"tsps-go/internal/content/quests"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
@@ -22,8 +23,13 @@ import (
 // table does not decode is a config error). With nil
 // defs (NoCache mode) the metadata stays uninstalled and
 // the runtime reads an empty table: queries still
-// answer, header totals read zero.
-func installQuestTables(defs *cache.CacheDefinitions) error {
+// answer, header totals read zero. The members-world
+// flag rides along (Phase 72: Cook's Assistant's
+// post-quest world conditions).
+func installQuestTables(worldDef *config.World, defs *cache.CacheDefinitions) error {
+	if worldDef != nil {
+		quests.SetMembersWorld(worldDef.MembersWorld)
+	}
 	if defs == nil {
 		return nil
 	}

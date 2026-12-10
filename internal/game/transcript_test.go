@@ -405,6 +405,24 @@ func TestResolveTranscriptPredecessorFallback(t *testing.T) {
 	}
 }
 
+func TestResolveTranscriptMorphDefinitionIndex(t *testing.T) {
+	// A morph placeholder spawn (Sedridor 5034) is indexed
+	// under the child its gating varp selects (11432): the
+	// morph-resolved DefinitionID leads the index lookup.
+	p, _ := newDialoguePlayer()
+	data := transcriptTestData()
+	data.Index[11432] = []definition.DialogueIndexEntry{{Page: "Transcript:Bob"}}
+	pb := NewDialoguePlayback(TranscriptDeps{Data: data})
+	event := transcriptTalkEvent(p)
+	event.NPCID = 5034
+	event.DefinitionID = 11432
+	event.DefinitionName = "Archmage Sedridor"
+	resolved := pb.ResolveTranscript(event)
+	if resolved == nil || len(resolved.Steps) != 1 || resolved.Steps[0].NPCText != "Bob's flat line." {
+		t.Fatalf("morph definition index resolved %+v", resolved)
+	}
+}
+
 func TestResolveTranscriptPredecessorFallbackLoadedMap(t *testing.T) {
 	// The same fallback through the map LoadDialogueData fills
 	// (Phase 47): Captain Harlan 16821 plays the retired 3216
