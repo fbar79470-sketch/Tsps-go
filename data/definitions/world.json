@@ -9,6 +9,41 @@
     },
     "zones": [
         {
+            "tags": [
+                "blast-furnace"
+            ]
+        },
+        {
+            "maxX": 3392,
+            "maxY": 3266,
+            "minX": 3324,
+            "minY": 3201,
+            "tags": [
+                "duel"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3392,
+            "maxY": 3279,
+            "minX": 3334,
+            "minY": 3267,
+            "tags": [
+                "duel"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3323,
+            "maxY": 3247,
+            "minX": 3312,
+            "minY": 3225,
+            "tags": [
+                "duel"
+            ],
+            "z": 0
+        },
+        {
             "maxX": 3391,
             "maxY": 3968,
             "minX": 2944,
@@ -181,6 +216,2876 @@
             "tags": [
                 "pvp",
                 "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3799,
+            "maxY": 3749,
+            "minX": 3799,
+            "minY": 3749,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3800,
+            "maxY": 3751,
+            "minX": 3799,
+            "minY": 3750,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3801,
+            "maxY": 3752,
+            "minX": 3799,
+            "minY": 3752,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3815,
+            "maxY": 3752,
+            "minX": 3810,
+            "minY": 3752,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3802,
+            "maxY": 3753,
+            "minX": 3799,
+            "minY": 3753,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3816,
+            "maxY": 3753,
+            "minX": 3809,
+            "minY": 3753,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3817,
+            "maxY": 3754,
+            "minX": 3799,
+            "minY": 3754,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3818,
+            "maxY": 3755,
+            "minX": 3799,
+            "minY": 3755,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3819,
+            "maxY": 3756,
+            "minX": 3800,
+            "minY": 3756,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3820,
+            "maxY": 3757,
+            "minX": 3800,
+            "minY": 3757,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3822,
+            "maxY": 3758,
+            "minX": 3801,
+            "minY": 3758,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3825,
+            "maxY": 3758,
+            "minX": 3824,
+            "minY": 3758,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3825,
+            "maxY": 3761,
+            "minX": 3801,
+            "minY": 3759,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3825,
+            "maxY": 3762,
+            "minX": 3803,
+            "minY": 3762,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3825,
+            "maxY": 3763,
+            "minX": 3806,
+            "minY": 3763,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3825,
+            "maxY": 3764,
+            "minX": 3808,
+            "minY": 3764,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3825,
+            "maxY": 3765,
+            "minX": 3810,
+            "minY": 3765,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3823,
+            "maxY": 3766,
+            "minX": 3812,
+            "minY": 3766,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3819,
+            "maxY": 3767,
+            "minX": 3814,
+            "minY": 3767,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3662,
+            "maxY": 3868,
+            "minX": 3662,
+            "minY": 3868,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3662,
+            "maxY": 3869,
+            "minX": 3660,
+            "minY": 3869,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3662,
+            "maxY": 3870,
+            "minX": 3656,
+            "minY": 3870,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3662,
+            "maxY": 3871,
+            "minX": 3655,
+            "minY": 3871,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3663,
+            "maxY": 3872,
+            "minX": 3654,
+            "minY": 3872,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3663,
+            "maxY": 3876,
+            "minX": 3655,
+            "minY": 3873,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3663,
+            "maxY": 3878,
+            "minX": 3654,
+            "minY": 3877,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3663,
+            "maxY": 3879,
+            "minX": 3655,
+            "minY": 3879,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3663,
+            "maxY": 3880,
+            "minX": 3656,
+            "minY": 3880,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3663,
+            "maxY": 3881,
+            "minX": 3657,
+            "minY": 3881,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3662,
+            "maxY": 3882,
+            "minX": 3659,
+            "minY": 3882,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3662,
+            "maxY": 3883,
+            "minX": 3660,
+            "minY": 3883,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3662,
+            "maxY": 3884,
+            "minX": 3661,
+            "minY": 3884,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3716,
+            "maxY": 3842,
+            "minX": 3712,
+            "minY": 3842,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3730,
+            "maxY": 3842,
+            "minX": 3724,
+            "minY": 3842,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3731,
+            "maxY": 3843,
+            "minX": 3712,
+            "minY": 3843,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3739,
+            "maxY": 3844,
+            "minX": 3712,
+            "minY": 3844,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3745,
+            "maxY": 3844,
+            "minX": 3742,
+            "minY": 3844,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3727,
+            "maxY": 3845,
+            "minX": 3712,
+            "minY": 3845,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3746,
+            "maxY": 3845,
+            "minX": 3730,
+            "minY": 3845,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3723,
+            "maxY": 3846,
+            "minX": 3710,
+            "minY": 3846,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3726,
+            "maxY": 3846,
+            "minX": 3725,
+            "minY": 3846,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3747,
+            "maxY": 3846,
+            "minX": 3730,
+            "minY": 3846,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3721,
+            "maxY": 3847,
+            "minX": 3709,
+            "minY": 3847,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3748,
+            "maxY": 3847,
+            "minX": 3731,
+            "minY": 3847,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3720,
+            "maxY": 3848,
+            "minX": 3708,
+            "minY": 3848,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3737,
+            "maxY": 3848,
+            "minX": 3730,
+            "minY": 3848,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3749,
+            "maxY": 3848,
+            "minX": 3741,
+            "minY": 3848,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3719,
+            "maxY": 3849,
+            "minX": 3708,
+            "minY": 3849,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3734,
+            "maxY": 3849,
+            "minX": 3730,
+            "minY": 3849,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3750,
+            "maxY": 3849,
+            "minX": 3743,
+            "minY": 3849,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3718,
+            "maxY": 3850,
+            "minX": 3708,
+            "minY": 3850,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3733,
+            "maxY": 3850,
+            "minX": 3731,
+            "minY": 3850,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3753,
+            "maxY": 3850,
+            "minX": 3745,
+            "minY": 3850,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3717,
+            "maxY": 3852,
+            "minX": 3708,
+            "minY": 3851,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3754,
+            "maxY": 3851,
+            "minX": 3746,
+            "minY": 3851,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3755,
+            "maxY": 3852,
+            "minX": 3748,
+            "minY": 3852,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3716,
+            "maxY": 3854,
+            "minX": 3708,
+            "minY": 3853,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3755,
+            "maxY": 3853,
+            "minX": 3749,
+            "minY": 3853,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3754,
+            "maxY": 3854,
+            "minX": 3750,
+            "minY": 3854,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3715,
+            "maxY": 3857,
+            "minX": 3708,
+            "minY": 3855,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3716,
+            "maxY": 3858,
+            "minX": 3708,
+            "minY": 3858,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3716,
+            "maxY": 3859,
+            "minX": 3709,
+            "minY": 3859,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3717,
+            "maxY": 3860,
+            "minX": 3710,
+            "minY": 3860,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3720,
+            "maxY": 3862,
+            "minX": 3712,
+            "minY": 3861,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3721,
+            "maxY": 3864,
+            "minX": 3712,
+            "minY": 3863,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3722,
+            "maxY": 3865,
+            "minX": 3712,
+            "minY": 3865,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3723,
+            "maxY": 3869,
+            "minX": 3713,
+            "minY": 3866,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3723,
+            "maxY": 3872,
+            "minX": 3714,
+            "minY": 3870,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3723,
+            "maxY": 3873,
+            "minX": 3713,
+            "minY": 3873,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3722,
+            "maxY": 3874,
+            "minX": 3713,
+            "minY": 3874,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3721,
+            "maxY": 3875,
+            "minX": 3713,
+            "minY": 3875,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3721,
+            "maxY": 3876,
+            "minX": 3712,
+            "minY": 3876,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3720,
+            "maxY": 3880,
+            "minX": 3712,
+            "minY": 3877,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3710,
+            "maxY": 3880,
+            "minX": 3710,
+            "minY": 3880,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3721,
+            "maxY": 3882,
+            "minX": 3710,
+            "minY": 3881,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3722,
+            "maxY": 3883,
+            "minX": 3710,
+            "minY": 3883,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3723,
+            "maxY": 3884,
+            "minX": 3710,
+            "minY": 3884,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3724,
+            "maxY": 3885,
+            "minX": 3710,
+            "minY": 3885,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3739,
+            "maxY": 3885,
+            "minX": 3737,
+            "minY": 3885,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3726,
+            "maxY": 3886,
+            "minX": 3710,
+            "minY": 3886,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3738,
+            "maxY": 3886,
+            "minX": 3735,
+            "minY": 3886,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3728,
+            "maxY": 3887,
+            "minX": 3710,
+            "minY": 3887,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3737,
+            "maxY": 3887,
+            "minX": 3734,
+            "minY": 3887,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3737,
+            "maxY": 3889,
+            "minX": 3712,
+            "minY": 3888,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3736,
+            "maxY": 3890,
+            "minX": 3714,
+            "minY": 3890,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3736,
+            "maxY": 3891,
+            "minX": 3716,
+            "minY": 3891,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3735,
+            "maxY": 3892,
+            "minX": 3717,
+            "minY": 3892,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3734,
+            "maxY": 3893,
+            "minX": 3716,
+            "minY": 3893,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3733,
+            "maxY": 3894,
+            "minX": 3714,
+            "minY": 3894,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3732,
+            "maxY": 3895,
+            "minX": 3713,
+            "minY": 3895,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3685,
+            "maxY": 3896,
+            "minX": 3684,
+            "minY": 3896,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3731,
+            "maxY": 3896,
+            "minX": 3712,
+            "minY": 3896,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3687,
+            "maxY": 3897,
+            "minX": 3685,
+            "minY": 3897,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3730,
+            "maxY": 3897,
+            "minX": 3705,
+            "minY": 3897,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3691,
+            "maxY": 3898,
+            "minX": 3687,
+            "minY": 3898,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3728,
+            "maxY": 3898,
+            "minX": 3704,
+            "minY": 3898,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3709,
+            "maxY": 3899,
+            "minX": 3689,
+            "minY": 3899,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3727,
+            "maxY": 3899,
+            "minX": 3713,
+            "minY": 3899,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3708,
+            "maxY": 3900,
+            "minX": 3693,
+            "minY": 3900,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3725,
+            "maxY": 3900,
+            "minX": 3715,
+            "minY": 3900,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3701,
+            "maxY": 3901,
+            "minX": 3695,
+            "minY": 3901,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3723,
+            "maxY": 3901,
+            "minX": 3717,
+            "minY": 3901,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3015,
+            "maxY": 3327,
+            "minX": 2944,
+            "minY": 3304,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3015,
+            "maxY": 3303,
+            "minX": 3008,
+            "minY": 3303,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2959,
+            "maxY": 3335,
+            "minX": 2944,
+            "minY": 3328,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3007,
+            "maxY": 3335,
+            "minX": 2968,
+            "minY": 3328,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3007,
+            "maxY": 3455,
+            "minX": 2944,
+            "minY": 3336,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3015,
+            "maxY": 3327,
+            "minX": 2944,
+            "minY": 3304,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 1
+        },
+        {
+            "maxX": 3007,
+            "maxY": 3455,
+            "minX": 2944,
+            "minY": 3328,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 1
+        },
+        {
+            "maxX": 3015,
+            "maxY": 3327,
+            "minX": 2944,
+            "minY": 3304,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 2
+        },
+        {
+            "maxX": 3007,
+            "maxY": 3455,
+            "minX": 2944,
+            "minY": 3328,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 2
+        },
+        {
+            "maxX": 3015,
+            "maxY": 3327,
+            "minX": 2944,
+            "minY": 3304,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 3
+        },
+        {
+            "maxX": 3007,
+            "maxY": 3455,
+            "minX": 2944,
+            "minY": 3328,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 3
+        },
+        {
+            "maxX": 3327,
+            "maxY": 3607,
+            "minX": 3136,
+            "minY": 3519,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2445,
+            "maxY": 5125,
+            "minX": 2360,
+            "minY": 5045,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2292,
+            "maxY": 4720,
+            "minX": 2249,
+            "minY": 4672,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3327,
+            "maxY": 3839,
+            "minX": 3190,
+            "minY": 3648,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3390,
+            "maxY": 3967,
+            "minX": 3200,
+            "minY": 3840,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3007,
+            "maxY": 4415,
+            "minX": 2944,
+            "minY": 4224,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 2
+        },
+        {
+            "maxX": 2167,
+            "maxY": 5695,
+            "minX": 2050,
+            "minY": 5666,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2089,
+            "maxY": 5665,
+            "minX": 2050,
+            "minY": 5640,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3391,
+            "maxY": 4863,
+            "minX": 3264,
+            "minY": 4800,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3007,
+            "maxY": 3967,
+            "minX": 2992,
+            "minY": 3912,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2959,
+            "maxY": 3831,
+            "minX": 2946,
+            "minY": 3816,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3199,
+            "maxY": 3903,
+            "minX": 3008,
+            "minY": 3856,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3071,
+            "maxY": 3711,
+            "minX": 3008,
+            "minY": 3600,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3327,
+            "maxY": 3647,
+            "minX": 3072,
+            "minY": 3608,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2691,
+            "maxY": 2624,
+            "minX": 2616,
+            "minY": 2556,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1791,
+            "maxY": 10111,
+            "minX": 1640,
+            "minY": 9984,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1639,
+            "maxY": 10066,
+            "minX": 1600,
+            "minY": 9984,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2735,
+            "maxY": 3727,
+            "minX": 2650,
+            "minY": 3712,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2735,
+            "maxY": 3735,
+            "minX": 2712,
+            "minY": 3728,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2703,
+            "maxY": 3736,
+            "minX": 2650,
+            "minY": 3728,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3467,
+            "minX": 1695,
+            "minY": 3458,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1725,
+            "maxY": 3457,
+            "minX": 1695,
+            "minY": 3401,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3457,
+            "minX": 1727,
+            "minY": 3401,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1726,
+            "maxY": 3452,
+            "minX": 1726,
+            "minY": 3401,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1707,
+            "maxY": 3495,
+            "minX": 1674,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1694,
+            "maxY": 3467,
+            "minX": 1680,
+            "minY": 3451,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1673,
+            "maxY": 3487,
+            "minX": 1663,
+            "minY": 3463,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1709,
+            "maxY": 3485,
+            "minX": 1708,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1712,
+            "maxY": 3482,
+            "minX": 1710,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1719,
+            "maxY": 3481,
+            "minX": 1713,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1720,
+            "maxY": 3480,
+            "minX": 1720,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1721,
+            "maxY": 3479,
+            "minX": 1721,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1722,
+            "maxY": 3478,
+            "minX": 1722,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1728,
+            "maxY": 3477,
+            "minX": 1723,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1730,
+            "maxY": 3479,
+            "minX": 1729,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1731,
+            "maxY": 3478,
+            "minX": 1731,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1733,
+            "maxY": 3477,
+            "minX": 1732,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1739,
+            "maxY": 3476,
+            "minX": 1734,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1740,
+            "maxY": 3477,
+            "minX": 1740,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1744,
+            "maxY": 3478,
+            "minX": 1741,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1750,
+            "maxY": 3479,
+            "minX": 1745,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1751,
+            "maxY": 3478,
+            "minX": 1751,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1752,
+            "maxY": 3477,
+            "minX": 1752,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1753,
+            "maxY": 3476,
+            "minX": 1753,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1754,
+            "maxY": 3476,
+            "minX": 1754,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1756,
+            "maxY": 3475,
+            "minX": 1755,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1757,
+            "maxY": 3474,
+            "minX": 1757,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1758,
+            "maxY": 3473,
+            "minX": 1758,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1778,
+            "maxY": 3472,
+            "minX": 1759,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1780,
+            "maxY": 3473,
+            "minX": 1779,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1785,
+            "maxY": 3474,
+            "minX": 1781,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1798,
+            "maxY": 3475,
+            "minX": 1786,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1808,
+            "maxY": 3474,
+            "minX": 1799,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1811,
+            "maxY": 3472,
+            "minX": 1809,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1812,
+            "maxY": 3471,
+            "minX": 1812,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1814,
+            "maxY": 3470,
+            "minX": 1813,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1815,
+            "maxY": 3469,
+            "minX": 1815,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1818,
+            "maxY": 3468,
+            "minX": 1816,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1828,
+            "maxY": 3469,
+            "minX": 1828,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1827,
+            "maxY": 3468,
+            "minX": 1826,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1829,
+            "maxY": 3470,
+            "minX": 1829,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3471,
+            "minX": 1830,
+            "minY": 3468,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3472,
+            "minX": 1831,
+            "minY": 3472,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3474,
+            "minX": 1832,
+            "minY": 3473,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3476,
+            "minX": 1833,
+            "minY": 3475,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3478,
+            "minX": 1834,
+            "minY": 3477,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3479,
+            "minX": 1835,
+            "minY": 3479,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3480,
+            "minX": 1836,
+            "minY": 3480,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3481,
+            "minX": 1837,
+            "minY": 3481,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3482,
+            "minX": 1838,
+            "minY": 3482,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3483,
+            "minX": 1839,
+            "minY": 3483,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3485,
+            "minX": 1841,
+            "minY": 3484,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3489,
+            "minX": 1845,
+            "minY": 3486,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3492,
+            "minX": 1846,
+            "minY": 3490,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3493,
+            "minX": 1847,
+            "minY": 3493,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3494,
+            "minX": 1848,
+            "minY": 3494,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3495,
+            "minX": 1848,
+            "minY": 3495,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3500,
+            "minX": 1849,
+            "minY": 3496,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3502,
+            "minX": 1848,
+            "minY": 3501,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3503,
+            "minX": 1848,
+            "minY": 3503,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3504,
+            "minX": 1847,
+            "minY": 3504,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3506,
+            "minX": 1846,
+            "minY": 3505,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3507,
+            "minX": 1845,
+            "minY": 3506,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3512,
+            "minX": 1844,
+            "minY": 3508,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3514,
+            "minX": 1843,
+            "minY": 3513,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3515,
+            "minX": 1842,
+            "minY": 3515,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3516,
+            "minX": 1841,
+            "minY": 3516,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3517,
+            "minX": 1838,
+            "minY": 3517,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3518,
+            "minX": 1837,
+            "minY": 3518,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3520,
+            "minX": 1836,
+            "minY": 3519,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3521,
+            "minX": 1835,
+            "minY": 3521,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3523,
+            "minX": 1834,
+            "minY": 3522,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3534,
+            "minX": 1833,
+            "minY": 3524,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3537,
+            "minX": 1834,
+            "minY": 3535,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3538,
+            "minX": 1835,
+            "minY": 3538,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3539,
+            "minX": 1836,
+            "minY": 3539,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3540,
+            "minX": 1837,
+            "minY": 3540,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3541,
+            "minX": 1838,
+            "minY": 3541,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3542,
+            "minX": 1840,
+            "minY": 3542,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3543,
+            "minX": 1841,
+            "minY": 3543,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3546,
+            "minX": 1842,
+            "minY": 3544,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1885,
+            "maxY": 3548,
+            "minX": 1843,
+            "minY": 3547,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1885,
+            "maxY": 3550,
+            "minX": 1844,
+            "minY": 3549,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1885,
+            "maxY": 3552,
+            "minX": 1846,
+            "minY": 3551,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3557,
+            "minX": 1849,
+            "minY": 3553,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3559,
+            "minX": 1848,
+            "minY": 3558,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3561,
+            "minX": 1847,
+            "minY": 3560,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3563,
+            "minX": 1846,
+            "minY": 3562,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3568,
+            "minX": 1844,
+            "minY": 3564,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3570,
+            "minX": 1843,
+            "minY": 3569,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3572,
+            "minX": 1842,
+            "minY": 3571,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3574,
+            "minX": 1841,
+            "minY": 3573,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3575,
+            "minX": 1839,
+            "minY": 3575,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1884,
+            "maxY": 3576,
+            "minX": 1838,
+            "minY": 3576,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1860,
+            "maxY": 3577,
+            "minX": 1837,
+            "minY": 3577,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1860,
+            "maxY": 3578,
+            "minX": 1836,
+            "minY": 3578,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1856,
+            "maxY": 3580,
+            "minX": 1835,
+            "minY": 3579,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1854,
+            "maxY": 3584,
+            "minX": 1834,
+            "minY": 3581,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1854,
+            "maxY": 3585,
+            "minX": 1835,
+            "minY": 3585,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1850,
+            "maxY": 3586,
+            "minX": 1837,
+            "minY": 3586,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1849,
+            "maxY": 3587,
+            "minX": 1839,
+            "minY": 3587,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1846,
+            "maxY": 3588,
+            "minX": 1841,
+            "minY": 3588,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2422,
+            "maxY": 5117,
+            "minX": 2371,
+            "minY": 5062,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2422,
+            "maxY": 5167,
+            "minX": 2376,
+            "minY": 5129,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2927,
+            "maxY": 3630,
+            "minX": 2896,
+            "minY": 3595,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2879,
+            "maxY": 3607,
+            "minX": 2848,
+            "minY": 3600,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2919,
+            "maxY": 3695,
+            "minX": 2896,
+            "minY": 3688,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2911,
+            "maxY": 3719,
+            "minX": 2880,
+            "minY": 3696,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2911,
+            "maxY": 3759,
+            "minX": 2888,
+            "minY": 3720,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2903,
+            "maxY": 3767,
+            "minX": 2888,
+            "minY": 3760,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2932,
+            "maxY": 4464,
+            "minX": 2892,
+            "minY": 4435,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3307,
+            "maxY": 3179,
+            "minX": 3279,
+            "minY": 3156,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3520,
+            "maxY": 9536,
+            "minX": 3456,
+            "minY": 9472,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3520,
+            "maxY": 9536,
+            "minX": 3456,
+            "minY": 9472,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 2
+        },
+        {
+            "maxX": 2432,
+            "maxY": 3136,
+            "minX": 2368,
+            "minY": 3072,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2432,
+            "maxY": 3136,
+            "minX": 2368,
+            "minY": 3072,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 1
+        },
+        {
+            "maxX": 2432,
+            "maxY": 3136,
+            "minX": 2368,
+            "minY": 3072,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 2
+        },
+        {
+            "maxX": 2432,
+            "maxY": 3136,
+            "minX": 2368,
+            "minY": 3072,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 3
+        },
+        {
+            "maxX": 2404,
+            "maxY": 9530,
+            "minX": 2365,
+            "minY": 9500,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2431,
+            "maxY": 9499,
+            "minX": 2394,
+            "minY": 9474,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2424,
+            "maxY": 9509,
+            "minX": 2405,
+            "minY": 9500,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3967,
+            "maxY": 5439,
+            "minX": 3520,
+            "minY": 5120,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3967,
+            "maxY": 5439,
+            "minX": 3520,
+            "minY": 5120,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 1
+        },
+        {
+            "maxX": 3967,
+            "maxY": 5439,
+            "minX": 3520,
+            "minY": 5120,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 2
+        },
+        {
+            "maxX": 3391,
+            "maxY": 4479,
+            "minX": 3136,
+            "minY": 4224,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3391,
+            "maxY": 4479,
+            "minX": 3136,
+            "minY": 4224,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 1
+        },
+        {
+            "maxX": 3391,
+            "maxY": 4479,
+            "minX": 3136,
+            "minY": 4224,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 2
+        },
+        {
+            "maxX": 3391,
+            "maxY": 4479,
+            "minX": 3136,
+            "minY": 4224,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 3
+        },
+        {
+            "maxX": 1284,
+            "maxY": 3184,
+            "minX": 1258,
+            "minY": 3158,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1364,
+            "maxY": 3124,
+            "minX": 1338,
+            "minY": 3096,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1250,
+            "maxY": 3055,
+            "minX": 1224,
+            "minY": 3029,
+            "tags": [
+                "multi-combat"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3071,
+            "maxY": 3523,
+            "minX": 2936,
+            "minY": 3136,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2935,
+            "maxY": 3389,
+            "minX": 2900,
+            "minY": 3136,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3071,
+            "maxY": 3135,
+            "minX": 2976,
+            "minY": 3072,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3327,
+            "maxY": 3523,
+            "minX": 3072,
+            "minY": 3136,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3391,
+            "maxY": 3327,
+            "minX": 3264,
+            "minY": 3120,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3159,
+            "maxY": 3135,
+            "minX": 3040,
+            "minY": 3040,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3392,
+            "maxY": 3903,
+            "minX": 2940,
+            "minY": 3522,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2967,
+            "maxY": 3210,
+            "minX": 2815,
+            "minY": 3136,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2879,
+            "maxY": 3311,
+            "minX": 2808,
+            "minY": 3216,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3131,
+            "maxY": 9999,
+            "minX": 3072,
+            "minY": 9856,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3295,
+            "maxY": 9919,
+            "minX": 3136,
+            "minY": 9856,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3135,
+            "maxY": 9791,
+            "minX": 3072,
+            "minY": 9728,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3135,
+            "maxY": 9695,
+            "minX": 3072,
+            "minY": 9632,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2367,
+            "maxY": 5311,
+            "minX": 1856,
+            "minY": 5184,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3127,
+            "maxY": 9599,
+            "minX": 3088,
+            "minY": 9536,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3071,
+            "maxY": 9855,
+            "minX": 2976,
+            "minY": 9728,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3071,
+            "maxY": 9599,
+            "minX": 2976,
+            "minY": 9536,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2879,
+            "maxY": 9663,
+            "minX": 2816,
+            "minY": 9536,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2943,
+            "maxY": 9663,
+            "minX": 2912,
+            "minY": 9632,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2943,
+            "maxY": 4863,
+            "minX": 2496,
+            "minY": 4800,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 1695,
+            "maxY": 4863,
+            "minX": 1600,
+            "minY": 4800,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 3007,
+            "maxY": 5839,
+            "minX": 2880,
+            "minY": 5760,
+            "tags": [
+                "f2p"
+            ],
+            "z": 0
+        },
+        {
+            "maxX": 2047,
+            "maxY": 9023,
+            "minX": 1984,
+            "minY": 8960,
+            "tags": [
+                "f2p"
             ],
             "z": 0
         }

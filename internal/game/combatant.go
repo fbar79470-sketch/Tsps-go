@@ -133,8 +133,9 @@ type Combatant interface {
 	// SetDying records the death-sequence state.
 	SetDying(dying bool)
 	// CurrentLevel is the current level of a combat skill:
-	// SkillManager current levels for players; definition
-	// stats for NPCs (NPC.ts getMaxLevel, no drains in Go).
+	// SkillManager current levels for players; the NPC's
+	// drained-aware current levels for NPCs (NPC.ts
+	// getCurrentLevel — see npc_levels.go).
 	// Unsupported skills answer 0 (TS throws; nothing in
 	// core asks an NPC for a non-combat skill).
 	CurrentLevel(skill int) int
@@ -290,26 +291,11 @@ func (c npcCombatant) MaxHitpoints() int   { return c.n.Definition().Hitpoints()
 func (c npcCombatant) Dying() bool         { return c.n.Dying }
 func (c npcCombatant) SetDying(dying bool) { c.n.Dying = dying }
 
-// CurrentLevel maps the five combat skills to definition stat
-// slots (NPC.ts getMaxLevel: ATTACK/STRENGTH/DEFENCE/RANGED/
-// MAGIC -> slots 0..4). Stat drains are NOT ported, so the
-// current level is the base level.
+// CurrentLevel maps the five combat skills to the NPC's
+// current levels (NPC.getCurrentLevel: definition stat plus
+// boost, less any live drain — see npc_levels.go).
 func (c npcCombatant) CurrentLevel(skill int) int {
-	d := c.NPCDef()
-	switch skill {
-	case SkillAttack:
-		return npcStat(d, 0)
-	case SkillStrength:
-		return npcStat(d, 1)
-	case SkillDefence:
-		return npcStat(d, 2)
-	case SkillRanged:
-		return npcStat(d, 3)
-	case SkillMagic:
-		return npcStat(d, 4)
-	default:
-		return 0
-	}
+	return c.n.CurrentLevel(skill)
 }
 
 // AttackBonus reads the definition attack bonus for the index:

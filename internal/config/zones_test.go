@@ -1,6 +1,89 @@
 package config
 
-import "testing"
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"testing"
+)
+
+// TestShippedZoneTableTranscription pins the shipped zone
+// table (Phase 73): the TS world.json zones transcribed in
+// full — 308 zones, 270 of them multi-combat. Before this,
+// only the 17 pvp zones shipped, so multi-combat (and with
+// it barrage spread) was unreachable outside the Wilderness
+// caves. The hash pins the canonical zones JSON so any
+// drift from the transcribed table fails loudly.
+func TestShippedZoneTableTranscription(t *testing.T) {
+	w, err := LoadWorld("../../data")
+	if err != nil {
+		t.Fatalf("LoadWorld: %v", err)
+	}
+	if len(w.Zones) != 308 {
+		t.Fatalf("zones = %d, want 308", len(w.Zones))
+	}
+	boundaries := w.ZoneBoundaries()
+	if got := len(boundaries["multi-combat"]); got != 270 {
+		t.Fatalf("multi-combat boundaries = %d, want 270", got)
+	}
+	if got := len(boundaries["pvp"]); got != 17 {
+		t.Fatalf("pvp boundaries = %d, want 17", got)
+	}
+	if got := len(boundaries["duel"]); got != 3 {
+		t.Fatalf("duel boundaries = %d, want 3", got)
+	}
+	// The unbounded blast-furnace zone expands to 4 planes.
+	if got := len(boundaries["blast-furnace"]); got != 4 {
+		t.Fatalf("blast-furnace boundaries = %d, want 4", got)
+	}
+	inMulti := func(x, y, z int) bool {
+		for _, b := range boundaries["multi-combat"] {
+			if x >= b.MinX && x <= b.MaxX && y >= b.MinY && y <= b.MaxY && z == b.Z {
+				return true
+			}
+		}
+		return false
+	}
+	// Falador is multi in TS; Lumbridge is single-combat.
+	if !inMulti(2980, 3400, 0) {
+		t.Errorf("Falador (2980,3400,0) not multi, want multi")
+	}
+	if inMulti(3222, 3218, 0) {
+		t.Errorf("Lumbridge (3222,3218,0) multi, want single")
+	}
+	// Kalphite Lair entrance is multi.
+	if !inMulti(3290, 3165, 0) {
+		t.Errorf("Kalphite entrance (3290,3165,0) not multi, want multi")
+	}
+
+	raw, err := os.ReadFile("../../data/definitions/world.json")
+	if err != nil {
+		t.Fatalf("read world.json: %v", err)
+	}
+	var doc struct {
+		Zones json.RawMessage `json:"zones"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatalf("unmarshal world.json: %v", err)
+	}
+	var zones []map[string]any
+	if err := json.Unmarshal(doc.Zones, &zones); err != nil {
+		t.Fatalf("unmarshal zones: %v", err)
+	}
+	canonical, err := json.Marshal(zones)
+	if err != nil {
+		t.Fatalf("marshal zones: %v", err)
+	}
+	sum := sha256.Sum256(canonical)
+	if got := hex.EncodeToString(sum[:]); got != shippedZonesSHA256 {
+		t.Errorf("zones SHA-256 = %s, want %s (re-run the Phase 73 transcription if TS changed)", got, shippedZonesSHA256)
+	}
+}
+
+// shippedZonesSHA256 pins the canonical JSON of the shipped
+// zones array (Phase 73 transcription of the TS table).
+const shippedZonesSHA256 = "79b3dd6f110bbe42700717b9eababc8eda366a0c44d6c3f7c83a3870759b9464"
 
 func TestZoneBoundariesSeededTags(t *testing.T) {
 	w := &World{}

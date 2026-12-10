@@ -748,9 +748,7 @@ func applyDamageMultiplierTraits(maxHit int, traits *WeaponSpecialTraits, legacy
 // the definition max hit; melee/ranged at full level read it
 // too, and below full level read
 // min(maximum, floor(0.5 + (current+9)*(bonus+64)/640)) with
-// the melee/ranged strength bonus (stats[6]/[8]). Go has no
-// stat drains, so NPCs always read the definition value; the
-// drained branch is kept for fidelity.
+// the melee/ranged strength bonus (stats[6]/[8]).
 func npcCurrentMaxHit(attacker Combatant, t CombatType) int {
 	d := attacker.NPCDef()
 	maximum := 1 // DEFAULT definition maxHit
@@ -760,12 +758,16 @@ func npcCurrentMaxHit(attacker Combatant, t CombatType) int {
 	if t == CombatTypeMagic {
 		return maximum
 	}
-	skill, statSlot, bonusSlot := SkillStrength, 1, 6
+	skill, bonusSlot := SkillStrength, 6
 	if t == CombatTypeRanged {
-		skill, statSlot, bonusSlot = SkillRanged, 3, 8
+		skill, bonusSlot = SkillRanged, 8
 	}
 	current := attacker.CurrentLevel(skill)
-	if current == npcStat(d, statSlot) {
+	full := npcStat(d, npcLevelSlot(skill))
+	if npc := attacker.NPC(); npc != nil {
+		full = npc.MaxLevel(skill)
+	}
+	if current == full {
 		return maximum
 	}
 	bonus := npcStat(d, bonusSlot)

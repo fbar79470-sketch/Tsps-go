@@ -502,7 +502,14 @@ func (m *rangedCombatMethod) Start(attacker, target *Mobile) {
 		processingOrder = 1
 	}
 	flightTicks := 1
-	for _, delay := range playerHitDelays(attacker, target) {
+	// TS slices the hit delays to the shot limit before the
+	// max (RangedCombatMethod.ts:173): a dark bow fired with
+	// one arrow flies on the first profile only.
+	delays := playerHitDelays(attacker, target)
+	if arrows < len(delays) {
+		delays = delays[:arrows]
+	}
+	for _, delay := range delays {
 		if delay+processingOrder > flightTicks {
 			flightTicks = delay + processingOrder
 		}

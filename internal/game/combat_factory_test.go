@@ -464,6 +464,66 @@ func TestCheckAmmoAndDecrement(t *testing.T) {
 	}
 }
 
+// TestDecrementAmmoDelaysFloorDrop: with the task wiring
+// installed, the slot pays on the firing tick but the floor
+// drop spawns only after delayTicks (the projectile's
+// flight), landing on the reveal cycle.
+func TestDecrementAmmoDelaysFloorDrop(t *testing.T) {
+	setCombatCycle(t, 100)
+	resetCombatHooks(t)
+	weapon := &RangedWeaponData{AmmoIDs: []int{1000}}
+	ammo := &AmmunitionData{ItemID: 1000}
+	RegisterAmmunitionData(ammo)
+	RegisterRangedDataResolver(func(player *Player) (*RangedWeaponData, *AmmunitionData) {
+		return weapon, ammo
+	})
+	t.Cleanup(func() { RegisterRangedDataResolver(nil) })
+	p, _ := combatTestPlayer(t, "archer", 3000, 3000)
+	resolveRangedData(p)
+	p.Equipment().Set(AmmunitionSlot, NewItem(1000, 10))
+
+	tasks := NewTaskManager()
+	SetAmmoDropTasks(tasks)
+	t.Cleanup(func() { SetAmmoDropTasks(nil) })
+	dropped := 0
+	var dropLoc Location
+	Hooks.DropGroundItem = func(item Item, loc Location, owner *Player) {
+		dropped += item.Amount()
+		dropLoc = loc
+	}
+	setFixedRandom(t, func(max int) int { return 50 }, 0.5) // drop roll
+	DecrementAmmo(p, Location{X: 3009, Y: 3000}, 1, 3)
+	if got := p.Equipment().ItemAt(AmmunitionSlot).Amount(); got != 9 {
+		t.Errorf("ammo left after payment = %d, want 9 (paid now)", got)
+	}
+	if dropped != 0 {
+		t.Errorf("dropped = %d on the firing tick, want 0", dropped)
+	}
+	tasks.Process(101)
+	tasks.Process(102)
+	if dropped != 0 {
+		t.Errorf("dropped = %d before flight elapsed, want 0", dropped)
+	}
+	tasks.Process(103)
+	if dropped != 1 || dropLoc.X != 3009 {
+		t.Errorf("dropped = %d at %v after flight, want 1 at 3009", dropped, dropLoc)
+	}
+	// delayTicks 0 drops immediately even with wiring.
+	DecrementAmmo(p, Location{X: 3009, Y: 3000}, 1, 0)
+	if dropped != 2 {
+		t.Errorf("dropped = %d after zero-delay shot, want 2", dropped)
+	}
+	// A break roll never schedules a drop.
+	setFixedRandom(t, func(max int) int { return 10 }, 0.5)
+	DecrementAmmo(p, Location{X: 3009, Y: 3000}, 1, 3)
+	tasks.Process(104)
+	tasks.Process(105)
+	tasks.Process(106)
+	if dropped != 2 {
+		t.Errorf("dropped = %d after break roll, want 2", dropped)
+	}
+}
+
 func TestGetMethodResolution(t *testing.T) {
 	setCombatCycle(t, 100)
 	resetCombatHooks(t)

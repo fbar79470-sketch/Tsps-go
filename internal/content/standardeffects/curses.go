@@ -61,17 +61,10 @@ func weakenedMessage(skill int, npc bool) string {
 }
 
 // curseDisabled is the onSpellDisabled gate
-// (StandardCurses.plugin.js:35-50, disabled): a curse on an
-// already-lowered stat is refused with the weakened line.
-//
-// The NPC branches cannot run in Go: drain immunity needs
-// previewCurrentLevel and the already-lowered check needs an
-// NPC skill manager, and Go has no mutable NPC skill state at
-// all (npcCombatant.CurrentLevel reads the definition;
-// internal/game/combatant.go: "Stat drains are NOT ported").
-// An NPC target therefore passes the gate — the cast is paid,
-// and the impact applies no drain (see curseImpact). A player
-// target is gated fully.
+// (StandardCurses.plugin.js:35-50, disabled): a curse on a
+// drain-immune NPC is refused with the immune line, and a
+// curse on an already-lowered stat is refused with the
+// weakened line — before animation, runes, or XP.
 func (s *standardEffects) curseDisabled(event *plugins.SpellDisabledEvent) {
 	if event == nil || event.Player == nil {
 		return
@@ -87,10 +80,21 @@ func (s *standardEffects) curseDisabled(event *plugins.SpellDisabledEvent) {
 	if target == nil {
 		return
 	}
+	if npc := target.AsNPC(); npc != nil {
+		if drainImmune(npc, def.skill) {
+			event.Player.SendMessage(immuneMessage)
+			event.Disabled = plugins.BoolPtr(true)
+			return
+		}
+		if npc.CurrentLevel(def.skill) >= npc.MaxLevel(def.skill) {
+			return
+		}
+		event.Player.SendMessage(weakenedMessage(def.skill, true))
+		event.Disabled = plugins.BoolPtr(true)
+		return
+	}
 	player := target.AsPlayer()
 	if player == nil || player.Skills() == nil {
-		// NPC target: no drain-immunity or already-lowered
-		// seam exists — the cast is not refused here.
 		return
 	}
 	if player.Skills().CurrentLevel(def.skill) >= player.Skills().MaxLevel(def.skill) {
@@ -100,24 +104,28 @@ func (s *standardEffects) curseDisabled(event *plugins.SpellDisabledEvent) {
 	event.Disabled = plugins.BoolPtr(true)
 }
 
+// drainImmune is the plugin's drainImmune
+// (StandardCurses.plugin.js:23-28): the NPC keeps skill at
+// its base level whatever it is set to — encounter
+// stat-drain immunity, or a floor at base.
+func drainImmune(npc *game.NPC, skill int) bool {
+	maximum := npc.MaxLevel(skill)
+	return maximum > 0 && npc.PreviewCurrentLevel(skill, maximum-1) >= maximum
+}
+
 // curseImpact is the "magic:utility-effect" handler
 // (StandardCurses.plugin.js:52-80, applyCurse): a curse that
 // lands drains the target's stat by its percent, floored.
 // A target already below its base level gets the weakened
 // line instead and no drain. A player target feels slightly
-// weakened.
-//
-// The NPC drain is NOT ported (see curseDisabled): there is
-// no way to read or set an NPC's current level in Go. The
-// event is still marked handled for an NPC target, exactly as
-// TS marks it before the drain — the spell has no fallback,
-// so the observable difference is nil; the drain itself is
-// the recorded residual.
+// weakened; an NPC target drains through SetCurrentLevels,
+// which owns encounter immunity and restoration.
 //
 // The "combat:stat-drain-modify" event TS emits before the
 // drain (StandardCurses.plugin.js:71-73) is not emitted: no Go
-// plugin subscribes to it, and the percent is a fixed
-// per-spell constant.
+// plugin subscribes to it (its sole TS consumer, the Tome of
+// Water, is unported), and the percent is a fixed per-spell
+// constant.
 func (s *standardEffects) curseImpact(payload any) {
 	event, ok := payload.(*game.MagicUtilityEffectPayload)
 	if !ok || event == nil || event.Spell == nil || event.Target == nil {
@@ -130,29 +138,34 @@ func (s *standardEffects) curseImpact(payload any) {
 	if !ok {
 		return
 	}
-	// Mobile carries no AsNPC: a target that is not a player
-	// is an NPC (combat targets are only ever players or
-	// NPCs), so the player branch below is the whole
-	// distinction Go can draw.
+	npc := event.Target.AsNPC()
 	player := event.Target.AsPlayer()
+	if npc == nil && player == nil {
+		return
+	}
 	event.Handled = true
-	if player == nil {
-		// NPC target: no mutable skill state to drain.
-		return
+	var current, maximum int
+	if npc != nil {
+		current, maximum = npc.CurrentLevel(def.skill), npc.MaxLevel(def.skill)
+	} else {
+		skills := player.Skills()
+		if skills == nil {
+			return
+		}
+		current, maximum = skills.CurrentLevel(def.skill), skills.MaxLevel(def.skill)
 	}
-	skills := player.Skills()
-	if skills == nil {
-		return
-	}
-	current := skills.CurrentLevel(def.skill)
-	maximum := skills.MaxLevel(def.skill)
 	if current < maximum {
 		if attacker := event.Attacker.AsPlayer(); attacker != nil {
-			attacker.SendMessage(weakenedMessage(def.skill, false))
+			attacker.SendMessage(weakenedMessage(def.skill, npc != nil))
 		}
 		return
 	}
 	decrease := current * def.percent / 100
+	if npc != nil {
+		npc.SetCurrentLevels(def.skill, current-decrease)
+		return
+	}
+	skills := player.Skills()
 	skills.SetCurrentLevelCombat(def.skill, current-decrease)
 	skills.UpdateSkill(def.skill)
 	player.SendMessage("You feel slightly weakened.")

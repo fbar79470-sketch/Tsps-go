@@ -1921,6 +1921,63 @@ first, then adding all skills — see "Next modules".)
   builds (dry-run + plan unit coverage), terrain
   too-large fallback, cache_inspect multiloc
   resolvedForPlayer.
+- Phase 73 (`go build ./...`, `go vet ./...`,
+  `gofmt -l .`: clean. `CGO_ENABLED=0 go build
+  ./...`: clean. 60 packages, no new packages).
+  Combat hardening, Tyler-approved 2026-12-09
+  after the combat-residuals review. (a) Barrage
+  spread made reachable: the TS zone table
+  transcribed into world.json (308 zones, 270
+  multi-combat; canonical-JSON SHA-256
+  79b3dd6f…9464 pinned by test; the old table
+  carried only the 17 pvp zones), the spread
+  candidate pool is same-kind (TS), the
+  Ancient-book gate and the Burst EdgeDistance
+  delay measure match TS, and the blood-drain
+  chat line is sent once per cast (singular/
+  plural by accurate-hit count) — gap 29(e)(h)
+  closed. (b) NPC stat drains ported: the NPC
+  drained-levels surface (lazy +1/100-tick
+  restoration with anchor-phase preservation,
+  immunity/minimum/boost, preview clamp) in
+  npc_levels.go; curses (cast-time gate +
+  impact), Shadow and god spells drain NPCs;
+  lunar basic stats and the sailing cannon read
+  drained levels — gap 29(d) closed.
+  (c) Freeze closure: freeze is movement-only
+  in TS/OSRS — the frozen-NPC swing is correct
+  behavior, pinned by unit + live tests (an
+  attack-stop would deviate; Tyler decision,
+  not taken); post-thaw target expiry confirmed
+  as the two unpaused clocks (10-tick attacker
+  window, 20-cycle unreachable give-up); the
+  Arceuus-grasp freeze kind now starts the PvP
+  10-tile release watch — gap 29(f)(g) closed
+  as confirmed-TS. (d) Ammo floor drops spawn
+  after the projectile's flight time (the slot
+  still pays on the firing tick; TaskManager-
+  delayed spawn preserving ammo meta; the
+  dark-bow one-arrow flight slice fixed).
+  (e) Stationary-target retaliation (gap
+  35(n)) closed: root cause was the pre-phase-69
+  pursuit (checkpoint appends without reset +
+  ring-nearest destination returning diagonal
+  corners / the NPC's own tile, stranding it
+  diagonally adjacent while the safespot
+  exemption prevented give-up); phase 69's
+  shape-aware destination fixed the engine
+  path, phase 73 pinned it (direct +
+  retaliation acquisition tests) and fixed the
+  player-side route destination to skip clipped
+  placements for reachable ones. Live-verified
+  on the smoke73 legs (barrage 10/10, curse
+  13/13, freeze 8/8, ammo 7/7, stationary 5/5,
+  regression 8/8; spawned NPCs via AgentMcp
+  spawn_npc, def-driven consumers). PvP live
+  verification follows in phase 73b.
+- Phase 73 `go test ./... -p 1 -count=1 -v`:
+  all pass — 7,145 tests (5,818 top-level +
+  1,327 subtests), 60 packages.
 - Phase 72b (`go build ./...`, `go vet ./...`,
   `gofmt -l .`: clean. `CGO_ENABLED=0 go build
   ./...`: clean. 60 packages, no new packages;
@@ -4266,7 +4323,10 @@ projectile producers exist for ranged shots since phase 26
 (melee/magic producers still NOT STARTED — the phase-21
 senders exist; combat calls them only from the ranged method);
 no EquipmentEffects, poison/venom, or skulls; ammo floor drops
-fire immediately via hook (TS delays by flight time); same-Z only
+spawn after the projectile's flight time since phase 73
+(the slot still pays on the firing tick; TS specials paying
+with delay 0 drop instantly there, Go specials ride the
+ranged method and delay — accepted, noted in gap 57); same-Z only
 (cross-floor degenerate; sailing/private-area terms are
 live since phase 21 for visibility and movement).
 
@@ -6919,26 +6979,37 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     session reads varbit 0 → no warning; TS "on by default"
     is Settings rows' default); Arceuus Ape Atoll
     shared-name case deferred; tablets / house options /
-    alternates out of scope. (d) NPC curse drains + Shadow
-    drain on NPCs NOT ported (no NPC stat setter —
-    `combatant.go`: "no drains in Go"; same gap as the
-    god-spell drains; player targets drain fully).
-    (e) Blood-drain chat line not sent ("You drain some
-    of your opponent's health." — once per cast over all
-    hits; `OnHitCalc` runs per hit, so it needs a
-    Hits-level seam; the heal itself works). (f) A frozen
+    alternates out of scope. (d) NPC curse drains +
+    Shadow drain on NPCs — CLOSED in phase 73 (the NPC
+    drained-levels surface ported: lazy 100-tick
+    restoration, immunity/minimum/boost; curses, Shadow
+    and god spells drain NPCs; see the phase-73
+    paragraph). (e) Blood-drain chat line — CLOSED in
+    phase 73 (sent once per cast from Hits, singular/
+    plural by accurate-hit count). (f) A frozen
     adjacent NPC can still swing: `PerformNewAttack`
     checks the freeze timer only for movement
     (`combat.go:627`), not for attacking — live-observed
-    in smoke45, so attack cessation is not a valid freeze
-    check. (g) After a 32-tick Ice Barrage freeze the
-    skeleton did not resume its approach within ~9 s
-    post-thaw (hypothesis: the NPC's combat target
-    expires during the 19.2 s freeze) — observation, not
-    confirmed. (h) Barrage multi-target spread
-    unit-tested only (`TestAncientBarrageMultiTarget`
-    with a stubbed hook) — no multi-combat area exists in
-    this server config, so it could not be verified live.
+    in smoke45. Phase 73 confirmed this is TS/OSRS
+    behavior (freeze is movement-only; TS has no
+    freeze gate in the attack path either) and pinned
+    it with unit + live tests; an attack-stop would be
+    a deviation needing Tyler's explicit call. (g) After
+    a 32-tick Ice Barrage freeze the skeleton did not
+    resume its approach within ~9 s post-thaw —
+    CONFIRMED expected in phase 73: neither expiry
+    clock (10-tick attacker window, 20-cycle
+    unreachable give-up) pauses for freeze, so a
+    disengaged caster's target drops at ~last hit + 30
+    and the NPC walks home, exactly as TS; safespotted
+    targets resume at thaw. (h) Barrage multi-target
+    spread — CLOSED in phase 73: the engine spread
+    existed since phase 45 but no multi-combat area
+    existed in server config; the TS zone table (308
+    zones, 270 multi-combat) is now transcribed into
+    `world.json` (hash-pinned), the candidate pool is
+    same-kind, the Ancient-book gate and Burst delay
+    measure match TS, and spread is live-verified.
     (i) Enchant Jewellery Lvl-2–7 unit-covered only
     (Lvl-1 live); the level-up pause diverges from TS
     (the repeat continues through a level-up — no
@@ -7268,10 +7339,23 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     hit in 60 s (HP still 99) in the regression leg's
     first runs; the smoke51 vengeance shape (attack,
     then walk away so the knight chases) engages it
-    reliably. Whether the NPC retaliation/chase path
-    needs the target to move is an open combat-engine
-    question — not a Prayer gap, recorded here so the
-    leg shape is understood.
+    reliably. CLOSED in phase 73: the cause was the
+    pre-phase-69 pursuit (checkpoint appends without
+    reset + a ring-nearest destination returning
+    diagonal corners / the NPC's own tile, stranding it
+    diagonally adjacent with the safespot exemption
+    preventing give-up); phase 69's shape-aware
+    destination + replace-per-cycle checkpoint fixed
+    the engine path, and phase 73 pinned it with
+    stationary-target regression tests (direct +
+    retaliation acquisition from diagonal/cardinal
+    approaches), fixed the remaining player-side
+    route-destination divergence (clipped placements
+    are now skipped for reachable ones), and
+    re-verified the smoke52 knight shape live without
+    the walk-away. The TS-faithful safespot stall
+    (walled shared edge, target fighting it) is pinned
+    as intended behavior.
 
 36. Phase 53 residual gaps (Firemaking; all documented at
     the port sites, none silent): (a) Live verification
@@ -7507,9 +7591,10 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     projectile line) rather than TS's
     `canProjectileAttackBounds` over the near-query set
     — a small distance-metric deviation. The lookout leg
-    proves the guard attacks live (walk-away shape: an
-    NPC never lands a hit on a stationary target — the
-    smoke52 White Knight precedent, gap 34(d) class).
+    proves the guard attacks live (walk-away shape; the
+    stationary-target stall behind that shape — the
+    smoke52 White Knight precedent — is closed in
+    phase 73, see gap 35(n)).
     (k) `RegionManager.CanMove` has no area parameter in
     Go (Ardougne already-open check) — castle doors are
     never instanced, so the check is equivalent in
@@ -8465,6 +8550,47 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     individually live-driven. (e) No full OSRS
     parity claimed. Content rows 57 of 577
     (Quests).
+
+57. Phase 73 residual gaps (combat hardening):
+    (a) Out of scope by Tyler's phase-73 brief,
+    still unported: Duel Arena gameplay, Quick
+    Prayers runtime, ToxicBlowpipe (gap 50),
+    sceptre/clan/PvP-world attack exemptions,
+    sea-combat burn-immune/deck ranged-magic
+    (gap 45). (b) Freeze attack-stop NOT
+    implemented: TS/OSRS freeze is movement-only
+    and a frozen in-range NPC keeps swinging;
+    stopping attacks would deviate from TS and
+    needs Tyler's explicit call. (c) The
+    safespot stall (NPC diagonally adjacent
+    across a walled shared edge, target fighting
+    it) is TS-faithful and pinned, not fixed.
+    (d) Dynamic-occupancy degeneration:
+    `isDynamicallyOccupied` is always false in
+    Go (a parity gap in the engaging direction —
+    NPCs engage through tiles TS would treat as
+    occupied). (e) TS ranged specials that pay
+    ammo with delay 0 drop instantly there; Go
+    specials ride the ranged method and delay
+    by flight time. (f) `combat:stat-drain-modify`
+    is still not emitted (its sole TS consumer,
+    the Tome of Water, is unported; the curse
+    percent is a fixed constant). (g)
+    `NPC.SetMultiCombat` has no production
+    callers (TS sets it from boss content; the
+    barrage spread gate reads it for NPC
+    primaries outside multi zones). (h)
+    Live-skipped, unit-covered: barrage spread
+    at the 10-target scale and blood-drain
+    plural line (live legs cover 2 secondaries
+    + singular), freeze disengage after a
+    landed freeze (the live leg's freeze cast
+    splashed; the disengage/expiry shape is
+    unit-pinned), curse restoration beyond the
+    first level, god-spell NPC drains (unit
+    only), dark-bow flight slice (unit only).
+    (i) No full OSRS parity claimed. Content
+    rows unchanged (engine phase).
 
 ## Next modules, in priority order
 

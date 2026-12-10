@@ -393,10 +393,23 @@ func TestAncientShadowDrain(t *testing.T) {
 	if got := victim3.Skills().CurrentLevel(SkillAttack); got != 51 {
 		t.Fatalf("Shadow Blitz drain: attack %d, want 51", got)
 	}
-	// An NPC target takes no drain and does not panic (the
-	// NPC branch has no Go seam; see shadowAttackDrain).
-	npc := spellTestNPC(t, false, true)
+	// An NPC target drains through SetCurrentLevels
+	// (CombatSpells.ts:366-373): Rush 100 -> 90, no reapply
+	// while lowered, Blitz 100 -> 85.
+	npc := npcWithStats([18]int{100, 100, 100, 100, 100}, 20)
 	ancientOnHitCalc(t, rush, ancientHit(t, attacker, &npc.Mobile, 10))
+	if got := npc.CurrentLevel(SkillAttack); got != 90 {
+		t.Fatalf("Shadow Rush NPC drain: attack %d, want 90", got)
+	}
+	ancientOnHitCalc(t, rush, ancientHit(t, attacker, &npc.Mobile, 10))
+	if got := npc.CurrentLevel(SkillAttack); got != 90 {
+		t.Fatalf("Shadow Rush NPC reapplied below max: attack %d, want 90", got)
+	}
+	npc2 := npcWithStats([18]int{100, 100, 100, 100, 100}, 20)
+	ancientOnHitCalc(t, blitz, ancientHit(t, attacker, &npc2.Mobile, 10))
+	if got := npc2.CurrentLevel(SkillAttack); got != 85 {
+		t.Fatalf("Shadow Blitz NPC drain: attack %d, want 85", got)
+	}
 }
 
 func TestAncientBloodHeal(t *testing.T) {
@@ -619,5 +632,117 @@ func TestAncientBarrageMultiTarget(t *testing.T) {
 	hits = MagicMethod.Hits(&attacker.Mobile, &primary.Mobile)
 	if len(hits) != 1 {
 		t.Fatalf("Smoke Barrage without SpellAreaTargets = %d hits, want 1", len(hits))
+	}
+}
+
+// TestAncientBarrageSpreadRules pins the TS spread rules
+// (MagicCombatMethod.ts:145-180): splash primary spreads
+// nothing; candidates beyond radius or on another plane are
+// filtered; there is no secondary cap; Ice secondaries
+// freeze on execution; the blood line is singular for one
+// accurate hit and plural for two or more.
+func TestAncientBarrageSpreadRules(t *testing.T) {
+	installAncientSpells(t)
+	resetCombatHooks(t)
+	advance := setCombatCycle(t, 100)
+	setFixedRandom(t, func(max int) int { return max }, 0)
+	SetCombatMultiSource(func(c Combatant) bool { return true })
+	t.Cleanup(func() { SetCombatMultiSource(nil) })
+	attacker, sess := combatTestPlayer(t, "barrager", 3200, 3200)
+	setPlayerLevels(attacker, map[int]int{SkillMagic: 99, SkillHitpoints: 99})
+	attacker.SetSpellbook(SpellbookAncient)
+	primary := combatTestNPC(t, 1, 3205, 3200, nil)
+	near := combatTestNPC(t, 2, 3206, 3201, nil) // diagonal: in radius
+	far := combatTestNPC(t, 3, 3207, 3200, nil)  // dx=2: out
+	above := combatTestNPC(t, 4, 3206, 3200, nil)
+	above.Mobile.SetLocation(Location{X: 3206, Y: 3200, Z: 1}) // z+1: out
+	Hooks.SpellAreaTargets = func(a, target *Mobile, radius int) []*Mobile {
+		return []*Mobile{&near.Mobile, &far.Mobile, &above.Mobile}
+	}
+	ice := GetCombatSpell(12891) // Ice Barrage.
+	attacker.GetCombat().SetCastSpell(ice)
+	hits := MagicMethod.Hits(&attacker.Mobile, &primary.Mobile)
+	if len(hits) != 2 {
+		t.Fatalf("Ice Barrage hits = %d, want 2 (primary + diagonal only)", len(hits))
+	}
+	// The ice secondary freezes when its hit executes.
+	secondary := hits[1]
+	near.GetCombat().HitQueue().AddPendingHit(secondary, 100+int64(secondary.Delay()))
+	advance(100 + int64(secondary.Delay()))
+	near.GetCombat().ProcessHitQueue(100 + int64(secondary.Delay()))
+	if !near.GetTimers().Has(TimerKeyFreeze) {
+		t.Fatalf("ice secondary did not freeze its target")
+	}
+	// No cap: ten clustered secondaries all take hits.
+	var crowd []*Mobile
+	for i := 0; i < 10; i++ {
+		n := combatTestNPC(t, 10+i, 3206, 3200, nil)
+		crowd = append(crowd, &n.Mobile)
+	}
+	Hooks.SpellAreaTargets = func(a, target *Mobile, radius int) []*Mobile { return crowd }
+	hits = MagicMethod.Hits(&attacker.Mobile, &primary.Mobile)
+	if len(hits) != 11 {
+		t.Fatalf("Ice Barrage crowd hits = %d, want 11 (no cap)", len(hits))
+	}
+	// A splashing primary spreads nothing: a target whose
+	// defence rolls dwarf the attack roll (magic defence
+	// reads the Magic level too).
+	hardDef := newCombatFakeDef()
+	hardDef.stats[2] = 100000
+	hardDef.stats[4] = 100000
+	hard := combatTestNPC(t, 99, 3205, 3200, hardDef)
+	hits = MagicMethod.Hits(&attacker.Mobile, &hard.Mobile)
+	if len(hits) != 1 || hits[0].IsAccurate() {
+		t.Fatalf("splash barrage hits = %d accurate=%v, want 1 splash", len(hits), hits[0].IsAccurate())
+	}
+	// Blood line: singular for one accurate hit, plural
+	// for two or more (MagicCombatMethod.ts:110-122).
+	blood := GetCombatSpell(12929) // Blood Barrage.
+	attacker.GetCombat().SetCastSpell(blood)
+	Hooks.SpellAreaTargets = func(a, target *Mobile, radius int) []*Mobile { return nil }
+	MagicMethod.Hits(&attacker.Mobile, &primary.Mobile)
+	bloodNear := combatTestNPC(t, 50, 3206, 3201, nil)
+	Hooks.SpellAreaTargets = func(a, target *Mobile, radius int) []*Mobile {
+		return []*Mobile{&bloodNear.Mobile}
+	}
+	MagicMethod.Hits(&attacker.Mobile, &primary.Mobile)
+	var lines []string
+	for _, m := range sess.typedMessages {
+		if line, ok := m[1].(string); ok {
+			lines = append(lines, line)
+		}
+	}
+	want := []string{
+		"You drain some of your opponent's health.",
+		"You drain some of your opponents' health.",
+	}
+	if len(lines) != len(want) || lines[0] != want[0] || lines[1] != want[1] {
+		t.Fatalf("blood drain lines = %v, want %v", lines, want)
+	}
+}
+
+// TestMagicHitDelayBarrageVsBurst: Barrages (level 86+)
+// measure to the SW tile; Bursts measure edge distance
+// (MagicCombatMethod.ts:120-124). Against a 2x2 target the
+// two differ by a tick at the right range.
+func TestMagicHitDelayBarrageVsBurst(t *testing.T) {
+	installAncientSpells(t)
+	resetCombatHooks(t)
+	setCombatCycle(t, 100)
+	attacker, _ := combatTestPlayer(t, "caster", 3216, 3200)
+	bigDef := newCombatFakeDef()
+	bigDef.fakeNPCDefinition.size = 2
+	target := combatTestNPC(t, 1, 3208, 3200, bigDef)
+	// Approaching from the north-east, where the 2x2
+	// footprint (3208-3209) sits between the caster and the
+	// SW tile: edge distance 7 -> 1+(1+7)/3 = 3; SW-tile
+	// distance 8 -> 1+(1+8)/3 = 4.
+	barrage := GetCombatSpell(12891) // Ice Barrage, level 94.
+	burst := GetCombatSpell(12881)   // Ice Burst, level 70.
+	if got := magicHitDelay(&attacker.Mobile, &target.Mobile, barrage); got != 4 {
+		t.Errorf("Ice Barrage delay = %d, want 4 (SW-tile distance)", got)
+	}
+	if got := magicHitDelay(&attacker.Mobile, &target.Mobile, burst); got != 3 {
+		t.Errorf("Ice Burst delay = %d, want 3 (edge distance)", got)
 	}
 }

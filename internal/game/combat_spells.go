@@ -1446,18 +1446,21 @@ func ibanStaffRequired(player *Player) []Item {
 }
 
 // godSpellDrain is CombatSpells.godSpellDrain
-// (CombatSpells.ts:350-366): a player's hit lowers the
+// (CombatSpells.ts:336-352): a player's hit lowers the
 // target's Defence (Claws of Guthix) or Magic (Flames of
 // Zamorak) by 1 + 5%. It neither stacks nor reapplies until
 // the stat is back to its base level (a boosted stat is
-// drained too).
-//
-// GAP — NPC targets: TS drains the NPC's current level
-// (npc.setCurrentLevels). Go NPC levels are definition stats
-// with no setter (combatant.go: "no drains in Go"), so the
-// NPC branch is NOT ported; only player targets drain.
+// drained too). NPC targets drain through SetCurrentLevels.
 func godSpellDrain(cast, target *Mobile, skill int) {
 	if cast == nil || !combatantFor(cast).IsPlayer() {
+		return
+	}
+	if npc := combatantFor(target).NPC(); npc != nil {
+		current := npc.CurrentLevel(skill)
+		if current < npc.MaxLevel(skill) {
+			return
+		}
+		npc.SetCurrentLevels(skill, current-(1+current*5/100))
 		return
 	}
 	victim := combatantFor(target).Player()

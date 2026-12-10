@@ -566,11 +566,27 @@ func TestGodSpellDrains(t *testing.T) {
 	if got := victim.Skills().CurrentLevel(SkillMagic); got != 56 {
 		t.Fatalf("Flames drain: magic %d, want 56", got)
 	}
-	// An NPC target takes no drain and does not panic (the NPC
-	// branch has no Go seam; see godSpellDrain).
-	npc := spellTestNPC(t, false, true)
+	// An NPC target drains through SetCurrentLevels
+	// (CombatSpells.ts:336-352): Claws 100 -> 94 Defence,
+	// Flames 100 -> 94 Magic; Saradomin Strike stays
+	// player-target-only.
+	npc := npcWithStats([18]int{100, 100, 100, 100, 100}, 20)
 	sara.FinishCast(&attacker.Mobile, &npc.Mobile, true, 10)
 	claws.FinishCast(&attacker.Mobile, &npc.Mobile, true, 10)
+	if got := npc.CurrentLevel(SkillDefence); got != 94 {
+		t.Fatalf("Claws NPC drain: defence %d, want 94", got)
+	}
+	flames.FinishCast(&attacker.Mobile, &npc.Mobile, true, 10)
+	if got := npc.CurrentLevel(SkillMagic); got != 94 {
+		t.Fatalf("Flames NPC drain: magic %d, want 94", got)
+	}
+	// An NPC caster drains nothing (player casters only).
+	npcCaster := npcWithStats([18]int{100, 100, 100, 100, 100}, 20)
+	npc2 := npcWithStats([18]int{100, 100, 100, 100, 100}, 20)
+	claws.FinishCast(&npcCaster.Mobile, &npc2.Mobile, true, 10)
+	if got := npc2.CurrentLevel(SkillDefence); got != 100 {
+		t.Fatalf("NPC-cast Claws drained: defence %d, want 100", got)
+	}
 }
 
 func TestCrumbleUndeadTarget(t *testing.T) {

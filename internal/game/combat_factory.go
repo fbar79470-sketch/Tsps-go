@@ -1603,6 +1603,26 @@ func CheckAmmo(player *Player, amountRequired int, skipReset bool) bool {
 	return true
 }
 
+// ammoDropTasks is the TaskManager delayed ammo floor drops
+// are scheduled on, installed once at boot via
+// InstallAmmoDropWiring. Nil means drops spawn immediately
+// (the TS delayTicks == 0 branch) — unit tests without a
+// world keep working.
+var ammoDropTasks *TaskManager
+
+// InstallAmmoDropWiring installs the TaskManager delayed
+// ammo drops run on (the InstallSpecialRestoreWiring
+// precedent). The coordinator calls it once at boot.
+func (w *World) InstallAmmoDropWiring() {
+	ammoDropTasks = w.Tasks()
+}
+
+// SetAmmoDropTasks installs the TaskManager directly, for
+// tests. Production uses InstallAmmoDropWiring.
+func SetAmmoDropTasks(tasks *TaskManager) {
+	ammoDropTasks = tasks
+}
+
 // DecrementAmmo is CombatFactory.decrementAmmo: pay for a
 // fired shot. The ammo-saving and plugin-owned-ammo paths
 // are covered by Hooks.DecrementAmmo; charge/ether bows
@@ -1610,11 +1630,10 @@ func CheckAmmo(player *Player, amountRequired int, skipReset bool) bool {
 // paid by charges or ether, never by eating the bow; otherwise
 // each shot rolls break (20%), floor drop (80% minus recovery),
 // or recovery; the slot pays on the firing tick; the last
-// thrown weapon messages; the floor drop goes through the
-// ground-item seam immediately (the flight delay is not
-// honored: no delayed item-drop scheduling exists in combat).
+// thrown weapon messages; the floor drop spawns after
+// delayTicks — the projectile's flight time — so the arrow
+// lands when the hit does (CombatFactory.ts:1937-1950).
 func DecrementAmmo(player *Player, pos Location, amount int, delayTicks int) {
-	_ = delayTicks
 	if player == nil {
 		return
 	}
@@ -1663,6 +1682,7 @@ func DecrementAmmo(player *Player, pos Location, amount int, delayTicks int) {
 		}
 	}
 	ammoID := ammoItem.ID()
+	ammoMeta := ammoItem.Meta()
 	paid := lost + dropped
 	if paid > ammoItem.Amount() {
 		paid = ammoItem.Amount()
@@ -1683,7 +1703,26 @@ func DecrementAmmo(player *Player, pos Location, amount int, delayTicks int) {
 	}
 	player.Equipment().RefreshItems()
 	if landed > 0 && Hooks.DropGroundItem != nil {
-		Hooks.DropGroundItem(NewItem(ammoID, landed), pos, player)
+		// The shot is rolled and paid now; only the floor
+		// drop waits until the projectile lands
+		// (CombatFactory.ts:1782-1785, 1937-1950). The task
+		// is not keyed to the player: the arrow lands where
+		// the target stood even if it moved or died, and
+		// even if the attacker logged out. The fired meta
+		// rides along (CombatFactory.ts:1927,1933).
+		item := NewItem(ammoID, landed)
+		item.SetMeta(ammoMeta)
+		drop := func() { Hooks.DropGroundItem(item, pos, player) }
+		if delayTicks > 0 && ammoDropTasks != nil {
+			task := NewTask(delayTicks, func(cycle int64) bool {
+				drop()
+				return true
+			})
+			task.Name = "ammo-drop"
+			ammoDropTasks.Schedule(task)
+		} else {
+			drop()
+		}
 	}
 }
 

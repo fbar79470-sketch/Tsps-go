@@ -61,10 +61,11 @@ func (s *standardEffects) freezeApplied(payload any) {
 	if target == nil {
 		return
 	}
-	messages, ok := freezeKindMessages[frozen.Kind]
-	if !ok {
-		return
-	}
+	// An unlisted kind (an Arceuus grasp carries kind "")
+	// has no messages but still gets the holder watch:
+	// TS reads KINDS[kind] ?? {} and runs the watch
+	// regardless (Freezes.plugin.js:74-81).
+	messages := freezeKindMessages[frozen.Kind]
 	if messages.applied != "" {
 		target.SendMessage(messages.applied)
 	}

@@ -479,17 +479,24 @@ func monsterStats(npc *game.NPC, includeMaxHit, includeAttackStyle bool) string 
 		}
 		return 0
 	}
-	// NPC current levels are the definition stat slots
-	// (npcCombatant.CurrentLevel: ATTACK 0, STRENGTH 1,
-	// DEFENCE 2, RANGED 3, MAGIC 4).
+	// The five basic stats read the NPC's current levels
+	// (LunarSpells.ts:662-664 getCurrentLevel), so drains
+	// show; without a live NPC they fall back to the
+	// definition slots.
+	level := func(skill, index int) int {
+		if npc != nil {
+			return npc.CurrentLevel(skill)
+		}
+		return stat(index)
+	}
 	basicStats := []string{
 		fmt.Sprintf("Combat level: %d", combatLevel),
 		fmt.Sprintf("Hitpoints: %d", hitpoints),
-		fmt.Sprintf("Attack: %d", stat(0)),
-		fmt.Sprintf("Defence: %d", stat(2)),
-		fmt.Sprintf("Strength: %d", stat(1)),
-		fmt.Sprintf("Magic: %d", stat(4)),
-		fmt.Sprintf("Ranged: %d", stat(3)),
+		fmt.Sprintf("Attack: %d", level(game.SkillAttack, 0)),
+		fmt.Sprintf("Defence: %d", level(game.SkillDefence, 2)),
+		fmt.Sprintf("Strength: %d", level(game.SkillStrength, 1)),
+		fmt.Sprintf("Magic: %d", level(game.SkillMagic, 4)),
+		fmt.Sprintf("Ranged: %d", level(game.SkillRanged, 3)),
 	}
 	if includeMaxHit {
 		basicStats = append(basicStats, fmt.Sprintf("Max standard hit: %d", maxHit))

@@ -441,21 +441,82 @@ func TestCurseDisabledFullLevelPasses(t *testing.T) {
 	}
 }
 
-func TestCurseOnNpcMarksHandledWithoutDrain(t *testing.T) {
-	// NPCs have no mutable skill state in Go (the recorded
-	// residual): the cast is marked handled, exactly as TS
-	// marks it, but no drain is applied.
-	caster := newTestPlayer("caster")
+// curseTestNPC builds an NPC with 100 base combat levels:
+// the DEFAULT definition stat is 1, so a max-level boost of
+// 99 raises the base to 100 (the drain math is identical —
+// drains read current vs max).
+func curseTestNPC() *game.NPC {
 	npc := game.NewNPC(1, game.Location{X: 3201, Y: 3200, Z: 0})
+	for _, skill := range []int{game.SkillAttack, game.SkillStrength, game.SkillDefence, game.SkillRanged, game.SkillMagic} {
+		npc.SetMaxLevelBoost(skill, 99)
+	}
+	npc.GetCombat()
+	return npc
+}
+
+func TestCurseOnNpcDrains(t *testing.T) {
+	caster := newTestPlayer("caster")
+	npc := curseTestNPC()
 	event := &game.MagicUtilityEffectPayload{
 		Attacker: &caster.Mobile,
 		Target:   &npc.Mobile,
-		Spell:    spellOrFail(t, spellEnfeebleID),
+		Spell:    spellOrFail(t, spellCurseID),
 		Allowed:  true,
 	}
 	shared.curseImpact(event)
 	if !event.Handled {
 		t.Fatal("Handled = false, want true")
+	}
+	if got := npc.CurrentLevel(game.SkillDefence); got != 95 {
+		t.Fatalf("Curse NPC drain: defence %d, want 95", got)
+	}
+	// Already lowered: no second drain, weakened line instead.
+	event2 := &game.MagicUtilityEffectPayload{
+		Attacker: &caster.Mobile,
+		Target:   &npc.Mobile,
+		Spell:    spellOrFail(t, spellCurseID),
+		Allowed:  true,
+	}
+	shared.curseImpact(event2)
+	if got := npc.CurrentLevel(game.SkillDefence); got != 95 {
+		t.Fatalf("Curse NPC reapplied below max: defence %d, want 95", got)
+	}
+	// Enfeeble drains Strength 10%.
+	event3 := &game.MagicUtilityEffectPayload{
+		Attacker: &caster.Mobile,
+		Target:   &npc.Mobile,
+		Spell:    spellOrFail(t, spellEnfeebleID),
+		Allowed:  true,
+	}
+	shared.curseImpact(event3)
+	if got := npc.CurrentLevel(game.SkillStrength); got != 90 {
+		t.Fatalf("Enfeeble NPC drain: strength %d, want 90", got)
+	}
+}
+
+func TestCurseDisabledNpcGate(t *testing.T) {
+	hub, _ := testHub(t)
+	caster := newTestPlayer("caster")
+	npc := curseTestNPC()
+	caster.GetCombat().SetTarget(&npc.Mobile)
+
+	// Full level: the gate passes.
+	if hub.EmitSpellDisabled(caster, game.SpellbookNormal, spellCurseID, nil) != false {
+		t.Fatal("EmitSpellDisabled(curse, full-level NPC) = true, want false")
+	}
+	// Lowered stat: refused with the weakened line.
+	npc.SetCurrentLevels(game.SkillDefence, 95)
+	if hub.EmitSpellDisabled(caster, game.SpellbookNormal, spellCurseID, nil) != true {
+		t.Fatal("EmitSpellDisabled(curse, lowered NPC) = false, want true")
+	}
+	// Drain immunity: refused with the immune line.
+	npc.SetStatDrainImmune(true)
+	if hub.EmitSpellDisabled(caster, game.SpellbookNormal, spellCurseID, nil) != true {
+		t.Fatal("EmitSpellDisabled(curse, immune NPC) = false, want true")
+	}
+	msgs := messagesOf(caster)
+	if len(msgs) == 0 || msgs[len(msgs)-1] != immuneMessage {
+		t.Fatalf("caster messages = %v, want last %q", msgs, immuneMessage)
 	}
 }
 
@@ -537,6 +598,34 @@ func TestFreezeWatchReleasesOutOfRange(t *testing.T) {
 	target.GetTimers().Process()
 	if target.GetTimers().Has(game.TimerKeyFreeze) {
 		t.Fatal("freeze still held after the holder strayed over 10 tiles")
+	}
+}
+
+// TestFreezeAppliedGraspKindStillWatched: an Arceuus grasp
+// carries freeze kind "" — no messages, but the PvP 10-tile
+// release watch still runs (Freezes.plugin.js:74-81 reads
+// KINDS[kind] ?? {} and watches regardless).
+func TestFreezeAppliedGraspKindStillWatched(t *testing.T) {
+	_, tm := testHub(t)
+	caster := newTestPlayer("caster")
+	target := newTestPlayer("target")
+	target.GetTimers().Registers(game.TimerKeyFreeze, 32)
+	shared.freezeApplied(&game.CombatFrozenPayload{
+		Target: &target.Mobile, Source: &caster.Mobile, Ticks: 32, Kind: "",
+	})
+	if got := messagesOf(target); len(got) != 0 {
+		t.Fatalf("grasp-kind messages = %v, want none", got)
+	}
+	tm.Process(1)
+	target.GetTimers().Process()
+	if !target.GetTimers().Has(game.TimerKeyFreeze) {
+		t.Fatal("grasp freeze released while holder is in range")
+	}
+	caster.Mobile.SetLocation(game.Location{X: 3300, Y: 3200, Z: 0})
+	tm.Process(2)
+	target.GetTimers().Process()
+	if target.GetTimers().Has(game.TimerKeyFreeze) {
+		t.Fatal("grasp freeze still held after the holder strayed over 10 tiles (watch never started)")
 	}
 }
 

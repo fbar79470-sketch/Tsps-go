@@ -57,16 +57,7 @@ package game
 // truncation gap applies as for standard spells (do NOT
 // change XP math; see spellXP, combat_spells.go).
 //
-// GAPS (same known gaps as the god-spell drains):
-//   - Shadow drain on NPC targets is NOT ported: Go NPC
-//     levels are definition stats with no setter
-//     (combatant.go: "no drains in Go"), so only player
-//     targets drain (the godSpellDrain precedent).
-//   - The blood-drain chat line ("You drain some of your
-//     opponent's health.", MagicCombatMethod.ts:110-122,
-//     once per cast, plural for 2+ accurate hits) is NOT
-//     sent: it is a per-cast message over all hits, and
-//     OnHitCalc runs per hit — it needs a Hits-level seam.
+// GAPS:
 //   - The Ancient sceptre x1.1 effect multiplier arrives
 //     through the magic:hit-effects event's EffectMultiplier
 //     (default 1); no plugin sets it today.
@@ -379,14 +370,21 @@ func emitFrozen(cast, target *Mobile, ticks int, kind string) {
 }
 
 // shadowAttackDrain is the Shadow-spell drain
-// (CombatSpells.ts:351-367, shadowDrainNpc + the per-spell
+// (CombatSpells.ts:366-373 shadowDrainNpc + the per-spell
 // player branch): a hit lowers the target's Attack by 10%
 // (Rush/Burst) or 15% (Blitz/Barrage) of its current level,
 // never reapplying while already lowered (current < max
-// returns). Player targets only: the NPC branch needs an
-// NPC level setter Go does not have (the godSpellDrain
-// precedent, combat_spells.go).
+// returns). NPC targets drain through SetCurrentLevels.
 func shadowAttackDrain(target *Mobile, percent, multiplier float64) {
+	if npc := combatantFor(target).NPC(); npc != nil {
+		current := npc.CurrentLevel(SkillAttack)
+		if current < npc.MaxLevel(SkillAttack) {
+			return
+		}
+		decrease := int(percent * multiplier * float64(current))
+		npc.SetCurrentLevels(SkillAttack, current-decrease)
+		return
+	}
 	victim := combatantFor(target).Player()
 	if victim == nil || victim.Skills() == nil {
 		return

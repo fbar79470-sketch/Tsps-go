@@ -454,20 +454,25 @@ func InstallCombatSources(world *game.World, wilderness *game.Wilderness) {
 	// the target (NPC caster, World.getNpcsNear); Go has no
 	// local lists, so the adapter scans the world's players
 	// and NPCs and keeps only the mobiles within radius of
-	// the primary target. CanAttackSecondaryTarget re-checks
-	// radius, multi-combat and policy, so this is a
-	// candidate list, not the verdict — the scan is the
-	// same shape as the findCombatNPC/findCombatPlayer
-	// fallback scans above.
+	// the primary target. The candidate pool is same-kind
+	// (MagicCombatMethod.ts:150-155): a player primary draws
+	// players, an NPC primary draws NPCs.
+	// CanAttackSecondaryTarget re-checks radius, multi-combat
+	// and policy, so this is a candidate list, not the
+	// verdict — the scan is the same shape as the
+	// findCombatNPC/findCombatPlayer fallback scans above.
 	game.Hooks.SpellAreaTargets = func(attacker, target *game.Mobile, radius int) []*game.Mobile {
 		if target == nil {
 			return nil
 		}
 		var out []*game.Mobile
-		for _, p := range world.Players().All() {
-			if p != nil && p.Location().IsWithinDistance(target.Location(), radius) {
-				out = append(out, &p.Mobile)
+		if target.AsPlayer() != nil {
+			for _, p := range world.Players().All() {
+				if p != nil && p.Location().IsWithinDistance(target.Location(), radius) {
+					out = append(out, &p.Mobile)
+				}
 			}
+			return out
 		}
 		for _, n := range world.NPCs().All() {
 			if n != nil && n.Location().IsWithinDistance(target.Location(), radius) {
@@ -487,6 +492,9 @@ func InstallCombatSources(world *game.World, wilderness *game.Wilderness) {
 	// Special-attack restore tasks run on this world's
 	// TaskManager.
 	world.InstallSpecialRestoreWiring()
+	// Delayed ammo floor drops run on this world's
+	// TaskManager (the arrow lands when the hit does).
+	world.InstallAmmoDropWiring()
 	// The aggression loop engages through the combat core.
 	game.InstallAggressionCombatBridge()
 }

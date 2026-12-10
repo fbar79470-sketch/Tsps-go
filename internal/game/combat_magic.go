@@ -57,12 +57,10 @@ func magicHitDelay(attacker, target *Mobile, spell CombatSpell) int {
 		return projectileArrivalTicks(attacker, target, LegacyMagicEndBase, 10)
 	}
 	distance := 0
-	if spell != nil && spell.SpellRadius() > 0 {
-		// Barrage: distance to the south-west tile. TS also
-		// requires level 86+; the CombatSpell interface
-		// carries no level, so any radius spell measures
-		// this way (content declares a radius only for
-		// barrages).
+	if spell != nil && isBarrageSpell(spell) {
+		// Barrage: distance to the south-west tile
+		// (MagicCombatMethod.ts:120-124, isBarrage: radius
+		// > 0 and level 86+; Bursts measure edge distance).
 		distance = attacker.Location().Distance(target.Location())
 		if distance < 0 {
 			distance = 0
@@ -71,6 +69,18 @@ func magicHitDelay(attacker, target *Mobile, spell CombatSpell) int {
 		distance = EdgeDistance(attacker, target)
 	}
 	return 1 + (1+distance)/3
+}
+
+// isBarrageSpell is MagicCombatMethod.isBarrage: an area
+// spell of level 86+ (Bursts top out at 70). The level
+// comes from the Ancient table; a non-Ancient radius spell
+// is not a barrage.
+func isBarrageSpell(spell CombatSpell) bool {
+	if spell == nil || spell.SpellRadius() <= 0 {
+		return false
+	}
+	def := ancientSpellDefOf(spell)
+	return def != nil && def.level >= 86
 }
 
 // Hits is MagicCombatMethod.hits: one ordinary PendingHit
@@ -100,11 +110,10 @@ func (m *magicCombatMethod) Hits(attacker, target *Mobile) []*PendingHit {
 	queueMagicImpactGraphic(hit)
 	var multiHits []*PendingHit
 	spellRadius := spell.SpellRadius()
-	// Ancient-spellbook check: TS requires the ANCIENT
-	// spellbook; the CombatSpell interface carries no
-	// spellbook, so a positive radius is the area-spell
-	// marker (content declares a radius only for barrages).
-	if hit.IsAccurate() && spellRadius > 0 && AreaAttackSpreads(attacker, target) {
+	// TS gates spread on the ANCIENT spellbook
+	// (MagicCombatMethod.ts:145-146); spellbookOfSpell
+	// answers from the spell's own book.
+	if hit.IsAccurate() && spellRadius > 0 && spellbookOfSpell(spell) == SpellbookAncient && AreaAttackSpreads(attacker, target) {
 		if Hooks.SpellAreaTargets != nil {
 			for _, next := range Hooks.SpellAreaTargets(attacker, target, spellRadius) {
 				if !CanAttackSecondaryTarget(attacker, target, next, spellRadius) {
@@ -125,8 +134,38 @@ func (m *magicCombatMethod) Hits(attacker, target *Mobile) []*PendingHit {
 		}
 	}
 	payBaseExperience(attacker, spell, hit.IsAccurate())
-	// Blood-drain line: skipped (blood-spell content).
+	sendBloodDrainLine(attacker, spell, append([]*PendingHit{hit}, multiHits...))
 	return append(hits, multiHits...)
+}
+
+// sendBloodDrainLine is MagicCombatMethod.sendBloodDrainLine
+// (MagicCombatMethod.ts:110-122): a blood spell that hits
+// sends one spam line per cast — "opponent's" for one
+// accurate hit, "opponents'" for two or more. An accurate
+// 0-damage impact counts.
+func sendBloodDrainLine(attacker *Mobile, spell CombatSpell, hits []*PendingHit) {
+	caster := combatantFor(attacker)
+	if !caster.IsPlayer() {
+		return
+	}
+	def := ancientSpellDefOf(spell)
+	if def == nil || def.kind != ancientEffectBlood {
+		return
+	}
+	drained := 0
+	for _, hit := range hits {
+		if hit.IsAccurate() {
+			drained++
+		}
+	}
+	if drained == 0 {
+		return
+	}
+	line := "You drain some of your opponent's health."
+	if drained > 1 {
+		line = "You drain some of your opponents' health."
+	}
+	caster.SendTypedMessage(chatTypeSpam, line, "")
 }
 
 // payBaseExperience is MagicCombatMethod.payBaseExperience:

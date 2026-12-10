@@ -221,6 +221,26 @@ type NPC struct {
 	// DecrementHealth enforces it; content sets it through
 	// SetHitpointsLocked.
 	hitpointsLocked bool
+
+	// Temporary combat stats (NPC.ts:180-188; see
+	// npc_levels.go): per-instance drained levels with lazy
+	// restoration, encounter-owned drain immunity, minimum
+	// floors, max-level boosts, and the restore cadence
+	// (0 = the 100-tick default).
+	drainedLevels    [5]npcDrainedLevel
+	statDrainImmune  bool
+	statMinimum      [5]int
+	maxLevelBoost    [5]int
+	statRestoreTicks int
+}
+
+// npcDrainedLevel is one drainedLevels entry (NPC.ts:180):
+// the drained level and the cycle anchor restoration counts
+// from.
+type npcDrainedLevel struct {
+	level  int
+	cycle  int64
+	active bool
 }
 
 // NPCDefinition is the NPC-definition surface the drivers read.

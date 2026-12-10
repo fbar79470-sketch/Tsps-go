@@ -359,14 +359,12 @@ func crewMaxHit(captain *game.Player, stats *cannonStats, ball *CannonballRow, p
 }
 
 // npcStatOf is an NPC's combat stat by slot (0 attack, 1
-// strength, 2 defence, 3 ranged, 4 magic), with the
-// default definition's fallback.
+// strength, 2 defence, 3 ranged, 4 magic): the NPC's
+// current level, so drains apply (NPC.getCurrentLevel).
 func npcStatOf(npc *game.NPC, slot int) int {
-	if def, ok := npc.Definition().(game.NPCCombatDefinition); ok {
-		stats := def.Stats()
-		if slot < len(stats) {
-			return stats[slot]
-		}
+	skills := []int{game.SkillAttack, game.SkillStrength, game.SkillDefence, game.SkillRanged, game.SkillMagic}
+	if slot >= 0 && slot < len(skills) {
+		return npc.CurrentLevel(skills[slot])
 	}
 	return 1
 }

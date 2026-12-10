@@ -322,6 +322,42 @@ func TestInstallCombatHooksPopulatesSeam(t *testing.T) {
 	}
 }
 
+// TestSpellAreaTargetsSameKindPool: the barrage candidate
+// pool is same-kind (MagicCombatMethod.ts:150-155) — a
+// player primary draws only players, an NPC primary only
+// NPCs.
+func TestSpellAreaTargetsSameKindPool(t *testing.T) {
+	saveCombatHooks(t)
+	world := game.NewWorld(game.Location{X: 3000, Y: 3000})
+	InstallCombatSources(world, nil)
+	if game.Hooks.SpellAreaTargets == nil {
+		t.Fatal("SpellAreaTargets hook not installed")
+	}
+	player := game.NewPlayer("primary", game.Location{X: 3000, Y: 3000})
+	player.GetCombat()
+	world.Players().Add(player)
+	bystander := game.NewPlayer("bystander", game.Location{X: 3001, Y: 3000})
+	bystander.GetCombat()
+	world.Players().Add(bystander)
+	npc := game.NewNPC(1, game.Location{X: 3001, Y: 3001})
+	npc.GetCombat()
+	world.NPCs().Add(npc)
+
+	got := game.Hooks.SpellAreaTargets(nil, &player.Mobile, 1)
+	if len(got) != 2 {
+		t.Fatalf("player-primary candidates = %d, want 2 (players only)", len(got))
+	}
+	for _, m := range got {
+		if m.AsPlayer() == nil {
+			t.Fatalf("player-primary pool contains an NPC")
+		}
+	}
+	got = game.Hooks.SpellAreaTargets(nil, &npc.Mobile, 1)
+	if len(got) != 1 || got[0] != &npc.Mobile {
+		t.Fatalf("NPC-primary candidates = %v, want the NPC only", got)
+	}
+}
+
 func TestInstallRangedData(t *testing.T) {
 	saveCombatHooks(t)
 	t.Cleanup(func() { game.RegisterRangedDataResolver(nil) })

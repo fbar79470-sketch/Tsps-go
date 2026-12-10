@@ -1,5 +1,7 @@
 package game
 
+import "sort"
+
 // CombatRange and CombatPosition: the port of
 // game/content/combat/CombatRange.ts and CombatPosition.ts —
 // footprint-aware reach, routing, and line of sight.
@@ -259,19 +261,47 @@ func CombatRoute(attacker Combatant, target Combatant, method CombatMethod) bool
 	if queue == nil {
 		return false
 	}
-	dest := combatRouteDestination(attacker, target, AttackDistance(attacker, method, target))
-	queue.applyWalkRoute(dest.X, dest.Y)
+	// TS routes to the target's footprint rectangle and lets
+	// rsmod pick the reachable boundary tile
+	// (PathFinder.ts:265-282). Go approximates: try the
+	// ranked placements until one routes exactly (not an
+	// alternative end short of the tile); if none does, keep
+	// the nearest placement's route, as before.
+	candidates := combatRouteDestinations(attacker, target, AttackDistance(attacker, method, target))
+	for _, dest := range candidates {
+		queue.applyWalkRoute(dest.X, dest.Y)
+		if queue.HasRoute() && !queue.UsedAlternativeRoute() {
+			return true
+		}
+	}
+	if len(candidates) > 0 {
+		queue.applyWalkRoute(candidates[0].X, candidates[0].Y)
+	}
 	return queue.HasRoute()
 }
 
 // combatRouteDestination picks the route destination for a
-// fighter out of reach. At attack distance 1 (melee) it is
-// the nearest placement sharing an open edge with the target
-// footprint (placements are enumerated as south-west corners
-// so large attackers stop beside the footprint too); at
-// longer range it is RangedDestination. Fallbacks: the
-// nearest touching placement without an open edge, then the
-// target tile itself.
+// fighter out of reach: the first of combatRouteDestinations.
+func combatRouteDestination(attacker, target Combatant, attackDistance int) Location {
+	dests := combatRouteDestinations(attacker, target, attackDistance)
+	if len(dests) > 0 {
+		return dests[0]
+	}
+	return target.Mobile().Location()
+}
+
+// combatRouteDestinations ranks the route destinations for a
+// fighter out of reach. At attack distance 1 (melee) they are
+// the placements sharing an open edge with the target
+// footprint (enumerated as south-west corners so large
+// attackers stop beside the footprint too), unclipped
+// placements first — a clipped placement is skipped outright
+// while any unclipped one exists, since routing onto it can
+// only end short (Phase 73, gap 35(n) C3) — each group by
+// Chebyshev distance. Fallbacks: the nearest touching
+// placement without an open edge, then the target tile
+// itself. At longer range the single destination is
+// RangedDestination.
 //
 // An attacker overlapping the target (a reanimated NPC
 // spawning on the player's tile) steps off first: TS routes
@@ -282,14 +312,14 @@ func CombatRoute(attacker Combatant, target Combatant, method CombatMethod) bool
 // RangedDestination alone returns the attacker's own tile
 // on overlap — no route, and the pursuit gives up with
 // "I can't reach that!" (Phase 63 live finding).
-func combatRouteDestination(attacker, target Combatant, attackDistance int) Location {
+func combatRouteDestinations(attacker, target Combatant, attackDistance int) []Location {
 	targetLoc := target.Mobile().Location()
 	attackerLoc := attacker.Mobile().Location()
 	if attackDistance > 1 {
 		if boundsOverlap(boundsOf(attackerLoc, attacker.Size()), boundsOf(targetLoc, target.Size())) {
-			return naiveEntityDestination(attacker.Mobile(), target.Mobile())
+			return []Location{naiveEntityDestination(attacker.Mobile(), target.Mobile())}
 		}
-		return RangedDestination(attacker, target, attackDistance)
+		return []Location{RangedDestination(attacker, target, attackDistance)}
 	}
 	targetBounds := boundsOf(targetLoc, target.Size())
 	size := attacker.Size()
@@ -310,10 +340,15 @@ func combatRouteDestination(attacker, target Combatant, attackDistance int) Loca
 		}
 		return dy
 	}
-	var best, fallback Location
-	bestOK, fallbackOK := false, false
-	bestDist, fallbackDist := 1<<30, 1<<30
-	bestBlocked := true
+	type placement struct {
+		loc     Location
+		dist    int
+		blocked bool
+	}
+	var open []placement
+	var fallback Location
+	fallbackOK := false
+	fallbackDist := 1 << 30
 	for x := targetBounds.minX - size; x <= targetBounds.maxX+1; x++ {
 		for y := targetBounds.minY - size; y <= targetBounds.maxY+1; y++ {
 			cand := boundsOf(Location{X: x, Y: y, Z: targetLoc.Z}, size)
@@ -327,19 +362,30 @@ func combatRouteDestination(attacker, target Combatant, attackDistance int) Loca
 			if !boundsShareEdge(cand, targetBounds) || !hasOpenSharedEdge(cand, targetBounds, targetLoc.Z) {
 				continue
 			}
-			blocked := combatClipping(x, y, targetLoc.Z) != 0
-			if !bestOK || d < bestDist || (d == bestDist && bestBlocked && !blocked) {
-				best, bestDist, bestBlocked, bestOK = Location{X: x, Y: y, Z: targetLoc.Z}, d, blocked, true
-			}
+			open = append(open, placement{
+				loc:     Location{X: x, Y: y, Z: targetLoc.Z},
+				dist:    d,
+				blocked: combatClipping(x, y, targetLoc.Z) != 0,
+			})
 		}
 	}
-	if bestOK {
-		return best
+	if len(open) > 0 {
+		sort.SliceStable(open, func(i, j int) bool {
+			if open[i].blocked != open[j].blocked {
+				return !open[i].blocked
+			}
+			return open[i].dist < open[j].dist
+		})
+		dests := make([]Location, 0, len(open))
+		for _, p := range open {
+			dests = append(dests, p.loc)
+		}
+		return dests
 	}
 	if fallbackOK {
-		return fallback
+		return []Location{fallback}
 	}
-	return targetLoc
+	return []Location{targetLoc}
 }
 
 // WithinApproachDistance is CombatRange.withinApproachDistance:

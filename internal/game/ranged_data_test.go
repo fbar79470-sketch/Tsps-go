@@ -572,6 +572,42 @@ func TestRangedMethodStartDarkBowFiresTwo(t *testing.T) {
 	}
 }
 
+// TestRangedMethodStartDarkBowOneArrowFlightSliced: a dark
+// bow fired with one arrow flies on the first profile only —
+// TS slices the hit delays to the shot limit before the max
+// (RangedCombatMethod.ts:173), so the ammo drop is not held
+// for the second arrow's slower flight.
+func TestRangedMethodStartDarkBowOneArrowFlightSliced(t *testing.T) {
+	setCombatCycle(t, 100)
+	resetCombatHooks(t)
+	attacker, _ := rangedProjectileTestPlayer(t, "archer", 3000, 3000)
+	target := combatTestNPC(t, 1, 3009, 3000, newCombatFakeDef())
+	old := networkPlayerSource
+	SetNetworkPlayerSource(func() []*Player { return []*Player{attacker} })
+	t.Cleanup(func() { SetNetworkPlayerSource(old) })
+	attacker.Equipment().Set(WeaponSlot, NewItem(11235, 1))
+	attacker.Equipment().Set(AmmunitionSlot, NewItem(892, 1)) // one arrow
+	attacker.GetCombat().SetRangedWeapon(rangedWeaponByItem[11235])
+	attacker.GetCombat().SetAmmunition(rangedAmmunitionByItem[892])
+	t.Cleanup(func() { delete(pendingShots, &attacker.Mobile) })
+	delays := playerHitDelays(&attacker.Mobile, &target.Mobile)
+	if len(delays) != 2 || delays[1] <= delays[0] {
+		t.Fatalf("dark bow delays at distance 9 = %v, want two with the second slower", delays)
+	}
+	RangedMethod.Start(&attacker.Mobile, &target.Mobile)
+	shot, ok := pendingShots[&attacker.Mobile]
+	if !ok {
+		t.Fatalf("no pending shot recorded")
+	}
+	// Sliced: first profile + 1 processing order (NPC target).
+	if want := delays[0] + 1; shot.flightTicks != want {
+		t.Errorf("one-arrow flightTicks = %d, want %d (sliced), unsliced would be %d", shot.flightTicks, want, delays[1]+1)
+	}
+	if shot.amount != 1 {
+		t.Errorf("one-arrow amount = %d, want 1", shot.amount)
+	}
+}
+
 func TestRangedMethodStartFiresNothingWithoutAmmo(t *testing.T) {
 	setCombatCycle(t, 100)
 	resetCombatHooks(t)
