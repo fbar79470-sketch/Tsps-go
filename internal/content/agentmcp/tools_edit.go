@@ -97,9 +97,7 @@ func registerEditTools(s *Server) {
 					"blocksProjectiles": def.IsImpenetrable(),
 					"interactive":       def.HasActions(),
 					"options":           options,
-					// loc-sizes.json is held out (Phase 71a plan §2):
-					// sizes is null, as TS reports with no file.
-					"sizes": nil,
+					"sizes":             rt.seams.LocSizes.SizesOf(args.ID),
 				}, nil
 			})
 		})

@@ -28,6 +28,20 @@ func installAgentMcpSeams(world *game.World, adapter *worldAdapter, loginDeps *s
 	} else if ix, err := agentmcp.ParseTransports(raw); err == nil {
 		transports = ix
 	}
+	// Loc model sizes (Phase 72b): the approved
+	// loc-sizes.json import; AGENT_MCP_LOC_SIZES_FILE
+	// overrides the path (TS parity). A missing file
+	// reads as TS's absent file (sizes answer null).
+	var locSizes *agentmcp.LocSizes
+	sizesFile := os.Getenv("AGENT_MCP_LOC_SIZES_FILE")
+	if sizesFile == "" {
+		sizesFile = filepath.Join("data", "definitions", "loc-sizes.json")
+	}
+	if raw, err := os.ReadFile(sizesFile); err == nil {
+		if parsed, err := agentmcp.ParseLocSizes(raw); err == nil {
+			locSizes = parsed
+		}
+	}
 	agentmcp.SetSeams(agentmcp.Seams{
 		World:        world,
 		LoginDeps:    loginDeps,
@@ -40,6 +54,7 @@ func installAgentMcpSeams(world *game.World, adapter *worldAdapter, loginDeps *s
 		Prompts:      prompts,
 		Shops:        shops,
 		Transports:   transports,
+		LocSizes:     locSizes,
 		Replacements: replacements,
 		Regions:      regions,
 	})

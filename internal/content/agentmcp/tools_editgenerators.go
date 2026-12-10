@@ -257,11 +257,20 @@ func planHouse(style *editStyle, styleName string, x, y, width, height, storeys 
 	}
 	// An upper plane's stored height is its gap above the plane
 	// below; left unset the client uses 240. Storeys stand on
-	// the walls and roof rings on each other. The gaps are the
-	// loc-sizes defaults (wall 37, roof 12) while that import
-	// is held out (PHASE71A_PLAN §2). Corners are heights too,
-	// so the row and column beyond the footprint get them.
-	const wallGap, roofGap = 37, 12
+	// the walls and roof rings on each other: the gaps are the
+	// wall's and roof slope's measured heights in eighths
+	// (defaults 37/12 when unmeasured). Corners are heights
+	// too, so the row and column beyond the footprint get them.
+	wallGap := 37
+	if size, ok := rt.seams.LocSizes.SizeOf(style.Wall, 0); ok {
+		wallGap = (size.Height + 4) / 8
+	}
+	roofGap := 12
+	if roofID != nil {
+		if size, ok := rt.seams.LocSizes.SizeOf(*roofID, 12); ok && size.Height != 0 {
+			roofGap = (size.Height + 4) / 8
+		}
+	}
 	lastPlane := storeys
 	if roof && roofID != nil {
 		lastPlane = 3

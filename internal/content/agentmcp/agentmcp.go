@@ -51,14 +51,13 @@ func playerFromPayload(payload any) *game.Player {
 	return nil
 }
 
-// NewToolServer builds the MCP server with all 85 tools
+// NewToolServer builds the MCP server with all 86 tools
 // registered: the 41 Phase 70 core tools (Session 3, World 14,
 // Travel 1, Dialogue 4, Bank 3, Shop 3, Social 6, Testing 7),
 // the 36 Phase 71a tools (Edit 7, EditBuild 5, EditNpcs 5,
 // EditStyles 3, EditTemplates 4, EditGenerators 3, EditTerrain
-// 5, Cache 4), and the 8 Phase 71b tools (Load 3, Perf 3,
-// Vision 2). EditSizes' find_similar_locs is held out pending
-// Tyler's loc-sizes.json import decision (PHASE71A_PLAN §2);
+// 5, Cache 4), the 8 Phase 71b tools (Load 3, Perf 3,
+// Vision 2), and Phase 72b's find_similar_locs (EditSizes).
 // QuestHelper's 3 tools are excluded (unported Java-bridge
 // runtime).
 func NewToolServer() *Server {
@@ -82,6 +81,7 @@ func NewToolServer() *Server {
 	registerLoadTools(s)
 	registerPerfTools(s)
 	registerVisionTools(s)
+	registerEditSizeTools(s)
 	return s
 }
 

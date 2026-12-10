@@ -332,6 +332,45 @@ func pointsSchema(desc string, min, max int) map[string]any {
 	return m
 }
 
+// captureSizeWarnings reports the wall's measured size
+// and warns about pieces that stand side by side with
+// it but are much taller or shorter — usually the
+// capture picked a neighbour's piece (capture_style).
+func captureSizeWarnings(style *editStyle) (any, []string) {
+	sizeWarnings := []string{}
+	size, ok := rt.seams.LocSizes.SizeOf(style.Wall, 0)
+	if !ok {
+		return nil, sizeWarnings
+	}
+	for _, role := range []struct {
+		name  string
+		shape int
+		id    *int
+	}{
+		{"corner", 2, style.Corner},
+		{"post", 3, style.Post},
+		{"diagonal", 9, style.Diagonal},
+		{"door", 0, style.Door},
+		{"gate", 0, style.Gate},
+	} {
+		if role.id == nil {
+			continue
+		}
+		roleSize, ok := rt.seams.LocSizes.SizeOf(*role.id, role.shape)
+		if !ok {
+			continue
+		}
+		diff := roleSize.Height - size.Height
+		if diff < 0 {
+			diff = -diff
+		}
+		if diff > 48 {
+			sizeWarnings = append(sizeWarnings, fmt.Sprintf("%s %d is %d tall, the wall %d", role.name, *role.id, roleSize.Height, size.Height))
+		}
+	}
+	return size, sizeWarnings
+}
+
 func registerEditStyleTools(s *Server) {
 	tool(s, "capture_style",
 		"Read a building's wall pieces by role into a style for build_wall and the generators: wall (shape 0), corner (shape 2, falls back to wall), post (shape 3), diagonal (shape 9), door and gate (interactive shape-0 locs named Door/Gate), floor (most common overlay), roof (most common roof piece, any plane), window (most common wall decoration, shape 4: usually the window frames). Most common piece wins each role; pass roles to override a guess. Other shape-0 pieces come back as variants (windows, decorated walls) to assign by hand after a screenshot.",
@@ -484,9 +523,7 @@ func registerEditStyleTools(s *Server) {
 				if err := writeStyles(styles); err != nil {
 					return nil, err
 				}
-				// wallSize/sizeWarnings need loc-sizes.json,
-				// held out pending Tyler's import decision
-				// (PHASE71A_PLAN §2): TS absent-file behavior.
+				wallSize, sizeWarnings := captureSizeWarnings(style)
 				return map[string]any{
 					"name":         args.Name,
 					"about":        style.About,
@@ -501,8 +538,8 @@ func registerEditStyleTools(s *Server) {
 					"roof":         style.Roof,
 					"window":       style.Window,
 					"variants":     style.Variants,
-					"wallSize":     nil,
-					"sizeWarnings": []string{},
+					"wallSize":     wallSize,
+					"sizeWarnings": sizeWarnings,
 				}, nil
 			})
 		})

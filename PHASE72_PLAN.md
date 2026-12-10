@@ -246,3 +246,75 @@ world; ground-item drop; sound sender.
   TestResolveTranscriptMorphDefinitionIndex).
   Commit 2 stashed (phase72b-wip) for the commit-1
   suite/race; commit-1 build/vet/gofmt/CGO clean.
+
+## Completion (2026-12-09)
+
+Scope landed in two local commits (parent pushes +
+archives):
+
+- Commit 1 `ac943c2` — "Phase 72: Four quests
+  (Cook's Assistant, Witch's Potion, Druidic
+  Ritual, Rune Mysteries) (7107 tests)".
+  Serialized suite: 7,107 tests (5,786 top-level
+  + 1,321 subtests), 60 packages, 0 failures
+  (~/workspace/phase72-suite1.log; first run
+  restart-interrupted at 38/60 packages and
+  re-run in full). Race: clean 60/60, no data
+  races (~/workspace/phase72-race1.log).
+  build/vet/gofmt/CGO_ENABLED=0 clean.
+- Commit 2 — "Phase 72b: loc-sizes tools (7114
+  tests)". Serialized suite: 7,114 tests (5,793
+  + 1,321), 60 packages, 0 failures
+  (~/workspace/phase72-suite2.log). Race: clean
+  60/60 (~/workspace/phase72-race2.log).
+  build/vet/gofmt/CGO_ENABLED=0 clean.
+  loc-sizes.json: 2,214,247 B, SHA-256
+  8009d57ba03ffcb1305984b8e0e568538abaa41197ae0bd44016042dd3497274
+  (verified before copy, hash-pinned by test).
+
+Live legs (AgentMcp, /home/hatch/smoke72/, fresh
+server per leg; RESULT lines in
+smoke72-<leg>-run1.log):
+
+- cooks PASS — 11 checks, 0 failures (range
+  refuses before, accepts after; stage persists
+  across relogin; QP/XP land).
+- witchs PASS — 14 checks, 0 failures (rat-tail
+  drop live on rat 2854 with set_npc_hitpoints;
+  cauldron drink completes).
+- druidic PASS — 21 checks, 0 failures
+  (Herblore refuses before, Clean works after;
+  four dips at Cauldron of Thunder 2893,9831).
+- rune PASS — 28 checks, 0 failures (Aubury
+  teleport refused before, lands at the essence
+  mine after; talisman persists across relogin).
+- regression PASS — 11 checks, 0 failures
+  (login_observe + Doric's Quest end-to-end).
+- locsizes PASS — 12 checks, 0 failures (86
+  tools, find_similar_locs real matches + error
+  strings, describe_object sizes, capture_style
+  wallSize, build_house wall gap 30 from a
+  240-tall wall via describe_tile height).
+
+Engine fix (commit 1): ResolveTranscript leads
+the dialogue index lookup with the
+morph-resolved DefinitionID. Sedridor 5034 and
+Aubury 2886 are varp-63 morph placeholders
+indexed under 11432/11434; before the fix,
+Talk-to fell back to the standard-before
+variant and Rune Mysteries could not progress
+past stage 1 live. Regression test:
+TestResolveTranscriptMorphDefinitionIndex.
+
+Residuals (PORT_STATUS gap 56): BottomlessMilk-
+Bucket unported (hooks emitted, unanswered);
+One Small Favour / Temple of the Eye guards
+ported in shape, quests unported; dialogue
+recovery/partial paths unit-covered only
+(Cook's partial hand-overs, Witch's some/none
+variants, Druidic dip refusal, Rune Mysteries
+lost-item/full-inventory/doubted/tea paths,
+withheld-XP reward); morph NPCs beyond
+Sedridor/Aubury not individually live-driven.
+Content rows stay 57 of 577. AgentMcp 86/86
+(QuestHelper's 3 tools remain excluded).

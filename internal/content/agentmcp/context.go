@@ -43,6 +43,7 @@ type Seams struct {
 	Prompts     *game.MultiChatboxPrompt
 	Shops       *game.ShopManager
 	Transports  *TransportIndex
+	LocSizes    *LocSizes
 
 	// Phase 71a (Edit* + Cache): the region-replacement manager
 	// terrain commits register with, and the native (unwrapped)
