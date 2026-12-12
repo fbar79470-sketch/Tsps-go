@@ -8604,6 +8604,32 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (i) No full OSRS parity claimed. Content
     rows unchanged (engine phase).
 
+58. Phase 74 (NPC region gating, Tyler ordered 2026-12-11
+    ahead of diaries): ActiveRegionIndex ported in full
+    (radius 1, 64x64 regions, 3x3 block per player, 15-minute
+    last-active history); occupant buckets maintained on
+    spawn/despawn/every SetLocation; process_npcs, reset, and
+    sync buckets cover the collected active set (buckets +
+    boat decks + carryover + combatActiveNpcs, index-sorted);
+    refresh on login/logout/boundary crossing/boat-square
+    change; unwatched bots do not wake regions, admin-driven
+    bots and headless/load players do; wander gate and
+    barrage pool (getNpcsNear) wired; onActiveRegionsUpdated
+    hub family landed (79/108, `Api.On*` 83). Perf at full
+    ~31k population, one player: process_npcs 54.5 -> 0.62
+    ms avg, tick 73.8 -> 1.59 ms avg. Residuals: (a)
+    CrossFloor allPlanes=false (plugin unported). (b) The
+    npcsAddedThisCycle skip is preserved over TS's literal
+    bucket flow. (c) Tile-occupant index not ported. (d)
+    getNpcsNear wired only for barrage; other TS consumers
+    (AgentMcp internals, adventure paths, pyramid, Burthorpe,
+    skullball) unported. (e) NPC HP regen unported, so a
+    damaged NPC's carryover lasts until heal/death where TS
+    heals out of it. (f) Content All() scans (farming/hunter
+    npcsFunc, AgentMcp observe) stay ungated, matching TS.
+    (g) No full OSRS parity claimed. Content rows unchanged
+    (engine phase).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

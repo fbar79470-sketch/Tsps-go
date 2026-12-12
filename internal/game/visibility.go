@@ -36,18 +36,17 @@ import (
 //     for sync-area purposes, so people aboard and ashore see
 //     each other; an actor on a boat the viewer cannot see is
 //     hidden (BoatManager.ts:179-185, 227-238).
-//   - Region gating: PROCESS_NPCS_BY_ACTIVE_REGIONS / the active-region
-//     index is NOT STARTED, so activeNpcsForUpdate is every registered
-//     NPC, matching the existing processNPCs/resetNPCs behavior.
-//     RebuildUpdateBuckets scans the live lists, which naturally covers
-//     the npcsAddedSinceLastCollection reconciliation in TS
-//     (World.ts:521-532) — there is no separate pending set in Go.
+//   - Region gating IS ported (active_regions.go):
+//     activeNpcsForUpdate is the region-collected set, and
+//     RebuildUpdateBuckets files that set plus the
+//     npcsAddedSinceLastCollection reconciliation (World.ts:
+//     521-532).
 //   - staysInViewWhenPlaced is always false: exact-move, transparency,
 //     and telejump state do not exist in Go.
 //   - No pet special-case (World.ts:836-852) and no owner-only check:
 //     there is no attributes/pets system and no NPC ownership in Go.
-//   - getNpcsNear (World.ts:707-724) is NOT ported: it needs the region
-//     occupant index (npcRegionOccupants), which is NOT STARTED.
+//   - getNpcsNear (World.ts:712-724) is ported as World.NPCsNear
+//     (active_regions.go) over the region occupant index.
 
 // updateBucketKey returns the update-bucket key for a tile: `z:(x>>3):(y>>3)`.
 // World.ts:270-272 (getUpdateBucketKey). Go's >> on ints is an arithmetic
@@ -73,17 +72,15 @@ func addToUpdateBucket[T any](buckets map[string][]T, loc Location, entity T) {
 }
 
 // RebuildUpdateBuckets clears both update-bucket maps and refiles every
-// registered player and every registered visible NPC, in list (index)
-// order. World.ts:517-546 (rebuildUpdateBuckets).
+// registered player and every visible NPC in the region-collected
+// active set, in list (index) order. World.ts:517-546
+// (rebuildUpdateBuckets).
 //
-// TS files NPCs from activeNpcsForUpdate (the region-collected set,
-// reconciled with npcsAddedSinceLastCollection); region gating is NOT
-// STARTED in Go, so every registered NPC is filed — the same set
-// processNPCs processes and resetNPCs resets. Because the rebuild scans
-// the live lists, NPCs registered earlier in this same tick are included
-// in this tick's sync (the TS reconciliation's purpose, World.ts:518-520)
-// with no separate pending set. Invisible NPCs are excluded, as in TS
-// (World.ts:542: `!npc.isVisible?.()` skips the NPC).
+// NPCs registered after this tick's collection (during mechanics
+// or player turns) join the active set here when their root
+// location is active, so they appear in this tick's sync without
+// an extra mechanics turn (World.ts:518-532). Invisible NPCs are
+// excluded, as in TS (World.ts:542).
 //
 // Tick-goroutine-only; callers must run this before the Nearby/Update
 // methods each tick (World.Process does, in phase order).
@@ -98,10 +95,30 @@ func (w *World) RebuildUpdateBuckets() {
 	} else {
 		clear(w.npcUpdateBuckets)
 	}
+	w.ensureRegionGating()
+	if len(w.npcsAddedSinceLastCollection) > 0 {
+		active := make(map[*NPC]struct{}, len(w.activeNPCsForUpdate))
+		for _, n := range w.activeNPCsForUpdate {
+			active[n] = struct{}{}
+		}
+		for n := range w.npcsAddedSinceLastCollection {
+			loc := w.rootLocationOf(&n.Mobile)
+			if n.IsRegistered() && w.activeRegions.IsLocationActive(loc.X, loc.Y, loc.Z) {
+				active[n] = struct{}{}
+			}
+		}
+		merged := make([]*NPC, 0, len(active))
+		for n := range active {
+			merged = append(merged, n)
+		}
+		sort.Slice(merged, func(i, j int) bool { return merged[i].Index < merged[j].Index })
+		w.activeNPCsForUpdate = merged
+		clear(w.npcsAddedSinceLastCollection)
+	}
 	w.players.ForEach(func(p *Player) {
 		addToUpdateBucket(w.playerUpdateBuckets, w.rootLocationOf(&p.Mobile), p)
 	})
-	for _, n := range w.npcs.All() {
+	for _, n := range w.activeNPCsForUpdate {
 		if !n.Visible {
 			continue
 		}

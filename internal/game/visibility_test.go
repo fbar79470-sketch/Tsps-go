@@ -126,10 +126,13 @@ func TestCollectFromBucketsOrderBudgetAndFilter(t *testing.T) {
 func TestRebuildUpdateBuckets(t *testing.T) {
 	w := newTestWorld()
 	a := addPlayerDirect(t, w, "a", Location{X: 100, Y: 100, Z: 0})
+	a.Session = newFakeSession() // wakes its regions (region gating)
 	b := addPlayerDirect(t, w, "b", Location{X: 108, Y: 100, Z: 0})
 	vis := addNPCDirect(t, w, 1, Location{X: 100, Y: 100, Z: 0}, true)
 	inv := addNPCDirect(t, w, 2, Location{X: 100, Y: 100, Z: 0}, false)
 
+	w.RefreshActiveRegions()
+	w.activeNPCsForUpdate = w.collectActiveNPCsForUpdate()
 	w.RebuildUpdateBuckets()
 	if !containsPlayer(w.playerUpdateBuckets["0:12:12"], a) {
 		t.Fatal("player a must be bucketed at 0:12:12")
@@ -146,6 +149,8 @@ func TestRebuildUpdateBuckets(t *testing.T) {
 
 	// Rebuild clears stale entries: move a to a new chunk and rebuild.
 	a.Loc = Location{X: 200, Y: 200, Z: 0}
+	w.RefreshActiveRegions()
+	w.activeNPCsForUpdate = w.collectActiveNPCsForUpdate()
 	w.RebuildUpdateBuckets()
 	if _, ok := w.playerUpdateBuckets["0:12:12"]; ok {
 		t.Fatal("old bucket must be gone after rebuild (no stale entries)")
@@ -278,8 +283,12 @@ func TestNearbyNPCsSortRadiusAndViewDistance(t *testing.T) {
 	if !containsNPC(w.NearbyNPCsForUpdate(obs), ring2) {
 		t.Fatal("radius floor 2 must keep the ring-2 NPC as a candidate at npcViewDistance 1")
 	}
-	// Widened NPC view distance reaches far chunks.
-	farNPC := addNPCDirect(t, w, 6, Location{X: 200, Y: 100, Z: 0}, true)
+	// Widened NPC view distance reaches far chunks. The far
+	// NPC stays inside the observer's active-region block
+	// (region x=2, radius 1 from region 1): beyond it, region
+	// gating excludes the NPC from sync at any view distance,
+	// as in TS.
+	farNPC := addNPCDirect(t, w, 6, Location{X: 190, Y: 100, Z: 0}, true)
 	w.RebuildUpdateBuckets()
 	if containsNPC(w.NearbyNPCsForUpdate(obs), farNPC) {
 		t.Fatal("far NPC must not be collected at npcViewDistance 1")

@@ -199,6 +199,10 @@ func installPluginWorldSeams(hub *plugins.Hub, world *game.World) {
 		return
 	}
 	hub.SetCycleSource(world.ProcessCycle)
+	hub.SetActiveRegionSnapshotSource(world.ActiveRegionSnapshot)
+	world.Hooks.OnActiveRegionsUpdated = func(snapshot game.ActiveRegionSnapshot) {
+		hub.EmitActiveRegionsUpdated(snapshot)
+	}
 	world.Hooks.PlayerProcess = func(p *game.Player, cycle int64) {
 		_ = cycle // See above: the event carries no cycle.
 		hub.EmitPlayerProcess(&plugins.PlayerProcessEvent{Player: p})

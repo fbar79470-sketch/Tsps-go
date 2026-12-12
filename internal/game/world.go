@@ -136,6 +136,13 @@ type WorldHooks struct {
 	// per-hook panics itself, so a throwing content hook never
 	// reaches the recover.
 	PlayerProcess func(p *Player, cycle int64)
+
+	// OnActiveRegionsUpdated runs after every active-region
+	// refresh with the new snapshot (TS:
+	// PluginManager.emitActiveRegionsUpdated, World.ts:904).
+	// The plugin hub is wired behind this hook by the
+	// coordinator. Nil runs nothing.
+	OnActiveRegionsUpdated func(snapshot ActiveRegionSnapshot)
 }
 
 // World is the Go form of the static World class in game/World.ts: the
@@ -154,14 +161,14 @@ type WorldHooks struct {
 // Hooks, ProcessCycle reads during a tick) is tick-goroutine-only.
 //
 // NOT STARTED in World: ground items (behind Hooks.GroundItems),
-// active-region index, tile/npc occupant tracking, boats, shops,
+// tile/npc occupant tracking, boats, shops,
 // and persistence (savePlayers). Game objects ARE ported: the
 // ObjectRegistry (see objects.go) holds the MapObjects tile/owner
 // maps and the ObjectManager world indexes, reachable through
 // GameObjects(). Update buckets and visibility/local lists ARE
-// ported (see visibility.go); region gating of the NPC set they
-// cover is NOT STARTED,
-// so the bucketed NPC set is every registered NPC. Save-all-on-tick-error is
+// ported (see visibility.go), and NPC region gating IS ported
+// (see active_regions.go): mechanics, reset, and sync buckets
+// cover the region-collected active set. Save-all-on-tick-error is
 // the coordinator's job behind the Engine's OnTickError hook.
 type World struct {
 	spawn   Location
@@ -265,6 +272,17 @@ type World struct {
 	playerUpdateBuckets map[string][]*Player
 	npcUpdateBuckets    map[string][]*NPC
 
+	// Region gating state (see active_regions.go): the
+	// active-region index, NPC region occupant buckets, the
+	// last collected active NPC set, the combat-active
+	// exception set, and NPCs registered since the last
+	// collection (sync reconciliation). Tick-goroutine-only.
+	activeRegions                *ActiveRegionIndex
+	npcRegionOccupants           map[mapSquareKey]map[*NPC]struct{}
+	activeNPCsForUpdate          []*NPC
+	combatActiveNPCs             map[*NPC]struct{}
+	npcsAddedSinceLastCollection map[*NPC]struct{}
+
 	// Hooks fills unported phases and observes world events. See
 	// WorldHooks. It may be assigned before the first Process call;
 	// mutating it mid-tick is not safe.
@@ -311,6 +329,15 @@ func NewWorld(spawn Location) *World {
 	w.areas = NewAreaManager()
 	w.equipmentEffects = NewEquipmentEffects()
 	w.perf = &ServerPerf{}
+	// Region gating: NPC registration files the NPC in its
+	// region bucket (the MobileList onAdded/onRemoved
+	// callbacks TS constructs its lists with, World.ts:45-56).
+	// The player list's callbacks stay free for the
+	// coordinator (login index notify); player refresh
+	// triggers run in the queue drains, as in TS.
+	w.ensureRegionGating()
+	w.npcs.OnAdded = w.registerNPCPosition
+	w.npcs.OnRemoved = w.unregisterNPCPosition
 	return w
 }
 
@@ -750,6 +777,7 @@ func (w *World) drainAddPlayers() {
 	batch := w.addPlayerQueue[:take]
 	w.addPlayerQueue = w.addPlayerQueue[take:]
 	w.queueMu.Unlock()
+	activeRegionsChanged := false
 	for _, p := range batch {
 		if p == nil {
 			continue
@@ -778,11 +806,30 @@ func (w *World) drainAddPlayers() {
 		// creates a bare registry for a zero World; a bare
 		// registry applies identity.
 		p.equipmentEffects = w.EquipmentEffects()
+		// Region gating hooks: map-square crossings refresh
+		// the active regions (World.onPlayerMoved), and the
+		// movement queue's map-square change marks them dirty
+		// (MovementQueue.handleRegionChange). Both skip
+		// unwatched bots, as TS does.
+		p.onMoved = func(prev, next Location) { w.onPlayerMoved(p, prev, next) }
+		if q := p.MovementQueue(); q != nil {
+			q.onRegionChange = func() {
+				if !isUnwatchedBot(p) {
+					w.MarkActiveRegionsDirty()
+				}
+			}
+		}
 		// TS ignores the add result for players (a full list silently
 		// drops the login; the login path checks IsFull first). NPC
-		// spawn activation, tile occupancy deferral, and active-region
-		// refresh are NOT STARTED and intentionally absent here.
+		// spawn activation and tile occupancy deferral are NOT
+		// STARTED and intentionally absent here.
 		w.players.Add(p)
+		if !isUnwatchedBot(p) && p.Session != nil && p.Session.IsOpen() {
+			activeRegionsChanged = true
+		}
+	}
+	if activeRegionsChanged {
+		w.RefreshActiveRegions()
 	}
 }
 
@@ -843,6 +890,7 @@ func (w *World) drainRemovePlayers(cycle int64) {
 	w.queueMu.Unlock()
 
 	amount := 0
+	activeRegionsChanged := false
 	var held []*Player // examined but not ready, in encounter (reverse) order
 	cutoff := len(q)   // entries at indices < cutoff were never examined
 	for index := len(q) - 1; index >= 0; index-- {
@@ -858,6 +906,9 @@ func (w *World) drainRemovePlayers(cycle int64) {
 		cutoff = index
 		amount++
 		if w.Updating || p.ReadyToLeaveWorld(cycle) {
+			if !p.IsBot {
+				activeRegionsChanged = true
+			}
 			// TS emits the disconnect event only for non-bot
 			// registered players (a socket closing after its player
 			// already left queues them again).
@@ -912,6 +963,12 @@ func (w *World) drainRemovePlayers(cycle int64) {
 		w.queueMu.Lock()
 		w.removePlayerQueue = append(survivors, w.removePlayerQueue...)
 		w.queueMu.Unlock()
+	}
+	// After the survivors are re-queued, so held players still
+	// count as queued-for-removal in the refresh predicate, as
+	// in TS (World.ts:1277-1279).
+	if activeRegionsChanged {
+		w.RefreshActiveRegions()
 	}
 }
 
@@ -1039,12 +1096,16 @@ func (w *World) removeNPCGuarded(n *NPC) {
 }
 
 func (w *World) processNPCs(cycle int64) {
-	// TS collects region-active NPCs and runs processNpcMechanics, which
-	// isolates per-NPC failures (World.ts:594-601). Region gating is NOT
-	// STARTED, so every registered NPC is processed — except NPCs
-	// registered this tick, whose first mechanics turn waits until next
-	// tick (World.ts process_npcs phase comment).
-	for _, n := range w.npcs.All() {
+	// One pass per cycle: collect the region-active NPCs, clear
+	// the added-since set, run mechanics on the collected set
+	// (World.ts:1356-1362 process_npcs + processNpcMechanics
+	// :594-601, per-NPC failures isolated). NPCs registered
+	// this tick join sync below, but their first mechanics
+	// turn waits until the next cycle (the TS phase comment;
+	// npcsAddedThisCycle).
+	w.activeNPCsForUpdate = w.collectActiveNPCsForUpdate()
+	clear(w.npcsAddedSinceLastCollection)
+	for _, n := range w.activeNPCsForUpdate {
 		if w.npcsAddedThisCycle[n.Index] {
 			continue
 		}
@@ -1216,10 +1277,9 @@ func (w *World) resetPlayers() {
 }
 
 func (w *World) resetNPCs() {
-	// TS resets only activeNpcsForUpdate (the region-collected set).
-	// Region gating is NOT STARTED, so the foundation resets every
-	// registered NPC. On error TS logs and continues (no logout).
-	for _, n := range w.npcs.All() {
+	// TS resets only activeNpcsForUpdate (the region-collected
+	// set). On error TS logs and continues (no logout).
+	for _, n := range w.activeNPCsForUpdate {
 		func() {
 			defer func() {
 				if r := recover(); r != nil {
