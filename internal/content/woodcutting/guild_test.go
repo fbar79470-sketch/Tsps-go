@@ -238,9 +238,6 @@ func TestGuildGateEntryEast(t *testing.T) {
 	// The east gate's guard stands by the gate, in the
 	// player's local NPCs through a real world update.
 	world := game.NewWorld(game.Location{X: 1658, Y: 3505, Z: 0})
-	// newTestPlayer pre-registers; the world queue must do the
-	// real registration so region gating sees the player.
-	p.SetRegistered(false)
 	guard := game.NewNPC(Gates.Guard, game.Location{X: 1656, Y: 3506, Z: 0})
 	guard.Visible = true
 	world.QueueAddPlayer(p)

@@ -166,8 +166,7 @@
 // separately.)
 //
 // Regions & active-region index — RegionManager loads regions with no hub
-// seam (`onRegionLoaded`); `onActiveRegionsUpdated` IS ported
-// (activeregions.go, phase 74).
+// seam; no active-region index: `onRegionLoaded`, `onActiveRegionsUpdated`.
 //
 // Pathfinding events — PathFinder exists but emits nothing when a path is
 // blocked: `onPathBlocked`, `onPlayerPathBlocked`.
@@ -632,10 +631,7 @@ type hookRegistry struct {
 	// Can-bank-item hooks (see canbankitem.go): the
 	// first-answer gate the bank deposits consult
 	// (PluginManager.ts:1524-1532).
-	canBankItem []hookEntry[*CanBankItemEvent]
-	// Active-regions hooks (see activeregions.go): fired on
-	// every active-region refresh (World.ts:904).
-	activeRegionsUpdated   []hookEntry[*ActiveRegionsEvent]
+	canBankItem            []hookEntry[*CanBankItemEvent]
 	playerAttack           []hookEntry[*PlayerAttackEvent]
 	playerDeath            []hookEntry[*PlayerDeathEvent]
 	playerDeathItemDrop    []hookEntry[*PlayerDeathItemDropEvent]

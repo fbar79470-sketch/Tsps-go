@@ -44,8 +44,8 @@
 // pathfinder.go, routefinding.go, regions.go), wired through
 // Player.OnMovementRequest by the coordinator. Visibility (update
 // buckets and local player/NPC lists) IS ported — see visibility.go —
-// and NPC region gating IS ported (active_regions.go), so mechanics,
-// reset, and sync buckets cover the region-collected active set. Hook fields exist so later milestones can fill World phases
+// but region gating of the NPC set is NOT STARTED, so every registered
+// NPC is bucketed. Hook fields exist so later milestones can fill World phases
 // without editing World.Process. The MovementRequest type and the
 // Player.OnMovementRequest hook exist so decoded walk/gameclick input has
 // somewhere to land; the wired server installs the hook with the

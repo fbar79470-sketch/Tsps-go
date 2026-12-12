@@ -3,8 +3,6 @@ package plugins
 import (
 	"fmt"
 	"log"
-
-	"tsps-go/internal/game"
 )
 
 // HubOptions configures a Hub. All fields are read at NewHub time;
@@ -82,11 +80,6 @@ type Hub struct {
 	// hooks is the hook registry (hooks.go), created in NewHub so
 	// it exists before any registration runs.
 	hooks *hookRegistry
-
-	// activeRegionSnapshotSource answers Api.GetActiveRegionSnapshot
-	// (activeregions.go), installed by the coordinator from the
-	// world's index before ticking starts.
-	activeRegionSnapshotSource func() game.ActiveRegionSnapshot
 
 	// buttonClicks is the simple-click button registry
 	// (buttons.go), created in NewHub. It lives beside the

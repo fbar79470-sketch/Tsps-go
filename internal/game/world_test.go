@@ -214,9 +214,6 @@ func TestWorldCombatHoldDelaysRemoval(t *testing.T) {
 
 func TestWorldNPCRegisteredThisTickWaits(t *testing.T) {
 	w := newTestWorld()
-	// A player at spawn keeps the region active (region
-	// gating); the assertion is the added-this-tick wait.
-	registerPlayer(t, w, "alice")
 	ran := 0
 	n := NewNPC(5, w.Spawn())
 	n.ProcessHook = func(npc *NPC, cycle int64) { ran++ }

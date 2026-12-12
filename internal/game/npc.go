@@ -402,17 +402,6 @@ func (n *NPC) SetHitpoints(hp int) {
 	n.hitpointsSet = true
 }
 
-// CurrentHitpoints returns the NPC's current hitpoints: the
-// assigned value when set, else the definition maximum (the
-// npcCombatant.Hitpoints rule, combatant.go). TS
-// npc.getHitpoints().
-func (n *NPC) CurrentHitpoints() int {
-	if n.Hitpoints != 0 || n.hitpointsSet {
-		return n.Hitpoints
-	}
-	return n.Definition().Hitpoints()
-}
-
 // SetHitpointsLocked sets the hitpoints lock (NPC.ts:1107,
 // setHitpointsLocked). A nil NPC is a no-op.
 func (n *NPC) SetHitpointsLocked(locked bool) {

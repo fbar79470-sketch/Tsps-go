@@ -111,13 +111,6 @@ type NPCMovementCoordinator struct {
 	// that work install `func(n *NPC) { n.GetCombat().Reset() }`
 	// without touching the coordinator.
 	retreatReset func(n *NPC)
-
-	// locationActive answers World.isLocationActive for the
-	// wander gate (NPCMovementCoordinator.ts:52), installed
-	// by World on NPC add. Nil (no world adopted the NPC)
-	// reads active, preserving the pre-region-gating
-	// behavior for directly-driven NPCs.
-	locationActive func(Location) bool
 }
 
 // NewNPCMovementCoordinator returns a coordinator for npc, in
@@ -189,10 +182,12 @@ func (c *NPCMovementCoordinator) inCombat() bool {
 //	and return; updateCoordinator; HOME → maybe wander;
 //	AWAY/RETREATING → walk home.
 //
-// Wandering is gated on the active-region index
-// (NPCMovementCoordinator.ts:52, World.isLocationActive): a
-// carryover NPC processed outside an active region finishes
-// its mechanics but does not start a new wander.
+// The active-region gate on wandering (NPCMovementCoordinator
+// .ts:47, World.isLocationActive) is OMITTED: Go's World
+// processes every registered NPC every tick with no region
+// gating (see world.go processNPCs), so every processed NPC is
+// "active" by the world's own definition, and the gate would
+// always pass. A region-gated world would need the gate back.
 func (c *NPCMovementCoordinator) Process(cycle int64) {
 	if c.radius == 0 && c.state == CoordinateStateHome {
 		return
@@ -220,8 +215,7 @@ func (c *NPCMovementCoordinator) Process(cycle int64) {
 		if queue != nil && queue.IsStepBlocked() {
 			queue.Reset(true)
 		}
-		if (c.locationActive == nil || c.locationActive(c.npc.Location())) &&
-			c.random() < wanderChance {
+		if c.random() < wanderChance {
 			c.wander()
 		}
 	case CoordinateStateAway, CoordinateStateRetreating:

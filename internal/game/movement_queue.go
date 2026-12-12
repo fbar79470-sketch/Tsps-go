@@ -105,11 +105,11 @@ import "time"
 //   - The freeze-bypass step (forceOneStepThroughFreeze): its only
 //     setter is walkStepIgnoringFreeze, which is omitted, so the
 //     branch in process() is absent too.
-//   - World.markActiveRegionsDirty in handleRegionChange: ported
-//     through the onRegionChange hook (see HandleRegionChange);
-//     rebuild detection lives in FlushTick scene-change detection.
-//   - World.onPlayerMoved/onNpcMoved in setLocation: ported
-//     through Mobile.onMoved (see Mobile.SetLocation).
+//   - World.markActiveRegionsDirty in handleRegionChange: no Go
+//     equivalent; rebuild detection lives in FlushTick scene-change
+//     detection (see HandleRegionChange).
+//   - World.onPlayerMoved/onNpcMoved in setLocation: NOT STARTED; see
+//     Mobile.SetLocation.
 
 // MovementOwner is the minimal surface MovementQueue calls on its
 // owner: position, footprint, step directions, the timer
@@ -244,12 +244,6 @@ type MovementQueue struct {
 	collision MovementCollision
 	clipping  CollisionLookup
 	boats     *BoatManager // The world's boat manager, or nil
-	// onRegionChange fires from HandleRegionChange when the
-	// owner's map square changed — World.markActiveRegionsDirty
-	// (MovementQueue.ts:798-800), installed by World on player
-	// add with the unwatched-bot skip. Nil for NPC queues and
-	// unadopted players.
-	onRegionChange func()
 	// in worlds without sailing: the deck walk-to branch
 	// projects onto the main world through it. Installed by
 	// the World (NPC queues) and the coordinator (player
@@ -794,19 +788,13 @@ func (q *MovementQueue) applyWalkRoute(destX, destY int) int {
 // AddCheckpoint stores a routefinder turning point without expanding
 // the segment into tiles. MovementQueue.ts:312-318 (addCheckpoint).
 // It is refused when the owner cannot move or the deque is full.
-// An NPC owner is marked combat-active so region gating keeps
-// processing it while the checkpoint drains
-// (MovementQueue.ts:317); the hook is nil for players.
+// The TS NPC branch (markNpcCombatActive) is omitted: no NPC/combat
+// systems exist, and the queue is player-only this phase.
 func (q *MovementQueue) AddCheckpoint(position Location) {
 	if !q.canMove() || len(q.points) >= maxQueuePoints {
 		return
 	}
 	q.points = append(q.points, movementPoint{position: position, direction: DirNone})
-	if owner, ok := q.owner.(interface{ AsNPC() *NPC }); ok {
-		if npc := owner.AsNPC(); npc != nil && npc.markCombatActive != nil {
-			npc.markCombatActive(true)
-		}
-	}
 }
 
 // SetPursuitCheckpoint replaces the queue with a single
@@ -1214,12 +1202,11 @@ func sign(v int) int {
 // changed when either diff is < 16 or >= 88, or the plane differs.
 // The TS null-population branch (772-775) has no Go form:
 // LastKnownRegion is a value, always populated by NewMobile.
-// On a change, World.markActiveRegionsDirty (798-800) runs
-// through the onRegionChange hook World installs on player add
-// (with the TS unwatched-bot skip); rebuild detection itself
-// lives in FlushTick scene-change detection
-// (internal/session/flush.go), which reads the player's live Loc
-// every tick.
+// World.markActiveRegionsDirty (798-800) has NO Go equivalent: no
+// active-region index exists, and rebuild detection lives in
+// FlushTick scene-change detection (internal/session/flush.go),
+// which reads the player's live Loc every tick. The TS unwatched-bot
+// skip around the dirty-mark is moot for the same reason.
 func (q *MovementQueue) HandleRegionChange() {
 	loc := q.owner.Location()
 	lastKnown := q.owner.GetLastKnownRegion()
@@ -1241,9 +1228,8 @@ func (q *MovementQueue) HandleRegionChange() {
 	}
 	if regionChanged {
 		q.owner.SetLastKnownRegion(loc)
-		if q.onRegionChange != nil {
-			q.onRegionChange()
-		}
+		// World.markActiveRegionsDirty: no Go equivalent; see
+		// the method comment.
 	}
 }
 

@@ -450,16 +450,17 @@ func InstallCombatSources(world *game.World, wilderness *game.Wilderness) {
 	// Barrage secondaries (Phase 45): the world-backed
 	// area-target list behind Hooks.SpellAreaTargets
 	// (MagicCombatMethod.hits). TS draws from the caster's
-	// local players/NPCs (player caster) or World.getNpcsNear
-	// (NPC primary, MagicCombatMethod.ts:167); the NPC pool
-	// now reads the region occupant index (World.NPCsNear,
-	// phase 74), and the player pool scans the world's
-	// players (Go has no local lists). The candidate pool is
-	// same-kind (MagicCombatMethod.ts:150-155): a player
-	// primary draws players, an NPC primary draws NPCs.
+	// local players/NPCs (player caster) or the world near
+	// the target (NPC caster, World.getNpcsNear); Go has no
+	// local lists, so the adapter scans the world's players
+	// and NPCs and keeps only the mobiles within radius of
+	// the primary target. The candidate pool is same-kind
+	// (MagicCombatMethod.ts:150-155): a player primary draws
+	// players, an NPC primary draws NPCs.
 	// CanAttackSecondaryTarget re-checks radius, multi-combat
 	// and policy, so this is a candidate list, not the
-	// verdict.
+	// verdict — the scan is the same shape as the
+	// findCombatNPC/findCombatPlayer fallback scans above.
 	game.Hooks.SpellAreaTargets = func(attacker, target *game.Mobile, radius int) []*game.Mobile {
 		if target == nil {
 			return nil
@@ -473,8 +474,10 @@ func InstallCombatSources(world *game.World, wilderness *game.Wilderness) {
 			}
 			return out
 		}
-		for _, n := range world.NPCsNear(target.Location(), radius, target.PrivateArea()) {
-			out = append(out, &n.Mobile)
+		for _, n := range world.NPCs().All() {
+			if n != nil && n.Location().IsWithinDistance(target.Location(), radius) {
+				out = append(out, &n.Mobile)
+			}
 		}
 		return out
 	}

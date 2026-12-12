@@ -29,11 +29,10 @@
 //     checks, and the 1-tick retaliation task: no
 //     TaskManager access from combat; retaliation uses
 //     combat-local pending state with the same timing.
-//   - setFollowing / faceMobileBriefly / sendAttackTimer /
-//     animations: the receiving systems do not exist in Go
-//     (following exists for NPCs only and is called); the
-//     calls are no-ops. markNpcCombatActive IS ported
-//     (region gating, active_regions.go).
+//   - setFollowing / faceMobileBriefly / markNpcCombatActive
+//     / sendAttackTimer / animations: the receiving systems
+//     do not exist in Go (following exists for NPCs only
+//     and is called); the calls are no-ops.
 //   - Boat-deck, CrossFloor, private-area, duel, and
 //     trading branches: degenerate (same floor, no decks,
 //     no private areas, no duels).
@@ -437,12 +436,9 @@ func (c *Combat) attack(target *Mobile, autoRetaliation bool) {
 		}
 		player.SendVarp(CombatTargetPlayerVarp, index)
 	}
-	// World.markNpcCombatActive(npc, true) (Combat.ts:296):
-	// the hook is installed on NPCs by World; players have
-	// none, matching the TS isNpc() guard.
-	if c.owner.markCombatActive != nil {
-		c.owner.markCombatActive(true)
-	}
+	// World.markNpcCombatActive: skipped (no such registry
+	// in Go; NPC.Process derives combat activity from
+	// HasPendingWork).
 }
 
 // CastSpellOn sets the cast spell and attacks (Combat.castSpellOn).
@@ -938,11 +934,7 @@ func (c *Combat) ClearInteraction(resetAnimation ...bool) {
 		fighter.Player().SendVarp(CombatTargetPlayerVarp, -1)
 	}
 	c.specialAttackQueued = false
-	// World.markNpcCombatActive(npc, attacker != null)
-	// (Combat.ts:690, clearInteraction).
-	if c.owner.markCombatActive != nil {
-		c.owner.markCombatActive(c.attacker != nil)
-	}
+	// World.markNpcCombatActive: skipped (see Attack).
 }
 
 // clearFacePosition clears the face-position target (NPCs
@@ -1155,11 +1147,7 @@ func (c *Combat) clearAttacker() { c.applyAttacker(nil) }
 func (c *Combat) applyAttacker(attacker *Mobile) {
 	c.attacker = attacker
 	c.lastAttackCycle = combatCycle()
-	// World.markNpcCombatActive(npc, attacker != null ||
-	// target != null) (Combat.ts:789, applyAttacker).
-	if c.owner.markCombatActive != nil {
-		c.owner.markCombatActive(attacker != nil || c.target != nil)
-	}
+	// World.markNpcCombatActive: skipped (see Attack).
 }
 
 // ---- Spells / ranged / fight type ----
