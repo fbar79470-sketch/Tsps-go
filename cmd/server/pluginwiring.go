@@ -13,7 +13,6 @@ import (
 	// has no dynamic plugin loading, so registration is
 	// compile-time by design (see internal/plugins/doc.go).
 	_ "tsps-go/internal/content/admincommands"
-	_ "tsps-go/internal/content/agentmcp"
 	_ "tsps-go/internal/content/agilitydispenser"
 	_ "tsps-go/internal/content/bank"
 	_ "tsps-go/internal/content/boltenchanting"

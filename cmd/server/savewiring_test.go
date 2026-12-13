@@ -593,7 +593,7 @@ func TestDisconnectSavesMovedPosition(t *testing.T) {
 }
 
 // TestSkipPersistenceAttributeNeverSaves (Phase 71b): a
-// non-bot holder of bot-skip-persistence (AgentMcp load
+// non-bot holder of bot-skip-persistence (load-test
 // players) is never written by any save path, and its
 // carried entry is still dropped on disconnect.
 func TestSkipPersistenceAttributeNeverSaves(t *testing.T) {

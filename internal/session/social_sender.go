@@ -110,8 +110,8 @@ func (s *Session) SendChatOptions(publicChat, privateChat, tradeChat int) {
 // with the tick, like any other queued packet.
 func (s *Session) SendPrivateMessage(sender *game.Player, message []byte, size int) {
 	text := ucFirstPackedText(strings.ToLower(unpackPackedText(message, size)))
-	// Phase 70: PM lines join the recorded message stream so
-	// AgentMcp observe/status can see them (TS tracking wraps
+	// Phase 70: PM lines join the recorded message stream
+	// (TS tracking wraps
 	// only sendMessage/sendTypedMessage; this is more complete).
 	s.recordMessage(text)
 	from := ""
@@ -136,7 +136,7 @@ func (s *Session) SendPrivateMessage(sender *game.Player, message []byte, size i
 // exists for content, next to the other chat sends.
 func (s *Session) SendSpecialMessage(name string, messageType int, message string) {
 	// Phase 70: channel/clan lines join the recorded message
-	// stream for AgentMcp observability (see SendPrivateMessage).
+	// stream (see SendPrivateMessage).
 	s.recordMessage(message)
 	kind := protocol.ChatKindChannel
 	if messageType == 16 {

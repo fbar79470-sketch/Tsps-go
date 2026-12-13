@@ -114,8 +114,7 @@ type spiritTreesGrownRequest struct {
 // AdvanceTimeRequest is the "agent:advance-time" payload:
 // move one player's farming clock forward by Ms (Patches
 // advanceTime). HandledBy records which content consumed
-// it. Exported in Phase 70: the AgentMcp advance_time tool
-// is the first production emitter (Hunter's birdhouse
+// it. Exported in Phase 70 (Hunter's birdhouse
 // consumer reads the same fields by reflection).
 type AdvanceTimeRequest struct {
 	Player    *game.Player
