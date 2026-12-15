@@ -198,38 +198,38 @@ func (c isolatingAreaCaller) areaLabel(area *game.Area) string {
 
 // fail logs one isolated area-method failure through the hub logger,
 // falling back to log.Default() when none was injected.
-func (c isolatingAreaCaller) fail(method string, area *game.Area, recovered any) {
+func (c isolatingAreaCaller) fail(method string, area *game.Area, recovered any, stack []byte) {
 	logger := c.logger
 	if logger == nil {
 		logger = log.Default()
 	}
-	logger.Printf("[plugins] area %s failed (%s): %v", method, c.areaLabel(area), recovered)
+	logger.Printf("[plugins] area %s failed (%s): %v\n%s", method, c.areaLabel(area), recovered, stack)
 }
 
 // Enter runs area.Enter with isolation (callArea "enter").
 func (c isolatingAreaCaller) Enter(area *game.Area, actor game.AreaActor) {
-	if r := perfTime(c.areaLabel(area), "area:enter", c.areaHandlerName(area, "enter"), func() {
+	if r, stack := perfTime(c.areaLabel(area), "area:enter", c.areaHandlerName(area, "enter"), func() {
 		area.Enter(actor)
 	}); r != nil {
-		c.fail("enter", area, r)
+		c.fail("enter", area, r, stack)
 	}
 }
 
 // Leave runs area.Leave with isolation (callArea "leave").
 func (c isolatingAreaCaller) Leave(area *game.Area, actor game.AreaActor, logout bool) {
-	if r := perfTime(c.areaLabel(area), "area:leave", c.areaHandlerName(area, "leave"), func() {
+	if r, stack := perfTime(c.areaLabel(area), "area:leave", c.areaHandlerName(area, "leave"), func() {
 		area.Leave(actor, logout)
 	}); r != nil {
-		c.fail("leave", area, r)
+		c.fail("leave", area, r, stack)
 	}
 }
 
 // Process runs area.Process with isolation (callArea "process").
 func (c isolatingAreaCaller) Process(area *game.Area, actor game.AreaActor) {
-	if r := perfTime(c.areaLabel(area), "area:process", c.areaHandlerName(area, "process"), func() {
+	if r, stack := perfTime(c.areaLabel(area), "area:process", c.areaHandlerName(area, "process"), func() {
 		area.Process(actor)
 	}); r != nil {
-		c.fail("process", area, r)
+		c.fail("process", area, r, stack)
 	}
 }
 
@@ -238,10 +238,10 @@ func (c isolatingAreaCaller) Process(area *game.Area, actor game.AreaActor) {
 // Go form of the TS null return, meaning the normal map/instance track
 // is retained (see Area.GetMusicTrack).
 func (c isolatingAreaCaller) MusicTrack(area *game.Area, player *game.Player) (track int, ok bool) {
-	if r := perfTime(c.areaLabel(area), "area:getMusicTrack", c.areaHandlerName(area, "getMusicTrack"), func() {
+	if r, stack := perfTime(c.areaLabel(area), "area:getMusicTrack", c.areaHandlerName(area, "getMusicTrack"), func() {
 		track, ok = area.GetMusicTrack(player)
 	}); r != nil {
-		c.fail("getMusicTrack", area, r)
+		c.fail("getMusicTrack", area, r, stack)
 		track, ok = 0, false
 	}
 	return track, ok

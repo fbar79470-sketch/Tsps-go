@@ -1325,19 +1325,20 @@ func (r *hookRegistry) sharedCommands() *game.CommandRegistry {
 // PluginManager.executeHook (PluginManager.ts:429-466) including
 // the perf branch (perf.go): a panicking handler is recovered,
 // logged as "[plugins] <label> hook failed (<pluginName>)" plus
-// the recovered value, and the emit continues with the next
-// hook. A nil logger falls back to log.Default(). PluginContext
+// the recovered value and the panic stack (perfTime captures it
+// inside its recover, so it names the panicking handler), and
+// the emit continues with the next hook. A nil logger falls back to log.Default(). PluginContext
 // enter/exit has no Go equivalent (no thread-locals); the
 // plugin name in the log line carries the same attribution.
 func executeHook[T any](logger *log.Logger, pluginName string, label string, handler func(T), event T) {
-	recovered := perfTime(pluginName, perfProfileName(label), perfHandlerName(handler), func() {
+	recovered, stack := perfTime(pluginName, perfProfileName(label), perfHandlerName(handler), func() {
 		handler(event)
 	})
 	if recovered != nil {
 		if logger == nil {
 			logger = log.Default()
 		}
-		logger.Printf("[plugins] %s hook failed (%s): %v", label, pluginName, recovered)
+		logger.Printf("[plugins] %s hook failed (%s): %v\n%s", label, pluginName, recovered, stack)
 	}
 }
 

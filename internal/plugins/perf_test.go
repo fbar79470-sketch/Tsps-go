@@ -18,7 +18,10 @@ func resetPerfForTest(t *testing.T) {
 
 func TestPluginPerfDisabledRecordsNothing(t *testing.T) {
 	resetPerfForTest(t)
-	recovered := perfTime("P", "login", "handler", func() {})
+	recovered, stack := perfTime("P", "login", "handler", func() {})
+	if stack != nil {
+		t.Fatalf("stack = %s, want nil without a panic", stack)
+	}
 	if recovered != nil {
 		t.Fatalf("recovered = %v, want nil", recovered)
 	}
@@ -31,7 +34,9 @@ func TestPluginPerfRecordAndSnapshot(t *testing.T) {
 	resetPerfForTest(t)
 	globalPluginPerf.enabled.Store(true)
 	perfTime("Alpha", "player_login", "onLogin", func() {})
-	perfTime("Alpha", "player_login", "onLogin", func() { panic("boom") })
+	if recovered, stack := perfTime("Alpha", "player_login", "onLogin", func() { panic("boom") }); recovered == nil || len(stack) == 0 {
+		t.Fatalf("panic run: recovered = %v, stack = %q; want both set", recovered, stack)
+	}
 	perfTime("Alpha", "area:process", "AlphaArea.process", func() {})
 	perfTime("Beta", "player_login", "onLogin", func() {})
 

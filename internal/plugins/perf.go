@@ -4,6 +4,7 @@ import (
 	"math"
 	"reflect"
 	"runtime"
+	"runtime/debug"
 	"sort"
 	"strings"
 	"sync"
@@ -289,20 +290,32 @@ func (a *Api) PluginPerfSnapshot(limit int) []PluginPerfRow {
 }
 
 // perfTime runs fn and, when profiling is on, records its
-// duration. failed reports a recovered panic (the panic value
-// is returned for the caller's logging). While profiling is
-// off this is one atomic load plus the run.
-func perfTime(pluginName, eventName, handlerName string, fn func()) (recovered any) {
+// duration. recovered reports a recovered panic (the panic
+// value is returned for the caller's logging) and stack is
+// the goroutine stack captured inside the recover, which
+// still carries the panicking handler's frames — the caller
+// logs it so a hook failure names its panic site, not just
+// its plugin. While profiling is off this is one atomic load
+// plus the run.
+func perfTime(pluginName, eventName, handlerName string, fn func()) (recovered any, stack []byte) {
 	if !globalPluginPerf.enabled.Load() {
-		defer func() { recovered = recover() }()
+		defer func() {
+			recovered = recover()
+			if recovered != nil {
+				stack = debug.Stack()
+			}
+		}()
 		fn()
-		return nil
+		return nil, nil
 	}
 	started := time.Now()
 	defer func() {
 		recovered = recover()
+		if recovered != nil {
+			stack = debug.Stack()
+		}
 		globalPluginPerf.recordHookTiming(pluginName, eventName, time.Since(started).Nanoseconds(), recovered != nil, handlerName)
 	}()
 	fn()
-	return nil
+	return nil, nil
 }

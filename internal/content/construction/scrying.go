@@ -163,11 +163,12 @@ func (s *shared) scryLogout(ev *plugins.PlayerLogoutEvent) {
 		return
 	}
 	state := raw.(scryState)
-	x, y := 0, 0
-	if s.tables != nil {
-		x, y = s.tables.HouseExit(state.house.Save)
+	// Without tables there is no exit tile; skip the move
+	// rather than dropping the player at (0, 0).
+	if s.tablesOK() && state.house != nil {
+		x, y := s.tables.HouseExit(state.house.Save)
+		game.MovePlayerTo(ev.Player, game.Location{X: x, Y: y, Z: 0})
 	}
-	game.MovePlayerTo(ev.Player, game.Location{X: x, Y: y, Z: 0})
 }
 
 // registerScrying wires the scrying pool

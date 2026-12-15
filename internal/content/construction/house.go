@@ -524,7 +524,7 @@ func (s *shared) releaseHouse(p *game.Player, restoreLocation bool) {
 		delete(activeHouses, p)
 	}
 	delete(s.pendingFurniture, p)
-	if restoreLocation && s.isAllocationLocation(p.Location()) {
+	if restoreLocation && s.tablesOK() && s.isAllocationLocation(p.Location()) {
 		x, y := s.tables.HouseExit(houseStateFor(p))
 		game.MovePlayerTo(p, game.Location{X: x, Y: y, Z: 0})
 	}
@@ -698,7 +698,9 @@ func (s *shared) enterHouse(p *game.Player, buildingMode bool, diaryEntryContext
 	// house (the owner talked to an empty house).
 	s.EnterServantHouse(p, house)
 	s.emitEvent("combat:clear-burn", map[string]any{"target": p})
-	sendVarbit(p, s.tables.HouseLockedVarbit, boolToInt(houseLocked(house)))
+	if s.tablesOK() {
+		sendVarbit(p, s.tables.HouseLockedVarbit, boolToInt(houseLocked(house)))
+	}
 	s.syncHouseOptions(p)
 	s.syncKickOption(p)
 	if via == "options" {
@@ -1378,7 +1380,9 @@ func (s *shared) endAdvert(p *game.Player) {
 		return
 	}
 	delete(s.adverts, p)
-	sendVarbit(p, s.tables.BoardAdvertisingVarbit, 0)
+	if s.tablesOK() {
+		sendVarbit(p, s.tables.BoardAdvertisingVarbit, 0)
+	}
 }
 
 // offerAdvert offers to advertise the player's house when
@@ -1620,14 +1624,19 @@ func (s *shared) exitHouse(p *game.Player, to ...game.Location) {
 	dest := game.Location{}
 	if len(to) > 0 && to[0] != (game.Location{}) {
 		dest = to[0]
-	} else {
+	} else if s.tablesOK() {
 		x, y := s.tables.HouseExit(house.Save)
 		dest = game.Location{X: x, Y: y, Z: 0}
 	}
-	if inst != nil {
-		inst.exit(p, dest)
-	} else {
-		game.MovePlayerTo(p, dest)
+	// Without tables (NoCache mode) there is no exit tile to
+	// resolve; skip the move rather than dropping the player
+	// at (0, 0). The state clears below still run.
+	if dest != (game.Location{}) {
+		if inst != nil {
+			inst.exit(p, dest)
+		} else {
+			game.MovePlayerTo(p, dest)
+		}
 	}
 	s.emitEvent("combat:clear-burn", map[string]any{"target": p})
 	s.syncHouseOptions(p)
@@ -1659,7 +1668,9 @@ func (s *shared) toggleHouseLock(p *game.Player) {
 	locked, _ := save["locked"].(bool)
 	save["locked"] = !locked
 	p.SetAttribute(HOUSE_ATTRIBUTE, save)
-	sendVarbit(p, s.tables.HouseLockedVarbit, boolToInt(!locked))
+	if s.tablesOK() {
+		sendVarbit(p, s.tables.HouseLockedVarbit, boolToInt(!locked))
+	}
 	s.syncHouseOptions(p)
 }
 
@@ -1917,7 +1928,7 @@ func (s *shared) loginHouse(event *plugins.PlayerLoginEvent) {
 	p := event.Player
 	s.houseOptionsOpen[p] = false
 	s.kickVisible[p] = false
-	if s.isAllocationLocation(p.Location()) {
+	if s.tablesOK() && s.isAllocationLocation(p.Location()) {
 		x, y := s.tables.HouseExit(houseStateFor(p))
 		game.MovePlayerTo(p, game.Location{X: x, Y: y, Z: 0})
 		p.SendMessage("Returned from your house after the instance closed.")
