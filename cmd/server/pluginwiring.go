@@ -45,6 +45,7 @@ import (
 	_ "tsps-go/internal/content/runecrafting"
 	_ "tsps-go/internal/content/sailing"
 	_ "tsps-go/internal/content/seekingarrows"
+	_ "tsps-go/internal/content/settings"
 	_ "tsps-go/internal/content/shootingstars"
 	_ "tsps-go/internal/content/shopkeepers"
 	_ "tsps-go/internal/content/slayer"
