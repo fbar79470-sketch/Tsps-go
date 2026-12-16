@@ -365,6 +365,7 @@ type runtime struct {
 	shield        *shield
 	ides          *idesOfMilk
 	corsair       *corsairCurse
+	demonSlayer   *demonSlayer
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).
