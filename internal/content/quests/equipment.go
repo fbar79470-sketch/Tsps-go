@@ -1,0 +1,127 @@
+package quests
+
+import (
+	"tsps-go/internal/game"
+	"tsps-go/internal/plugins"
+)
+
+// Quest-gated equipment (Equipment.Quests.js, 83 lines +
+// data/quest-equipment.json transcribed): items worn or
+// wielded only after their quest. Only rows whose quest
+// is registered in Go are transcribed — Dragon Slayer I
+// and Monkey Madness I — because upstream fails open for
+// a quest the server does not have, so the remaining rows
+// arrive with their quests. The refusal is live OSRS's
+// two lines; pluginConfig quests:equipment-requirements
+// false disables the check; player bots are exempt.
+
+const equipmentRequirementsConfig = "quests:equipment-requirements"
+
+type equipmentRequirement struct {
+	questKey  string
+	questName string
+	message   string
+}
+
+var equipmentRequirements = func() map[int]equipmentRequirement {
+	rows := []struct {
+		key, name string
+		items     []int
+	}{
+		{"dragon_slayer_i", "Dragon Slayer I", []int{
+			1127, 2615, 2623, 23209, 23212, 23215, 23218, 23221,
+			3481, 2661, 2653, 2669, 12470, 12480, 12460,
+			24037, 21892, 22242, 1135, 7370, 7372, 23264,
+		}},
+		{"monkey_madness_i", "Monkey Madness I", []int{4587, 20000}},
+	}
+	out := make(map[int]equipmentRequirement)
+	for _, row := range rows {
+		for _, itemID := range row.items {
+			out[itemID] = equipmentRequirement{questKey: row.key, questName: row.name}
+		}
+	}
+	return out
+}()
+
+// CanEquipRequest is the "quest:can-equip" query payload.
+type CanEquipRequest struct {
+	Player   *game.Player
+	ItemID   int
+	Allow    bool
+	Messages []string
+}
+
+func (rt *runtime) equipmentVerb(p *game.Player, itemID int) string {
+	if src, ok := p.ItemDefinitions().(game.ItemActionSource); ok && src != nil {
+		for _, action := range src.InventoryActions(itemID) {
+			if action == "Wield" {
+				return "wield"
+			}
+		}
+	}
+	return "wear"
+}
+
+func (rt *runtime) checkEquipment(request *CanEquipRequest) {
+	if request == nil || request.Player == nil {
+		return
+	}
+	if rt.api != nil &&
+		rt.api.GetPluginConfig(equipmentRequirementsConfig, true) == false {
+		return
+	}
+	entry, ok := equipmentRequirements[request.ItemID]
+	if !ok || request.Player.IsPlayerBot() {
+		return
+	}
+	quest := rt.byKey[entry.questKey]
+	if quest == nil || quest.IsComplete(request.Player) {
+		return
+	}
+	request.Allow = false
+	if entry.message != "" {
+		request.Messages = []string{entry.message}
+		return
+	}
+	request.Messages = []string{
+		"You have not earned the right to " + rt.equipmentVerb(request.Player, request.ItemID) + " this yet.",
+		"You need to complete the " + entry.questName + " quest first.",
+	}
+}
+
+func (rt *runtime) registerEquipmentGate(api *plugins.Api) {
+	api.OnCanEquip(func(event *plugins.CanEquipEvent) {
+		if event == nil || event.Player == nil {
+			return
+		}
+		request := &CanEquipRequest{
+			Player: event.Player, ItemID: event.Item.ID(), Allow: true,
+		}
+		rt.checkEquipment(request)
+		if request.Allow {
+			return
+		}
+		allow := false
+		event.Allow = &allow
+		for _, message := range request.Messages {
+			event.Player.SendMessage(message)
+		}
+	})
+	api.OnCustomEvent("quest:can-equip", func(payload any) {
+		switch request := payload.(type) {
+		case *CanEquipRequest:
+			rt.checkEquipment(request)
+		case map[string]any:
+			p, _ := request["player"].(*game.Player)
+			itemID := attrInt(request["itemId"])
+			if item, ok := request["item"].(game.Item); ok {
+				itemID = item.ID()
+			}
+			check := &CanEquipRequest{Player: p, ItemID: itemID, Allow: true}
+			rt.checkEquipment(check)
+			request["allow"] = check.Allow
+			request["messages"] = check.Messages
+		}
+	})
+}

@@ -369,6 +369,9 @@ type runtime struct {
 	misthalin        *misthalinMystery
 	dragonSlayer     *dragonSlayer
 	belowIceMountain *belowIceMountain
+	treeGnomeVillage *treeGnomeVillage
+	grandTree        *grandTree
+	monkeyMadness    *monkeyMadness
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).

@@ -76,6 +76,11 @@ type fakeSession struct {
 	chatboxGroup  int
 	npcHeads      []struct{ npcID, uid int }
 	projectiles   []projectileSend
+	objectAnims   []struct{ objID, x, y, z, typ, face, anim int }
+	inventories   []struct {
+		id, capacity int
+		slots        []protocol.ItemSlot
+	}
 	displayStates []struct {
 		uid  int
 		hide bool
@@ -211,6 +216,15 @@ func (s *fakeSession) SendProjectile(start, end game.Location, offset, speed, pr
 	s.projectiles = append(s.projectiles, projectileSend{start, end, speed, projectileID})
 }
 func (s *fakeSession) SendDestination(x, y int) {}
+func (s *fakeSession) SendObjectAnimation(objID, x, y, z, objType, objFace, animID int) {
+	s.objectAnims = append(s.objectAnims, struct{ objID, x, y, z, typ, face, anim int }{objID, x, y, z, objType, objFace, animID})
+}
+func (s *fakeSession) SendInventory(inventoryID, capacity int, slots []protocol.ItemSlot) {
+	s.inventories = append(s.inventories, struct {
+		id, capacity int
+		slots        []protocol.ItemSlot
+	}{inventoryID, capacity, append([]protocol.ItemSlot(nil), slots...)})
+}
 func (s *fakeSession) SendInterfaceDisplayState(uid int, hide bool) {
 	s.displayStates = append(s.displayStates, struct {
 		uid  int
