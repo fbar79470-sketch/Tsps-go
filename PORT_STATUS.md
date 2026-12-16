@@ -8760,6 +8760,55 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     unit-covered incl. seeded venom + special heal).
     Not deployed (Tyler VM down).
 
+62. Phase 78 batch 0 (F2P quest seams, PHASE78_PLAN.md):
+    census of the 24 F2P quests (4 ported, 20 remaining,
+    17,655 upstream LOC; Learning the Ropes registers
+    inert later, Tutorial Island absent — seam S5) and
+    the shared seams, no quest content. S1
+    QuestRewardLamps content (quest-lamps:give + antique
+    lamp rub on xpreward:open; five lamps, combat-or-
+    Prayer restriction on two). S3 hook families
+    onPlayerMapSquareChange (World.onPlayerMoved
+    crossings, bots included), onItemDropPolicy (drop
+    listener emit before the droppable check; handled
+    owns the drop, dropToGround=false clears without
+    landing; item:discarded + DROP_ITEM now fire) and
+    onNpcsInteraction (name-list registration) — hub
+    families 79 -> 82 of 108, Api.On* 83 -> 86. S2
+    QuestScenes factory in the quest runtime (fade
+    overlay 174/script 948, cutscene/minimap varbits,
+    private + instance-copy scenes with source-tile
+    translation and playable-bounds walk-out, actors/
+    locs with opFlags through the object sync, camera,
+    hide/restore tabs with login setup, scene/player-
+    keyed later, recovery attribute + grave-location
+    consumer) on new plumbing (MovementQueue.AddSteps,
+    GameObject opFlags, SendGameframeTabSetup export).
+    S4 book reader (392 two-page + 680 indexed, busy
+    varbit, pagepos, onClose once); Shield/Ides page
+    data arrives with their batches, no verbatim import
+    here. Residuals: (a) scene pet rules
+    (allowSummonPet/barsFollowers) stored, not enforced
+    — no engine reader. (b) gravestones:grave-location
+    has no Go producer yet; consumer registered.
+    (c) Book close-animation reset reads LastAnimation
+    vs TS current animation. (d) Scenes unit-proven
+    only; Goblin Diplomacy + Imp Catcher (batch 2) are
+    the first live consumers. (e) Druidic Ritual leaks
+    onto an F2P world (no F2P filtering in register()).
+    Content rows 66 -> 67 of 577 (QuestRewardLamps;
+    scenes/books/hooks are seams). Verified:
+    build/vet/gofmt clean, CGO-free build clean, full
+    serialized suite 68 packages, 5,935 top-level +
+    1,342 subtests (log
+    ~/workspace/phase78-seams-tests.log; two runs — the
+    first caught the three plugin-catalog lists needing
+    QuestRewardLamps, fixed; the second hit the
+    pre-existing timing flake in
+    TestDisconnectSavesMovedPosition, green isolated
+    and per-package). Not deployed,
+    not pushed (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
