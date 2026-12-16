@@ -9505,6 +9505,65 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     unit-covered. Not deployed (VM down), not
     pushed (parent pushes/archives).
 
+76. Phase 83 batch 1 (Desert Treasure chain plan +
+    Priest in Peril, Waterfall Quest, The Dig Site,
+    PHASE83_PLAN.md): all three quests completable
+    end to end (unit-tested start/progress/complete/
+    reward + access legs), transcribed into Go
+    tables, no verbatim import. Priest in Peril
+    (varp 302, saved stages 10-60, wire 1-61, 1 QP,
+    1,406 Prayer XP, Wolfbane 2952, Morytania
+    access): King Roald/Drezel/guardian variants
+    (Shield of Arrav hand-in yield), door knock +
+    Mysterious Voice, trapdoors, mausoleum gate +
+    golden key, cell gate, coffin seal with blessed
+    water, well murky water, seven monuments +
+    souvenirs, holy barrier, 50-essence hand-in with
+    banked credit and overpay cap, blessing +
+    Wolfbane reclaim, guardian-room area gate, and
+    temple-monk spell combat (weaken/confuse/curse/
+    fire bolt at captured shares, stat drains).
+    Waterfall Quest (varp 65, stages 1-10, 1 QP,
+    13,750 Attack + 13,750 Strength XP, 2 diamonds/
+    2 gold bars/40 mithril seeds, Waterfall Dungeon
+    access): Almera/Hudon/Hadley/Gerald/Golrie
+    variants + chat varbits, Baxtorian book, raft/
+    swim/barrel/tree flood routes, rope-on-rock
+    crossing with owner-only scenery, Golrie crate/
+    gate, tombstone pebble + restricted-items check,
+    amulet/urn, waterfall door, Baxtorian crate/
+    door, 18 pillar runes, statue raise, urn on
+    chalice completion. The Dig Site (varp 131,
+    stages 1-9, 2 QP, 15,300 Mining + 2,000
+    Herblore XP, ancient talisman 681): 25
+    Thieving/10 Herblore/10 Agility start gate,
+    letter stamp/deliver loop + re-issue, three
+    student certificates, researcher/Terry/curator/
+    guide/workmen/Doug variants, Terry compound ->
+    talisman, tea panning permission (varbit 2544),
+    tray mud reward table, teddy bush. Content
+    unchanged 74 of 577; quests 29 -> 32 of 193.
+    Gaps: no walk-route seam, so an ordinary walk
+    click does not cancel the rope crossing (object/
+    item/NPC/logout/death cancels do); tombstone
+    restricted-items check needs real item
+    definitions (fake test defs cannot trigger it);
+    Dig Site exams are sign-the-certificate and the
+    digging/winch minigames are not simulated
+    (upstream gaps carried); monk cast shares are
+    captured approximations; panning point claims
+    by definition name (loc id not in upstream
+    quest file). Verified: build/vet/gofmt clean,
+    CGO-free build clean, full serialized suite 75
+    packages, 6,070 top-level + 1,342 subtests
+    pass, 0 fail (log
+    ~/workspace/phase83-batch1-tests.log; first run
+    caught three stale registry-order/count
+    assertions, fixed and re-run in full), race
+    clean on quests. No live leg (VM down; quest
+    routes unit-covered). Not deployed (VM down),
+    not pushed (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
