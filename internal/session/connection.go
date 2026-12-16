@@ -143,7 +143,6 @@ var immediateOpcodes = map[byte]bool{
 	protocol.ClientCharacterCreate: true,
 	protocol.ClientCharacterDelete: true,
 	protocol.ClientHandshake:       true,
-	protocol.ClientPluginMessage:   true,
 	protocol.ClientMovementInput:   true,
 	protocol.ClientLogout:          true,
 }
@@ -371,9 +370,9 @@ func (c *Connection) dispatchImmediateLocked(packet protocol.Packet) {
 		// capabilities reach enterWorld.
 		_ = c.enterWorldLocked(clientType, capabilities)
 	case protocol.ClientPluginMessage:
-		// Dropped: no plugin system. TS rate-limits (64/s) and emits
-		// network:plugin-message, replying "unavailable" when
-		// unhandled; neither exists here.
+		// Pre-login only (entered connections queue it as a turn
+		// packet for the listeners dispatch, which emits
+		// network:plugin-message): dropped, TS guards on player.
 	case protocol.ClientMovementInput:
 		// Dropped: no player:movement-input event system yet. TS also
 		// ignores it while trading.

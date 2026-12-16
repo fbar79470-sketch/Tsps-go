@@ -126,10 +126,6 @@ func TestHandleRecognizedOpcodes(t *testing.T) {
 		{"widget action high", protocol.ClientWidgetAction, zeros(21), ReasonNoAction},
 		{"widget target", protocol.NativeIfButtont, zeros(16), ReasonWidgetTarget},
 		{"local trigger", protocol.NativeIfTriggeroplocal, append([]byte{0, 12}, zeros(12)...), ReasonNoAction},
-
-		{"varp transmit unported 44", protocol.ClientVarpTransmit, []byte{0, 44, 0, 0, 0, 0}, ReasonVarpTransmitOther},
-		{"varp transmit unported 171", protocol.ClientVarpTransmit, []byte{0, 171, 0, 0, 0, 0}, ReasonVarpTransmitOther},
-		{"varp transmit audio varp", protocol.ClientVarpTransmit, []byte{0, 0, 0, 0, 0, 1}, ReasonVarpTransmitOther},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -547,11 +543,9 @@ func TestHandleVarpTransmitToggle(t *testing.T) {
 }
 
 // TestHandleVarpTransmitOtherVarpIDs pins that every varpId other
-// than 173, 43 and 172 decode-drops with the named reason, changes
-// nothing, and sends no packet — the packet IS recognized and
-// decoded, never "unrecognized". (43 and 172 act now — combat style
-// and auto-retaliate — pinned by TestHandleVarpTransmitCombatStyle
-// and TestHandleVarpTransmitAutoRetaliate.)
+// than 173, 43 and 172 still acts: player:varp-transmit emits and
+// applyAudioSettingFromClient runs (Settings port), changing no
+// run state and sending no run-energy packet.
 func TestHandleVarpTransmitOtherVarpIDs(t *testing.T) {
 	for _, varpID := range []int{0, 1, 174, 1000, 65535} {
 		for _, value := range []int32{0, 1, -1} {
@@ -560,7 +554,7 @@ func TestHandleVarpTransmitOtherVarpIDs(t *testing.T) {
 			sess := &recordingSession{}
 			p.Session = sess
 			got := Handle(p, game.TurnPacket{Opcode: protocol.ClientVarpTransmit, Payload: varpPayload(varpID, value)}, 7, Deps{})
-			if got != (Outcome{Recognized: true, Reason: ReasonVarpTransmitOther}) {
+			if got != (Outcome{Recognized: true, Implemented: true}) {
 				t.Errorf("varpId %d value %d: got %+v", varpID, value, got)
 			}
 			if p.IsRunning() {

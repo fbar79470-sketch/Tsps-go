@@ -169,10 +169,10 @@ func TestHandleVarpTransmitAutoRetaliate(t *testing.T) {
 	if !p.GetCombat().AutoRetaliate() {
 		t.Fatal("varp 172 = 0 must enable auto-retaliate")
 	}
-	// An unrelated varp still drops with the named reason.
+	// An unrelated varp acts through the transmit emit + audio apply.
 	got = Handle(p, game.TurnPacket{Opcode: protocol.ClientVarpTransmit, Payload: varpPayload(999, 1)}, 7, Deps{})
-	if got.Reason != ReasonVarpTransmitOther {
-		t.Fatalf("varp 999 reason = %q, want ReasonVarpTransmitOther", got.Reason)
+	if got != (Outcome{Recognized: true, Implemented: true}) {
+		t.Fatalf("varp 999 outcome = %+v, want acted", got)
 	}
 }
 

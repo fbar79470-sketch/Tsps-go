@@ -186,19 +186,15 @@ func (c *Connection) sendBootstrapLocked() {
 	// 2. Default animations (NetworkBuilder.ts:1714).
 	c.sendLocked(protocol.EncodeDefaultAnimations())
 
-	// 3. Gameframe bootstrap (NetworkBuilder.ts:1719-1720). Orbs are
-	// shown: dataOrbsHidden reads varbit 4084, which defaults to 0 in
-	// a fresh PacketSender varp store (getVarp returns 0 for an unset
-	// varp, PacketSender.ts:340-341), and nothing in the Go port sets
-	// it before bootstrap. GAP: the Settings plugin restores a saved
-	// "Show data orbs" off-setting (settings:values) during the
-	// player:login event in TS; without plugins that restore cannot
-	// happen here, so a player who hid their orbs sees them until the
-	// settings milestone lands.
+	// 3. Gameframe bootstrap (NetworkBuilder.ts:1719-1720). Orbs
+	// follow the saved "Show data orbs" setting (varbit 4084 in
+	// settings:values, restored by the Settings plugin at login in
+	// TS before bootstrap reads dataOrbsHidden).
 	attrs := saveAttributes(save)
 	root := resolveGameframeRoot(c.bootstrapClientType, attrs)
 	xpDrops := attributeBool(attrs, "xp-drops:enabled")
-	for _, packet := range protocol.EncodeGameframeBootstrap(username, root, xpDrops, label, true, int(cycle)) {
+	orbsShown := !savedSettingVarbit(attrs, 4084)
+	for _, packet := range protocol.EncodeGameframeBootstrap(username, root, xpDrops, label, orbsShown, int(cycle)) {
 		c.sendLocked(packet)
 	}
 
@@ -809,4 +805,23 @@ func attributeNumber(attrs map[string]json.RawMessage, key string) (float64, boo
 	default:
 		return 0, false
 	}
+}
+
+// savedSettingVarbit reports whether settings:values holds a
+// non-zero "varbit:<id>" (the Settings plugin's saved values).
+func savedSettingVarbit(attrs map[string]json.RawMessage, varbit int) bool {
+	raw, ok := attrs["settings:values"]
+	if !ok {
+		return false
+	}
+	var values map[string]json.RawMessage
+	if json.Unmarshal(raw, &values) != nil {
+		return false
+	}
+	raw, ok = values["varbit:"+strconv.Itoa(varbit)]
+	if !ok {
+		return false
+	}
+	var value float64
+	return json.Unmarshal(raw, &value) == nil && value != 0
 }

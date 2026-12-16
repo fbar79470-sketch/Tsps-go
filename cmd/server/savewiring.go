@@ -660,6 +660,7 @@ func (c *saveCoordinator) buildSnapshot(p *game.Player, base *persist.PlayerSave
 	// literals without a skull). A skulled player therefore
 	// keeps timer + type across the next snapshot and relogin;
 	// an unskulled player writes 0/white over a carried skull.
+	snap.AudioSettings = p.GetAudioSettings()
 	snap.SkullTimer = p.SkullTimer()
 	snap.SkullType = persist.SkullType{IconID: p.SkullType().IconID()}
 	// Poison snapshot (fromPlayer, PlayerSave.ts:764-771): the

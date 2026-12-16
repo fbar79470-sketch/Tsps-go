@@ -24,13 +24,10 @@ import "tsps-go/internal/music"
 // save merge PRESERVES audio settings verbatim (fromPlayer,
 // PlayerSave.ts:758, copies getAudioSettings): no persist change
 // is needed or wanted — Go never mutates the settings after
-// entry, so the preserved save value and the live value agree.
+// entry, the snapshot now writes the live value (savewiring).
 //
-// NOT STARTED: applyAudioSettingFromClient (Player.ts:925-935,
-// the live varp_transmit application at NetworkBuilder.ts:1167
-// plus its "audio:setting-changed" plugin event). setSetting
-// below ports only the validation/storage half TS shares with
-// setAudioSettings; no caller applies live client changes yet.
+// applyAudioSettingFromClient (Player.ts:925-935) is at the end
+// of this file; the varp_transmit dispatch applies it live.
 //
 // TICK-GOROUTINE DISCIPLINE: like the rest of Player, the
 // settings are set once at entry (before the player is queued)
@@ -172,3 +169,27 @@ func (p *Player) GetAudioSettings() map[int]int { return p.audioSettings.get() }
 // calls it once at entry with the save's audioSettings
 // (applyToPlayer, PlayerSave.ts:650).
 func (p *Player) SetAudioSettings(settings map[int]int) { p.audioSettings.set(settings) }
+
+// SetAudioSetting stores one audio varp (setAudioSetting,
+// Player.ts:906-922). Reports whether it was stored.
+func (p *Player) SetAudioSetting(varpID, value int) bool {
+	return p.audioSettings.setSetting(varpID, value)
+}
+
+// ApplyAudioSettingFromClient ports applyAudioSettingFromClient
+// (Player.ts:925-935): store, and announce a change as the
+// "audio:setting-changed" custom event {player, varpId, previous,
+// value} (map payload, the shape other Go emitters use).
+func (p *Player) ApplyAudioSettingFromClient(varpID, value int) bool {
+	previous := p.audioSettings.values[varpID]
+	if !p.audioSettings.setSetting(varpID, value) {
+		return false
+	}
+	next := p.audioSettings.values[varpID]
+	if next != previous && p.EmitCustomEvent != nil {
+		p.EmitCustomEvent("audio:setting-changed", map[string]any{
+			"player": p, "varpId": varpID, "previous": previous, "value": next,
+		})
+	}
+	return true
+}

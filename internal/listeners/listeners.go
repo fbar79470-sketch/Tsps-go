@@ -216,26 +216,11 @@ const (
 	// remaining spell-on-item routes (LunarSpells, the other
 	// EffectSpells) are NOT STARTED.
 	ReasonWidgetTarget DropReason = "spell-on-item handling (MagicOnItem) for a non-alchemy spell — NOT STARTED; the interface-action fallback ran unclaimed"
-	// A varp_transmit (opcode 191) whose varpId is not 43, 172
-	// or 173. The dispatch case (NetworkBuilder.ts lines
-	// 1147-1168) handles varpId 43 through
-	// WeaponInterfaceManager.changeCombatStyle +
-	// BonusManager.update (lines 1152-1154), varpId 172 through
-	// setAutoRetaliate + combat stopAutoRetaliation + sendConfig
-	// (lines 1155-1160), and EVERY varpId through
-	// applyAudioSettingFromClient (line 1167; Player.ts lines
-	// 928-937, backed by the audio-settings store and the
-	// audio:setting-changed plugin event). Varps 43 and 172 act
-	// since phase 26 (combat styles); the audio-setting
-	// application for every varpId, and every other varpId
-	// itself, still need systems that do not exist in Go, so
-	// those transmissions stay named decode-drops. The packet
-	// IS recognized and decoded, so this is a named
-	// decode-drop, never "unrecognized". VarpId 173 is the run
-	// toggle and acts; its audio-setting application is
-	// dropped with the toggle (see the ClientVarpTransmit
-	// case).
-	ReasonVarpTransmitOther DropReason = "requires audio-settings handling or an unported varp — NOT STARTED"
+	// Retained for the reason inventory: varp_transmit is fully
+	// implemented (player:varp-transmit emit, 43/172/173 branches,
+	// applyAudioSettingFromClient for every varpId — Settings
+	// port), so no Handle path returns this anymore.
+	ReasonVarpTransmitOther DropReason = "varp_transmit handling is implemented (Settings port) — retained for the reason inventory"
 	// A varp_transmit run toggle (varpId 173) with no player
 	// attached, and likewise any implemented listener route with no
 	// player. TS guards the dispatch cases on `if (this.player)`
@@ -1256,78 +1241,60 @@ func Handle(p *game.Player, pkt game.TurnPacket, cycle int64, deps Deps) Outcome
 		}
 		return routeInterfaceClose(p, deps, drop, acted, noAction)
 
-	// Run toggle (no listener file: the varp_transmit case inline in
-	// dispatch(), NetworkBuilder.ts lines 1147-1168). Decode runs
-	// first, as TS decodes before dispatch: a malformed payload
-	// drops malformed even with no player attached.
+	// Varp transmit (no listener file: the varp_transmit case inline
+	// in dispatch(), NetworkBuilder.ts:1147-1169): emit
+	// player:varp-transmit {player, varpId, value, handled}; unless
+	// handled, varp 43 changes combat style, 172 auto-retaliate,
+	// 173 the run toggle (+ player:run-toggled), and every varpId
+	// goes through applyAudioSettingFromClient.
 	case protocol.ClientVarpTransmit:
 		msg, err := protocol.DecodeVarpTransmit(pkt.Payload)
 		if err != nil {
 			return malformed(err)
 		}
-		// Combat style (NetworkBuilder.ts lines 1152-1154):
-		// changeCombatStyle + BonusManager.update. Bonuses
-		// compute live through game.ComputeBonuses in Go, so
-		// only the style change runs; the audio-setting
-		// application for this varp (line 1167) still needs the
-		// audio system and stays dropped with it.
-		if msg.VarpID == 43 {
-			if p == nil {
-				return drop(ReasonNoPlayer)
-			}
-			game.ChangeCombatStyle(p, int(msg.Value))
-			return acted()
-		}
-		// Auto-retaliate (NetworkBuilder.ts lines 1155-1160):
-		// setAutoRetaliate + stopAutoRetaliation + sendConfig
-		// echo. The audio-setting application (line 1167) stays
-		// dropped as above.
-		if msg.VarpID == 172 {
-			if p == nil {
-				return drop(ReasonNoPlayer)
-			}
-			game.ApplyAutoRetaliate(p, int(msg.Value))
-			return acted()
-		}
-		if msg.VarpID != 173 {
-			// Every other varpId's audio-setting application
-			// needs the audio system; see
-			// ReasonVarpTransmitOther.
-			return drop(ReasonVarpTransmitOther)
-		}
 		if p == nil {
-			// TS guards the whole case on `if (this.player)`
-			// (NetworkBuilder.ts line 1148): with no player the
-			// toggle is skipped silently. Player.SendRunEnergy
-			// is nil-session-safe but not nil-receiver-safe,
-			// so the guard must come before any method call
-			// on p.
 			return drop(ReasonNoPlayer)
 		}
-		// The toggle, exactly as TS does it
-		// (NetworkBuilder.ts lines 1161-1165): setRunning(value
-		// !== 0 && getRunEnergy() > 0), then sendRunStatus() —
-		// the run-energy packet with live units, live running
-		// state, live weight, and stamina 0 (sendRunStatus runs
-		// the shared sendRunEnergyPacket, PacketSender.ts lines
-		// 374-410; the status modifiers start from 0 stamina
-		// ticks). The packet is sent unconditionally in this
-		// branch, even when zero energy blocks the toggle: a
-		// zero-energy "run on" click still refreshes the orb.
-		// Handle runs on the tick goroutine via TurnHandler, as
-		// TS runs dispatch() on the player's turn, so mutating
-		// Player state here keeps tick-goroutine discipline.
-		// NOT emitted: the `player:run-toggled` plugin event
-		// (NetworkBuilder.ts lines 1164-1165) — no plugin system.
-		// The `player:varp-transmit` event with its `handled`
-		// short-circuit (lines 1149-1151) is likewise omitted:
-		// with no plugins nothing handles the transmission, so
-		// dispatch always proceeds.
-		// NOT applied: applyAudioSettingFromClient for varpId
-		// 173 (line 1167) — no audio-settings/Music system; see
-		// ReasonVarpTransmitOther.
-		p.SetRunning(msg.Value != 0 && p.GetRunEnergy() > 0)
-		p.SendRunEnergy(p.GetRunEnergyUnits(), p.IsRunning(), p.GetWeightKg(), 0)
+		transmission := map[string]any{
+			"player": p, "varpId": int(msg.VarpID), "value": int(msg.Value), "handled": false,
+		}
+		emitCustom(p, "player:varp-transmit", transmission)
+		if transmission["handled"] == true {
+			return acted()
+		}
+		switch msg.VarpID {
+		case 43:
+			game.ChangeCombatStyle(p, int(msg.Value))
+		case 172:
+			game.ApplyAutoRetaliate(p, int(msg.Value))
+		case 173:
+			p.SetRunning(msg.Value != 0 && p.GetRunEnergy() > 0)
+			p.SendRunEnergy(p.GetRunEnergyUnits(), p.IsRunning(), p.GetWeightKg(), 0)
+			emitCustom(p, "player:run-toggled", map[string]any{"player": p, "running": p.IsRunning()})
+		}
+		p.ApplyAudioSettingFromClient(int(msg.VarpID), int(msg.Value))
+		return acted()
+
+	// Plugin message (dispatch(), NetworkBuilder.ts:720-733): emit
+	// network:plugin-message {player, channel, data, handled};
+	// unhandled replies {type:"unavailable"} on the channel. The
+	// 64/s rate limit is per-connection in TS; here the turn queue
+	// bounds it per tick, so no separate limiter.
+	case protocol.ClientPluginMessage:
+		channel, data, err := protocol.DecodePluginMessagePayload(pkt.Payload)
+		if err != nil {
+			return malformed(err)
+		}
+		if p == nil {
+			return drop(ReasonNoPlayer)
+		}
+		event := map[string]any{"player": p, "channel": channel, "data": data, "handled": false}
+		emitCustom(p, "network:plugin-message", event)
+		if event["handled"] != true && p.Session != nil {
+			if packet, err := protocol.EncodePluginMessage(channel, map[string]any{"type": "unavailable"}); err == nil {
+				p.Session.SendPacket(packet)
+			}
+		}
 		return acted()
 
 	default:
