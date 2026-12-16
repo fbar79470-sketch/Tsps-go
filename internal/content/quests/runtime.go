@@ -378,6 +378,7 @@ type runtime struct {
 	digSite          *digSite
 	templeOfIkov     *templeOfIkov
 	deathPlateau     *deathPlateau
+	trollStronghold  *trollStronghold
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).

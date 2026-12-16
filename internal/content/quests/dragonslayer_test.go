@@ -57,17 +57,18 @@ func TestDragonSlayerStartProgress(t *testing.T) {
 	// Phases 81-83 register Tree Gnome Village, The
 	// Grand Tree, Monkey Madness I, Lost City, Priest
 	// in Peril, Waterfall Quest, The Dig Site and
-	// Temple of Ikov and Death Plateau
+	// Temple of Ikov, Death Plateau and Troll
+	// Stronghold
 	// between Below Ice Mountain and Shield of Arrav.
-	if registered[len(registered)-12].def.Key != "dragon_slayer_i" {
-		t.Fatalf("twelfth-last registered = %s, want dragon_slayer_i",
-			registered[len(registered)-10].def.Key)
+	if registered[len(registered)-13].def.Key != "dragon_slayer_i" {
+		t.Fatalf("thirteenth-last registered = %s, want dragon_slayer_i",
+			registered[len(registered)-13].def.Key)
 	}
 	for i, key := range []string{
 		"tree_gnome_village", "grand_tree", "monkey_madness_i",
 	} {
-		if got := registered[len(registered)-10+i].def.Key; got != key {
-			t.Fatalf("registered[%d from end] = %s, want %s", 10-i, got, key)
+		if got := registered[len(registered)-11+i].def.Key; got != key {
+			t.Fatalf("registered[%d from end] = %s, want %s", 11-i, got, key)
 		}
 	}
 	p, sess := newTestPlayer("dragonstart")
