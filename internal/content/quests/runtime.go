@@ -379,6 +379,8 @@ type runtime struct {
 	templeOfIkov     *templeOfIkov
 	deathPlateau     *deathPlateau
 	trollStronghold  *trollStronghold
+	touristTrap      *touristTrap
+	desertTreasure   *desertTreasure
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).

@@ -278,6 +278,17 @@ func (q *digSite) selectVariant(ctx *plugins.NpcDialogueContext) *plugins.NpcDia
 			return variant("making-a-discovery-talking-to-the-researcher")
 		}
 	case ctx.NpcID == digTerryNPC:
+		// Terry is Desert Treasure I's translator once
+		// its etchings chain has started and The Dig
+		// Site is not active (upstream registers DT
+		// first and its selector yields while Dig Site
+		// is active; Go registration order is the
+		// reverse, so the yield lives here).
+		if q.questStarted(p, "desert_treasure_i") &&
+			!q.questComplete(p, "desert_treasure_i") &&
+			!(stage >= digStageStarted && stage < digStageComplete) {
+			return nil
+		}
 		switch {
 		case stage == digStageExams:
 			// No certificate check: a lost one can't stop
