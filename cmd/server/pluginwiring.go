@@ -186,6 +186,7 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 		return nil, err
 	}
 	installEnchantJewellery(worldDef)
+	installSettingsTables(worldDef, defs)
 	hub.Load()
 	return hub, nil
 }

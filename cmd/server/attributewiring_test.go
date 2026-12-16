@@ -56,7 +56,7 @@ func TestEngineAttributeKeysRegistered(t *testing.T) {
 	if _, ok := persist.AttributeDefaultJSON("shop:quantity-mode"); ok {
 		t.Error("shop:quantity-mode has a default, want none (ShopManager.ts:91)")
 	}
-	if slices.Contains(keys, "client-layout317") {
-		t.Error("client-layout317 registered, want unregistered until the Settings milestone")
+	if !slices.Contains(keys, "client-layout317") {
+		t.Error("client-layout317 not registered (Settings plugin)")
 	}
 }

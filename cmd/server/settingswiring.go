@@ -1,0 +1,17 @@
+package main
+
+import (
+	"tsps-go/internal/cache"
+	"tsps-go/internal/config"
+	"tsps-go/internal/content/settings"
+)
+
+// installSettingsTables injects the cache definitions (catalog,
+// varbit resolution, XP orb components) and world.json's forced
+// gameframe into the Settings plugin before hub Load.
+func installSettingsTables(worldDef *config.World, defs *cache.CacheDefinitions) {
+	settings.SetCacheDefinitions(defs)
+	if worldDef != nil {
+		settings.SetWorldGameframe(worldDef.Gameframe)
+	}
+}
