@@ -9683,6 +9683,62 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     0 -> 1), logout, no panics. Not deployed (VM
     down), not pushed (parent pushes/archives).
 
+79. Phase 84 (Dwarf Cannon quest + dwarf multicannon,
+    PHASE84_PLAN.md): quest completable end to end
+    (varp 0, stages 1-11, 1 QP, 750 Crafting XP, ammo
+    mould kept): Lawgof railings (6, mask+count attrs,
+    varbits 2240-2245, 50% repair, failure damage),
+    watchtower remains, crate/Lollk rescue, toolkit
+    hand-out/replacement/return, cannon repair
+    interface 409 (tool/part varbits 2235-2239, model
+    sends, gear last), Nulodion notes+mould and lost
+    replacements, mud-pile climb, native-varp mapping
+    (2->1, 5->6, 6->7); completion flips the already-
+    ported cannonball smithing gate. Cannon
+    (internal/content/dwarfcannon, members): captured
+    setup sequence (busy varbit, parts at 2/2/3/3
+    ticks, run-off, auto-load, vars incl. world 45),
+    one cannon per owner, plain+ornament kinds,
+    granite-first loading, Fire/Empty/Load X (+
+    Settings 450), turning N..NW with zone polygons
+    (Wiki 49-tile diagram pinned), targeting (immune
+    names, sea creatures via sailing query, singles
+    foe, projectile ray), accuracy (ranged/powered-
+    staff/melee vs Ranged heavy), max hit 30/35,
+    2 Ranged XP/damage no HP XP, low/out-of-ammo
+    notifications + red line, decay break 2500/lose
+    3500, repair, atomic pick-up/empty (stack
+    headroom), logout stall + login reattach/world-
+    hop loss, Nulodion 750k sale + reclaim with
+    recovered ammo, ornament kit/dismantle, 72
+    restrictions transcribed into Go tables (no
+    verbatim import; Tower of Magic quest gate),
+    ::cannondecay. Content 74 -> 75 of 577; quests
+    37 -> 38 of 193. Gaps: railing repair revalidates
+    at completion instead of upstream's player-keyed
+    walk/fight cancel; powered staves read melee
+    until PoweredStaff lands (interface check in
+    place); Combat Achievements unported so capacity
+    is 30 in production (tier logic + tests in);
+    notification popup emits notification:show (no
+    Go answerer yet, red line works); dynamic NPC
+    projectile blockers unported in the shared ray;
+    ornament anims + railing chance/animation
+    unverified upstream, transcribed as-is.
+    Verified: build/vet/gofmt clean, CGO-free build
+    clean, full serialized suite 6,096 top-level +
+    1,342 subtests pass, 0 fail (log
+    ~/workspace/phase84-tests.log), race clean on
+    dwarfcannon+quests. Live leg: scratch server
+    (AGENT_MCP=1, ports 47184/49784, memory saves,
+    killed after, spawn file reverted) login, tele
+    3260,3260, parts+balls, Set-up (four part
+    messages, load 30, varps stage 4/balls 30,
+    run-off to 3259,3258), Fire (flag 1<<20, balls
+    30->27, cow kills/drops), Pick-up (message, vars
+    cleared), logout, no panics. Not deployed (VM
+    down), not pushed (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
