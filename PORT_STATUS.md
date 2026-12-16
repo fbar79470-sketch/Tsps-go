@@ -9082,6 +9082,56 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     the log), race clean on internal/content/quests.
     Not deployed, not pushed (parent pushes/archives).
 
+69. Phase 78 batch 6b (Misthalin Mystery,
+    PHASE78_PLAN.md batch B6b): Misthalin Mystery in
+    full (varp 1535/varbit 3468, 25 stages 5-135,
+    Abigale/Hewey briefing, rowboat crossings with
+    fades, the owner-only manor PrivateArea with its
+    island actors and seven murder/showdown scenes —
+    Sid, Tayten, Lacey, Mandy, intro, reveal, rescue —
+    camera work, transcript pauses/resumes and the
+    captured actor choreography, the barrel/bucket/
+    manor-key entry, coloured-key doors claimed
+    through door:toggle with captured open visuals,
+    the three notes on the group-70 reader, the
+    painting slash, the four candle varbits 4039-4042
+    persisted as a mask, the fuse and wall explosion,
+    the damaged-wall climb, the piano interface 554
+    (DEAD) and gem panel 555
+    (Sapphire-Diamond-Zenyte-Emerald-Onyx-Ruby) with
+    their progress varbits and gem models, the
+    mirror-push knife-reflection fight, the Abigale
+    knife fight, the godsword table prop with pickup/
+    take/telegrab protection, Mandy's post-quest
+    spawn, login stage-varbit/candle restore with
+    transient-stage resets, 1 quest point, 600
+    Crafting XP and the three uncut gems, jingle 153;
+    registered before Shield of Arrav, which stays
+    last among the Varrock-sharing quests). Quest
+    count 22 -> 23 registered, 22 completable +
+    Druidic Ritual members; F2P 21 -> 22 of 24
+    completable. Residuals: (a) ObstacleRunner has no
+    exported Go surface, so door crossings, the
+    knife/tinderbox take and the wall climb walk or
+    glide one queued step instead of a runner run
+    (busy check reads the runner's attribute).
+    (b) the ground-item registerLocation seam does
+    not reach content, so the godsword prop and the
+    killer's knife ride DropGroundItem with local
+    tracking: the prop cannot be deregistered when
+    Mandy takes it and stays visible but un-takeable,
+    and a relog re-places it. (c) no
+    sendInterfaceRawModel on the session, so gem
+    models go out as widget-set-model packets.
+    Content rows unchanged 67 of 577 (quests live
+    inside the Quests entry; no hub list change).
+    Verified: build/vet/gofmt clean, CGO-free build
+    clean, full serialized suite 68 packages, 6,015
+    top-level + 1,342 subtests pass, 0 fail (log
+    ~/workspace/phase78-b6b-tests.log, counted from
+    the log), race clean on internal/content/quests.
+    Not deployed, not pushed (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
