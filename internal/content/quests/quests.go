@@ -2,8 +2,11 @@
 // (QuestRuntime.js + QuestList.QuestRuntime.js +
 // Quests.plugin.js registration mechanics), the ::quest
 // admin command, and the ported quests — Doric's Quest
-// first. The runtime answers the three quest queries
-// (quest:is-complete / is-started / get-stage) for
+// first; nine registered after phase 78 batch 1
+// (eight completable + Learning the Ropes inert until
+// Tutorial Island exists). The runtime answers the
+// three quest queries (quest:is-complete / is-started
+// / get-stage) for
 // registered quests; unported quests stay unanswered and
 // fail closed at their readers, exactly as upstream with
 // the quest plugin absent.
@@ -71,7 +74,7 @@ var Plugin = shared.plugin()
 func (rt *runtime) plugin() plugins.Plugin {
 	return plugins.Plugin{
 		Name:        "Quests",
-		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest, Cook's Assistant, Witch's Potion, Druidic Ritual and Rune Mysteries are ported; the remaining quests arrive one per phase.",
+		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest, Cook's Assistant, Witch's Potion, Druidic Ritual, Rune Mysteries, Sheep Shearer, Vampyre Slayer and The Knight's Sword are ported, and Learning the Ropes is registered inert until Tutorial Island exists; the remaining quests arrive batch by batch.",
 		Register: func(api *plugins.Api) {
 			rt.api = api
 			rt.emit = api.EmitCustomEvent
@@ -94,6 +97,7 @@ func (rt *runtime) register(api *plugins.Api) {
 	registerSheepShearer(rt, api)
 	registerVampyreSlayer(rt, api)
 	registerKnightsSword(rt, api)
+	registerLearningTheRopes(rt, api)
 	api.RegisterCommand("quest", rt.questCommand, game.RightsAdministrator,
 		"Show or set a quest's progress: ::quest <name> [complete|reset|<stage>]")
 }
