@@ -13,10 +13,10 @@
 // does not open 399 in real play yet — the runtime sends
 // login varps + header stats, refreshes flags on stage
 // change, and answers row actions at packet level.
-// Books, the startDialogue step runner, Chathead
-// Animations, and the quest-gated Equipment/Shops gates
-// are deferred; diaries stay closed (Tan Leather keeps
-// refusing).
+// The startDialogue step runner, Chathead Animations,
+// and the quest-gated Equipment/Shops gates are
+// deferred; diaries stay closed (Tan Leather keeps
+// refusing). Books (392 + indexed 680) landed phase 78.
 package quests
 
 import (
@@ -96,8 +96,9 @@ func (rt *runtime) register(api *plugins.Api) {
 }
 
 // registerWidgets wires the runtime's widget hooks
-// (registerQuestWidgets, minus the deferred books).
+// (registerQuestWidgets; books first, as upstream).
 func (rt *runtime) registerWidgets(api *plugins.Api) {
+	rt.registerBooks(api)
 	api.OnInterfaceActionButton([]int{questListEntryUID}, rt.questListAction)
 	api.OnInterfaceActionButton([]int{
 		(journalGroup << 16) | journalCloseChild,

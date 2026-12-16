@@ -13,8 +13,8 @@ import (
 // ported quests, the per-quest handle (stage, completion,
 // rewards), the three query answerers, the login
 // varp/list flow, and the transcript starter quest NPCs
-// play through. Books and the startDialogue step runner
-// are deferred (gap 51); Doric's Quest needs neither.
+// play through. The book reader is books.go (phase 78);
+// the startDialogue step runner is deferred (gap 51).
 
 const (
 	// questPointsVarp is the player's quest points
@@ -364,6 +364,7 @@ type runtime struct {
 
 	mu        sync.Mutex
 	loginHold map[*game.Player]bool // held -> refresh requested
+	openBooks map[*game.Player]*openBookState
 	sentMax   map[*game.Player]int
 	overviews map[*game.Player]*Row
 }

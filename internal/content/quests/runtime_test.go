@@ -158,7 +158,7 @@ func (s *fakeSession) SendCameraMoveTo(x, y, height int, motion protocol.CameraM
 func (s *fakeSession) SendCameraLookAt(x, y, height int, motion protocol.CameraMotion) {
 	s.cameraLooks = append(s.cameraLooks, cameraSend{x, y, height, motion})
 }
-func (s *fakeSession) SendCameraReset() { s.cameraResets++ }
+func (s *fakeSession) SendCameraReset()         { s.cameraResets++ }
 func (s *fakeSession) SendDestination(x, y int) {}
 func (s *fakeSession) SendInterfaceDisplayState(uid int, hide bool) {
 	s.displayStates = append(s.displayStates, struct {
