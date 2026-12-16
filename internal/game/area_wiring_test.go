@@ -135,9 +135,18 @@ func TestNPCProcessRunsAreaPhase(t *testing.T) {
 	w := NewWorld(Location{X: 3000, Y: 3000})
 	var entered int
 	area := NewArea("NpcArea", []Boundary{NewBoundary(2990, 3010, 2990, 3010, 0)})
-	area.PostEnterHook = func(a AreaActor) { entered++ }
+	area.PostEnterHook = func(a AreaActor) {
+		if _, isNPC := a.(*NPC); isNPC {
+			entered++
+		}
+	}
 	w.Areas().Register(area)
 
+	// A player in the area keeps its region active (region
+	// gating), so the NPC takes its turn.
+	p := NewPlayer("alice", Location{X: 3000, Y: 3000})
+	p.Session = newFakeSession()
+	w.QueueAddPlayer(p)
 	n := NewNPC(1, Location{X: 3000, Y: 3000})
 	w.QueueAddNPC(n)
 	w.Process() // registers; first mechanics turn waits a tick.

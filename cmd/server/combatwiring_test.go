@@ -340,6 +340,7 @@ func TestSpellAreaTargetsSameKindPool(t *testing.T) {
 	bystander.GetCombat()
 	world.Players().Add(bystander)
 	npc := game.NewNPC(1, game.Location{X: 3001, Y: 3001})
+	npc.Visible = true // getNpcsNear requires visible (World.ts:719)
 	npc.GetCombat()
 	world.NPCs().Add(npc)
 

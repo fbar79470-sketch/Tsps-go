@@ -163,6 +163,22 @@ type Mobile struct {
 
 	registered bool
 
+	// onMoved fires from SetLocation when the mobile is
+	// registered and its tile changed — the Go form of TS
+	// Mobile.setLocation calling World.onNpcMoved /
+	// onPlayerMoved (Mobile.ts:156-166). World installs it on
+	// add (region-bucket moves for NPCs, active-region refresh
+	// for players); nil for mobiles no world has adopted.
+	// Tick-goroutine-only, like Loc.
+	onMoved func(prev, next Location)
+
+	// markCombatActive is World.markNpcCombatActive for this
+	// mobile (World.ts:250-252), installed by World on NPC add
+	// and called from the Combat/MovementQueue sites TS marks
+	// from. Nil for players and unadopted mobiles, matching
+	// the TS isNpc() guards at those sites.
+	markCombatActive func(active bool)
+
 	// poisonDamage is the live poison severity, or the venom
 	// damage when venomed (Mobile.ts:118-126, poisonDamage =
 	// 0). Venom uses a different damage curve (see
@@ -206,14 +222,19 @@ func NewMobile(loc Location) Mobile {
 // in Go, so callers cannot mutate the entity's position through it.
 func (m *Mobile) Location() Location { return m.Loc }
 
-// SetLocation moves the entity to loc. It ports only the assignment
-// half of Mobile.setLocation (Mobile.ts:156-166): the TS override also
-// fires World.onPlayerMoved / World.onNpcMoved for registered entities
-// whose tile changed, and those hooks are NOT STARTED in Go (no
-// tile-occupancy or active-region systems exist). Visibility rebuild
-// reads Loc directly every tick (see visibility.go), so position
-// changes still reach the sync layer without the hooks.
-func (m *Mobile) SetLocation(loc Location) { m.Loc = loc }
+// SetLocation moves the entity to loc (Mobile.ts:156-166): the
+// assignment, then World.onPlayerMoved / World.onNpcMoved for
+// registered entities whose tile changed — here the onMoved
+// hook World installs on add (region gating, see
+// active_regions.go). Tile-occupancy maintenance inside those
+// TS handlers is a separate NOT STARTED system.
+func (m *Mobile) SetLocation(loc Location) {
+	prev := m.Loc
+	m.Loc = loc
+	if m.registered && m.onMoved != nil && !prev.Equals(loc) {
+		m.onMoved(prev, loc)
+	}
+}
 
 // GetLastKnownRegion returns the last region the sync layer placed this
 // entity in. Mobile.ts:954-956 (getLastKnownRegion). The Get- prefix is

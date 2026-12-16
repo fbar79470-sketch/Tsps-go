@@ -79,11 +79,13 @@ func InstallSailing(hub *plugins.Hub, world *game.World) *game.Sailing {
 			// World.ts tick order (move_boats, after
 			// process_players, before walk_to_sweep/sync):
 			// BoatManager.tick, then the region refresh
-			// under boats. The refresh result is a no-op
-			// until region activation lands (see
-			// RefreshRegionsUnderBoats).
+			// under boats: a boat that changed map square
+			// wakes the regions around its new spot
+			// (World.refreshRegionsUnderBoats).
 			manager.Tick()
-			manager.RefreshRegionsUnderBoats()
+			if manager.RefreshRegionsUnderBoats() {
+				world.RefreshActiveRegionsAndCollect()
+			}
 		}
 		// The world's manager: visibility, movement, and
 		// the world-entity sync read it from the World.

@@ -572,12 +572,9 @@ func (m *BoatManager) Tick() {
 // RefreshRegionsUnderBoats ports World.refreshRegionsUnderBoats
 // (World.ts:876-892): it tracks each non-static boat's 64-tile
 // square and reports whether any boat changed square this tick
-// (or any boat arrived or left). In TS a change refreshes the
-// active regions and re-collects the active NPCs; Go has no
-// active-region index (visibility.go: region gating NOT
-// STARTED), so the caller treats a true result as a no-op
-// until region activation lands — the tracking itself is
-// faithful and tested.
+// (or any boat arrived or left). On a change the caller
+// refreshes the active regions and re-collects the active NPCs
+// (cmd/server sailing wiring), as TS does.
 func (m *BoatManager) RefreshRegionsUnderBoats() bool {
 	changed := false
 	seen := make(map[int]bool, len(m.order))
