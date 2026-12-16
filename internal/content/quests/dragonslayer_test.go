@@ -64,17 +64,18 @@ func TestDragonSlayerStartProgress(t *testing.T) {
 	// (Jungle Potion, Monk's Friend, Elemental
 	// Workshop I, Gertrude's Cat, Fishing Contest,
 	// Barcrawl, Horror from the Deep, Enter the Abyss,
-	// Merlin's Crystal) between Below Ice Mountain and
+	// Merlin's Crystal, Nature Spirit, Plague City,
+	// Biohazard) between Below Ice Mountain and
 	// Shield of Arrav.
-	if registered[len(registered)-25].def.Key != "dragon_slayer_i" {
-		t.Fatalf("twenty-fifth-last registered = %s, want dragon_slayer_i",
-			registered[len(registered)-25].def.Key)
+	if registered[len(registered)-28].def.Key != "dragon_slayer_i" {
+		t.Fatalf("twenty-eighth-last registered = %s, want dragon_slayer_i",
+			registered[len(registered)-28].def.Key)
 	}
 	for i, key := range []string{
 		"tree_gnome_village", "grand_tree", "monkey_madness_i",
 	} {
-		if got := registered[len(registered)-23+i].def.Key; got != key {
-			t.Fatalf("registered[%d from end] = %s, want %s", 23-i, got, key)
+		if got := registered[len(registered)-26+i].def.Key; got != key {
+			t.Fatalf("registered[%d from end] = %s, want %s", 26-i, got, key)
 		}
 	}
 	p, sess := newTestPlayer("dragonstart")
