@@ -38,6 +38,7 @@ import (
 	"tsps-go/internal/content/prayer"
 	"tsps-go/internal/content/sailing"
 	"tsps-go/internal/content/toxicblowpipe"
+	"tsps-go/internal/content/warriorsguild"
 	"tsps-go/internal/content/worldadmin"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
@@ -459,6 +460,9 @@ func buildServer(opts Options) (*Server, error) {
 	// AgilityDispenser ground-item seam: Tag overflow drops
 	// register stacks through the manager.
 	agilitydispenser.SetRegisterGroundItem(groundItems.Register)
+	// WarriorsGuild ground-item seam: landed shots register
+	// through the manager.
+	warriorsguild.SetRegisterGroundItem(groundItems.Register)
 	// Hunter ground-item seams (see
 	// internal/content/hunter/context.go): catch drops
 	// register stacks through the manager, and sack/box
