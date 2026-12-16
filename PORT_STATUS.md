@@ -9621,6 +9621,68 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     unit-covered). Not deployed (VM down), not
     pushed (parent pushes/archives).
 
+78. Phase 83 batch 3, final (The Tourist Trap, Desert
+    Treasure I, PHASE83_PLAN.md order): both quests
+    completable end to end (unit-tested start/progress/
+    complete/reward + boss/access/spellbook legs),
+    tables transcribed into Go, no verbatim import.
+    The Tourist Trap (varp 197, stages 1-30, 2 QP,
+    final two-of-four 4,650 XP choice Agility/
+    Fletching/Smithing/Thieving): transform-parent
+    varbits 2803/2805/2807/2808/2809 driven from the
+    stage (escaping slave, Ana, Irena, winch barrel,
+    camp cart), captain metal-key drop context + guard
+    key, camp gate search, desert->slave clothes trade,
+    mine door/deep mine, Al Shabim Bedabin key, Siad
+    bookcase/distraction/chest plans, experimental
+    anvil dart-tip smithing + feather fletching (OSRS
+    success rolls, failure spends), Tenti pineapple
+    guard distraction, Ana barrel route (mine cart,
+    winch bucket/winch, camp cart), driver riot or
+    100-coin bribe on the accepting line, escape to
+    Shantay Pass, legacy stage migration. Desert
+    Treasure I (varp 440/varbit 358, stages 1-15, 3 QP,
+    20,000 Magic XP + ancient staff): six chain prereqs
+    + 50 Magic/50 Firemaking/53 Thieving/10 Slayer
+    start gate, Terry Balando yield vs The Dig Site
+    (both ways), etchings/translation, bartender brew,
+    Eblis mirror materials, bandit secure chest +
+    Rasolo ring trade + shadow ladder, four diamond
+    bosses (Fareed smoke well/torches/warm key/gate,
+    Kamil ice gate/ledge spiked boots/smash-ice
+    parents/5-troll thaw, Damis before-death split,
+    Dessous pot/garlic/spice tomb), diamond recovery
+    ground items + zone reclaims, obelisk placement
+    mask + column varbits 387-390, ancient pyramid
+    entrance passage (route + owner leaf + ignore-
+    clipping walk), ladders/door claims, Azzanadra
+    completion. Ancient Magicks access wired as TS:
+    completion answers the SpellbookLocks quest gate
+    (Lunar Spellbook Swap lock already read it), the
+    Ancient Altar Venerate and Jaldraocht pyramid altar
+    (6552) toggles landed with the lock refusal +
+    prayer drain + desert diary task, and the ancient
+    staff equip-gate row (quest-equipment.json)
+    transcribed. Content unchanged 74 of 577; quests
+    35 -> 37 of 193, closing the Desert Treasure chain
+    (8 quests). Gaps: upstream cold/smoke drain, torch
+    timer and pyramid traps unmodelled; no
+    MapObjects.clear seam (ice-cave scenery
+    deregistered, clipping may linger), no walk-route
+    cancel (pyramid passage task self-cancels on
+    deviation), no blocked-tile read for Damis' split
+    spot (first spot); Occult/Lunar/Dark altars stay
+    out. Verified: build/vet/gofmt clean, CGO-free
+    build clean, full serialized suite 75 packages,
+    6,084 top-level + 1,342 subtests pass, 0 fail (log
+    ~/workspace/phase83-batch3-tests.log), race clean
+    on quests. Live leg: scratch server (AGENT_MCP=1,
+    ports 47183/49783, killed after) login, tele to
+    Shantay Pass, Irena transform parent 6233 resolved,
+    Talk-to dialogue, Tourist Trap started (varp 197
+    0 -> 1), logout, no panics. Not deployed (VM
+    down), not pushed (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
