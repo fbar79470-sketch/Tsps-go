@@ -57,15 +57,15 @@ func TestDragonSlayerStartProgress(t *testing.T) {
 	// Phase 81 registers Tree Gnome Village, The Grand
 	// Tree and Monkey Madness I between Below Ice
 	// Mountain and Shield of Arrav.
-	if registered[len(registered)-6].def.Key != "dragon_slayer_i" {
-		t.Fatalf("sixth-last registered = %s, want dragon_slayer_i",
-			registered[len(registered)-6].def.Key)
+	if registered[len(registered)-7].def.Key != "dragon_slayer_i" {
+		t.Fatalf("seventh-last registered = %s, want dragon_slayer_i",
+			registered[len(registered)-7].def.Key)
 	}
 	for i, key := range []string{
 		"tree_gnome_village", "grand_tree", "monkey_madness_i",
 	} {
-		if got := registered[len(registered)-4+i].def.Key; got != key {
-			t.Fatalf("registered[%d from end] = %s, want %s", 4-i, got, key)
+		if got := registered[len(registered)-5+i].def.Key; got != key {
+			t.Fatalf("registered[%d from end] = %s, want %s", 5-i, got, key)
 		}
 	}
 	p, sess := newTestPlayer("dragonstart")
