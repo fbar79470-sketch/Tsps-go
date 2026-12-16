@@ -9,7 +9,8 @@ import (
 // data/quest-equipment.json transcribed): items worn or
 // wielded only after their quest. Only rows whose quest
 // is registered in Go are transcribed — Dragon Slayer I,
-// Monkey Madness I and Lost City — because upstream fails open for
+// Monkey Madness I, Lost City and Death Plateau (climbing
+// boots) — because upstream fails open for
 // a quest the server does not have, so the remaining rows
 // arrive with their quests. The refusal is live OSRS's
 // two lines; pluginConfig quests:equipment-requirements
@@ -35,6 +36,7 @@ var equipmentRequirements = func() map[int]equipmentRequirement {
 		}},
 		{"monkey_madness_i", "Monkey Madness I", []int{4587, 20000}},
 		{"lost_city", "Lost City", []int{1305, 1215, 1231, 5680, 5698}},
+		{"death_plateau", "Death Plateau", []int{3105, 23413}},
 	}
 	out := make(map[int]equipmentRequirement)
 	for _, row := range rows {

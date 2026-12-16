@@ -1286,13 +1286,7 @@ func registerDeathPlateau(rt *runtime, api *plugins.Api) *deathPlateau {
 	})
 	// Climbing boots (and their ornament copy) equip
 	// only after Death Plateau (quest-equipment.json
-	// row, transcribed with the quest).
-	equipmentRequirements[dpClimbingItem] = equipmentRequirement{
-		questKey: "death_plateau", questName: "Death Plateau",
-	}
-	equipmentRequirements[23413] = equipmentRequirement{
-		questKey: "death_plateau", questName: "Death Plateau",
-	}
+	// row, transcribed in equipment.go).
 	api.PersistAttribute(dpDrunkAttr, false)
 	api.PersistAttribute(dpGambleBankAttr, dpHaroldStartingCoins)
 	api.PersistAttribute(dpGambleIOUAttr, false)

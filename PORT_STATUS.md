@@ -9564,6 +9564,63 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     routes unit-covered). Not deployed (VM down),
     not pushed (parent pushes/archives).
 
+77. Phase 83 batch 2 (Temple of Ikov, Death Plateau,
+    Troll Stronghold, PHASE83_PLAN.md order): all
+    three quests completable end to end (unit-tested
+    start/progress/complete/reward + access/boss
+    legs), tables transcribed into Go, no verbatim
+    import. Temple of Ikov (varp 26, stages
+    10/50/60/70/80, 1 QP, 10,500 Ranged + 8,000
+    Fletching XP, boots of lightness): 42 Thieving /
+    40 Ranged start gate, private owner-only Lucien
+    spawns (inn from login, house once started,
+    reaped on completion/logout), guardians/Lucien
+    side choice, Winelda limpwurt roots, Fire
+    Warrior door spawn (ranged + ice arrows only),
+    push-wall, ice chest, knockback, staff endings.
+    Death Plateau (varp 314, stages 10-80, 1 QP,
+    3,000 Attack XP, steel claws, climbing-boots
+    equip gate incl. ornament copy): Denulth/Eohric/
+    Harold/Saba/Tenzing/Dunstan variants with
+    Troll-Stronghold arbitration yield, Harold dice
+    gamble (entered-amount, death_dice interface,
+    bank/IOU, draw refund), stone-ball puzzle with
+    owner-only ground balls (new ground-item manager
+    seam), spiked boots, map/certificate exchanges,
+    scout area, equipment/Harold doors, stairs,
+    post-quest 12 gp climbing boots. Troll
+    Stronghold (varp 317, stages 10/20/30/40/45/50,
+    wire 40 at 45, 1 QP, 2,000 Agility XP, law
+    talisman): Death Plateau + 15 Agility start
+    gate, Denulth/Tenzing/Dunstan variants, Dad
+    arena challenge (missing option text patched),
+    surrender instead of death, refight refused
+    (attack option, cast, combat permission),
+    "Prepare to die!" execution + spectators,
+    Troll general prison-key drop context, Twig/
+    Berry pickpocket (transcribed 30-81 success
+    table, branch-selected transcript, wake-on-
+    failure-line) or kill for cell keys, cell doors
+    swing/relock, prison/secret doors, cave and
+    stronghold entrances, prisoner cell talk,
+    1,000-coin law talisman reclaim. Content
+    unchanged 74 of 577; quests 32 -> 35 of 193.
+    Gaps: upstream shortcuts carried (Transcendent
+    archer detour unwired, gamble draw refund);
+    pickpocket failure line matched by step
+    id/text/presentation (Go steps are values, no
+    object identity); cell-door swing is global,
+    not per-player (upstream). Verified:
+    build/vet/gofmt clean, CGO-free build clean,
+    full suite 75 packages, 6,079 top-level +
+    1,342 subtests pass (log
+    ~/workspace/phase83-batch2-tests.log; one
+    timing flake TestEngineTicksAtRate under
+    parallel load, passes 3/3 alone), race clean
+    on quests. No live leg (VM down; quest routes
+    unit-covered). Not deployed (VM down), not
+    pushed (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
