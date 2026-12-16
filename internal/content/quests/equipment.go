@@ -11,8 +11,10 @@ import (
 // is registered in Go are transcribed — Dragon Slayer I,
 // Monkey Madness I, Lost City, Death Plateau (climbing
 // boots), Desert Treasure I (ancient staff), Elemental
-// Workshop I (elemental shield) and Heroes' Quest
-// (dragon battleaxe and mace) — because upstream fails open for
+// Workshop I (elemental shield), Heroes' Quest
+// (dragon battleaxe and mace) and The Fremennik Trials
+// (the Fremennik helms, blade, shield and armour sets)
+// — because upstream fails open for
 // a quest the server does not have, so the remaining rows
 // arrive with their quests. The refusal is live OSRS's
 // two lines; pluginConfig quests:equipment-requirements
@@ -42,6 +44,11 @@ var equipmentRequirements = func() map[int]equipmentRequirement {
 		{"desert_treasure_i", "Desert Treasure I", []int{4675}},
 		{"elemental_workshop_i", "Elemental Workshop I", []int{2890}},
 		{"heroes_quest", "Heroes' Quest", []int{1377, 1434}},
+		{"fremennik_trials", "The Fremennik Trials", []int{
+			3749, 3751, 3755, 3753, 3748, 3757, 3758,
+			6128, 6129, 6130, 6137, 6139, 6141,
+			6131, 6133, 6135,
+		}},
 	}
 	out := make(map[int]equipmentRequirement)
 	for _, row := range rows {
