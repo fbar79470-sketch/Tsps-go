@@ -195,6 +195,10 @@ type producedRequest struct {
 // make-X loops emit (Anvil/Cannonballs/Spears): the player,
 // skill, made item and amount, plus the anvil provenance
 // (station object id and location, when there is one).
+// SmithingSuccessEvent is the exported name of the
+// smithing:success payload (Phase 75 diary wiring).
+type SmithingSuccessEvent = smithingSuccessEvent
+
 type smithingSuccessEvent struct {
 	Player          *game.Player
 	Skill           int

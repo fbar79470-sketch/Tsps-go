@@ -522,7 +522,7 @@ func (s *shared) setTask(p *game.Player, master *Master, entry *MasterTaskRow, b
 		}
 		s.setVarpNamed(p, "slayer_count", amount)
 	}
-	s.ask("slayer:task-assigned", &SlayerTaskAssignedEvent{Player: p, Task: Task{Row: task, BossID: bossID}})
+	s.ask("slayer:task-assigned", &SlayerTaskAssignedEvent{Player: p, Task: Task{Row: task, BossID: bossID}, Master: master.ID})
 	return setTaskResult{Task: Task{Row: task, BossID: bossID}, Amount: amount}
 }
 

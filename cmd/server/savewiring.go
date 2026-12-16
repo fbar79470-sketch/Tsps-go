@@ -1272,6 +1272,7 @@ func (a *worldAdapter) prepareCarriedSave(p *game.Player, ep *session.EnteringPl
 		// No save: defaults only (NetworkBuilder.ts:1669).
 		persist.ApplyAttributeDefaults(p.HasAttribute, p.SetAttribute)
 	}
+	p.CreationDateMillis = carried.CreationDate
 	// Relations entry load, in both branches (see
 	// applyEntryRelations in socialwiring.go): the long
 	// username + the save's friend/ignore lists, friend ranks,

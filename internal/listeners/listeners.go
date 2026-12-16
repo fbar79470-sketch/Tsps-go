@@ -306,6 +306,12 @@ type Deps struct {
 	// same edit that adds GroundItems.
 	GroundItems GroundItems
 
+	// Emote routes the ClientEmote opcode (254, index+loop) to
+	// the Emotes dispatch (Phase 75): slot is the emote index,
+	// action 2 for loop, 1 otherwise (the interface-button
+	// actions). Nil drops the packet, the no-hooks default.
+	Emote func(player *game.Player, slot, action int)
+
 	// WildernessIn reports whether a location is in the
 	// Wilderness proper (PvP ground, neither safe zone nor
 	// safe building). The coordinator wires the world's
@@ -1295,6 +1301,22 @@ func Handle(p *game.Player, pkt game.TurnPacket, cycle int64, deps Deps) Outcome
 				p.Session.SendPacket(packet)
 			}
 		}
+		return acted()
+
+	// Emote (ClientEmote 254): index(2) + loop(1).
+	case protocol.ClientEmote:
+		if len(pkt.Payload) < 3 {
+			return drop(ReasonMalformedPayload)
+		}
+		if deps.Emote == nil {
+			return noAction()
+		}
+		slot := int(pkt.Payload[0])<<8 | int(pkt.Payload[1])
+		action := 1
+		if pkt.Payload[2] != 0 {
+			action = 2
+		}
+		deps.Emote(p, slot, action)
 		return acted()
 
 	default:

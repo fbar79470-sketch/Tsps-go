@@ -824,6 +824,11 @@ func (s *shared) craftAtAltar(p *game.Player, row *AltarRow, ev *plugins.ObjectI
 // payload (Runecrafting.plugin.js:580-594): the rift
 // guardian rolls per essence. No pet system exists in Go;
 // it is emit-only.
+// RunecraftingSuccessEvent is the exported name of the
+// runecrafting:success payload (Phase 75: the diary wiring
+// reads it by reflection; the alias names the shape).
+type RunecraftingSuccessEvent = runecraftingSuccessEvent
+
 type runecraftingSuccessEvent struct {
 	Player           *game.Player
 	Skill            int

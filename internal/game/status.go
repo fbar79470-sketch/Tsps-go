@@ -70,3 +70,25 @@ func (p *Player) SetStatus(status PlayerStatus) {
 func (p *Player) SetStatusNone() {
 	p.SetStatus(PlayerStatusNone)
 }
+
+// Busy is Player.busy (Player.ts:831-849): a modal interface,
+// death, placement/teleport, a modal status, or forced
+// movement. The Emotes dispatch reads it (Phase 75).
+func (p *Player) Busy() bool {
+	if p == nil {
+		return true
+	}
+	if p.GetInterfaceId() > 0 {
+		return true
+	}
+	if p.Skills() != nil && p.Skills().CurrentLevel(SkillHitpoints) <= 0 {
+		return true
+	}
+	if p.NeedsPlacement || p.Teleporting() {
+		return true
+	}
+	if p.Status() != PlayerStatusNone {
+		return true
+	}
+	return p.ForceMovement() != nil
+}

@@ -1289,6 +1289,14 @@ func (a *worldAdapter) AddPlayer(ep *session.EnteringPlayer) (int, session.TurnS
 	// social opcodes + the CHAT clan/friends-chat kinds emit
 	// through the hub. A nil hub leaves SocialEmit nil.
 	installSocialListeners(&deps, a.plugins)
+	if a.plugins != nil {
+		hub := a.plugins
+		deps.Emote = func(player *game.Player, slot, action int) {
+			hub.EmitCustomEvent("emote:perform", map[string]any{
+				"player": player, "slot": slot, "action": action,
+			})
+		}
+	}
 	deps.Examine = a.examine
 	deps.ObjectExamineIntercept = a.objectExamineIntercept
 	InstallObjectListeners(&deps, a.plugins, a.world.GameObjects(), a.objectDefs)

@@ -184,6 +184,9 @@ type OfferAmount struct {
 type SlayerTaskAssignedEvent struct {
 	Player *game.Player
 	Task   Task
+	// Master is the assigning master's id (the diary's Chaeldar
+	// check reads it; Phase 75).
+	Master int
 }
 
 // SlayerTaskKillEvent is the payload for slayer:task-kill

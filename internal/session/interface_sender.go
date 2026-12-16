@@ -112,6 +112,13 @@ func (s *Session) SendInterfaceDisplayState(uid int, hide bool) {
 	s.SendPacket(protocol.EncodeWidgetSetHidden(uid, hide))
 }
 
+// SendInterfacePosition moves a component within its parent
+// (PacketSender.sendInterfacePosition): the custom Character
+// Summary's command buttons re-centre through it (Phase 75).
+func (s *Session) SendInterfacePosition(uid, x, y int) {
+	s.SendPacket(protocol.EncodeWidgetSetPosition(uid, x, y))
+}
+
 // SendTabInterface mounts interfaceID in a gameframe tab
 // (PacketSender.sendTabInterface, PacketSender.ts:530-573).
 // The tab branches are verbatim:

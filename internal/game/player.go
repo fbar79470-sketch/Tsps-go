@@ -147,6 +147,11 @@ type Player struct {
 	// (see relations.go). Read through GetLongUsername.
 	LongUsername int64
 
+	// CreationDateMillis is the character's creation time, epoch
+	// milliseconds (Player.getCreationDate; Hans reads it,
+	// Phase 75). Set from the save at entry; 0 when unknown.
+	CreationDateMillis int64
+
 	// Session is the outbound network port. Nil means no client is
 	// attached; World skips flushing such players.
 	Session SessionPort

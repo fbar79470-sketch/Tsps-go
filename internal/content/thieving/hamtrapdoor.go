@@ -11,11 +11,12 @@ import (
 // HamTrapdoor (HamTrapdoor.Thieving.js, 120 lines): the H.A.M.
 // hideout entrance trapdoor at (3166, 3252, 0).
 //
-// Live limits (plan §1.5): Climb-down has no Go transport
-// (no 5492 in any climb/ladder catalog), so an open trapdoor's
-// click 1 falls through unclaimed; the loc-teleports:arrived
-// varbit reset has no Go equivalent, so the varbit is not
-// reset on arrival.
+// Phase 75: Climb-down is the captured loc-teleports entry
+// (ham_multi_trapdoor, tick 0, sound 91, to 3149,9652,0): the
+// sound plays on the click tick, the move lands a tick later
+// (LocTeleports.travel moveTick), loc-teleports:arrived
+// fires, and the arrived listener resets the open varbit
+// (HamTrapdoor.Thieving.js arrived).
 
 const (
 	// hamTrapdoorID is the trapdoor object id (HAM_TRAPDOOR_ID).
@@ -175,10 +176,11 @@ func (s *shared) hamTrapdoor(event *plugins.ObjectInteractionEvent) {
 		return
 	}
 	opened := s.getVarbit(player, hamOpenVarbit) == 1
-	// The open variant's option 1 is Climb-down; the existing
-	// captured transport owns it — in Go there is none, so the
-	// click falls through unclaimed.
+	// The open variant's option 1 is Climb-down: the captured
+	// loc-teleports transport (Phase 75).
 	if opened && event.ClickType == 1 && !player.MovementQueue().IsMovementBlocked() {
+		event.Handled = true
+		s.hamClimbDown(player)
 		return
 	}
 	event.Handled = true
@@ -209,4 +211,61 @@ func (s *shared) hamCancel(payload any) {
 	if attempt, running := s.hamAttempts[event.Player]; running && attempt.task != nil {
 		attempt.task.Stop()
 	}
+}
+
+// hamClimbSound is the loc-teleports entry's sound.
+const hamClimbSound = 91
+
+// hamClimbDown travels to the hideout (3149, 9652, 0): sound
+// now, move next tick with movement blocked, then
+// loc-teleports:arrived (LocTeleports.travel/runSteps).
+func (s *shared) hamClimbDown(player *game.Player) {
+	sound(player, hamClimbSound)
+	start := player.Location()
+	area := player.PrivateArea()
+	player.MovementQueue().SetBlockMovement(true)
+	player.MovementQueue().Reset(true)
+	unblocked := false
+	unblock := func() {
+		if !unblocked {
+			unblocked = true
+			player.MovementQueue().SetBlockMovement(false)
+		}
+	}
+	task := game.NewTask(1, func(cycle int64) bool {
+		if !player.IsRegistered() || hitpoints(player) <= 0 ||
+			player.Location() != start || player.PrivateArea() != area {
+			unblock()
+			return true
+		}
+		landing := game.Location{X: 3149, Y: 9652, Z: 0}
+		game.MovePlayerTo(player, landing)
+		unblock()
+		if player.Location() == landing {
+			s.emit("loc-teleports:arrived", map[string]any{
+				"player":   player,
+				"objectId": hamTrapdoorID,
+				"location": game.Location{X: hamTrapdoorX, Y: hamTrapdoorY, Z: hamTrapdoorZ},
+			})
+		}
+		return true
+	})
+	task.Key = player.Index
+	task.OnStop = unblock
+	s.schedule(task)
+}
+
+// hamArrived resets the open varbit on arrival in the hideout
+// (HamTrapdoor.Thieving.js arrived).
+func (s *shared) hamArrived(payload any) {
+	m, ok := payload.(map[string]any)
+	if !ok {
+		return
+	}
+	player, _ := m["player"].(*game.Player)
+	objectID, _ := m["objectId"].(int)
+	if player == nil || objectID != hamTrapdoorID {
+		return
+	}
+	s.setVarbit(player, hamOpenVarbit, 0)
 }

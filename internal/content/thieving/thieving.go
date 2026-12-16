@@ -351,6 +351,7 @@ func (s *shared) register() {
 	api.OnBeforeObjectInteraction(s.hamTrapdoor)
 	api.OnBeforeObjectInteraction(s.castleDoor)
 	api.OnCustomEvent("player:world-input", s.hamCancel)
+	api.OnCustomEvent("loc-teleports:arrived", s.hamArrived)
 
 	// DorgeshKaanRichChest (DorgeshKaanRichChest.Thieving.js:215)
 	// and SoulChest (SoulChest.Thieving.js:273) share the
