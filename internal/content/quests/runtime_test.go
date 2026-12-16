@@ -264,8 +264,9 @@ func (s *fakeSession) scriptIDs() []int {
 type fakeItemDefs struct{}
 
 func (fakeItemDefs) IsStackable(id int) bool {
-	// Coins and steel nails (Dragon Slayer I's repair).
-	return id == coinsItemID || id == dsSteelNailsItemID
+	// Coins, steel nails (Dragon Slayer I's repair) and
+	// mithril seeds (Waterfall Quest reward).
+	return id == coinsItemID || id == dsSteelNailsItemID || id == wfMithrilSeeds
 }
 func (fakeItemDefs) IsNoted(id int) bool          { return false }
 func (fakeItemDefs) WeightGrams(id int) int       { return 0 }

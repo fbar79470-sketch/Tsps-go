@@ -374,6 +374,7 @@ type runtime struct {
 	monkeyMadness    *monkeyMadness
 	lostCity         *lostCity
 	priestInPeril    *priestInPeril
+	waterfallQuest   *waterfallQuest
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).
