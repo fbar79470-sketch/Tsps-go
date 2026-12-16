@@ -381,6 +381,7 @@ type runtime struct {
 	trollStronghold  *trollStronghold
 	touristTrap      *touristTrap
 	desertTreasure   *desertTreasure
+	dwarfCannon      *dwarfCannonQuest
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).

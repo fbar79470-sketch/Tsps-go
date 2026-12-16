@@ -53,8 +53,8 @@ func TestBelowIceMountainStartProgress(t *testing.T) {
 		t.Fatal("Below Ice Mountain not registered")
 	}
 	registered := h.rt.quests
-	if len(registered) != 37 {
-		t.Fatalf("registered quests = %d, want 37", len(registered))
+	if len(registered) != 38 {
+		t.Fatalf("registered quests = %d, want 38", len(registered))
 	}
 	if registered[len(registered)-1].def.Key != "shield_of_arrav" {
 		t.Fatalf("last registered = %s, want shield_of_arrav",
