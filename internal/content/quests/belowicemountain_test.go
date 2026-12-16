@@ -53,16 +53,16 @@ func TestBelowIceMountainStartProgress(t *testing.T) {
 		t.Fatal("Below Ice Mountain not registered")
 	}
 	registered := h.rt.quests
-	if len(registered) != 38 {
-		t.Fatalf("registered quests = %d, want 38", len(registered))
+	if len(registered) != 43 {
+		t.Fatalf("registered quests = %d, want 43", len(registered))
 	}
 	if registered[len(registered)-1].def.Key != "shield_of_arrav" {
 		t.Fatalf("last registered = %s, want shield_of_arrav",
 			registered[len(registered)-1].def.Key)
 	}
-	if registered[len(registered)-15].def.Key != "below_ice_mountain" {
-		t.Fatalf("fifteenth-last registered = %s, want below_ice_mountain",
-			registered[len(registered)-15].def.Key)
+	if registered[len(registered)-20].def.Key != "below_ice_mountain" {
+		t.Fatalf("twentieth-last registered = %s, want below_ice_mountain",
+			registered[len(registered)-20].def.Key)
 	}
 	p, sess := newTestPlayer("bimstart")
 

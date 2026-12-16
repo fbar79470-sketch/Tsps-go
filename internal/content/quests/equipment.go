@@ -39,6 +39,7 @@ var equipmentRequirements = func() map[int]equipmentRequirement {
 		{"lost_city", "Lost City", []int{1305, 1215, 1231, 5680, 5698}},
 		{"death_plateau", "Death Plateau", []int{3105, 23413}},
 		{"desert_treasure_i", "Desert Treasure I", []int{4675}},
+		{"elemental_workshop_i", "Elemental Workshop I", []int{2890}},
 	}
 	out := make(map[int]equipmentRequirement)
 	for _, row := range rows {
