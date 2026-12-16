@@ -388,6 +388,15 @@ type CombatHooks struct {
 	// refusal. Nil means no prayer is disabled.
 	PrayerDisabled func(player *Player, prayer int) (disabled bool, message string, messageBox bool)
 
+	// SpecialAttackDisabled is the onSpecialAttackDisabled
+	// gate (CombatSpecial.activate, CombatSpecial.ts:
+	// 299-305): a non-empty return is the refusal message.
+	// The hub family is not started; production leaves it
+	// nil, so no special is disabled. Consulted only when
+	// arming (or for an offhand utility), never when
+	// disarming.
+	SpecialAttackDisabled func(player *Player, specialID string) string
+
 	// QuestGate answers whether a quest requirement is
 	// satisfied for a player (ArceuusTeleportSpell.cast,
 	// ArceuusSpells.ts:111-122): true = the quest is complete

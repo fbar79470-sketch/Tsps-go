@@ -29,6 +29,8 @@ type fakeSession struct {
 	displayStates [][2]any
 	jingles       [][2]int
 	varbitValues  map[int]int
+	clientScripts [][2]any // [scriptID, args]
+	flagsRanges   [][4]int // [uid, fromSlot, toSlot, flags]
 }
 
 func newFakeSession() *fakeSession { return &fakeSession{open: true} }
@@ -99,3 +101,11 @@ func (f *fakeSession) Close(code int, reason string) {
 }
 
 func (f *fakeSession) IsOpen() bool { return f.open }
+
+func (f *fakeSession) SendClientScript(scriptID int, args ...ClientScriptArg) {
+	f.clientScripts = append(f.clientScripts, [2]any{scriptID, args})
+}
+
+func (f *fakeSession) SendInterfaceFlagsRange(uid, fromSlot, toSlot, flags int) {
+	f.flagsRanges = append(f.flagsRanges, [4]int{uid, fromSlot, toSlot, flags})
+}

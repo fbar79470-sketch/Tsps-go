@@ -1659,6 +1659,23 @@ func routeWidgetAction(p *game.Player, msg protocol.WidgetAction, deps Deps, dro
 		return finish(acted())
 	}
 
+	// Quick-prayers branch (NetworkBuilder.ts:1026-1032;
+	// phase 77): the prayer-book quick button (541:4), the
+	// prayer orb, and the setup interface (77:4 slot, 77:5
+	// done) route to game.HandleQuickPrayerWidgetAction in
+	// TS position — after the shop branch, before the prayer
+	// book. buttonNum defaults to 1 when the packet carries
+	// none (TS buttonNum ?? opId ?? 1).
+	qpButtonNum := 1
+	if msg.HasButtonNum {
+		qpButtonNum = msg.ButtonNum
+	} else if msg.HasOpID {
+		qpButtonNum = msg.OpID
+	}
+	if game.HandleQuickPrayerWidgetAction(p, msg.GroupID, msg.ChildID, qpButtonNum, msg.Slot, msg.Slot >= 0) {
+		return finish(acted())
+	}
+
 	// Prayer branch (NetworkBuilder.ts:1033; phase 52): group
 	// 541 is the prayer-book widget group, and a child id in
 	// the prayerTable button ids maps to a prayer
@@ -1691,6 +1708,28 @@ func routeWidgetAction(p *game.Player, msg protocol.WidgetAction, deps Deps, dro
 	// spell branch is wired just below (the onSpellCast emit
 	// after the autocast branch, then the self-cast route).
 	if game.HandleAutoRetaliateButton(p, msg.GroupID, msg.ChildID) {
+		return finish(acted())
+	}
+	// Special-attack buttons (NetworkBuilder.ts:1045-1052;
+	// phase 77): combat interface 593 children 41/57 arm the
+	// weapon special, child 67 (button 1) the offhand
+	// utility, and the special-attack orb arms on op 1 /
+	// offhand on op 2. Claimed whether or not a special is
+	// registered, as TS claims the branch.
+	if msg.GroupID == game.CombatInterfaceGroup && (msg.ChildID == 41 || msg.ChildID == 57) {
+		game.ActivateCombatSpecial(p, 0, false)
+		return finish(acted())
+	}
+	if msg.GroupID == game.CombatInterfaceGroup && msg.ChildID == 67 && qpButtonNum == 1 {
+		game.ActivateCombatSpecial(p, game.ShieldSlot, true)
+		return finish(acted())
+	}
+	if (qpButtonNum == 1 || qpButtonNum == 2) && game.IsSpecialAttackOrb(int(msg.WidgetID)) {
+		if qpButtonNum == 2 {
+			game.ActivateCombatSpecial(p, game.ShieldSlot, true)
+		} else {
+			game.ActivateCombatSpecial(p, 0, false)
+		}
 		return finish(acted())
 	}
 	if game.HandleStyleButton(p, msg.GroupID, msg.ChildID) {

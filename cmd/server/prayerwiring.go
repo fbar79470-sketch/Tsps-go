@@ -6,6 +6,8 @@ import (
 	"tsps-go/internal/cache"
 	"tsps-go/internal/config"
 	"tsps-go/internal/content/prayer"
+	"tsps-go/internal/game"
+	"tsps-go/internal/persist"
 )
 
 // installPrayerTables resolves the Prayer content tables
@@ -57,4 +59,83 @@ func installPrayerTables(worldDef *config.World, defs *cache.CacheDefinitions) e
 	}
 	prayer.SetBoneAltarsTables(boneAltarsTables)
 	return nil
+}
+
+// applyEntryQuickPrayers loads the carried save's
+// quick-prayer selection onto the live player at login
+// (PlayerSave.applyToPlayer: player.getQuickPrayers()
+// .setPrayers(this.quickPrayers), PlayerSave.ts:678). Saved
+// entries resolve by config id, the hydration key
+// (JsonPlayerPersistence.hydrateQuickPrayers); an entry
+// whose config id names no prayer is dropped. It follows
+// the applyEntryFightType precedent: called from
+// prepareCarriedSave in both branches. A nil player or save
+// is a no-op.
+func applyEntryQuickPrayers(p *game.Player, carried *persist.PlayerSave) {
+	if p == nil || carried == nil {
+		return
+	}
+	selected := make([]bool, game.PrayerCount)
+	for _, entry := range carried.QuickPrayers {
+		if entry == nil {
+			continue
+		}
+		if prayerID, ok := game.PrayerForConfigID(entry.ConfigID); ok {
+			selected[prayerID] = true
+		}
+	}
+	game.SetQuickPrayerSelection(p, selected)
+}
+
+// installOrbComponents resolves the prayer-orb and
+// special-attack-orb component uids from the cache gamevals
+// (QuickPrayers.PRAYER_ORB_COMPONENTS, QuickPrayers.ts:
+// 136-137; SPECIAL_ATTACK_ORB_COMPONENTS,
+// NetworkBuilder.ts:199-204) and installs them on the game
+// registries the widget route reads. TS resolves lazily and
+// drops unresolvable names; with nil defs (NoCache mode)
+// both lists stay empty and the orb routes are inert — the
+// prayer-book quick button, the setup interface, and the
+// combat-tab spec buttons still work.
+func installOrbComponents(defs *cache.CacheDefinitions) {
+	if defs == nil {
+		return
+	}
+	resolve := func(names ...string) []int {
+		var ids []int
+		for _, name := range names {
+			if id, ok, err := defs.GetComponentId(name); err == nil && ok {
+				ids = append(ids, id)
+			}
+		}
+		return ids
+	}
+	game.SetPrayerOrbIDs(resolve("orbs:prayerbutton", "orbs_osm:prayerbutton"))
+	game.SetSpecialAttackOrbIDs(resolve(
+		"orbs:specbutton", "orbs_nomap:specbutton",
+		"orbs_osm:specbutton", "orbs_osm_nomap:specbutton"))
+}
+
+// quickPrayerSaveEntries converts the live selection to
+// persist entries for the save snapshot (see buildSnapshot
+// in savewiring.go): one entry per prayer id, nil where
+// unselected.
+func quickPrayerSaveEntries(p *game.Player) []*persist.QuickPrayer {
+	entries := game.QuickPrayerSaveEntries(p)
+	out := make([]*persist.QuickPrayer, len(entries))
+	for i, entry := range entries {
+		if !entry.Selected {
+			continue
+		}
+		out[i] = &persist.QuickPrayer{
+			Requirement: entry.Requirement,
+			ButtonID:    entry.ButtonID,
+			ConfigID:    entry.ConfigID,
+			DrainEffect: entry.DrainEffect,
+			Hint:        entry.Hint,
+			PrayerID:    entry.PrayerID,
+			Name:        entry.Name,
+		}
+	}
+	return out
 }

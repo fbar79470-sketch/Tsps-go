@@ -570,6 +570,10 @@ func buildServer(opts Options) (*Server, error) {
 	// starts, like the combat wiring above; with no resolver
 	// every fighter would attack in melee.
 	InstallRangedData()
+	// Prayer/spec orb components (see prayerwiring.go): the
+	// cache gameval uids the widget route matches orb clicks
+	// against. Nil defs leave the orb routes inert.
+	installOrbComponents(defs)
 	// Standard spellbook (internal/game/combat_spells.go):
 	// registers the standard combat spells and the utility
 	// spells by id and name, so GetCombatSpell resolves the

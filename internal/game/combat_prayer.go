@@ -564,34 +564,83 @@ func CanUsePrayer(player *Player, prayer int) (bool, string) {
 	if player == nil || prayer < 0 || prayer >= PrayerCount {
 		return false, ""
 	}
-	if disabled, message, messageBox := prayerDisabledGate(player, prayer); disabled {
+	if refused, message, messageBox := prayerUseRefusal(player, prayer, false); refused {
 		if messageBox {
 			prayerMessageBox(player, message)
 			return false, ""
 		}
 		return false, message
 	}
+	return true, ""
+}
+
+// prayerUseRefusal runs the PrayerHandler.canUse checks in
+// TS order (PrayerHandler.ts:320-399), returning the refusal
+// without sending anything: the onPrayerDisabled gate, the
+// level requirements, Protect Item with a red skull (silent:
+// empty message), and — when includeBlockDuel — the
+// protection-prayer block and the duel NO_PRAYER rule
+// (silent). CanUsePrayer is the widget branch's level-half
+// form; canUsePrayerFull is the whole check with TS's msg
+// sends, for Quick Prayers.
+func prayerUseRefusal(player *Player, prayer int, includeBlockDuel bool) (refused bool, message string, messageBox bool) {
+	if disabled, msg, box := prayerDisabledGate(player, prayer); disabled {
+		return true, msg, box
+	}
 	skills := player.Skills()
 	row := prayerTable[prayer]
 	if skills.MaxLevel(SkillPrayer) < row.requirement {
-		return false, "You need a Prayer level of at least " + strconv.Itoa(row.requirement) + " to use " + row.name + "."
+		return true, "You need a Prayer level of at least " + strconv.Itoa(row.requirement) + " to use " + row.name + ".", false
 	}
 	if up, ok := prayerUpgradeLearnt(player, prayer); ok && skills.MaxLevel(SkillPrayer) < up.level {
-		return false, "You need a Prayer level of at least " + strconv.Itoa(up.level) + " to use " + up.name + "."
+		return true, "You need a Prayer level of at least " + strconv.Itoa(up.level) + " to use " + up.name + ".", false
 	}
 	if prayer == PrayerChivalry && skills.MaxLevel(SkillDefence) < 65 {
-		return false, "You need a Defence level of at least 65 to use Chivalry."
+		return true, "You need a Defence level of at least 65 to use Chivalry.", false
 	}
 	if prayer == PrayerPiety && skills.MaxLevel(SkillDefence) < 70 {
-		return false, "You need a Defence level of at least 70 to use Piety."
+		return true, "You need a Defence level of at least 70 to use Piety.", false
 	}
 	if (prayer == PrayerRigour || prayer == PrayerAugury) && skills.MaxLevel(SkillDefence) < 70 {
-		return false, "You need a Defence level of at least 70 to use that prayer."
+		return true, "You need a Defence level of at least 70 to use that prayer.", false
 	}
 	if prayer == PrayerProtectItem && player.IsSkulled() && player.SkullType() == SkullTypeRed {
-		return false, ""
+		return true, "", false
 	}
-	return true, ""
+	if includeBlockDuel {
+		if isProtectionPrayer(prayer) && !player.GetCombat().PrayerBlockFinished() {
+			return true, "You have been disabled and can no longer use protection prayers.", false
+		}
+		if dueling := player.Dueling(); dueling.InDuel() && dueling.RuleSet(DuelRuleNoPrayer) {
+			return true, "", false
+		}
+	}
+	return false, "", false
+}
+
+// canUsePrayerFull is PrayerHandler.canUse whole
+// (PrayerHandler.ts:320-399): with msg, a refusal sends the
+// glow-off varbit first, then the message (chat, or the
+// statement dialogue when messageBox; silent refusals send
+// only the varbit). Quick Prayers consults it for selection
+// toggles and the preset's blocked check.
+func canUsePrayerFull(player *Player, prayer int, msg bool) bool {
+	if player == nil || prayer < 0 || prayer >= PrayerCount {
+		return false
+	}
+	refused, message, messageBox := prayerUseRefusal(player, prayer, true)
+	if !refused {
+		return true
+	}
+	if msg {
+		prayerSendVarbit(player, prayerTable[prayer].configID, 0)
+		if messageBox {
+			prayerMessageBox(player, message)
+		} else if message != "" {
+			player.SendMessage(message)
+		}
+	}
+	return false
 }
 
 // ActivatePrayer activates prayer for player
@@ -667,6 +716,10 @@ func ActivatePrayer(player *Player, prayer int) bool {
 			if other != prayer && s.active[other] {
 				prayerGlowOff(player, other)
 				s.active[other] = false
+				// TS resetPrayersC deactivates through
+				// deactivatePrayer, which checks the
+				// quick-prayer preset (PrayerHandler.ts:418).
+				checkQuickPrayersActive(player)
 			}
 		}
 	}
@@ -723,6 +776,9 @@ func DeactivatePrayer(player *Player, prayer int) {
 		s.stopDrain()
 	}
 	syncPrayerHeadHint(player)
+	// PrayerHandler.deactivatePrayer checks the quick-prayer
+	// preset (PrayerHandler.ts:418).
+	checkQuickPrayersActive(player)
 }
 
 // DeactivatePrayers deactivates every prayer for m
@@ -750,6 +806,9 @@ func DeactivatePrayers(m *Mobile) {
 	s.stopDrain()
 	if player != nil {
 		syncPrayerHeadHint(player)
+		// deactivatePrayers clears the quick-prayer preset
+		// state (PrayerHandler.ts:435-436).
+		setQuickPrayersEnabledOff(player)
 	}
 }
 

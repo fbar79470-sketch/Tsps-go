@@ -683,6 +683,13 @@ func (c *saveCoordinator) buildSnapshot(p *game.Player, base *persist.PlayerSave
 	// Fire immunity snapshot (fromPlayer, PlayerSave.ts:768):
 	// the dragonfire SecondsTimer's whole seconds remaining.
 	snap.FireImmunityTimer = p.GetCombat().FireImmunitySecondsRemaining()
+	// Quick-prayer snapshot (fromPlayer, PlayerSave.ts:808):
+	// the live selection, written directly onto the clone
+	// like the skull/poison scalars above — quick prayers
+	// are NOT an OwnedState field, so WithOwned preserves
+	// the carried selection and a changed preset would never
+	// reach the save without this (phase 77).
+	snap.QuickPrayers = quickPrayerSaveEntries(p)
 	if poison.Clock != nil {
 		snap.PoisonClock = poisonClockSaveToPersist(poison.Clock)
 	} else {
@@ -1299,6 +1306,12 @@ func (a *worldAdapter) prepareCarriedSave(p *game.Player, ep *session.EnteringPl
 	// new-character save carries UNARMED_PUNCH, so the same
 	// call loads fresh defaults.
 	applyEntryFightType(p, carried)
+	// Quick-prayer entry load, in both branches (see
+	// applyEntryQuickPrayers in prayerwiring.go): the save's
+	// selection becomes the live preset. The new-character
+	// save carries 30 nulls, so the same call loads an empty
+	// selection.
+	applyEntryQuickPrayers(p, carried)
 	if len(ep.LoginTokens) > 0 && persist.Key(ep.CredentialName) == persist.Key(ep.Username) {
 		if err := carried.SetTokens(ep.LoginTokens); err != nil {
 			a.saveLogger().Printf("[login] failed to fold login tokens for %s: %v", ep.Username, err)

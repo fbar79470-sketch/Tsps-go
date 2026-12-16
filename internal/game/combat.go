@@ -133,8 +133,9 @@ type Combat struct {
 	rangedWeapon *RangedWeaponData
 	ammunition   *AmmunitionData
 
-	fightType *FightType
-	prayer    *PrayerState
+	fightType    *FightType
+	prayer       *PrayerState
+	quickPrayers *quickPrayerState
 
 	// dying: the player death flag (NPCs use NPC.Dying).
 	// Read through Combatant.Dying.
