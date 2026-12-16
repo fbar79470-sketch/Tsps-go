@@ -71,6 +71,7 @@ type fakeSession struct {
 	graphics      []graphicSend
 	sounds        [][3]int
 	interfaceScr  []int
+	clientScripts []scriptSend
 	displayStates []struct {
 		uid  int
 		hide bool
@@ -133,14 +134,16 @@ func (s *fakeSession) SendVarbit(id, value int) {
 	s.varbits = append(s.varbits, varSend{id, value})
 	s.varbitStat[id] = value
 }
-func (s *fakeSession) GetVarbit(id int) int                          { return s.varbitStat[id] }
-func (s *fakeSession) ToggleWorldMap(game.Location)                  { s.mapToggles++; s.mapOpen = !s.mapOpen }
-func (s *fakeSession) IsWorldMapOpen() bool                          { return s.mapOpen }
-func (s *fakeSession) SendChatboxInterface(int, bool)                {}
-func (s *fakeSession) SendNpcHeadOnInterface(int, int)               {}
-func (s *fakeSession) SendPlayerHeadOnInterface(int)                 {}
-func (s *fakeSession) SendInterfaceAnimation(int, int)               {}
-func (s *fakeSession) SendClientScript(int, ...game.ClientScriptArg) {}
+func (s *fakeSession) GetVarbit(id int) int            { return s.varbitStat[id] }
+func (s *fakeSession) ToggleWorldMap(game.Location)    { s.mapToggles++; s.mapOpen = !s.mapOpen }
+func (s *fakeSession) IsWorldMapOpen() bool            { return s.mapOpen }
+func (s *fakeSession) SendChatboxInterface(int, bool)  {}
+func (s *fakeSession) SendNpcHeadOnInterface(int, int) {}
+func (s *fakeSession) SendPlayerHeadOnInterface(int)   {}
+func (s *fakeSession) SendInterfaceAnimation(int, int) {}
+func (s *fakeSession) SendClientScript(id int, args ...game.ClientScriptArg) {
+	s.clientScripts = append(s.clientScripts, scriptSend{id, append([]game.ClientScriptArg(nil), args...)})
+}
 func (s *fakeSession) SendInterfaceScript(id int) {
 	s.interfaceScr = append(s.interfaceScr, id)
 }
@@ -290,6 +293,12 @@ func newHarness(t *testing.T) *harness {
 				if req, ok := payload.(*game.StartNamedRequest); ok && h.startHandled != nil {
 					h.startHandled(req)
 				}
+			})
+			// Record lamp opens (X Marks the Spot's own
+			// lamp rides xpreward:open; no xpreward plugin
+			// in the harness).
+			api.OnCustomEvent("xpreward:open", func(payload any) {
+				h.emitted = append(h.emitted, emittedEvent{name: "xpreward:open", payload: payload})
 			})
 		},
 	}

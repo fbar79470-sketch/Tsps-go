@@ -355,6 +355,7 @@ type runtime struct {
 	// per-player scene state live on the instance).
 	imp    *impCatcher
 	goblin *goblinDiplomacy
+	xMarks *xMarks
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).
