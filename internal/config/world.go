@@ -128,6 +128,33 @@ func LoadWorld(dataDir string) (*World, error) {
 	return parseWorldDefinition(merged)
 }
 
+// ValidateMergedWorld validates an already-merged world config map
+// (shipped + local layers combined by the caller, numbers as
+// json.Number) exactly as LoadWorld validates the merged result.
+// Phase 76 (WorldAdmin plan) uses it to check a proposed
+// world.local.json before writing it.
+func ValidateMergedWorld(merged map[string]any) error {
+	normalized, err := normalizeWorldPluginConfig(merged)
+	if err != nil {
+		return err
+	}
+	_, err = parseWorldDefinition(normalized)
+	return err
+}
+
+// MergeWorldLayers is mergeWorldConfig exported for the WorldAdmin
+// plan: each layer is plugin-config-normalized, top-level keys from
+// local replace shipped, plugins/pluginConfig merge key-by-key.
+func MergeWorldLayers(shipped, local map[string]any) (map[string]any, error) {
+	return mergeWorldConfig(shipped, local)
+}
+
+// NormalizeWorldLayer is normalizeWorldPluginConfig exported for the
+// WorldAdmin layer reader.
+func NormalizeWorldLayer(world map[string]any) (map[string]any, error) {
+	return normalizeWorldPluginConfig(world)
+}
+
 // readWorldJSONFile reads and parses one world config file. The
 // returned value is always a JSON object. A missing file surfaces as
 // an error wrapping fs.ErrNotExist so LoadWorld can tell "no overlay"

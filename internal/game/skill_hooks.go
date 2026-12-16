@@ -1,6 +1,9 @@
 package game
 
-import "math"
+import (
+	"math"
+	"sync/atomic"
+)
 
 // SkillsHooks is the game-side skills event seam: the func fields
 // SkillManager calls for the events TS emits through PluginManager,
@@ -74,13 +77,16 @@ type SkillsHooks struct {
 // zero SkillsHooks is a valid inert seam.
 var SkillHooks SkillsHooks
 
-// experienceRate is the Go value of
+// experienceRateBits is the Go value of
 // GameConstants.EXPERIENCE_MULTIPLIER (GameConstants.ts:41, from
-// world.json experienceMultiplier): the world's XP rate. The
-// coordinator sets it once at boot from the loaded world
-// definition; SkillManager reads it on the tick goroutine. Set
-// before serving, like the hook seam above; no lock guards it.
-var experienceRate = 1.0
+// world.json experienceMultiplier): the world's XP rate, stored as
+// float64 bits in an atomic. The coordinator sets it at boot from
+// the loaded world definition; SkillManager reads it on the tick
+// goroutine; Phase 76 (WorldAdmin) may live-apply a new rate from
+// its HTTP goroutine, hence the atomic.
+var experienceRateBits atomic.Uint64
+
+func init() { experienceRateBits.Store(math.Float64bits(1.0)) }
 
 // SetExperienceRate ports GameConstants.setExperienceRate
 // (GameConstants.ts:119-124): set the world's XP rate, ignoring
@@ -89,12 +95,12 @@ func SetExperienceRate(rate float64) {
 	if math.IsNaN(rate) || math.IsInf(rate, 0) || rate <= 0 {
 		return
 	}
-	experienceRate = rate
+	experienceRateBits.Store(math.Float64bits(rate))
 }
 
 // ExperienceRate returns the world's XP rate (default 1.0).
 func ExperienceRate() float64 {
-	return experienceRate
+	return math.Float64frombits(experienceRateBits.Load())
 }
 
 // SkillsExperienceGainedPayload is the "skills:experience-gained"

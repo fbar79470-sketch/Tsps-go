@@ -329,6 +329,11 @@ func strptr(s string) *string { return &s }
 
 // rightsByID is PlayerRights.fromId / the static instances
 // (PlayerRights.ts:2-6, 26-34).
+// RightsByID is PlayerRights.fromId exported: the canonical Rights
+// value for an id 0..4 (anything else resolves to NONE, as fromId's
+// default does). Phase 76 (WorldAdmin rights action) writes it.
+func RightsByID(id int) Rights { return rightsByID(id) }
+
 func rightsByID(id int) Rights {
 	switch id {
 	case 1:
