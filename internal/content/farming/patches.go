@@ -2334,7 +2334,7 @@ func (s *shared) spiritTravel(p *game.Player, patch *Patch) {
 // grownSpiritTrees answers which spirit tree patches the
 // player has grown and checked (SpiritTrees asks).
 func (s *shared) grownSpiritTrees(payload any) {
-	req, ok := payload.(*spiritTreesGrownRequest)
+	req, ok := payload.(*SpiritTreesGrownRequest)
 	if !ok || req == nil || req.Player == nil || !s.tablesOK() {
 		return
 	}
@@ -2344,7 +2344,7 @@ func (s *shared) grownSpiritTrees(payload any) {
 			continue
 		}
 		if state := stateFor(farm, p); state != nil && stBool(state, "checked") {
-			req.Patches = append(req.Patches, spiritTreePatch{X: p.X, Y: p.Y, Z: p.Z})
+			req.Patches = append(req.Patches, SpiritTreePatch{X: p.X, Y: p.Y, Z: p.Z})
 		}
 	}
 }

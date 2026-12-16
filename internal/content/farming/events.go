@@ -98,17 +98,17 @@ type levelRulesRequest struct {
 	Waived   bool
 }
 
-// spiritTreePatch is one grown, checked spirit tree patch
+// SpiritTreePatch is one grown, checked spirit tree patch
 // (SpiritTrees grownSpiritTrees answer).
-type spiritTreePatch struct {
+type SpiritTreePatch struct {
 	X, Y, Z int
 }
 
-// spiritTreesGrownRequest asks for the player's grown,
+// SpiritTreesGrownRequest asks for the player's grown,
 // checked spirit tree patches (event "spirit-trees:grown").
-type spiritTreesGrownRequest struct {
+type SpiritTreesGrownRequest struct {
 	Player  *game.Player
-	Patches []spiritTreePatch
+	Patches []SpiritTreePatch
 }
 
 // AdvanceTimeRequest is the "agent:advance-time" payload:
