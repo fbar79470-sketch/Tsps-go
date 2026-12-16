@@ -53,16 +53,16 @@ func TestBelowIceMountainStartProgress(t *testing.T) {
 		t.Fatal("Below Ice Mountain not registered")
 	}
 	registered := h.rt.quests
-	if len(registered) != 32 {
-		t.Fatalf("registered quests = %d, want 32", len(registered))
+	if len(registered) != 33 {
+		t.Fatalf("registered quests = %d, want 33", len(registered))
 	}
 	if registered[len(registered)-1].def.Key != "shield_of_arrav" {
 		t.Fatalf("last registered = %s, want shield_of_arrav",
 			registered[len(registered)-1].def.Key)
 	}
-	if registered[len(registered)-9].def.Key != "below_ice_mountain" {
-		t.Fatalf("ninth-last registered = %s, want below_ice_mountain",
-			registered[len(registered)-9].def.Key)
+	if registered[len(registered)-10].def.Key != "below_ice_mountain" {
+		t.Fatalf("tenth-last registered = %s, want below_ice_mountain",
+			registered[len(registered)-10].def.Key)
 	}
 	p, sess := newTestPlayer("bimstart")
 
@@ -392,7 +392,7 @@ func TestBelowIceMountainGuardianAndComplete(t *testing.T) {
 		t.Fatalf("stage = %d, want guardian", b.quest.GetStage(p))
 	}
 	if got := sess.GetVarbit(bimMainVarbit); got != 30 {
-		t.Fatalf("main varbit = %d, want 32", got)
+		t.Fatalf("main varbit = %d, want 30", got)
 	}
 
 	// Inside: the arena instance with crew and pillars.

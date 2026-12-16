@@ -376,6 +376,7 @@ type runtime struct {
 	priestInPeril    *priestInPeril
 	waterfallQuest   *waterfallQuest
 	digSite          *digSite
+	templeOfIkov     *templeOfIkov
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).

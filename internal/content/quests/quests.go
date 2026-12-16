@@ -138,6 +138,7 @@ func (rt *runtime) register(api *plugins.Api) {
 	registerPriestInPeril(rt, api)
 	registerWaterfallQuest(rt, api)
 	registerDigSite(rt, api)
+	registerTempleOfIkov(rt, api)
 	rt.registerEquipmentGate(api)
 	// Shield of Arrav registers last among the
 	// Varrock-sharing quests, as upstream.
