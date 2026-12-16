@@ -12,6 +12,7 @@ import (
 	// removing one is deleting it. There is no file discovery: Go
 	// has no dynamic plugin loading, so registration is
 	// compile-time by design (see internal/plugins/doc.go).
+	_ "tsps-go/internal/content/achievementdiaries"
 	_ "tsps-go/internal/content/admincommands"
 	_ "tsps-go/internal/content/agentmcp"
 	_ "tsps-go/internal/content/agilitydispenser"
@@ -49,6 +50,7 @@ import (
 	_ "tsps-go/internal/content/settings"
 	_ "tsps-go/internal/content/shootingstars"
 	_ "tsps-go/internal/content/shopkeepers"
+	_ "tsps-go/internal/content/sidejournaldefaults"
 	_ "tsps-go/internal/content/slayer"
 	_ "tsps-go/internal/content/smithing"
 	_ "tsps-go/internal/content/spellteleports"
@@ -57,6 +59,7 @@ import (
 	_ "tsps-go/internal/content/wildernessditch"
 	_ "tsps-go/internal/content/woodcutting"
 	_ "tsps-go/internal/content/wornweights"
+	_ "tsps-go/internal/content/xpreward"
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
 )
@@ -188,6 +191,11 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	}
 	installEnchantJewellery(worldDef)
 	installSettingsTables(worldDef, defs)
+	// Achievement diaries (Phase 75): diary data + Emotes /
+	// XpReward cache definitions.
+	if err := installAchievementDiariesTables(worldDef, defs); err != nil {
+		return nil, err
+	}
 	hub.Load()
 	return hub, nil
 }

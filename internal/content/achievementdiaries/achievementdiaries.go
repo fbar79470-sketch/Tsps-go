@@ -1,0 +1,68 @@
+package achievementdiaries
+
+import (
+	"tsps-go/internal/game"
+	"tsps-go/internal/plugins"
+)
+
+// Plugin is the AchievementDiaries entry (members: true).
+// Cape/Desert/Morytania/NotedDrops and the other diaries'
+// task modules are not ported yet (Phase 75 wires Lumbridge &
+// Draynor plus the Actions subset); progress, journal, rewards
+// and lamps cover all twelve diaries.
+var Plugin = plugins.Plugin{
+	Name:        "AchievementDiaries",
+	Description: "Achievement diaries: task lists, progress, tier reward claims and lamps, plus the ::diary command to inspect, complete or reset tiers.",
+	Members:     true,
+	Register: func(api *plugins.Api) {
+		shared.api = api
+		// Progress.
+		api.PersistAttribute(tasksAttribute, map[string][]string{})
+		api.PersistAttribute(rewardsAttribute, map[string][]string{})
+		if t := shared.tablesOrNil(); t != nil {
+			for _, diary := range t.Diaries {
+				api.PersistAttribute("diary."+diary.Key+".tasks", nil)
+				api.PersistAttribute("diary."+diary.Key+".rewards", nil)
+			}
+		}
+		api.OnPlayerLogin(func(event *plugins.PlayerLoginEvent) {
+			shared.restoreProgress(event.Player)
+		})
+		// Journal.
+		api.OnInterfaceActionClick(shared.journalClick)
+		api.OnCustomEvent("interface:closed", shared.interfaceClosed)
+		// Rewards.
+		if t := shared.tablesOrNil(); t != nil {
+			for _, diary := range t.Diaries {
+				api.OnNpcInteraction(diary.NPC, map[string]plugins.NpcInteractionHandler{
+					"Talk-to": shared.talkToRewardNPC,
+				})
+			}
+		}
+		api.OnCustomEvent("npc-dialogue:action", shared.reclaim)
+		// Lamps.
+		api.OnItemActionNamed("Antique lamp", map[string]plugins.ItemActionHandler{
+			"Rub": shared.rubLamp,
+		}, nil)
+		// Bones to Peaches.
+		api.OnSpellCast(shared.castBonesToPeaches)
+		// Lumbridge & Draynor + Actions.
+		shared.registerLumbridge(api)
+		// Answerers + command.
+		api.OnCustomEvent("diary:task", shared.onDiaryTask)
+		api.OnCustomEvent("diary:is-complete", shared.onDiaryIsComplete)
+		api.OnCustomEvent("diary:is-started", shared.onDiaryIsStarted)
+		api.OnCustomEvent("diary:has-task", shared.onDiaryHasTask)
+		api.OnCustomEvent("diary:is-reward-claimed", shared.onDiaryIsRewardClaimed)
+		api.OnCustomEvent("diary:all-complete", shared.onDiaryAllComplete)
+		api.OnCustomEvent("diary:tokkul", shared.onDiaryTokkul)
+		api.RegisterCommand("diary", shared.diaryCommand, game.RightsAdministrator,
+			"Show or set achievement diary progress: ::diary <name> [tier|all] [complete|reset]")
+	},
+}
+
+func init() {
+	plugins.Register(Plugin)
+	plugins.Register(hansPlugin)
+	plugins.Register(emotesPlugin)
+}
