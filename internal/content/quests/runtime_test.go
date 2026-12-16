@@ -249,7 +249,10 @@ func (s *fakeSession) scriptIDs() []int {
 // slot and the 180-coin reward cannot stack.
 type fakeItemDefs struct{}
 
-func (fakeItemDefs) IsStackable(id int) bool      { return id == coinsItemID }
+func (fakeItemDefs) IsStackable(id int) bool {
+	// Coins and steel nails (Dragon Slayer I's repair).
+	return id == coinsItemID || id == dsSteelNailsItemID
+}
 func (fakeItemDefs) IsNoted(id int) bool          { return false }
 func (fakeItemDefs) WeightGrams(id int) int       { return 0 }
 func (fakeItemDefs) EquipmentSlot(id int) int     { return -1 }
