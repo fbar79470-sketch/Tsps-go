@@ -91,6 +91,7 @@ func (rt *runtime) register(api *plugins.Api) {
 	registerWitchs(rt, api)
 	registerDruidic(rt, api)
 	registerRuneMysteries(rt, api)
+	registerSheepShearer(rt, api)
 	api.RegisterCommand("quest", rt.questCommand, game.RightsAdministrator,
 		"Show or set a quest's progress: ::quest <name> [complete|reset|<stage>]")
 }
