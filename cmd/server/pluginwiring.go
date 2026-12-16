@@ -28,6 +28,7 @@ import (
 	_ "tsps-go/internal/content/doors"
 	_ "tsps-go/internal/content/dragons"
 	_ "tsps-go/internal/content/ectofuntus"
+	_ "tsps-go/internal/content/entrana"
 	_ "tsps-go/internal/content/enchantjewellery"
 	_ "tsps-go/internal/content/equipmentstats"
 	_ "tsps-go/internal/content/firemaking"

@@ -61,6 +61,11 @@ const (
 	// TeleportTypePuroPuro is TeleportType.PURO_PURO
 	// (TeleportType.ts:94).
 	TeleportTypePuroPuro
+	// TeleportTypeZanarisShed is Lost City's custom shed
+	// teleport (LostCity.Quest.js SHED_TELEPORT): start
+	// tick 3, anim 3265 (delay 30 client ticks), end
+	// anim 3266, graphic 569, sound 1098.
+	TeleportTypeZanarisShed
 )
 
 // teleportAnim is one TeleportType animation slot: the
@@ -139,7 +144,7 @@ func teleGraphic(id, height int, priority AnimationPriority) teleportGraphic {
 // a HIGH one (the middle anim) is current, and the
 // reset is meant to stop what plays — the client only
 // ever sees id 65535.
-var teleportTypeTable = [10]teleportTypeData{
+var teleportTypeTable = [11]teleportTypeData{
 	// NORMAL (TeleportType.ts:41-51): human_castteleport
 	// (714) with teleport_casting (111) at height 92 and
 	// the teleport sound (area sound 200, range 10, at
@@ -233,6 +238,15 @@ var teleportTypeTable = [10]teleportTypeData{
 		endAnim:      teleAnim(ResetAnimationID, AnimationPriorityHigh),
 		startGraphic: teleGraphic(1118, graphicHeightLow, AnimationPriorityHigh),
 	},
+	// ZANARIS_SHED (LostCity.Quest.js SHED_TELEPORT).
+	{
+		startTick:    3,
+		startAnim:    teleAnimDelayed(3265, 30, AnimationPriorityLow),
+		endAnim:      teleAnim(3266, AnimationPriorityLow),
+		startGraphic: teleGraphic(569, graphicHeightLow, AnimationPriorityLow),
+		sound:        NewSound(1098, 1, 0, 1),
+		soundSet:     true,
+	},
 }
 
 // teleportTypeDataFor returns the table row for typ, or
@@ -240,7 +254,7 @@ var teleportTypeTable = [10]teleportTypeData{
 // statics are the only constructors; an unknown Go value
 // reads as the standard teleport rather than panicking).
 func teleportTypeDataFor(typ TeleportType) teleportTypeData {
-	if typ < TeleportTypeNormal || typ > TeleportTypePuroPuro {
+	if typ < TeleportTypeNormal || typ > TeleportTypeZanarisShed {
 		return teleportTypeTable[TeleportTypeNormal]
 	}
 	return teleportTypeTable[typ]
