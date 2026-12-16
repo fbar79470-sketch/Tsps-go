@@ -150,6 +150,13 @@ func UnequipForBank(p *game.Player, slot int) bool {
 	return unequip(p, slot)
 }
 
+// Unequip is EquipPacketListener.unequip for content callers
+// (the equipment stats screen's worn-slot click,
+// EquipmentStats.plugin.js handleItemAction).
+func Unequip(p *game.Player, slot int) bool {
+	return unequip(p, slot)
+}
+
 // equip wears the item in inventory slot, checking that it is id
 // and that the open interface is the inventory interface.
 // EquipPacketListener.ts:101-236 (equip). It returns true when the

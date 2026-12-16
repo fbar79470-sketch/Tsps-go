@@ -27,6 +27,7 @@ import (
 	_ "tsps-go/internal/content/dragons"
 	_ "tsps-go/internal/content/ectofuntus"
 	_ "tsps-go/internal/content/enchantjewellery"
+	_ "tsps-go/internal/content/equipmentstats"
 	_ "tsps-go/internal/content/firemaking"
 	_ "tsps-go/internal/content/fishing"
 	_ "tsps-go/internal/content/fletching"

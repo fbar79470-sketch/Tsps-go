@@ -3,6 +3,7 @@ package main
 import (
 	"tsps-go/internal/cache"
 	"tsps-go/internal/config"
+	"tsps-go/internal/content/equipmentstats"
 	"tsps-go/internal/content/settings"
 )
 
@@ -11,6 +12,7 @@ import (
 // gameframe into the Settings plugin before hub Load.
 func installSettingsTables(worldDef *config.World, defs *cache.CacheDefinitions) {
 	settings.SetCacheDefinitions(defs)
+	equipmentstats.SetCacheDefinitions(defs)
 	if worldDef != nil {
 		settings.SetWorldGameframe(worldDef.Gameframe)
 	}

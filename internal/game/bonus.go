@@ -56,6 +56,20 @@ type BonusManager struct {
 	attack  [5]int
 	defence [5]int
 	other   [4]int
+	// magicDamage is other[2] before the int truncation: TS
+	// keeps the fractional percent (param 299 in tenths) and
+	// the equipment stats screen prints it to one decimal.
+	magicDamage float64
+}
+
+// MagicDamageBonus returns the magic damage percent with its
+// fraction (otherBonus[MAGIC_STRENGTH] in TS, where the array
+// is float). OtherBonus(2) truncates it for combat.
+func (b *BonusManager) MagicDamageBonus() float64 {
+	if b == nil {
+		return 0
+	}
+	return b.magicDamage
 }
 
 // AttackBonus returns the attack bonus at index
@@ -186,6 +200,7 @@ func ComputeBonuses(p *Player, opts *BonusOptions) *BonusManager {
 			bonuses[11] -= ammoBonuses[11]
 		}
 	}
+	out.magicDamage = bonuses[12]
 	for i := 0; i < len(bonuses); i++ {
 		v := int(bonuses[i])
 		switch {

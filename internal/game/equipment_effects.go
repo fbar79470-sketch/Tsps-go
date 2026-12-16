@@ -293,7 +293,7 @@ const EquipmentEffectsEventName = "equipment:effects"
 // enum ids content appends (EquipmentStats.plugin.js:126-133:
 // `{player, lines: [], slotWeights: {}, setTexts: []}`).
 // Handlers receive a pointer so their writes are visible to the
-// emitter. It has no producer in Go; see
+// emitter. Producer: EquipmentStats; see
 // EquipmentEffectsEventName.
 type EquipmentEffectsRequest struct {
 	Player      *Player
