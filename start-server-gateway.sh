@@ -28,6 +28,10 @@ GATEWAY_BIND_HOST="${GATEWAY_BIND_HOST:-0.0.0.0}"
 JAVA_OPTS="${JAVA_OPTS:--Xmx512m}"
 SERVER_BIN="${SERVER_BIN:-./tsps-server}"
 GATEWAY_BIN="${GATEWAY_BIN:-$HOME/gateway/tsps-gateway/bin/tsps-gateway}"
+# The gateway resolves server/target.txt, .env and its RSA key relative
+# to its working directory, so it must start from its root (the folder
+# holding server/ and tsps-gateway/), not from this repo.
+GATEWAY_ROOT="${GATEWAY_ROOT:-$HOME/gateway}"
 MODULUS="${MODULUS:-ae939b879152573b6ad47e859c9904694c6b545717994833d705409d0ac6369a6ce080eeafa7976a1c9c01157e2810317f233575187ae03c2addc6cb8e8bd9741e9baafa05c0393b702a8c5c8e7f78e4d2b2ee921e8f9519f7bda929bcd669f7eed768d46bac5ef565398c1dcf538f99bb8d7f9a2ac4d06477caafc5dca159fd}"
 
 running() {
@@ -74,11 +78,15 @@ wait_listen "$SERVER_PORT" tsps-go
 if running gateway.pid; then
 	echo "gateway already running (pid $(cat gateway.pid))"
 elif [ -x "$GATEWAY_BIN" ]; then
-	GATEWAY_PORT="$GATEWAY_PORT" WEBSOCKET_PORT="$SERVER_PORT" \
-		PUBLIC_HOST="$PUBLIC_HOST" GATEWAY_BIND_HOST="$GATEWAY_BIND_HOST" \
-		JAVA_OPTS="$JAVA_OPTS" \
-		setsid "$GATEWAY_BIN" >gateway.log 2>&1 </dev/null &
-	echo $! >gateway.pid
+	ROOT_DIR="$(pwd)"
+	(
+		cd "$GATEWAY_ROOT"
+		GATEWAY_PORT="$GATEWAY_PORT" WEBSOCKET_PORT="$SERVER_PORT" \
+			PUBLIC_HOST="$PUBLIC_HOST" GATEWAY_BIND_HOST="$GATEWAY_BIND_HOST" \
+			JAVA_OPTS="$JAVA_OPTS" \
+			setsid "$GATEWAY_BIN" >"$ROOT_DIR/gateway.log" 2>&1 </dev/null &
+		echo $! >"$ROOT_DIR/gateway.pid"
+	)
 	echo "gateway starting (pid $(cat gateway.pid), port $GATEWAY_PORT, log gateway.log)"
 else
 	echo "gateway binary not found/executable: $GATEWAY_BIN" >&2
