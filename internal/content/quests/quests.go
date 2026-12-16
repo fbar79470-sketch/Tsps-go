@@ -2,8 +2,8 @@
 // (QuestRuntime.js + QuestList.QuestRuntime.js +
 // Quests.plugin.js registration mechanics), the ::quest
 // admin command, and the ported quests — Doric's Quest
-// first; sixteen registered in phase 78 batch 4
-// (fifteen completable + Learning the Ropes inert until
+// first; seventeen registered in phase 78 batch 4
+// (sixteen completable + Learning the Ropes inert until
 // Tutorial Island exists). The runtime answers the
 // three quest queries (quest:is-complete / is-started
 // / get-stage) for
@@ -92,7 +92,7 @@ var Plugin = shared.plugin()
 func (rt *runtime) plugin() plugins.Plugin {
 	return plugins.Plugin{
 		Name:        "Quests",
-		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest, Cook's Assistant, Witch's Potion, Druidic Ritual, Rune Mysteries, Sheep Shearer, Vampyre Slayer, The Knight's Sword, Imp Catcher, Goblin Diplomacy, X Marks the Spot, Prince Ali Rescue, The Restless Ghost, Romeo & Juliet and Black Knights' Fortress are ported, and Learning the Ropes is registered inert until Tutorial Island exists; the remaining quests arrive batch by batch.",
+		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest, Cook's Assistant, Witch's Potion, Druidic Ritual, Rune Mysteries, Sheep Shearer, Vampyre Slayer, The Knight's Sword, Imp Catcher, Goblin Diplomacy, X Marks the Spot, Prince Ali Rescue, The Restless Ghost, Romeo & Juliet, Black Knights' Fortress and Ernest the Chicken are ported, and Learning the Ropes is registered inert until Tutorial Island exists; the remaining quests arrive batch by batch.",
 		Register: func(api *plugins.Api) {
 			rt.api = api
 			rt.emit = api.EmitCustomEvent
@@ -123,6 +123,7 @@ func (rt *runtime) register(api *plugins.Api) {
 	registerRestlessGhost(rt, api)
 	registerRomeoAndJuliet(rt, api)
 	registerBlackKnightsFortress(rt, api)
+	registerErnestTheChicken(rt, api)
 	api.RegisterCommand("quest", rt.questCommand, game.RightsAdministrator,
 		"Show or set a quest's progress: ::quest <name> [complete|reset|<stage>]")
 }

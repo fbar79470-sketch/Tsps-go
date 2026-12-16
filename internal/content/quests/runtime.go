@@ -360,6 +360,7 @@ type runtime struct {
 	restlessGhost *restlessGhost
 	romeoJuliet   *romeoJuliet
 	blackKnights  *blackKnights
+	ernest        *ernest
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).
