@@ -668,6 +668,29 @@ func RollAccuracyMobiles(attacker, target *Mobile, style CombatType) bool {
 	return RollAccuracy(combatantFor(attacker), combatantFor(target), style, nil, "", nil)
 }
 
+// RollAccuracyMobilesTyped is RollAccuracy for Mobile
+// callers that roll one style's accuracy against
+// another's defence with a ranged defence type (the
+// dwarf multicannon: owner style vs Ranged "heavy").
+func RollAccuracyMobilesTyped(attacker, target *Mobile, style, defenceType CombatType, rangedDefenceType string) bool {
+	if attacker == nil || target == nil {
+		return false
+	}
+	return RollAccuracy(combatantFor(attacker), combatantFor(target),
+		style, &defenceType, rangedDefenceType, nil)
+}
+
+// SpecialRollsMobiles is SpecialRolls for Mobile
+// callers (the dwarf multicannon's powered-staff style
+// pick reads the attack rolls).
+func SpecialRollsMobiles(attacker, target *Mobile, style, defenceType CombatType, rangedDefenceType string) AccuracyRolls {
+	if attacker == nil || target == nil {
+		return AccuracyRolls{}
+	}
+	return SpecialRolls(combatantFor(attacker), combatantFor(target),
+		style, &defenceType, rangedDefenceType, nil)
+}
+
 // RollAccuracyCount is rollAccuracyCount: the number of
 // successful independent accuracy rolls out of count.
 func RollAccuracyCount(attacker, target Combatant, style CombatType, count int, defenceType *CombatType, projectedDefenceLevel *int) int {

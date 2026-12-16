@@ -343,6 +343,10 @@ func buildServer(opts Options) (*Server, error) {
 	// Quest world seams (see questwiring.go): the NPC
 	// list and task manager the quest runtime reads.
 	installQuestWorldSeams(world)
+	// Dwarf multicannon world seams (see
+	// dwarfcannonwiring.go): tasks, cycle, players/NPCs,
+	// region clipping and boat-aboard.
+	installDwarfCannonWorldSeams(world)
 	// Definition loading + custom overlays + spawns (see
 	// definitionwiring.go): after the RegionManager is installed
 	// (object spawns clip through it) and before the engine
@@ -372,6 +376,9 @@ func buildServer(opts Options) (*Server, error) {
 	// Quest name resolver (see questwiring.go): the NPC
 	// definition names startTranscript resolves.
 	installQuestNameResolver(store)
+	// Dwarf multicannon NPC info (see
+	// dwarfcannonwiring.go): names/actions for targeting.
+	installDwarfCannonNpcInfo(world, store)
 	// Shop manager (see shopwiring.go): built after the
 	// definition load (the runtime shops initialize from the
 	// loaded definitions) and before the dialogue playback

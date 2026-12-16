@@ -897,6 +897,19 @@ func (s *shared) registerSeaCombat() {
 		}
 	})
 	// Creatures.
+	// "sea-combat:creature-of" {npc, creature}: whether
+	// an NPC is a sea creature (the dwarf multicannon
+	// may not target them; Firing.DwarfCannon.js).
+	s.api.OnCustomEvent("sea-combat:creature-of", func(payload any) {
+		event, ok := payload.(map[string]any)
+		if !ok {
+			return
+		}
+		npc, _ := event["npc"].(*game.NPC)
+		if npc != nil && s.creatureOf(npc) != nil {
+			event["creature"] = true
+		}
+	})
 	s.api.OnCustomEvent("sea-combat:creature-attacked", s.creatureAttacked)
 	s.api.OnCombatHitResolved(s.creatureHitResolved)
 	s.api.OnCustomEvent("combat:burn-immune", s.burnImmune)

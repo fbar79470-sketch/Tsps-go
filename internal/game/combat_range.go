@@ -564,6 +564,34 @@ func hasProjectileLine(source, destination combatBounds, z int) bool {
 	return canProjectileRay(startX, startY, endX, endY, z)
 }
 
+// CanProjectileAttackBounds is
+// RegionManager.canProjectileAttackBounds: whether a
+// projectile ray from the source footprint (SW tile +
+// width/length) to the destination footprint is clear.
+// Content whose shooter is not a mobile (the dwarf
+// multicannon's 3x3) reads it; combat itself uses
+// hasProjectileLine.
+func CanProjectileAttackBounds(sourceSW Location, sourceWidth, sourceLength int, destSW Location, destWidth, destLength int) bool {
+	if sourceWidth < 1 {
+		sourceWidth = 1
+	}
+	if sourceLength < 1 {
+		sourceLength = 1
+	}
+	if destWidth < 1 {
+		destWidth = 1
+	}
+	if destLength < 1 {
+		destLength = 1
+	}
+	return hasProjectileLine(
+		combatBounds{sourceSW.X, sourceSW.Y,
+			sourceSW.X + sourceWidth - 1, sourceSW.Y + sourceLength - 1},
+		combatBounds{destSW.X, destSW.Y,
+			destSW.X + destWidth - 1, destSW.Y + destLength - 1},
+		sourceSW.Z)
+}
+
 // canProjectileRay is RegionManager.canProjectileRay: the
 // Bresenham-style ray at 65536 scale with a half-tile offset.
 // Directional projectile flags plus UNLOADED/UNKNOWN/
