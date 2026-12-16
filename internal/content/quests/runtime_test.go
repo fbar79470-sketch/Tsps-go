@@ -72,6 +72,10 @@ type fakeSession struct {
 	sounds        [][3]int
 	interfaceScr  []int
 	clientScripts []scriptSend
+	chatboxIfaces []int
+	chatboxGroup  int
+	npcHeads      []struct{ npcID, uid int }
+	projectiles   []projectileSend
 	displayStates []struct {
 		uid  int
 		hide bool
@@ -91,6 +95,12 @@ type cameraSend struct {
 
 type graphicSend struct {
 	id, height, delay, x, y, level int
+}
+
+type projectileSend struct {
+	start, end   game.Location
+	speed        int
+	projectileID int
 }
 
 func newFakeSession() *fakeSession {
@@ -134,11 +144,16 @@ func (s *fakeSession) SendVarbit(id, value int) {
 	s.varbits = append(s.varbits, varSend{id, value})
 	s.varbitStat[id] = value
 }
-func (s *fakeSession) GetVarbit(id int) int            { return s.varbitStat[id] }
-func (s *fakeSession) ToggleWorldMap(game.Location)    { s.mapToggles++; s.mapOpen = !s.mapOpen }
-func (s *fakeSession) IsWorldMapOpen() bool            { return s.mapOpen }
-func (s *fakeSession) SendChatboxInterface(int, bool)  {}
-func (s *fakeSession) SendNpcHeadOnInterface(int, int) {}
+func (s *fakeSession) GetVarbit(id int) int         { return s.varbitStat[id] }
+func (s *fakeSession) ToggleWorldMap(game.Location) { s.mapToggles++; s.mapOpen = !s.mapOpen }
+func (s *fakeSession) IsWorldMapOpen() bool         { return s.mapOpen }
+func (s *fakeSession) SendChatboxInterface(id int, scrollable bool) {
+	s.chatboxIfaces = append(s.chatboxIfaces, id)
+	s.chatboxGroup = id
+}
+func (s *fakeSession) SendNpcHeadOnInterface(npcID, uid int) {
+	s.npcHeads = append(s.npcHeads, struct{ npcID, uid int }{npcID, uid})
+}
 func (s *fakeSession) SendPlayerHeadOnInterface(int)   {}
 func (s *fakeSession) SendInterfaceAnimation(int, int) {}
 func (s *fakeSession) SendClientScript(id int, args ...game.ClientScriptArg) {
@@ -164,7 +179,9 @@ func (s *fakeSession) SendSoundEffect(soundID, loopType, delay, volume int) {
 }
 func (s *fakeSession) SendAreaSound(soundID, x, y, level, loops, delay, radius, attenuation int) {
 }
-func (s *fakeSession) IsChatboxInterface(int) bool                { return false }
+func (s *fakeSession) IsChatboxInterface(groupID int) bool {
+	return s.chatboxGroup == groupID
+}
 func (s *fakeSession) WithChatboxOwner(owner any, present func()) { present() }
 
 func (s *fakeSession) SendPacket(packet []byte) {
@@ -189,7 +206,10 @@ func (s *fakeSession) SendCameraMoveTo(x, y, height int, motion protocol.CameraM
 func (s *fakeSession) SendCameraLookAt(x, y, height int, motion protocol.CameraMotion) {
 	s.cameraLooks = append(s.cameraLooks, cameraSend{x, y, height, motion})
 }
-func (s *fakeSession) SendCameraReset()         { s.cameraResets++ }
+func (s *fakeSession) SendCameraReset() { s.cameraResets++ }
+func (s *fakeSession) SendProjectile(start, end game.Location, offset, speed, projectileID int, startHeight, endHeight float64, lockonIndex, delay, angle, distanceOffset, sourceIndex int) {
+	s.projectiles = append(s.projectiles, projectileSend{start, end, speed, projectileID})
+}
 func (s *fakeSession) SendDestination(x, y int) {}
 func (s *fakeSession) SendInterfaceDisplayState(uid int, hide bool) {
 	s.displayStates = append(s.displayStates, struct {
@@ -274,6 +294,9 @@ type harness struct {
 	// startHandled answers npc-dialogue:start (the
 	// playback stand-in): nil leaves requests unhandled.
 	startHandled func(*game.StartNamedRequest)
+	// prompts is the multi-chatbox prompt registry
+	// (the Restless Ghost skull drop confirm).
+	prompts *game.MultiChatboxPrompt
 }
 
 func newHarness(t *testing.T) *harness {
@@ -307,6 +330,8 @@ func newHarness(t *testing.T) *harness {
 		plugins.HubOptions{Logger: log.New(io.Discard, "", 0), MembersWorld: true},
 	)
 	h.hub.SetTaskManager(h.tasks)
+	h.prompts = game.NewMultiChatboxPrompt(nil)
+	h.hub.SetMultiChatboxPrompt(h.prompts)
 	h.hub.SetNpcSpawner(func(id int, loc game.Location, owner *game.Player) *game.NPC {
 		npc := game.NewNPC(id, loc)
 		npc.SetRegistered(true)
