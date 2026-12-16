@@ -2,8 +2,11 @@
 # for its in-app server updates.
 #
 # On every push to main (and on manual dispatch) this cross-compiles
-# cmd/server for linux/arm64 with CGO disabled — the same build the APK
-# uses for its bundled libtsps-server.so — and publishes it to a rolling
+# cmd/server for linux/arm64 with CGO disabled as a PIE
+# (-buildmode=pie): the app cannot exec a downloaded binary from its
+# writable files dir (Android W^X, targetSdk 34), so it runs the
+# download through /system/bin/linker64, which requires ET_DYN.
+# The result is published to a rolling
 # release tagged "android-server-latest", with a SHA-256 checksum file
 # and a commit.txt holding the built commit SHA alongside it:
 #
@@ -49,7 +52,7 @@ jobs:
           go-version: "1.25.1"
 
       - name: Build arm64 server
-        run: GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -o tsps-server-linux-arm64 ./cmd/server
+        run: GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -buildmode=pie -trimpath -o tsps-server-linux-arm64 ./cmd/server
 
       - name: Checksum and commit files
         run: |
