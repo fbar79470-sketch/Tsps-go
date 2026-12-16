@@ -321,6 +321,7 @@ func TestFacadeNameLookups(t *testing.T) {
 		{defs.GetVarpId, "combat_style", 0},
 		{defs.GetInventoryId, "inventory", 0},
 		{defs.GetDbRowId, "slayer_row", 10},
+		{defs.GetInterfaceId, "spellbook", 161},
 	}
 	for _, tc := range lookups {
 		id, ok, err := tc.fn(tc.name)
@@ -333,6 +334,13 @@ func TestFacadeNameLookups(t *testing.T) {
 	}
 	if factory.asked[GamevalIndex] == 0 {
 		t.Error("gamevals index never requested")
+	}
+	component, ok, err := defs.GetComponentId("spellbook:wind_strike")
+	if err != nil || !ok || component != (161<<16)|5 {
+		t.Errorf("GetComponentId = %d %v %v", component, ok, err)
+	}
+	if _, ok, err := defs.GetComponentId("spellbook:nope"); err != nil || ok {
+		t.Errorf("GetComponentId(missing) = %v %v", ok, err)
 	}
 	name, ok, err := defs.GetSeqName(0)
 	if err != nil || !ok || name != "walk" {

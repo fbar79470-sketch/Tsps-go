@@ -81,6 +81,7 @@ type fakeSession struct {
 		id, capacity int
 		slots        []protocol.ItemSlot
 	}
+	angles        [][4]int
 	displayStates []struct {
 		uid  int
 		hide bool
@@ -224,6 +225,9 @@ func (s *fakeSession) SendInventory(inventoryID, capacity int, slots []protocol.
 		id, capacity int
 		slots        []protocol.ItemSlot
 	}{inventoryID, capacity, append([]protocol.ItemSlot(nil), slots...)})
+}
+func (s *fakeSession) SendInterfaceAngle(uid, angleX, angleY, zoom int) {
+	s.angles = append(s.angles, [4]int{uid, angleX, angleY, zoom})
 }
 func (s *fakeSession) SendInterfaceDisplayState(uid int, hide bool) {
 	s.displayStates = append(s.displayStates, struct {

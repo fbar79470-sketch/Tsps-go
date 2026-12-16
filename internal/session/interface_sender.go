@@ -112,6 +112,13 @@ func (s *Session) SendInterfaceDisplayState(uid int, hide bool) {
 	s.SendPacket(protocol.EncodeWidgetSetHidden(uid, hide))
 }
 
+// SendInterfaceAngle sets a model component's camera
+// angles and zoom (PacketSender.sendInterfaceAngle,
+// PacketSender.ts:511-514).
+func (s *Session) SendInterfaceAngle(uid, angleX, angleY, zoom int) {
+	s.SendPacket(protocol.EncodeWidgetSetAngle(uid, angleX, angleY, zoom))
+}
+
 // SendInterfacePosition moves a component within its parent
 // (PacketSender.sendInterfacePosition): the custom Character
 // Summary's command buttons re-centre through it (Phase 75).

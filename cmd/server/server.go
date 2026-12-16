@@ -558,6 +558,7 @@ func buildServer(opts Options) (*Server, error) {
 	// resolvers above.
 	InstallItemActionResolvers(hub, store, defs)
 	hub.SetObjectManager(NewObjectManagerWithDefinitions(world.GameObjects(), objectDefinitionResolver(store)))
+	hub.SetItemOnGroundManager(groundItems)
 	// Area wiring (see areaswiring.go): the hub's registerArea
 	// surface over the world's AreaManager (flushing areas
 	// queued during plugin loading, in registration order),

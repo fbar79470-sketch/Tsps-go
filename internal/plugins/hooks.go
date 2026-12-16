@@ -733,6 +733,11 @@ type hookRegistry struct {
 	// the spawner's pair.
 	npcRemover func(npc *game.NPC) bool
 
+	// Ground-item manager (see groundmanager.go): the
+	// installed world manager (nil until the coordinator
+	// installs it), the object manager's sibling seam.
+	itemOnGroundManager *game.GroundItemManager
+
 	// Prayer-disabled hooks (see prayer.go): the
 	// first-answer gate PrayerHandler.canUse consults
 	// before its level checks (PluginManager.ts:1689-1695).

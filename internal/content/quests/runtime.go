@@ -377,6 +377,7 @@ type runtime struct {
 	waterfallQuest   *waterfallQuest
 	digSite          *digSite
 	templeOfIkov     *templeOfIkov
+	deathPlateau     *deathPlateau
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).

@@ -56,6 +56,10 @@ func installQuestTables(worldDef *config.World, defs *cache.CacheDefinitions) er
 			id, ok, err = defs.GetVarbitId(name)
 		case "varp":
 			id, ok, err = defs.GetVarpId(name)
+		case "interface":
+			id, ok, err = defs.GetInterfaceId(name)
+		case "component":
+			id, ok, err = defs.GetComponentId(name)
 		}
 		return id, ok && err == nil
 	})
