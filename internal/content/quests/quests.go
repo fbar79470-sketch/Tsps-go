@@ -2,8 +2,8 @@
 // (QuestRuntime.js + QuestList.QuestRuntime.js +
 // Quests.plugin.js registration mechanics), the ::quest
 // admin command, and the ported quests — Doric's Quest
-// first; twenty registered in phase 78 batch 5
-// (nineteen completable + Learning the Ropes inert until
+// first; twenty-one registered in phase 78 batch 5
+// (twenty completable + Learning the Ropes inert until
 // Tutorial Island exists). The runtime answers the
 // three quest queries (quest:is-complete / is-started
 // / get-stage) for
@@ -92,7 +92,7 @@ var Plugin = shared.plugin()
 func (rt *runtime) plugin() plugins.Plugin {
 	return plugins.Plugin{
 		Name:        "Quests",
-		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest, Cook's Assistant, Witch's Potion, Druidic Ritual, Rune Mysteries, Sheep Shearer, Vampyre Slayer, The Knight's Sword, Imp Catcher, Goblin Diplomacy, X Marks the Spot, Prince Ali Rescue, The Restless Ghost, Romeo & Juliet, Black Knights' Fortress, Ernest the Chicken, Pirate's Treasure, The Ides of Milk and Shield of Arrav are ported, and Learning the Ropes is registered inert until Tutorial Island exists; the remaining quests arrive batch by batch.",
+		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest, Cook's Assistant, Witch's Potion, Druidic Ritual, Rune Mysteries, Sheep Shearer, Vampyre Slayer, The Knight's Sword, Imp Catcher, Goblin Diplomacy, X Marks the Spot, Prince Ali Rescue, The Restless Ghost, Romeo & Juliet, Black Knights' Fortress, Ernest the Chicken, Pirate's Treasure, The Ides of Milk, The Corsair Curse and Shield of Arrav are ported, and Learning the Ropes is registered inert until Tutorial Island exists; the remaining quests arrive batch by batch.",
 		Register: func(api *plugins.Api) {
 			rt.api = api
 			rt.emit = api.EmitCustomEvent
@@ -126,6 +126,7 @@ func (rt *runtime) register(api *plugins.Api) {
 	registerErnestTheChicken(rt, api)
 	registerPiratesTreasure(rt, api)
 	registerIdesOfMilk(rt, api)
+	registerCorsairCurse(rt, api)
 	// Shield of Arrav registers last among the
 	// Varrock-sharing quests, as upstream.
 	registerShieldOfArrav(rt, api)

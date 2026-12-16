@@ -364,6 +364,7 @@ type runtime struct {
 	pirates       *pirates
 	shield        *shield
 	ides          *idesOfMilk
+	corsair       *corsairCurse
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).
