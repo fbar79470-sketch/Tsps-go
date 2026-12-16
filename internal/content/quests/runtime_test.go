@@ -323,6 +323,11 @@ func newHarness(t *testing.T) *harness {
 			api.OnCustomEvent("xpreward:open", func(payload any) {
 				h.emitted = append(h.emitted, emittedEvent{name: "xpreward:open", payload: payload})
 			})
+			// Record quest-lamp grants (Romeo & Juliet's
+			// antique lamp; no quest-lamps plugin here).
+			api.OnCustomEvent("quest-lamps:give", func(payload any) {
+				h.emitted = append(h.emitted, emittedEvent{name: "quest-lamps:give", payload: payload})
+			})
 		},
 	}
 	h.hub = plugins.NewHub(
