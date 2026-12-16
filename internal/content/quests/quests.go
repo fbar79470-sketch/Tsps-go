@@ -2,8 +2,8 @@
 // (QuestRuntime.js + QuestList.QuestRuntime.js +
 // Quests.plugin.js registration mechanics), the ::quest
 // admin command, and the ported quests — Doric's Quest
-// first; nine registered after phase 78 batch 1
-// (eight completable + Learning the Ropes inert until
+// first; ten registered after phase 78 batch 2's Imp
+// Catcher (nine completable + Learning the Ropes inert until
 // Tutorial Island exists). The runtime answers the
 // three quest queries (quest:is-complete / is-started
 // / get-stage) for
@@ -23,6 +23,7 @@
 package quests
 
 import (
+	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
 )
@@ -60,6 +61,23 @@ func SetNpcNameResolver(fn func(id int, p *game.Player) string) {
 	shared.npcName = fn
 }
 
+// SetTranscriptRecord installs the transcript page
+// reader (loadTranscripts(api)[page]). cmd/server calls
+// it with the dialogue playback's record lookup; nil
+// reads as no page (Goblin Diplomacy's mid-quest menu
+// then falls back to the armour variant alone).
+func SetTranscriptRecord(fn func(page string) *definition.TranscriptRecord) {
+	shared.transcripts = fn
+}
+
+// SetGamevalResolver installs the cache gameval
+// name-to-id resolver (CacheDefinitions.getNpcId and
+// friends; kind "npc"/"loc"/"seq"/"varbit"/"varp").
+// cmd/server calls it with the cache definitions.
+func SetGamevalResolver(fn func(kind, name string) (int, bool)) {
+	shared.gamevals = fn
+}
+
 // SetMembersWorld installs the members-world flag
 // (WorldDefinition.isMembersWorld()). cmd/server calls
 // it before hub Load with the world definition's flag;
@@ -74,7 +92,7 @@ var Plugin = shared.plugin()
 func (rt *runtime) plugin() plugins.Plugin {
 	return plugins.Plugin{
 		Name:        "Quests",
-		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest, Cook's Assistant, Witch's Potion, Druidic Ritual, Rune Mysteries, Sheep Shearer, Vampyre Slayer and The Knight's Sword are ported, and Learning the Ropes is registered inert until Tutorial Island exists; the remaining quests arrive batch by batch.",
+		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest, Cook's Assistant, Witch's Potion, Druidic Ritual, Rune Mysteries, Sheep Shearer, Vampyre Slayer, The Knight's Sword and Imp Catcher are ported, and Learning the Ropes is registered inert until Tutorial Island exists; the remaining quests arrive batch by batch.",
 		Register: func(api *plugins.Api) {
 			rt.api = api
 			rt.emit = api.EmitCustomEvent
@@ -98,6 +116,7 @@ func (rt *runtime) register(api *plugins.Api) {
 	registerVampyreSlayer(rt, api)
 	registerKnightsSword(rt, api)
 	registerLearningTheRopes(rt, api)
+	registerImpCatcher(rt, api)
 	api.RegisterCommand("quest", rt.questCommand, game.RightsAdministrator,
 		"Show or set a quest's progress: ::quest <name> [complete|reset|<stage>]")
 }

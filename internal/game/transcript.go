@@ -978,6 +978,18 @@ func (pb *DialoguePlayback) variantChoice(event TranscriptEvent, pages []Transcr
 	return &choice
 }
 
+// Record returns one transcript page's whole record
+// (variants and branches), or nil when the page is
+// absent. Content that reads a page directly
+// (loadTranscripts(api)[page] upstream — Goblin
+// Diplomacy's mid-quest menu) goes through this.
+func (pb *DialoguePlayback) Record(page string) *definition.TranscriptRecord {
+	if pb == nil || pb.deps.Data == nil {
+		return nil
+	}
+	return pb.deps.Data.Record(page)
+}
+
 // VariantSteps returns one transcript page's steps for a
 // named variant, or nil when the page or variant is absent.
 // Content that reads transcript variants directly (the

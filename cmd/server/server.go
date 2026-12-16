@@ -413,6 +413,7 @@ func buildServer(opts Options) (*Server, error) {
 	// directly (Lines.Crew.js): hand the content the
 	// playback's variant lookup (phase 62).
 	sailing.SetCrewTranscriptSteps(dialoguePlayback.VariantSteps)
+	installQuestTranscriptRecord(dialoguePlayback)
 	// Ground-item manager + spawns (see grounditemswiring.go):
 	// constructed after the definition load so the
 	// definition-backed sources see the loaded Store, spawns

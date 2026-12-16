@@ -351,12 +351,26 @@ type runtime struct {
 	quests []*Quest
 	byKey  map[string]*Quest
 
+	// Scene-quest content instances (their factories and
+	// per-player scene state live on the instance).
+	imp *impCatcher
+
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).
 	metadata *Metadata
 	npcsFunc func() []*game.NPC
 	npcName  func(id int, p *game.Player) string
 	tasks    *game.TaskManager
+	// transcripts reads one transcript page's record
+	// (loadTranscripts(api)[page]); Goblin Diplomacy
+	// builds its mid-quest menu from the start variant
+	// and the page branches. Nil reads as no page.
+	transcripts func(page string) *definition.TranscriptRecord
+	// gamevals resolves a cache gameval name to its id
+	// (CacheDefinitions.getNpcId/getLocId/getSeqId/
+	// getVarbitId/getVarpId); kind is "npc", "loc",
+	// "seq", "varbit" or "varp". Nil resolves nothing.
+	gamevals func(kind, name string) (int, bool)
 	// membersWorld is the world-definition members flag
 	// (WorldDefinition.isMembersWorld()); defaults true
 	// (the TS no-world fixture path).
@@ -718,6 +732,24 @@ func (rt *runtime) findNPC(p *game.Player, id, distance int) *game.NPC {
 		}
 	}
 	return nil
+}
+
+// transcriptRecord returns one transcript page's
+// record through the installed seam, or nil.
+func (rt *runtime) transcriptRecord(page string) *definition.TranscriptRecord {
+	if rt == nil || rt.transcripts == nil {
+		return nil
+	}
+	return rt.transcripts(page)
+}
+
+// gamevalID resolves a cache gameval name to its id
+// through the installed seam; false when unresolved.
+func (rt *runtime) gamevalID(kind, name string) (int, bool) {
+	if rt == nil || rt.gamevals == nil {
+		return 0, false
+	}
+	return rt.gamevals(kind, name)
 }
 
 // taskManager returns the task manager to schedule on:

@@ -66,6 +66,11 @@ type fakeSession struct {
 	cameraMoves   []cameraSend
 	cameraLooks   []cameraSend
 	cameraResets  int
+	cameraUnlocks []bool
+	cameraShakes  [][4]int
+	graphics      []graphicSend
+	sounds        [][3]int
+	interfaceScr  []int
 	displayStates []struct {
 		uid  int
 		hide bool
@@ -81,6 +86,10 @@ type mountSend struct {
 type cameraSend struct {
 	x, y, height int
 	motion       protocol.CameraMotion
+}
+
+type graphicSend struct {
+	id, height, delay, x, y, level int
 }
 
 func newFakeSession() *fakeSession {
@@ -132,9 +141,28 @@ func (s *fakeSession) SendNpcHeadOnInterface(int, int)               {}
 func (s *fakeSession) SendPlayerHeadOnInterface(int)                 {}
 func (s *fakeSession) SendInterfaceAnimation(int, int)               {}
 func (s *fakeSession) SendClientScript(int, ...game.ClientScriptArg) {}
-func (s *fakeSession) SendInterfaceScript(int)                       {}
-func (s *fakeSession) IsChatboxInterface(int) bool                   { return false }
-func (s *fakeSession) WithChatboxOwner(owner any, present func())    { present() }
+func (s *fakeSession) SendInterfaceScript(id int) {
+	s.interfaceScr = append(s.interfaceScr, id)
+}
+func (s *fakeSession) SendGraphic(id, height, delay, x, y, level int) {
+	s.graphics = append(s.graphics, graphicSend{id, height, delay, x, y, level})
+}
+func (s *fakeSession) SendCameraUnlock(unlock bool) {
+	s.cameraUnlocks = append(s.cameraUnlocks, unlock)
+}
+func (s *fakeSession) SendCameraShake(slot, randomAmplitude, sineAmplitude, sineFrequency int) {
+	s.cameraShakes = append(s.cameraShakes, [4]int{slot, randomAmplitude, sineAmplitude, sineFrequency})
+}
+func (s *fakeSession) SendSound(soundID, volume, delay int) {
+	s.sounds = append(s.sounds, [3]int{soundID, volume, delay})
+}
+func (s *fakeSession) SendSoundEffect(soundID, loopType, delay, volume int) {
+	s.sounds = append(s.sounds, [3]int{soundID, volume, delay})
+}
+func (s *fakeSession) SendAreaSound(soundID, x, y, level, loops, delay, radius, attenuation int) {
+}
+func (s *fakeSession) IsChatboxInterface(int) bool                { return false }
+func (s *fakeSession) WithChatboxOwner(owner any, present func()) { present() }
 
 func (s *fakeSession) SendPacket(packet []byte) {
 	s.packets = append(s.packets, append([]byte(nil), packet...))
@@ -235,6 +263,11 @@ type harness struct {
 	hub     *plugins.Hub
 	tasks   *game.TaskManager
 	emitted []emittedEvent
+	// Scene-quest recording (phase 78 batch 2): actors
+	// spawned/removed and locs registered through the hub.
+	spawned []*game.NPC
+	removed []*game.NPC
+	objects []plugins.GameObject
 	// startHandled answers npc-dialogue:start (the
 	// playback stand-in): nil leaves requests unhandled.
 	startHandled func(*game.StartNamedRequest)
@@ -264,6 +297,19 @@ func newHarness(t *testing.T) *harness {
 		[]plugins.Plugin{h.rt.plugin(), playback},
 		plugins.HubOptions{Logger: log.New(io.Discard, "", 0), MembersWorld: true},
 	)
+	h.hub.SetTaskManager(h.tasks)
+	h.hub.SetNpcSpawner(func(id int, loc game.Location, owner *game.Player) *game.NPC {
+		npc := game.NewNPC(id, loc)
+		npc.SetRegistered(true)
+		h.spawned = append(h.spawned, npc)
+		return npc
+	})
+	h.hub.SetNpcRemover(func(npc *game.NPC) bool {
+		h.removed = append(h.removed, npc)
+		npc.SetRegistered(false)
+		return true
+	})
+	h.hub.SetObjectManager(harnessObjectManager{h: h})
 	h.hub.Load()
 	orig := h.rt.emit
 	h.rt.emit = func(name string, payload any) {
@@ -273,6 +319,43 @@ func newHarness(t *testing.T) *harness {
 		}
 	}
 	return h
+}
+
+// harnessObjectManager records scene loc registrations.
+type harnessObjectManager struct{ h *harness }
+
+func (m harnessObjectManager) Register(obj plugins.GameObject, playerUpdate bool) {
+	m.h.objects = append(m.h.objects, obj)
+}
+func (m harnessObjectManager) Deregister(obj plugins.GameObject, playerUpdate bool) {}
+func (m harnessObjectManager) ReplaceInPlace(outgoing, incoming plugins.GameObject) {}
+func (m harnessObjectManager) ObjectsAt(loc game.Location) []plugins.GameObject     { return nil }
+func (m harnessObjectManager) MapObjectsAt(loc game.Location) []plugins.GameObject  { return nil }
+func (m harnessObjectManager) ObjectsInRegion(regionX, regionY int) []plugins.GameObject {
+	return nil
+}
+func (m harnessObjectManager) Exists(id int, loc game.Location) bool { return false }
+func (m harnessObjectManager) Get(id int, loc game.Location) plugins.GameObject {
+	return nil
+}
+func (m harnessObjectManager) Find(player *game.Player, id int, loc game.Location) plugins.GameObject {
+	return nil
+}
+func (m harnessObjectManager) StillStands(player *game.Player, id int, loc game.Location, obj plugins.GameObject) bool {
+	return false
+}
+func (m harnessObjectManager) ExistsObject(obj plugins.GameObject) bool { return false }
+func (m harnessObjectManager) Definition(id int, player *game.Player) plugins.ObjectDefinition {
+	return nil
+}
+func (m harnessObjectManager) RemovePluginObjects() int             { return 0 }
+func (m harnessObjectManager) RemovedObjects() []plugins.GameObject { return nil }
+
+// processTicks advances the harness task manager.
+func (h *harness) processTicks(cycles int) {
+	for cycle := int64(1); cycle <= int64(cycles); cycle++ {
+		h.tasks.Process(cycle)
+	}
 }
 
 func (h *harness) findEmitted(name string) []any {

@@ -38,7 +38,39 @@ func installQuestTables(worldDef *config.World, defs *cache.CacheDefinitions) er
 		return fmt.Errorf("loading quest metadata: %w", err)
 	}
 	quests.SetMetadata(metadata)
+	// The cache gameval name resolver (phase 78 batch 2:
+	// Goblin Diplomacy's fitting actors/locs/seqs and
+	// scene varbits/varps resolve by gameval name).
+	quests.SetGamevalResolver(func(kind, name string) (int, bool) {
+		var id int
+		var ok bool
+		var err error
+		switch kind {
+		case "npc":
+			id, ok, err = defs.GetNpcId(name)
+		case "loc":
+			id, ok, err = defs.GetLocId(name)
+		case "seq":
+			id, ok, err = defs.GetSeqId(name)
+		case "varbit":
+			id, ok, err = defs.GetVarbitId(name)
+		case "varp":
+			id, ok, err = defs.GetVarpId(name)
+		}
+		return id, ok && err == nil
+	})
 	return nil
+}
+
+// installQuestTranscriptRecord installs the transcript
+// page reader (phase 78 batch 2: Goblin Diplomacy reads
+// its page's variants and branches directly,
+// loadTranscripts(api)[page] upstream).
+func installQuestTranscriptRecord(playback *game.DialoguePlayback) {
+	if playback == nil {
+		return
+	}
+	quests.SetTranscriptRecord(playback.Record)
 }
 
 // installQuestWorldSeams installs the world NPC list and

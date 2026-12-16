@@ -17,8 +17,8 @@ func TestLearningRegisteredInert(t *testing.T) {
 	if l.quest == nil {
 		t.Fatal("learning_the_ropes not registered")
 	}
-	if got := len(h.rt.registeredQuests()); got != 9 {
-		t.Fatalf("registered quests = %d, want 9", got)
+	if got := len(h.rt.registeredQuests()); got != 10 {
+		t.Fatalf("registered quests = %d, want 10", got)
 	}
 	p, session := newTestPlayer("learninginert")
 	// No tutorial progress attribute: login resync is a
