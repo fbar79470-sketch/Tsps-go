@@ -170,6 +170,13 @@ type GameObject struct {
 	// spawnedBy: the plugin whose code registered this object,
 	// or "" for core's own (TS null, GameObject.ts:25-26).
 	spawnedBy string
+	// opFlags: the option-visibility override QuestScenes
+	// stamps on a scene loc (QuestScenes.js:291 assigns
+	// object.getOpFlags); hasOpFlags distinguishes "hide
+	// ops with flags 0" from no override. The object sync
+	// sends the opFlags loc form when set.
+	opFlags    int
+	hasOpFlags bool
 }
 
 // NewGameObject builds a placed loc: id, position, type, face,
@@ -257,6 +264,18 @@ func (o *GameObject) SpawnedBy() string { return o.spawnedBy }
 // (GameObject.ts:66-69).
 func (o *GameObject) SetSpawnedBy(pluginName string) *GameObject {
 	o.spawnedBy = pluginName
+	return o
+}
+
+// OpFlags returns the option-visibility override and
+// whether one is set (see the field doc).
+func (o *GameObject) OpFlags() (int, bool) { return o.opFlags, o.hasOpFlags }
+
+// SetOpFlags sets the option-visibility override and
+// returns the object for chaining.
+func (o *GameObject) SetOpFlags(flags int) *GameObject {
+	o.opFlags = flags
+	o.hasOpFlags = true
 	return o
 }
 

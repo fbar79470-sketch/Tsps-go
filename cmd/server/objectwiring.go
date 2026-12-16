@@ -61,6 +61,7 @@ type ObjectRef interface {
 	IsMapOriginal() bool
 	SpawnedBy() string
 	Owner() *game.Player
+	OpFlags() (int, bool)
 }
 
 // *game.GameObject satisfies ObjectRef: the registry's method
@@ -200,6 +201,7 @@ func convertObjectView(ref ObjectRef) session.ObjectView {
 	if owner := ref.Owner(); owner != nil {
 		view.Owner = owner
 	}
+	view.OpFlags, view.HasOpFlags = ref.OpFlags()
 	return view
 }
 

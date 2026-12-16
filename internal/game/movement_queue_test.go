@@ -1028,3 +1028,34 @@ func TestSetCollisionAndClippingRewire(t *testing.T) {
 		t.Fatal("rewired clipping must fail routing")
 	}
 }
+
+// AddSteps (phase 78, QuestScenes.walk): a straight
+// Chebyshev expansion from the last queued point, refused
+// when the owner cannot move (MovementQueue.ts:262-310).
+func TestAddStepsExpandsChebyshev(t *testing.T) {
+	owner := newFakeOwner(Location{X: 100, Y: 100, Z: 0})
+	q := NewMovementQueue(owner, nil, nil)
+	q.AddSteps(Location{X: 103, Y: 102, Z: 0})
+	want := []Location{{101, 101, 0}, {102, 102, 0}, {103, 102, 0}}
+	points := q.Points()
+	if len(points) != len(want) {
+		t.Fatalf("points = %v, want %v", points, want)
+	}
+	for i := range want {
+		if points[i] != want[i] {
+			t.Fatalf("points = %v, want %v", points, want)
+		}
+	}
+	// From the last queued point, not the owner.
+	q.AddSteps(Location{X: 103, Y: 100, Z: 0})
+	if dest, ok := q.GetDestination(); !ok || dest != (Location{X: 103, Y: 100, Z: 0}) {
+		t.Fatalf("destination = %v/%v", dest, ok)
+	}
+	// Blocked movement refuses.
+	q.Reset(true)
+	q.SetBlockMovement(true)
+	q.AddSteps(Location{X: 105, Y: 100, Z: 0})
+	if q.Size() != 0 {
+		t.Fatalf("blocked AddSteps queued %d points", q.Size())
+	}
+}

@@ -217,6 +217,12 @@ func (s *Session) takeSpellUnlocks() bool {
 	return true
 }
 
+// SendGameframeTabSetup is the exported sendGameframeTabSetup
+// for content that remounts tabs itself (QuestScenes
+// restoreTabs, phase 78): the client drops a closed tab's op
+// events, so the setup must ride the remount.
+func (s *Session) SendGameframeTabSetup(group int) { s.sendGameframeTabSetup(group) }
+
 // sendGameframeTabSetup re-sends the login's setup for one side
 // tab after it is mounted again
 // (PacketSender.sendGameframeTabSetup, PacketSender.ts:329-333),

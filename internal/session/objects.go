@@ -85,6 +85,12 @@ type ObjectView struct {
 	IsMapOriginal bool
 	SpawnedBy     string
 	Owner         any
+	// OpFlags is the option-visibility override (phase 78
+	// scene locs); HasOpFlags distinguishes flags 0 from
+	// no override. sendObject uses the opFlags loc form
+	// when set.
+	OpFlags    int
+	HasOpFlags bool
 }
 
 // ObjectDeltaView is one registry delta: the object plus whether
@@ -163,7 +169,8 @@ func shownKeyOf(v ObjectView) objectShownKey {
 // areas exist in Go, so both sides are always main-world.
 func sameObjectIdentity(a, b ObjectView) bool {
 	return a.ID == b.ID && a.Type == b.Type && a.Face == b.Face &&
-		a.Owner == b.Owner && a.X == b.X && a.Y == b.Y && a.Z == b.Z
+		a.Owner == b.Owner && a.X == b.X && a.Y == b.Y && a.Z == b.Z &&
+		a.OpFlags == b.OpFlags && a.HasOpFlags == b.HasOpFlags
 }
 
 // ObjectSync is one session's object send state: the registry
@@ -239,6 +246,10 @@ func (o *ObjectSync) ObjectSource() ObjectSource {
 // views). It records nothing; sendShown is the recording form.
 func (o *ObjectSync) sendObject(v ObjectView) {
 	if o == nil || o.session == nil {
+		return
+	}
+	if v.HasOpFlags {
+		o.session.SendPacket(protocol.EncodeLocAddChangeWithOpFlags(v.ID, v.X, v.Y, v.Z, v.Type, v.Face, v.OpFlags))
 		return
 	}
 	o.session.SendPacket(protocol.EncodeLocAddChange(v.ID, v.X, v.Y, v.Z, v.Type, v.Face))

@@ -809,6 +809,65 @@ func (q *MovementQueue) AddCheckpoint(position Location) {
 	}
 }
 
+// AddSteps queues a straight Chebyshev walk to step, one
+// tile at a time from the last queued point (or the
+// owner's tile): MovementQueue.ts:286-310 (addSteps) over
+// addStep (:262-279). No pathfinding and no clipping —
+// scene actors walk scripted lines (QuestScenes.walk).
+// Refused when the owner cannot move; each step respects
+// the deque cap. Unlike AddCheckpoint it does not mark an
+// NPC combat-active, as in TS.
+func (q *MovementQueue) AddSteps(step Location) {
+	if !q.canMove() {
+		return
+	}
+	last := q.owner.Location()
+	if len(q.points) > 0 {
+		last = q.points[len(q.points)-1].position
+	}
+	deltaX := step.X - last.X
+	deltaY := step.Y - last.Y
+	max := deltaX
+	if max < 0 {
+		max = -max
+	}
+	if deltaY > max {
+		max = deltaY
+	}
+	if -deltaY > max {
+		max = -deltaY
+	}
+	for i := 0; i < max; i++ {
+		if deltaX < 0 {
+			deltaX++
+		} else if deltaX > 0 {
+			deltaX--
+		}
+		if deltaY < 0 {
+			deltaY++
+		} else if deltaY > 0 {
+			deltaY--
+		}
+		q.addStep(Location{X: step.X - deltaX, Y: step.Y - deltaY, Z: step.Z})
+	}
+}
+
+// addStep queues one tile when it differs from the last
+// queued point (MovementQueue.ts:262-279).
+func (q *MovementQueue) addStep(position Location) {
+	if !q.canMove() || len(q.points) >= maxQueuePoints {
+		return
+	}
+	last := q.owner.Location()
+	if len(q.points) > 0 {
+		last = q.points[len(q.points)-1].position
+	}
+	direction := DirectionFromDeltas(position.X-last.X, position.Y-last.Y)
+	if direction != DirNone {
+		q.points = append(q.points, movementPoint{position: position, direction: direction})
+	}
+}
+
 // SetPursuitCheckpoint replaces the queue with a single
 // pursuit checkpoint at position: reset (keeping the
 // destination flag), record the destination, mark the route

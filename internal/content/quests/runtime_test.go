@@ -12,6 +12,8 @@ import (
 
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
+	"tsps-go/internal/protocol"
+	"tsps-go/internal/session"
 )
 
 // ---- fixtures ----
@@ -55,6 +57,30 @@ type fakeSession struct {
 	removals   int
 	mapToggles int
 	mapOpen    bool
+	// Scene/book sends (phase 78).
+	packets       [][]byte
+	mounts        []mountSend
+	closedMounts  []*session.SubInterfaceMount
+	tabInterfaces []struct{ tab, group int }
+	tabSetups     []int
+	cameraMoves   []cameraSend
+	cameraLooks   []cameraSend
+	cameraResets  int
+	displayStates []struct {
+		uid  int
+		hide bool
+	}
+}
+
+type mountSend struct {
+	target, group, typ int
+	options            protocol.WidgetOpenSubOptions
+	mount              *session.SubInterfaceMount
+}
+
+type cameraSend struct {
+	x, y, height int
+	motion       protocol.CameraMotion
 }
 
 func newFakeSession() *fakeSession {
@@ -109,6 +135,37 @@ func (s *fakeSession) SendClientScript(int, ...game.ClientScriptArg) {}
 func (s *fakeSession) SendInterfaceScript(int)                       {}
 func (s *fakeSession) IsChatboxInterface(int) bool                   { return false }
 func (s *fakeSession) WithChatboxOwner(owner any, present func())    { present() }
+
+func (s *fakeSession) SendPacket(packet []byte) {
+	s.packets = append(s.packets, append([]byte(nil), packet...))
+}
+func (s *fakeSession) MountSubInterfaceWithOptions(targetUID, groupID, typ int, options protocol.WidgetOpenSubOptions) *session.SubInterfaceMount {
+	mount := &session.SubInterfaceMount{}
+	s.mounts = append(s.mounts, mountSend{targetUID, groupID, typ, options, mount})
+	return mount
+}
+func (s *fakeSession) CloseSubInterfaceMount(mount *session.SubInterfaceMount) bool {
+	s.closedMounts = append(s.closedMounts, mount)
+	return true
+}
+func (s *fakeSession) SendTabInterface(tabID, interfaceID int) {
+	s.tabInterfaces = append(s.tabInterfaces, struct{ tab, group int }{tabID, interfaceID})
+}
+func (s *fakeSession) SendGameframeTabSetup(group int) { s.tabSetups = append(s.tabSetups, group) }
+func (s *fakeSession) SendCameraMoveTo(x, y, height int, motion protocol.CameraMotion) {
+	s.cameraMoves = append(s.cameraMoves, cameraSend{x, y, height, motion})
+}
+func (s *fakeSession) SendCameraLookAt(x, y, height int, motion protocol.CameraMotion) {
+	s.cameraLooks = append(s.cameraLooks, cameraSend{x, y, height, motion})
+}
+func (s *fakeSession) SendCameraReset() { s.cameraResets++ }
+func (s *fakeSession) SendDestination(x, y int) {}
+func (s *fakeSession) SendInterfaceDisplayState(uid int, hide bool) {
+	s.displayStates = append(s.displayStates, struct {
+		uid  int
+		hide bool
+	}{uid, hide})
+}
 
 func (s *fakeSession) hasMessage(want string) bool {
 	for _, m := range s.messages {

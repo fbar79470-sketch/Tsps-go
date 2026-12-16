@@ -607,3 +607,25 @@ func TestFlushTickNoObjectSource(t *testing.T) {
 		}
 	}
 }
+
+// OpFlags loc form (phase 78 scene locs): a view with
+// HasOpFlags sends EncodeLocAddChangeWithOpFlags; without,
+// the plain form.
+func TestObjectSyncOpFlagsForm(t *testing.T) {
+	ch := newFakeChannel()
+	s := NewSession(ch)
+	view := obj(1234, 3200, 3200, 0, 10, 0)
+	view.OpFlags = 0x105
+	view.HasOpFlags = true
+	s.Objects().sendObject(view)
+	packets := objectPackets(t, s, ch)
+	if len(packets) != 1 {
+		t.Fatalf("packets = %d, want 1", len(packets))
+	}
+	want := protocol.EncodeLocAddChangeWithOpFlags(1234, 3200, 3200, 0, 10, 0, 0x105)
+	// The encoder frame is opcode + size + payload; the
+	// split packet carries opcode and payload separately.
+	if int(packets[0].Opcode) != int(want[0]) || string(packets[0].Payload) != string(want[2:]) {
+		t.Fatalf("opFlags packet = %d %v, want %v", packets[0].Opcode, packets[0].Payload, want)
+	}
+}
