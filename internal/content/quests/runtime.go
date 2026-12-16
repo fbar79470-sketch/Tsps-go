@@ -362,6 +362,7 @@ type runtime struct {
 	blackKnights  *blackKnights
 	ernest        *ernest
 	pirates       *pirates
+	shield        *shield
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).
