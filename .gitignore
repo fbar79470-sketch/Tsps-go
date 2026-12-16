@@ -1,3 +1,6 @@
 /server
 *.tar.gz
 .DS_Store
+data/definitions/world-admin.token
+data/definitions/world.local.json
+data/imported-plugins/

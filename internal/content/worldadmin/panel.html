@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World admin</title>
+<link rel="stylesheet" href="/panel/panel.css">
+</head>
+<body>
+<header>
+  <h1>World admin</h1>
+  <nav id="tabs" hidden>
+    <button data-tab="dashboard">Dashboard</button>
+    <button data-tab="config">Config</button>
+    <button data-tab="players">Players</button>
+    <button data-tab="plugins">Plugins</button>
+  </nav>
+</header>
+<main>
+  <section id="login">
+    <p>Enter the world admin token. It is in
+      <code>data/definitions/world-admin.token</code>, or the
+      <code>WORLD_ADMIN_TOKEN</code> you configured.</p>
+    <label>Token <input id="token" type="password" autocomplete="off"></label>
+    <button id="login-btn">Sign in</button>
+    <p id="login-error" class="error"></p>
+  </section>
+  <section id="dashboard" hidden></section>
+  <section id="config" hidden></section>
+  <section id="players" hidden></section>
+  <section id="plugins" hidden></section>
+</main>
+<script src="/panel/panel.js"></script>
+</body>
+</html>

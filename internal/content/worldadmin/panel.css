@@ -1,0 +1,11 @@
+body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 60rem; padding: 0 1rem; }
+header { display: flex; align-items: baseline; gap: 2rem; }
+nav button { margin-right: .5rem; }
+button { cursor: pointer; }
+.error { color: #b00020; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border-bottom: 1px solid #ccc; padding: .35rem .5rem; text-align: left; }
+input[type="text"], input[type="password"], textarea { min-width: 16rem; }
+.row { margin: .6rem 0; }
+.muted { color: #666; }
+pre { overflow-x: auto; background: #f4f4f4; padding: .6rem; }

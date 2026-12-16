@@ -37,6 +37,7 @@ import (
 	"tsps-go/internal/content/hunter"
 	"tsps-go/internal/content/prayer"
 	"tsps-go/internal/content/sailing"
+	"tsps-go/internal/content/worldadmin"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
 	"tsps-go/internal/listeners"
@@ -112,6 +113,9 @@ type Server struct {
 	// by Start when AGENT_MCP=1 and closed by Stop before the
 	// engine stops. Nil when MCP is disabled.
 	mcpListener *agentmcp.Listener
+	// adminListener is the Phase 76 WorldAdmin HTTP listener
+	// (port 49600 default), set by Start and closed by Stop.
+	adminListener *worldadmin.Listener
 }
 
 // buildServer loads configuration, ensures the cache target (unless
@@ -711,6 +715,7 @@ func buildServer(opts Options) (*Server, error) {
 	}
 
 	installAgentMcpSeams(world, adapter, loginDeps, tickRateMs, revision, groundItems, store, defs, prompts, shops, replacements, regions)
+	installWorldAdminSeams(hub, world, adapter, coordinator, saves, punishment, logger)
 
 	s := &Server{
 		env:        env,
@@ -801,6 +806,11 @@ func (s *Server) Start() {
 	} else {
 		s.mcpListener = listener
 	}
+	if listener, err := worldadmin.StartIfEnabled(s.logger); err != nil {
+		s.logger.Printf("[world-admin] failed to start: %v", err)
+	} else {
+		s.adminListener = listener
+	}
 }
 
 // Stop saves online players, halts the tick engine, flushes account
@@ -832,6 +842,10 @@ func (s *Server) Stop() {
 	if s.mcpListener != nil {
 		_ = s.mcpListener.Close()
 		s.mcpListener = nil
+	}
+	if s.adminListener != nil {
+		_ = s.adminListener.Close()
+		s.adminListener = nil
 	}
 	var snapshots []*persist.PlayerSave
 	if s.adapter != nil && s.adapter.saves != nil {

@@ -58,6 +58,7 @@ import (
 	_ "tsps-go/internal/content/wilderness"
 	_ "tsps-go/internal/content/wildernessditch"
 	_ "tsps-go/internal/content/woodcutting"
+	_ "tsps-go/internal/content/worldadmin"
 	_ "tsps-go/internal/content/wornweights"
 	_ "tsps-go/internal/content/xpreward"
 	"tsps-go/internal/game"

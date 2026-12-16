@@ -1,0 +1,261 @@
+"use strict";
+// Fresh minimal WorldAdmin panel (written for the Go port).
+// Talks to the same routes as upstream: /api/catalog, /api/preview,
+// /api/apply, /api/cancel, /api/players[/save|/action],
+// /api/plugins/import|install|delete. Auth is the wa_token cookie
+// set by the ?token= login redirect.
+const $ = (id) => document.getElementById(id);
+let catalog = null;
+
+async function api(path, options) {
+  const res = await fetch(path, options);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || ("HTTP " + res.status));
+  return body;
+}
+const postJSON = (path, body) => api(path, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+function el(tag, text) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function show(tab) {
+  for (const id of ["dashboard", "config", "players", "plugins"]) {
+    $(id).hidden = id !== tab;
+  }
+  $("login").hidden = true;
+  $("tabs").hidden = false;
+}
+
+async function loadCatalog() {
+  catalog = await api("/api/catalog");
+  renderDashboard();
+  renderConfig();
+  renderPlugins();
+}
+function renderDashboard() {
+  const box = $("dashboard");
+  box.replaceChildren(el("h2", "Dashboard"));
+  const lines = [
+    "Mode: " + catalog.mode + " (apply writes world.local.json; restart to take effect, except the experience rate)",
+    "Players online: " + catalog.playerCount + " (bots: " + catalog.botCount + ")",
+    "Members world: " + catalog.catalog.membersWorld,
+    "world.local.json: " + (catalog.layers.localExists ? "present" : "absent") +
+      (catalog.layers.localError ? " — does not parse: " + catalog.layers.localError : ""),
+    "Countdown: " + (catalog.countdown.available ? catalog.countdown.remainingSeconds + "s" : "not available"),
+  ];
+  for (const line of lines) box.append(el("p", line));
+  if (catalog.cacheEditorUrl) {
+    const a = el("a", "Cache editor"); a.href = catalog.cacheEditorUrl; box.append(a, document.createTextNode(" "));
+  }
+  if (catalog.mapEditorUrl) {
+    const a = el("a", "Map editor"); a.href = catalog.mapEditorUrl; box.append(a);
+  }
+}
+
+function currentValue(option) {
+  if (option.local !== undefined) return option.local;
+  if (option.shipped !== undefined) return option.shipped;
+  return option.decl.default;
+}
+function renderConfig() {
+  const box = $("config");
+  box.replaceChildren(el("h2", "Config"));
+  const worldInputs = {};
+  for (const option of catalog.catalog.world) {
+    const row = el("div"); row.className = "row";
+    row.append(el("label", option.decl.label + " (" + option.key + ") "));
+    const input = el("input"); input.type = "text";
+    const value = currentValue(option);
+    input.value = value === undefined ? "" : (typeof value === "object" ? JSON.stringify(value) : String(value));
+    input.dataset.key = option.key;
+    worldInputs[option.key] = input;
+    row.append(input, el("span", " " + option.decl.help));
+    box.append(row);
+  }
+  box.append(el("h3", "Plugin switches"));
+  const switchInputs = {};
+  for (const plugin of catalog.catalog.plugins) {
+    const row = el("div"); row.className = "row";
+    const input = el("input"); input.type = "checkbox"; input.checked = plugin.enabled;
+    switchInputs[plugin.name] = input;
+    row.append(input, el("span", " " + plugin.name +
+      (plugin.loaded ? " (loaded)" : "") + (plugin.awaitingLoad ? " (awaiting load)" : "") +
+      (plugin.description ? " — " + plugin.description : "")));
+    box.append(row);
+  }
+  box.append(el("h3", "Plugin config (JSON object of namespace:key values)"));
+  const configArea = el("textarea"); configArea.rows = 8; configArea.cols = 70;
+  const currentConfig = {};
+  for (const option of catalog.catalog.options) {
+    const value = currentValue(option);
+    if (value !== undefined) currentConfig[option.key] = value;
+  }
+  configArea.value = JSON.stringify(currentConfig, null, 2);
+  box.append(configArea);
+  const status = el("pre");
+  const collect = () => {
+    const world = {};
+    for (const option of catalog.catalog.world) {
+      const raw = worldInputs[option.key].value.trim();
+      if (raw === "") { world[option.key] = null; continue; }
+      if (option.decl.type === "number") world[option.key] = Number(raw);
+      else if (option.decl.type === "json") world[option.key] = JSON.parse(raw);
+      else world[option.key] = raw;
+    }
+    const plugins = {};
+    for (const plugin of catalog.catalog.plugins) {
+      if (switchInputs[plugin.name].checked !== plugin.enabled) {
+        plugins[plugin.name] = switchInputs[plugin.name].checked;
+      }
+    }
+    return { world, plugins, pluginConfig: JSON.parse(configArea.value || "{}") };
+  };
+  const preview = el("button", "Preview");
+  preview.onclick = async () => {
+    try {
+      const plan = await postJSON("/api/preview", { changes: collect(), localHash: catalog.layers.localHash });
+      status.textContent = JSON.stringify(plan, null, 2);
+    } catch (err) { status.textContent = String(err.message || err); }
+  };
+  const apply = el("button", "Apply");
+  apply.onclick = async () => {
+    try {
+      const result = await postJSON("/api/apply", { changes: collect(), localHash: catalog.layers.localHash });
+      status.textContent = "Applied: " + result.applied +
+        (result.restartNeeded ? " — restart the server to take effect." : " — live now.") +
+        "\n" + JSON.stringify(result.plan, null, 2);
+      await loadCatalog();
+    } catch (err) { status.textContent = String(err.message || err); }
+  };
+  const cancel = el("button", "Cancel countdown");
+  cancel.onclick = async () => {
+    const result = await postJSON("/api/cancel", {});
+    status.textContent = "Cancelled: " + result.cancelled;
+  };
+  box.append(el("div"), preview, apply, cancel, status);
+}
+
+async function renderPlayers() {
+  const box = $("players");
+  box.replaceChildren(el("h2", "Players"));
+  const { players } = await api("/api/players");
+  const table = el("table");
+  const head = el("tr");
+  for (const title of ["Name", "Online", "Rights", "Combat", "Total", "Banned", "Muted", "Actions"]) {
+    head.append(el("th", title));
+  }
+  table.append(head);
+  for (const player of players) {
+    const row = el("tr");
+    row.append(
+      el("td", player.username), el("td", String(player.online)),
+      el("td", String(player.rights)), el("td", String(player.combat ?? "")),
+      el("td", String(player.total ?? "")), el("td", String(player.banned)),
+      el("td", String(player.muted)));
+    const actions = el("td");
+    const act = async (body) => {
+      await postJSON("/api/players/action?name=" + encodeURIComponent(player.username), body);
+      renderPlayers();
+    };
+    const rights = el("select");
+    for (let i = 0; i <= 4; i++) {
+      const opt = el("option", String(i)); opt.value = i;
+      if (i === player.rights) opt.selected = true;
+      rights.append(opt);
+    }
+    rights.onchange = () => act({ action: "rights", rights: Number(rights.value) });
+    actions.append(rights);
+    if (player.online) {
+      const kick = el("button", "Kick");
+      kick.onclick = () => act({ action: "kick" });
+      actions.append(kick);
+    }
+    const ban = el("button", player.banned ? "Unban" : "Ban");
+    ban.onclick = () => act({ action: "ban", enabled: !player.banned });
+    const mute = el("button", player.muted ? "Unmute" : "Mute");
+    mute.onclick = () => act({ action: "mute", enabled: !player.muted });
+    const inspect = el("button", "Save");
+    inspect.onclick = async () => {
+      const detail = await api("/api/players/save?name=" + encodeURIComponent(player.username));
+      const pre = el("pre", JSON.stringify(detail, null, 2));
+      box.append(pre);
+    };
+    actions.append(ban, mute, inspect);
+    row.append(actions);
+    table.append(row);
+  }
+  box.append(table);
+}
+
+function renderPlugins() {
+  const box = $("plugins");
+  box.replaceChildren(el("h2", "Plugins"));
+  const table = el("table");
+  const head = el("tr");
+  for (const title of ["Name", "Area", "Enabled", "Loaded", "Package", ""]) head.append(el("th", title));
+  table.append(head);
+  for (const plugin of catalog.catalog.plugins) {
+    const row = el("tr");
+    row.append(el("td", plugin.name), el("td", plugin.area),
+      el("td", String(plugin.enabled)), el("td", String(plugin.loaded)),
+      el("td", plugin.packageId || ""));
+    const cell = el("td");
+    if (plugin.packageId) {
+      const del = el("button", "Delete");
+      del.onclick = async () => {
+        await postJSON("/api/plugins/delete", { packageId: plugin.packageId });
+        await loadCatalog(); show("plugins");
+      };
+      cell.append(del);
+    }
+    row.append(cell);
+    table.append(row);
+  }
+  box.append(table, el("h3", "Import plugin ZIP"));
+  const file = el("input"); file.type = "file"; file.accept = ".zip,application/zip";
+  const status = el("pre");
+  const upload = el("button", "Upload");
+  upload.onclick = async () => {
+    try {
+      const res = await fetch("/api/plugins/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/zip" },
+        body: file.files[0],
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || ("HTTP " + res.status));
+      status.textContent = "Installed " + body.name + " " + body.version + " (restart to load; enable it under Config)";
+      await loadCatalog(); show("plugins");
+    } catch (err) { status.textContent = String(err.message || err); }
+  };
+  box.append(file, upload, el("h3", "Install from release"));
+  const pkg = el("input"); pkg.type = "text"; pkg.placeholder = "package-id";
+  const ver = el("input"); ver.type = "text"; ver.placeholder = "1.0.0";
+  const install = el("button", "Install");
+  install.onclick = async () => {
+    try {
+      const body = await postJSON("/api/plugins/install", { packageId: pkg.value, version: ver.value });
+      status.textContent = "Installed " + body.name + " " + body.version;
+      await loadCatalog(); show("plugins");
+    } catch (err) { status.textContent = String(err.message || err); }
+  };
+  box.append(pkg, ver, install, status);
+}
+
+$("login-btn").onclick = () => {
+  const token = $("token").value.trim();
+  if (token) location.href = "/?token=" + encodeURIComponent(token);
+};
+for (const button of document.querySelectorAll("#tabs button")) {
+  button.onclick = () => {
+    show(button.dataset.tab);
+    if (button.dataset.tab === "players") renderPlayers();
+  };
+}
+// If the cookie is already set, catalog loads and the login form goes away.
+loadCatalog().then(() => show("dashboard")).catch(() => { /* stay on login */ });

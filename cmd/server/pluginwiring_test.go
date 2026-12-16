@@ -27,7 +27,8 @@ func TestNewPluginHubLoadsCompiledInContent(t *testing.T) {
 	// Freezes, TeleBlock, ElementalStaves, no members flags)
 	// load between Shopkeepers and Wilderness (phase 51, no
 	// members flag), WildernessDitch (phase 40,
-	// no members flag), WornWeights (phase 22), Enchant
+	// no members flag), WorldAdmin (phase 76, no members
+	// flag), WornWeights (phase 22), Enchant
 	// Jewellery (phase 45, no members flag — F2P) between
 	// WornWeights and Fishing, and Woodcutting (phase 32, no
 	// members flag). Fishing (phase 35, no members flag — F2P)
@@ -51,7 +52,7 @@ func TestNewPluginHubLoadsCompiledInContent(t *testing.T) {
 		t.Fatalf("newPluginHub: %v", err)
 	}
 	loaded := hub.Loaded()
-	want := []string{"BankBooths", "DateMinutes", "Doors", "Dragons", "Ladders", "LumbridgeGuide", "Food", "Potions", "NpcDrops", "AdminCommands", "Settings", "Shopkeepers", "SideJournalDefaults", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WornWeights", "XpReward", "Hans", "Emotes", "EnchantJewellery", "Fishing", "Mining", "Prayer", "Woodcutting", "Firemaking", "Runecrafting", "ShootingStars", "AgentMcp", "Cooking", "Crafting", "EquipmentStats", "Smithing", "Quests"}
+	want := []string{"BankBooths", "DateMinutes", "Doors", "Dragons", "Ladders", "LumbridgeGuide", "Food", "Potions", "NpcDrops", "AdminCommands", "Settings", "Shopkeepers", "SideJournalDefaults", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WorldAdmin", "WornWeights", "XpReward", "Hans", "Emotes", "EnchantJewellery", "Fishing", "Mining", "Prayer", "Woodcutting", "Firemaking", "Runecrafting", "ShootingStars", "AgentMcp", "Cooking", "Crafting", "EquipmentStats", "Smithing", "Quests"}
 	if len(loaded) != len(want) {
 		t.Fatalf("Loaded() = %v, want %v", loaded, want)
 	}
@@ -131,7 +132,7 @@ func TestNewPluginHubLoadsMembersContentOnMembersWorld(t *testing.T) {
 		t.Fatalf("newPluginHub: %v", err)
 	}
 	loaded := hub.Loaded()
-	want := []string{"BankBooths", "BoltEnchanting", "DateMinutes", "Doors", "Dragons", "Ectofuntus", "GracefulOutfit", "Herblore", "Arceuus", "Ladders", "Agility", "AgilityDispenser", "LumbridgeGuide", "Lunar", "Food", "Potions", "NpcDrops", "PrayerUnlocks", "AdminCommands", "SeekingArrows", "Settings", "Shopkeepers", "SideJournalDefaults", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Thieving", "Wilderness", "WildernessDitch", "WornWeights", "XpReward", "AchievementDiaries", "Hans", "Emotes", "EnchantJewellery", "Fishing", "Fletching", "Mining", "BoneAltars", "Prayer", "Construction", "RalosRise", "Woodcutting", "Farming", "Firemaking", "BarbarianPyres", "Hunter", "Runecrafting", "Sailing", "ShootingStars", "AgentMcp", "Cooking", "Crafting", "CraftingSpells", "Slayer", "EquipmentStats", "Smithing", "Quests"}
+	want := []string{"BankBooths", "BoltEnchanting", "DateMinutes", "Doors", "Dragons", "Ectofuntus", "GracefulOutfit", "Herblore", "Arceuus", "Ladders", "Agility", "AgilityDispenser", "LumbridgeGuide", "Lunar", "Food", "Potions", "NpcDrops", "PrayerUnlocks", "AdminCommands", "SeekingArrows", "Settings", "Shopkeepers", "SideJournalDefaults", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Thieving", "Wilderness", "WildernessDitch", "WorldAdmin", "WornWeights", "XpReward", "AchievementDiaries", "Hans", "Emotes", "EnchantJewellery", "Fishing", "Fletching", "Mining", "BoneAltars", "Prayer", "Construction", "RalosRise", "Woodcutting", "Farming", "Firemaking", "BarbarianPyres", "Hunter", "Runecrafting", "Sailing", "ShootingStars", "AgentMcp", "Cooking", "Crafting", "CraftingSpells", "Slayer", "EquipmentStats", "Smithing", "Quests"}
 	if len(loaded) != len(want) {
 		t.Fatalf("Loaded() = %v, want %v", loaded, want)
 	}
@@ -166,7 +167,7 @@ func TestNewPluginHubSwitchDisablesDateMinutes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("newPluginHub: %v", err)
 	}
-	want := []string{"BankBooths", "Doors", "Dragons", "Ladders", "LumbridgeGuide", "Food", "Potions", "NpcDrops", "AdminCommands", "Settings", "Shopkeepers", "SideJournalDefaults", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WornWeights", "XpReward", "Hans", "Emotes", "EnchantJewellery", "Fishing", "Mining", "Prayer", "Woodcutting", "Firemaking", "Runecrafting", "ShootingStars", "AgentMcp", "Cooking", "Crafting", "EquipmentStats", "Smithing", "Quests"}
+	want := []string{"BankBooths", "Doors", "Dragons", "Ladders", "LumbridgeGuide", "Food", "Potions", "NpcDrops", "AdminCommands", "Settings", "Shopkeepers", "SideJournalDefaults", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WorldAdmin", "WornWeights", "XpReward", "Hans", "Emotes", "EnchantJewellery", "Fishing", "Mining", "Prayer", "Woodcutting", "Firemaking", "Runecrafting", "ShootingStars", "AgentMcp", "Cooking", "Crafting", "EquipmentStats", "Smithing", "Quests"}
 	loaded := hub.Loaded()
 	if len(loaded) != len(want) {
 		t.Fatalf("Loaded() = %v, want %v", loaded, want)
