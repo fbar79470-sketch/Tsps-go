@@ -1,11 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"reflect"
 	"testing"
 
 	"tsps-go/internal/game"
 	"tsps-go/internal/protocol"
+	"tsps-go/internal/session"
 )
 
 func TestBankSenderOpenFrames(t *testing.T) {
@@ -197,5 +199,55 @@ func TestBankListenerActions(t *testing.T) {
 	layout := game.BankLayout(p)
 	if len(layout) < 2 || layout[0].Item.ID() != 1323 || layout[1].Item.ID() != 4151 {
 		t.Fatalf("layout after move = %v, want scimitar before whip", layout)
+	}
+}
+
+// TestBankCloseClosesTrackedMounts pins the bank close path
+// (Tyler, 2026-12-16: tab icons do not re-appear after closing
+// the bank on the native client). TS mounts bank main (12,
+// type 0 at 161:16) and side (15, type 3 at 161:74) through
+// sendSubInterface, which tracks them; sendInterfaceRemoval
+// then closeTrackedInterfaces closes both targets. Go queued
+// raw open-sub packets, so removal closed nothing and sent a
+// lone widget-close for group 12, leaving the side mount up.
+func TestBankCloseClosesTrackedMounts(t *testing.T) {
+	ch := &recordingChannel{}
+	sess := session.NewSession(ch)
+	p := game.NewPlayer("alice", game.Location{X: 3200, Y: 3200})
+	p.Session = sess
+	installInterfaceRuntime(sess, p, nil, nil, nil)
+	installBankSender("Test World")
+	t.Cleanup(func() { game.SetBankSender(nil) })
+
+	game.BankOpen(p)
+	if !sess.IsSubInterfaceOpen(game.BankMainInterfaceID) {
+		t.Fatal("bank main interface not tracked as mounted after BankOpen")
+	}
+	if !sess.IsSubInterfaceOpen(game.BankSideInterfaceID) {
+		t.Fatal("bank side interface not tracked as mounted after BankOpen")
+	}
+	if err := sess.FlushTick(1); err != nil {
+		t.Fatalf("FlushTick after open: %v", err)
+	}
+	ch.frames = nil
+
+	game.BankClose(p)
+	if err := sess.FlushTick(2); err != nil {
+		t.Fatalf("FlushTick after close: %v", err)
+	}
+	var sent []byte
+	for _, frame := range ch.frames {
+		sent = append(sent, frame...)
+	}
+	for _, target := range []int{(161 << 16) | 16, (161 << 16) | 74} {
+		if !bytes.Contains(sent, protocol.EncodeWidgetCloseSub(target)) {
+			t.Errorf("close frames missing widget-close-sub for target %d:%d", target>>16, target&0xffff)
+		}
+	}
+	if bytes.Contains(sent, protocol.EncodeWidgetClose(game.BankMainInterfaceID)) {
+		t.Error("close frames contain lone widget-close for bank group; tracked close should replace it")
+	}
+	if sess.IsSubInterfaceOpen(game.BankMainInterfaceID) || sess.IsSubInterfaceOpen(game.BankSideInterfaceID) {
+		t.Error("bank mounts still tracked after BankClose")
 	}
 }

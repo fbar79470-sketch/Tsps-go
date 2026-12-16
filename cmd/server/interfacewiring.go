@@ -4,6 +4,7 @@ import (
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
+	"tsps-go/internal/protocol"
 	"tsps-go/internal/session"
 )
 
@@ -119,4 +120,28 @@ func installInterfaceRuntime(sess *session.Session, p *game.Player, store *defin
 		deps.CloseShop = func() { shops.Close(p) }
 	}
 	sess.SetInterfaceDeps(deps)
+}
+
+// mountTrackedSubInterface mounts groupID at targetUID through
+// the session's tracked mount (PacketSender.sendSubInterface,
+// PacketSender.ts:1544-1552, which remembers the mount so
+// closeTrackedInterfaces can close it on interface removal).
+// Senders that queue a raw EncodeWidgetOpenSub packet instead
+// leave the mount untracked: removal then closes nothing and
+// falls back to a lone widget-close for the main group, so the
+// side mount (bank 15 at 161:74, shop side at 161:79) stays up
+// and the tab icons it replaced never re-appear on the native
+// client (Tyler, 2026-12-16). A session without the tracked
+// mount (test doubles) gets the raw packet, byte-identical.
+func mountTrackedSubInterface(p *game.Player, targetUID, groupID, typ int) {
+	if p == nil || p.Session == nil {
+		return
+	}
+	if mounter, ok := p.Session.(interface {
+		MountSubInterface(targetUID, groupID, typ int) *session.SubInterfaceMount
+	}); ok {
+		mounter.MountSubInterface(targetUID, groupID, typ)
+		return
+	}
+	p.Session.SendPacket(protocol.EncodeWidgetOpenSub(targetUID, groupID, typ, protocol.WidgetOpenSubOptions{}))
 }

@@ -120,8 +120,8 @@ func (shopSender) SendShopOpen(p *game.Player, view game.ShopOpenView) {
 	}
 	send := p.Session.SendPacket
 	send(protocol.EncodeVarbit(shopQuantityVarbit, view.QuantityMode))
-	send(protocol.EncodeWidgetOpenSub(view.TargetUID, shopMainInterfaceID, 0, protocol.WidgetOpenSubOptions{}))
-	send(protocol.EncodeWidgetOpenSub(shopSideTargetUID, shopSideInterfaceID, 1, protocol.WidgetOpenSubOptions{}))
+	mountTrackedSubInterface(p, view.TargetUID, shopMainInterfaceID, 0)
+	mountTrackedSubInterface(p, shopSideTargetUID, shopSideInterfaceID, 1)
 	send(protocol.EncodeWidgetRunScript(1074, []protocol.ScriptArg{
 		protocol.ScriptArgInt(516),
 		protocol.ScriptArgString(view.Title),

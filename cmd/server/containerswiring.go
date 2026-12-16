@@ -506,8 +506,8 @@ func (s bankSender) SendBankOpen(p *game.Player, view game.BankOpenView) {
 	for _, id := range sortedKeys(view.Varbits) {
 		send(protocol.EncodeVarbit(id, view.Varbits[id]))
 	}
-	send(protocol.EncodeWidgetOpenSub((161<<16)|16, game.BankMainInterfaceID, 0, protocol.WidgetOpenSubOptions{}))
-	send(protocol.EncodeWidgetOpenSub((161<<16)|74, game.BankSideInterfaceID, 3, protocol.WidgetOpenSubOptions{}))
+	mountTrackedSubInterface(p, (161<<16)|16, game.BankMainInterfaceID, 0)
+	mountTrackedSubInterface(p, (161<<16)|74, game.BankSideInterfaceID, 3)
 	send(protocol.EncodeWidgetSetFlagsRangeV2((game.BankMainInterfaceID<<16)|game.BankItemsChild, 0, 1409, game.BankItemSlotFlags, game.BankItemSlotOps))
 	send(protocol.EncodeWidgetSetFlagsRange((game.BankMainInterfaceID<<16)|game.BankItemsChild, game.BankTabDropSlotOffset, game.BankTabDropSlotOffset+9, 1<<20))
 	send(protocol.EncodeWidgetSetFlagsRange((game.BankMainInterfaceID<<16)|game.BankTabsChild, game.BankTabButtonSlotOffset, game.BankTabButtonSlotOffset+9, game.BankTabButtonFlags))
