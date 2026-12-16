@@ -54,9 +54,9 @@ func TestDragonSlayerStartProgress(t *testing.T) {
 		t.Fatalf("last registered = %s, want shield_of_arrav",
 			registered[len(registered)-1].def.Key)
 	}
-	if registered[len(registered)-2].def.Key != "dragon_slayer_i" {
-		t.Fatalf("second-last registered = %s, want dragon_slayer_i",
-			registered[len(registered)-2].def.Key)
+	if registered[len(registered)-3].def.Key != "dragon_slayer_i" {
+		t.Fatalf("third-last registered = %s, want dragon_slayer_i",
+			registered[len(registered)-3].def.Key)
 	}
 	p, sess := newTestPlayer("dragonstart")
 

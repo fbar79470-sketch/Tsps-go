@@ -353,21 +353,22 @@ type runtime struct {
 
 	// Scene-quest content instances (their factories and
 	// per-player scene state live on the instance).
-	imp           *impCatcher
-	goblin        *goblinDiplomacy
-	xMarks        *xMarks
-	princeAli     *princeAli
-	restlessGhost *restlessGhost
-	romeoJuliet   *romeoJuliet
-	blackKnights  *blackKnights
-	ernest        *ernest
-	pirates       *pirates
-	shield        *shield
-	ides          *idesOfMilk
-	corsair       *corsairCurse
-	demonSlayer   *demonSlayer
-	misthalin     *misthalinMystery
-	dragonSlayer  *dragonSlayer
+	imp              *impCatcher
+	goblin           *goblinDiplomacy
+	xMarks           *xMarks
+	princeAli        *princeAli
+	restlessGhost    *restlessGhost
+	romeoJuliet      *romeoJuliet
+	blackKnights     *blackKnights
+	ernest           *ernest
+	pirates          *pirates
+	shield           *shield
+	ides             *idesOfMilk
+	corsair          *corsairCurse
+	demonSlayer      *demonSlayer
+	misthalin        *misthalinMystery
+	dragonSlayer     *dragonSlayer
+	belowIceMountain *belowIceMountain
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).
