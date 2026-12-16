@@ -42,8 +42,9 @@ import (
 // previous hook. It is the sole installer; the coordinator must not
 // install a second one.
 //
-// NOT handled here: the worn-inventory-94 send for transformed
-// players is a gap (no transformation state), and container
+// The transformation form rides the rebuild (phase 81,
+// Greegrees); the worn-inventory-94 send for transformed
+// players is still a gap. Container
 // refresh sends (inventory/equipment snapshots) belong to the
 // containers worker's adapter, not to this hook — this hook
 // rebuilds ONLY the appearance block. The bootstrap-time block
@@ -91,6 +92,9 @@ func installSkillsAppearanceWiring(p *game.Player, sess *session.Session) {
 	// mirroring createPlayerView's inputs (PlayerSession.ts:662,
 	// 700-733). The Flag.APPEARANCE set by onEquipmentChanged
 	// makes observers re-read the block.
+	p.OnTransformationChanged = func(pl *game.Player) {
+		sess.SetSyncAppearance(session.BuildAppearanceBlock(liveAppearanceInput(pl)))
+	}
 	p.OnEquipmentChanged = func(pl *game.Player) {
 		sess.SetSyncAppearance(session.BuildAppearanceBlock(liveAppearanceInput(pl)))
 		// The equipment:changed plugin event
@@ -121,16 +125,21 @@ func liveAppearanceInput(p *game.Player) session.AppearanceInput {
 	for i, item := range items {
 		equipment[i] = session.EquippedItem{ID: item.ID(), Amount: item.Amount()}
 	}
+	var transformation *int
+	if id := p.NpcTransformationID(); id >= 0 {
+		transformation = &id
+	}
 	return session.AppearanceInput{
-		Look:        p.Appearance().Look(),
-		Equipment:   equipment,
-		DisplayName: p.GetDisplayName(),
-		CombatLevel: p.Skills().CombatLevel(),
-		TotalLevel:  p.Skills().TotalLevel(),
-		Animations:  p.SyncAnimations(),
-		SkullIcon:   p.HeadSkullIcon(),
-		Pronouns:    p.Appearance().Pronouns(),
-		HeadHint:    p.Appearance().HeadHint(),
-		Hidden:      false,
+		NpcTransformationID: transformation,
+		Look:                p.Appearance().Look(),
+		Equipment:           equipment,
+		DisplayName:         p.GetDisplayName(),
+		CombatLevel:         p.Skills().CombatLevel(),
+		TotalLevel:          p.Skills().TotalLevel(),
+		Animations:          p.SyncAnimations(),
+		SkullIcon:           p.HeadSkullIcon(),
+		Pronouns:            p.Appearance().Pronouns(),
+		HeadHint:            p.Appearance().HeadHint(),
+		Hidden:              false,
 	}
 }

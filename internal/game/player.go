@@ -517,6 +517,22 @@ type Player struct {
 	// set and nothing else happens.
 	OnEquipmentChanged func(*Player)
 
+	// npcTransformationID is the NPC form the player is
+	// transformed into (Mobile.setNpcTransformationId,
+	// Mobile.ts:719-722; Greegrees), -1 when human. Transient:
+	// no save field carries it. Read/write through
+	// NpcTransformationID / SetNpcTransformationID
+	// (appearance.go).
+	npcTransformationID  int
+	hasNpcTransformation bool
+
+	// OnTransformationChanged, when set, is invoked by
+	// SetNpcTransformationID after Flag.APPEARANCE is set, so
+	// the coordinator can rebuild the sync appearance block
+	// (the OnEquipmentChanged precedent, without its
+	// equipment:changed emit).
+	OnTransformationChanged func(*Player)
+
 	turnMu      sync.Mutex
 	turnPackets []TurnPacket
 }
@@ -548,6 +564,7 @@ func NewPlayer(username string, loc Location) *Player {
 		running:             true,
 		runEnergyUnits:      RunEnergyMaxUnits,
 		multiIcon:           -1,
+		npcTransformationID: -1,
 		interfaceId:         -1,
 		audioSettings:       newAudioSettings(),
 		banks:               make([]*Bank, 11),

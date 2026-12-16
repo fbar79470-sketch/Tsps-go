@@ -33,8 +33,10 @@ import (
 //     live equipment container directly.
 //   - Appearance hidden (Player.isAppearanceHidden, Player.ts:1062):
 //     always false; the builder takes Hidden=false.
-//   - NPC transformation (Player.getNpcTransformationId): no
-//     transformation state; the builder sends no transformation id.
+//   - NPC transformation landed phase 81 (Greegrees):
+//     Player.NpcTransformationID / SetNpcTransformationID;
+//     the transformed form's sync animations still read the
+//     weapon fallback (see SyncAnimations).
 //   - Skull icon overrides (Player.getHeadSkullIcon,
 //     Player.ts:1571-1576): the live skull state lives on
 //     Player (skull.go); the coordinator's appearance
@@ -475,7 +477,8 @@ func (a *Appearance) IsMale() bool {
 //   - Skill animation (Player.getSkillAnimation, Player.ts:1215):
 //     no skill-animation state exists in Go (no skilling content).
 //   - Render animations: no render-animation state exists.
-//   - Transformation: no transformation state exists.
+//   - Transformation: the form id is carried (phase 81)
+//     but its NPC sequences are not read here.
 //
 // An empty weapon slot (id < 0) yields the defaults without
 // consulting the source, matching the TS `?.` chain over an
@@ -496,4 +499,31 @@ func (p *Player) SyncAnimations() []int {
 		return defaults
 	}
 	return []int{src.StandAnim(weapon.ID()), 823, src.WalkAnim(weapon.ID()), 820, 821, 822, src.RunAnim(weapon.ID())}
+}
+
+// NpcTransformationID is the NPC form the player is
+// transformed into (Mobile.getNpcTransformationId,
+// Mobile.ts:715-717), -1 when human (phase 81, Greegrees).
+func (p *Player) NpcTransformationID() int {
+	if p == nil || !p.hasNpcTransformation {
+		return -1
+	}
+	return p.npcTransformationID
+}
+
+// SetNpcTransformationID sets the transformation form
+// (Mobile.setNpcTransformationId, Mobile.ts:719-722) and
+// flags APPEARANCE, as TS does; pass -1 to revert. The
+// coordinator's OnTransformationChanged hook rebuilds the
+// sync appearance block so observers see the form.
+func (p *Player) SetNpcTransformationID(id int) {
+	if p == nil {
+		return
+	}
+	p.npcTransformationID = id
+	p.hasNpcTransformation = id >= 0
+	p.Flags = p.Flags.Set(FlagAppearance)
+	if p.OnTransformationChanged != nil {
+		p.OnTransformationChanged(p)
+	}
 }

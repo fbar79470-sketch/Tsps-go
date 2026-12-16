@@ -61,10 +61,10 @@ type EquippedItem struct {
 //     Go (no appearance-hidden state); carried so the builder
 //     matches createPlayerView's shape if that state ever lands.
 //
-// NOT carried: the NPC transformation id (no transformation state;
-// always absent, as at bootstrap) and displayed-equipment
-// overrides (no displayed-equipment state; Equipment is what is
-// worn).
+// NpcTransformationID carries the transformed NPC form
+// (phase 81, Greegrees); nil is human, as at bootstrap.
+// NOT carried: displayed-equipment overrides (no
+// displayed-equipment state; Equipment is what is worn).
 type AppearanceInput struct {
 	Look        []int
 	Equipment   []EquippedItem
@@ -76,6 +76,9 @@ type AppearanceInput struct {
 	Pronouns    int
 	HeadHint    int
 	Hidden      bool
+	// NpcTransformationID is the transformed form's NPC id,
+	// nil when human.
+	NpcTransformationID *int
 }
 
 // BuildAppearanceBlock encodes one player's sync appearance block
@@ -100,13 +103,14 @@ func BuildAppearanceBlock(in AppearanceInput) []byte {
 		}
 	}
 	appearance := protocol.PlayerAppearance{
-		Gender:   gender,
-		Hidden:   in.Hidden,
-		Pronouns: &pronouns,
-		Colors:   []int{look[lookHairColour], look[lookTorsoCol], look[lookLegColour], look[lookFeetColour], look[lookSkinColour]},
-		Kits:     []int{look[lookHead], look[lookBeard], look[lookChest], look[lookArms], look[lookHands], look[lookLegs], look[lookFeet]},
-		Equip:    equipIDs,
-		EquipQty: equipQty,
+		Gender:              gender,
+		Hidden:              in.Hidden,
+		Pronouns:            &pronouns,
+		Colors:              []int{look[lookHairColour], look[lookTorsoCol], look[lookLegColour], look[lookFeetColour], look[lookSkinColour]},
+		Kits:                []int{look[lookHead], look[lookBeard], look[lookChest], look[lookArms], look[lookHands], look[lookLegs], look[lookFeet]},
+		Equip:               equipIDs,
+		EquipQty:            equipQty,
+		NpcTransformationID: in.NpcTransformationID,
 		HeadIcons: &protocol.HeadIcons{
 			Skull:  in.SkullIcon,
 			Prayer: in.HeadHint,
