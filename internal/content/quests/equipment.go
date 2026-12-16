@@ -10,8 +10,9 @@ import (
 // wielded only after their quest. Only rows whose quest
 // is registered in Go are transcribed — Dragon Slayer I,
 // Monkey Madness I, Lost City, Death Plateau (climbing
-// boots) and Desert Treasure I (ancient staff) —
-// because upstream fails open for
+// boots), Desert Treasure I (ancient staff), Elemental
+// Workshop I (elemental shield) and Heroes' Quest
+// (dragon battleaxe and mace) — because upstream fails open for
 // a quest the server does not have, so the remaining rows
 // arrive with their quests. The refusal is live OSRS's
 // two lines; pluginConfig quests:equipment-requirements
@@ -40,6 +41,7 @@ var equipmentRequirements = func() map[int]equipmentRequirement {
 		{"death_plateau", "Death Plateau", []int{3105, 23413}},
 		{"desert_treasure_i", "Desert Treasure I", []int{4675}},
 		{"elemental_workshop_i", "Elemental Workshop I", []int{2890}},
+		{"heroes_quest", "Heroes' Quest", []int{1377, 1434}},
 	}
 	out := make(map[int]equipmentRequirement)
 	for _, row := range rows {
