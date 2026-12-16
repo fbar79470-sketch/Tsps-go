@@ -353,7 +353,8 @@ type runtime struct {
 
 	// Scene-quest content instances (their factories and
 	// per-player scene state live on the instance).
-	imp *impCatcher
+	imp    *impCatcher
+	goblin *goblinDiplomacy
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).
