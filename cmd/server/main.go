@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"syscall"
 	"time"
 )
@@ -25,7 +26,13 @@ func run() error {
 	noCache := flag.Bool("no-cache", false, "skip the OpenRS2 cache download; read the revision from target.txt only (boot and login work, definition-backed features do not)")
 	tickMs := flag.Int("tick", 0, "tick rate in milliseconds (0 = 600)")
 	saveBackend := flag.String("save-backend", "json", "character-save backend: json, memory, or sqlite")
+	memLimitMiB := flag.Int64("mem-limit-mib", 1000, "soft Go memory limit in MiB (0 = no limit; ignored when GOMEMLIMIT env is set). Live heap is ~660 MiB; without a limit RSS plateaus ~1.25 GB from GC headroom, which starves small hosts (phone-hosted VMs). 1000 MiB measured RSS ~973 MB at ~1.3% GC CPU.")
 	flag.Parse()
+
+	if os.Getenv("GOMEMLIMIT") == "" && *memLimitMiB > 0 {
+		debug.SetMemoryLimit(*memLimitMiB << 20)
+		log.Printf("[server] soft memory limit %d MiB (override with -mem-limit-mib or GOMEMLIMIT)", *memLimitMiB)
+	}
 
 	if err := os.Chdir(*root); err != nil {
 		return fmt.Errorf("changing to data root %s: %w", *root, err)
