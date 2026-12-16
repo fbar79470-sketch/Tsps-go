@@ -375,6 +375,7 @@ type runtime struct {
 	lostCity         *lostCity
 	priestInPeril    *priestInPeril
 	waterfallQuest   *waterfallQuest
+	digSite          *digSite
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).
