@@ -18,6 +18,7 @@ import (
 	_ "tsps-go/internal/content/agilitydispenser"
 	_ "tsps-go/internal/content/bank"
 	_ "tsps-go/internal/content/boltenchanting"
+	_ "tsps-go/internal/content/charterships"
 	_ "tsps-go/internal/content/construction"
 	_ "tsps-go/internal/content/consumables"
 	_ "tsps-go/internal/content/cooking"
