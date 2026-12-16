@@ -138,7 +138,7 @@ type Mobile struct {
 	// animationGeneration bumps on every accepted animation
 	// (Mobile.ts:91, 390, getAnimationGeneration).
 	animationGeneration int
-	// Activity stamps (Phase 70): the last
+	// Activity stamps (Phase 70, AgentMcp): the last
 	// PerformAnimation / ForceChat call and the process cycle
 	// it happened on, for activity detection and NPC scene
 	// reporting. Unlike animation/forcedChat these survive

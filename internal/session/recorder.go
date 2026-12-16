@@ -2,11 +2,11 @@ package session
 
 import "fmt"
 
-// recorder.go — the Phase 70 send-recorder seam (player
-// tracking). The upstream context wraps the player's
-// PacketSender methods to record game messages, varp/varbit
-// sends, interface open/close events, widget strings, and
-// graphics. Go's
+// recorder.go — the Phase 70 send-recorder seam (AgentMcp
+// player tracking). The upstream AgentMcp Context wraps the
+// player's PacketSender methods to record game messages,
+// varp/varbit sends, interface open/close events, widget
+// strings, and graphics (Context.AgentMcp.js:40-99). Go's
 // equivalent: an optional Recorder on the Session whose
 // callbacks the send methods invoke. Nil (the default)
 // records nothing and costs one nil check per send.

@@ -104,7 +104,8 @@ func parseIntArg(value string) (int64, bool) {
 // amount; extra parts are ignored, as in TS.
 // teleCommand ports ::tele (AdminCommands.plugin.js:979-993):
 // raw placement at x y [z] (z defaults to the current plane),
-// usage message on bad args, ADMINISTRATOR gate (Phase 70).
+// usage message on bad args, ADMINISTRATOR gate. Phase 70
+// port: the AgentMcp command tool's examples lean on it.
 func teleCommand(e *game.CommandEvent) bool {
 	if e == nil || e.Player == nil {
 		return false

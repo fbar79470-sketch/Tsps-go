@@ -29,6 +29,7 @@ import (
 
 	"tsps-go/internal/cache"
 	"tsps-go/internal/config"
+	"tsps-go/internal/content/agentmcp"
 	"tsps-go/internal/content/agility"
 	"tsps-go/internal/content/agilitydispenser"
 	"tsps-go/internal/content/farming"
@@ -107,6 +108,10 @@ type Server struct {
 	// (no tick goroutine can exist); otherwise the snapshot is taken
 	// on the tick goroutine via the save coordinator.
 	started atomic.Bool
+	// mcpListener is the Phase 70 AgentMcp HTTP listener, set
+	// by Start when AGENT_MCP=1 and closed by Stop before the
+	// engine stops. Nil when MCP is disabled.
+	mcpListener *agentmcp.Listener
 }
 
 // buildServer loads configuration, ensures the cache target (unless
@@ -508,6 +513,13 @@ func buildServer(opts Options) (*Server, error) {
 	// registry's developer-notice gate (see
 	// installObjectRegistrySources).
 	rightsID := func(p *game.Player) int {
+		// Phase 70: the AgentMcp grant is an in-memory override
+		// consulted before the carried save. The save is never
+		// mutated, so autosaves and shutdown snapshots keep the
+		// original rank by construction.
+		if id, ok := agentmcp.RightsOverride(p); ok {
+			return id
+		}
 		if save, ok := coordinator.carriedSave(p); ok && save != nil {
 			return save.Rights.ID
 		}
@@ -698,13 +710,7 @@ func buildServer(opts Options) (*Server, error) {
 		loginDeps.ItemWeights = itemWeights{defs: loaded.defs}
 	}
 
-	// Tick start: drain login activation tasks marshaled from
-	// connection goroutines (see ticktasks.go), and wire the
-	// activity-stamp cycle source.
-	world.Hooks.TickStart = func(cycle int64) {
-		adapter.tickTasks.drain()
-	}
-	game.SetActivityCycleSource(world.ProcessCycle)
+	installAgentMcpSeams(world, adapter, loginDeps, tickRateMs, revision, groundItems, store, defs, prompts, shops, replacements, regions)
 
 	s := &Server{
 		env:        env,
@@ -790,6 +796,11 @@ func (s *Server) Start() {
 		s.plugins.EmitServerStartup(&plugins.ServerLifecycleEvent{Timestamp: time.Now().UnixMilli()})
 	}
 	s.engine.Start(context.Background())
+	if listener, err := agentmcp.StartIfEnabled(s.logger); err != nil {
+		s.logger.Printf("[agent-mcp] failed to start: %v", err)
+	} else {
+		s.mcpListener = listener
+	}
 }
 
 // Stop saves online players, halts the tick engine, flushes account
@@ -818,6 +829,10 @@ func (s *Server) Start() {
 // that mutates live player state is NOT reflected in the shutdown
 // saves.
 func (s *Server) Stop() {
+	if s.mcpListener != nil {
+		_ = s.mcpListener.Close()
+		s.mcpListener = nil
+	}
 	var snapshots []*persist.PlayerSave
 	if s.adapter != nil && s.adapter.saves != nil {
 		snapshots = s.adapter.saves.requestShutdownSnapshot(s.started.Load(), s.adapter.saves.shutdownWaitTimeout())

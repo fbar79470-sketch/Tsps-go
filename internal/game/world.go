@@ -22,8 +22,9 @@ import (
 type WorldHooks struct {
 	// TickStart runs first in Process, before task_manager:
 	// the marshal point for work queued from other goroutines
-	// (Phase 70: queued tool handlers drain here, so they
-	// execute on the tick goroutine and never race the engine). A nil hook runs nothing.
+	// (Phase 70: the AgentMcp tool-handler queue drains here,
+	// so MCP handlers execute on the tick goroutine and never
+	// race the engine). A nil hook runs nothing.
 	TickStart func(cycle int64)
 
 	// GroundItems runs the ground-item phase (despawn/respawn).
@@ -572,11 +573,11 @@ func (w *World) QueueAddNPC(n *NPC) {
 // QueueAddNPCFront enqueues an NPC at the head of the add
 // queue, so it registers on the next cycle even while the
 // boot spawn backlog (30,827 eager spawns draining at
-// QueueDrainCap per tick) is still clearing. Callers needing
-// TS's "visible at once" semantics: TS
+// QueueDrainCap per tick) is still clearing. The AgentMcp
+// spawn_npc tool needs TS's "visible at once" semantics: TS
 // defers boot spawns by region, so its add queue never holds
 // a backlog; Go's eager boot queue would otherwise delay a
-// such a spawn by minutes. Safe to call from any goroutine.
+// tool spawn by minutes. Safe to call from any goroutine.
 func (w *World) QueueAddNPCFront(n *NPC) {
 	if n != nil {
 		w.queueMu.Lock()

@@ -7,7 +7,8 @@ import (
 
 // ServerPerf ports util/ServerPerf.ts: a 300-tick ring of tick
 // samples (duration, drift, entity counts, per-phase totals)
-// behind the ::serverperf numbers. Collection is always on (TS parity): a phase measure is
+// behind the ::serverperf numbers and the AgentMcp server_perf
+// tool. Collection is always on (TS parity): a phase measure is
 // two monotonic clock reads plus one map add.
 //
 // Concurrency: the open sample and the ring are

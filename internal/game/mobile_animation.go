@@ -143,7 +143,7 @@ func SetDelayedAnimationSubmit(submit func(delay int, action func())) {
 }
 
 // activityCycleSource, when set, supplies the current process
-// cycle for the activity stamps (Phase 70 activity
+// cycle for the activity stamps (Phase 70, AgentMcp activity
 // detection + NPC scene reporting). Installed at boot from
 // World.ProcessCycle; with none installed the stamps record
 // cycle 0.

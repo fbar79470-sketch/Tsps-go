@@ -88,7 +88,7 @@ const skipPersistenceAttribute = "bot-skip-persistence"
 
 // skipPersistence reports whether p must never be saved: bots
 // (IsBot) and holders of the skip-persistence attribute
-// (load-test players).
+// (AgentMcp load players).
 func skipPersistence(p *game.Player) bool {
 	return p.IsBot || p.GetAttribute(skipPersistenceAttribute) == true
 }
@@ -115,7 +115,7 @@ type carriedEntry struct {
 // SKIP-PERSISTENCE: TS gates saves on the
 // "bot-skip-persistence" player attribute (World.ts:27, 214;
 // Player.ts:69, 761; Autosave.plugin.js:9). Bots carry IsBot
-// and no attribute; load-test players (Phase 71b) carry
+// and no attribute; AgentMcp load players (Phase 71b) carry
 // the attribute and are not bots. skipPersistence honours
 // both, and every save path skips holders. The disconnect
 // hook itself is already gated on non-bot registered players

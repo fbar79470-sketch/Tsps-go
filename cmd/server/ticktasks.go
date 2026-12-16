@@ -13,7 +13,7 @@ import (
 // handlers — which touch shared content maps written for TS's
 // single-threaded event loop — execute serially with ticks,
 // never concurrently with each other or with tick-side
-// handlers. Concurrent logins (load-spawn batches)
+// handlers. Concurrent logins (AgentMcp load_spawn batches)
 // otherwise race those maps (observed: farming onPlayerLogin
 // concurrent map writes).
 type tickTaskQueue struct {
