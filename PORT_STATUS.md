@@ -9132,6 +9132,74 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     the log), race clean on internal/content/quests.
     Not deployed, not pushed (parent pushes/archives).
 
+70. Phase 78 batch 6c (Dragon Slayer I,
+    PHASE78_PLAN.md batch B6c): Dragon Slayer I in
+    full (varp 176 with the wire-stage map, stages
+    1/2/3/4/5/7/8/9/10, the 32-quest-point
+    Guildmaster start with pending-start hook and
+    instruction-bit clues, Oziach, Duke Horacio's
+    anti-dragon shield hand-over deferring to The
+    Ides of Milk's stage-10 permit, the three map
+    pieces — Melzar's Maze area (music 365, all
+    floors + basement) with coloured-key doors,
+    one-way exit doors, the basement ladder claim
+    and Melzar the Mad's combat-method provider
+    (LostCity attack tables, wrapped Fire Strike/
+    Curse/Weaken capped at max hit 5 with
+    projectile-timed hits, kick, cabbage cast,
+    overhead shouts), Thalzar's piece behind the
+    Oracle's four-offering magic door with the lid-
+    inscription chest, Lozar's piece from Wormbrain
+    by 10,000 coins or his withheld drop — map
+    study boxes and piece combining, Klarense's
+    ship purchase and the three plank/nails/hammer
+    repairs with ship varbits, Ned's map hand-in
+    deferring to Prince Ali Rescue's wig request,
+    the voyage scene (5x5 templated instance over
+    2056,5504, journey 299/route 544/clouds 543/
+    Elvarg 545/fly 546 interfaces, Ned/Jenkins
+    actors, camera work, fireballs and fires, the
+    crash landing on Crandor), Crandor (the Elvarg
+    intro scene over 2816,9600 with footsteps and
+    camera translate, the low wall with elvarg:enter/
+    leave emits, the climbing rope with the diary
+    crandor-visited emit, the secret Karamja wall
+    and its map-square-change/login unlock), the
+    Elvarg kill head-cut scene, completion at
+    Oziach, 2 quest points, 18,650 Strength and
+    18,650 Defence XP, Elvarg's head taken carried
+    or banked, jingle 152; registered before Shield
+    of Arrav, which stays last among the
+    Varrock-sharing quests). Registering the quest
+    flips the rune/dragon platebody equip gate (and
+    the other dragon_slayer_i readers) from
+    fail-closed to the player's real stage. Quest
+    count 23 -> 24 registered, 23 completable +
+    Druidic Ritual members; F2P 22 -> 23 of 24
+    completable (Below Ice Mountain remains, plus
+    Learning the Ropes inert). Residuals: (a) the
+    ground-item registerLocation seam does not reach
+    content, so Elvarg's head and Melzar's cabbage
+    ride DropGroundItem and the cabbage's public
+    100-tick despawn is the hook's default.
+    (b) no RegionManager blocked-tile seam reaches
+    content, so the cabbage tile is picked by a
+    wall-blind walk inside the maze basement bounds.
+    (c) no exported sendSong on the session, so
+    scene songs go out as the play-song packet with
+    the audio:play-song event. (d) MapObjects.get
+    has no content form, so chest swaps check the
+    object manager's ObjectsAt. Content rows
+    unchanged 67 of 577 (quests live inside the
+    Quests entry; the hub plugin description now
+    names Dragon Slayer I). Verified: build/vet/
+    gofmt clean, CGO-free build clean, full
+    serialized suite 68 packages, 6,018 top-level +
+    1,342 subtests pass, 0 fail (log
+    ~/workspace/phase78-b6c-tests.log, counted from
+    the log), race clean on internal/content/quests.
+    Not deployed, not pushed (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
