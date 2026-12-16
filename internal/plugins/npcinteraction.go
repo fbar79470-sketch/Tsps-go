@@ -359,24 +359,94 @@ func (a *Api) OnNpcInteraction(name string, actions map[string]NpcInteractionHan
 		}
 	}
 	a.hub.hooks.addNpcInteraction(npcInteractionHook{
-		entry: hookEntry[*NpcInteractionEvent]{pluginName: a.name, handler: func(event *NpcInteractionEvent) {
-			if event == nil || event.Handled || event.ClickType < 1 || event.ClickType > 5 {
-				return
-			}
-			if event.DefinitionName != name {
-				return
-			}
-			action, ok := valid[event.Action]
-			if !ok || action == nil {
-				return
-			}
-			if action(event) {
-				event.Handled = true
-			}
-		}},
+		entry:   npcInteractionEntry(a.name, name, valid),
 		name:    name,
 		actions: valid,
 	})
+}
+
+// npcInteractionEntry builds the hook entry for one
+// name/actions registration, shared by OnNpcInteraction
+// and OnNpcsInteraction: the wrapper mirrors the TS
+// registerNpcActions handler (PluginManager.ts:3170-3179)
+// — a pre-handled event, a click type outside 1-5, or a
+// name mismatch never reaches a handler; the handler for
+// the clicked option text runs, and a true return claims
+// the click.
+func npcInteractionEntry(pluginName, name string, actions map[string]NpcInteractionHandler) hookEntry[*NpcInteractionEvent] {
+	return hookEntry[*NpcInteractionEvent]{pluginName: pluginName, handler: func(event *NpcInteractionEvent) {
+		if event == nil || event.Handled || event.ClickType < 1 || event.ClickType > 5 {
+			return
+		}
+		if event.DefinitionName != name {
+			return
+		}
+		action, ok := actions[event.Action]
+		if !ok || action == nil {
+			return
+		}
+		if action(event) {
+			event.Handled = true
+		}
+	}}
+}
+
+// OnNpcsInteraction registers a name-list NPC-interaction
+// hook, mirroring onNpcsInteraction(names, actions)
+// (PluginTypes.ts:1079-1082; PluginManager.ts:3498-3508)
+// through registerNpcActions (PluginManager.ts:3155-3180):
+// one handler set shared by a group of NPC names (Pirate's
+// Treasure's seamen are the F2P consumer). Empty names are
+// dropped with a warning naming how many, exactly as TS
+// warns; duplicate names collapse (the TS name Set). A
+// nil actions map or no valid names registers nothing.
+// TS pushes one hook carrying the name set; Go registers
+// one entry per name consecutively in the same list,
+// which is observably identical for any clicked name —
+// only that name's entry can match. Action filtering and
+// the claim rule match OnNpcInteraction.
+func (a *Api) OnNpcsInteraction(names []string, actions map[string]NpcInteractionHandler) {
+	if !a.canRegister("onNpcsInteraction") {
+		return
+	}
+	if actions == nil {
+		return
+	}
+	valid := make(map[string]NpcInteractionHandler, len(actions))
+	for option, handler := range actions {
+		if handler != nil {
+			valid[option] = handler
+		}
+	}
+	seen := make(map[string]struct{}, len(names))
+	kept := make([]string, 0, len(names))
+	invalid := 0
+	for _, name := range names {
+		if name == "" {
+			invalid++
+			continue
+		}
+		if _, dup := seen[name]; dup {
+			continue
+		}
+		seen[name] = struct{}{}
+		kept = append(kept, name)
+	}
+	if invalid > 0 && a != nil && a.hub != nil {
+		if logger := a.hub.Logger(); logger != nil {
+			logger.Printf("[plugins] %s onNpcsInteraction dropped %d invalid name(s)", a.name, invalid)
+		}
+	}
+	if len(kept) == 0 || len(valid) == 0 {
+		return
+	}
+	for _, name := range kept {
+		a.hub.hooks.addNpcInteraction(npcInteractionHook{
+			entry:   npcInteractionEntry(a.name, name, valid),
+			name:    name,
+			actions: valid,
+		})
+	}
 }
 
 // OnAnyNpcInteraction registers a generic NPC-interaction hook,

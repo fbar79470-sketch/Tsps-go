@@ -1368,6 +1368,10 @@ func (a *worldAdapter) AddPlayer(ep *session.EnteringPlayer) (int, session.TurnS
 	// wholesale.
 	installSailingDeckDeps(&deps, a.plugins, boats, a.objectDefs, a.world.Tasks())
 	deps.DropWarning = sailingDropWarning(a.plugins)
+	deps.DropPolicy = a.plugins.EmitItemDropPolicy
+	deps.ItemDiscarded = func(event *game.ItemDiscardedEvent) {
+		a.plugins.EmitCustomEvent(game.ItemDiscardedEventName, event)
+	}
 	warned := false
 	deps.UnresolvedInventoryWarned = &warned
 	p.TurnHandler = func(pl *game.Player, pkt game.TurnPacket, cycle int64) {

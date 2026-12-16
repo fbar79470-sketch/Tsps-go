@@ -143,6 +143,16 @@ type WorldHooks struct {
 	// The plugin hub is wired behind this hook by the
 	// coordinator. Nil runs nothing.
 	OnActiveRegionsUpdated func(snapshot ActiveRegionSnapshot)
+
+	// OnPlayerMapSquareChange runs after a player crosses
+	// into a different 64x64 map square or plane, walking
+	// or teleporting (TS:
+	// PluginManager.emitPlayerMapSquareChange,
+	// World.ts:324). It fires for bots too, after the
+	// active-region refresh the unwatched-bot skip guards.
+	// The plugin hub is wired behind this hook by the
+	// coordinator. Nil runs nothing.
+	OnPlayerMapSquareChange func(p *Player, previous, location Location)
 }
 
 // World is the Go form of the static World class in game/World.ts: the

@@ -707,6 +707,39 @@ type DropWarningRequest struct {
 	Proceed  func(name string)
 }
 
+// ItemDropPolicyRequest is the onItemDropPolicy payload
+// (PluginItemDropEvent, PluginTypes.ts:846-854): before a
+// dropped item lands, the drop listener offers it to the
+// policy hooks (DropItemPacketListener.ts:76-92). A hook
+// that sets Handled owns the drop; a hook that clears
+// DropToGround lets the drop proceed (slot cleared,
+// item:discarded emitted) but keeps the item off the
+// floor. The type lives here because the listeners
+// package builds it and must not import plugins — the
+// DropWarningRequest precedent; plugins.ItemDropEvent
+// aliases it.
+type ItemDropPolicyRequest struct {
+	Player       *Player
+	InterfaceID  int
+	Item         Item
+	ItemID       int
+	Slot         int
+	DropToGround bool
+	Handled      bool
+}
+
+// ItemDiscardedEvent is the "item:discarded" payload
+// (DropItemPacketListener.ts:88, 116): the player and the
+// item that left their inventory by dropping (or by a
+// policy hook consuming it).
+type ItemDiscardedEvent struct {
+	Player *Player
+	Item   Item
+}
+
+// ItemDiscardedEventName is "item:discarded".
+const ItemDiscardedEventName = "item:discarded"
+
 // DropWarningEventName is "item:drop-warning"
 // (DropItemPacketListener.ts:103).
 const DropWarningEventName = "item:drop-warning"

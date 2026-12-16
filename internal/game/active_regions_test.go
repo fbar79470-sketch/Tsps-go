@@ -223,3 +223,42 @@ func TestRegionGatingLogoutRefresh(t *testing.T) {
 		t.Fatalf("NPC kept processing after logout: %d -> %d", before, turns)
 	}
 }
+
+// Map-square hook tests (phase 78, seam S3): the
+// OnPlayerMapSquareChange emit in onPlayerMoved
+// (World.ts:309-328) — crossing fires, same-square does
+// not, a plane change fires, and an unwatched bot still
+// fires (the emit sits outside the region-refresh skip).
+func TestOnPlayerMapSquareChangeCrossing(t *testing.T) {
+	w := gatingWorld()
+	type crossing struct{ prev, next Location }
+	var got []crossing
+	w.Hooks.OnPlayerMapSquareChange = func(p *Player, prev, next Location) {
+		got = append(got, crossing{prev, next})
+	}
+	p := addGatingPlayer(w, "walker", Location{X: 3200, Y: 3200, Z: 0})
+
+	// Same square: no emit.
+	w.onPlayerMoved(p, Location{X: 3200, Y: 3200, Z: 0}, Location{X: 3201, Y: 3200, Z: 0})
+	if len(got) != 0 {
+		t.Fatalf("same-square crossings = %v, want none", got)
+	}
+	// Square crossing east (3200>>6=50, 3264>>6=51).
+	w.onPlayerMoved(p, Location{X: 3263, Y: 3200, Z: 0}, Location{X: 3264, Y: 3200, Z: 0})
+	// Plane change within one square.
+	w.onPlayerMoved(p, Location{X: 3200, Y: 3200, Z: 0}, Location{X: 3200, Y: 3200, Z: 1})
+	if len(got) != 2 {
+		t.Fatalf("crossings = %v, want square + plane", got)
+	}
+	if got[0].prev.X != 3263 || got[0].next.X != 3264 || got[1].next.Z != 1 {
+		t.Fatalf("crossings = %v, want prev/next tiles carried", got)
+	}
+
+	// An unwatched bot crosses for content too.
+	bot := NewPlayer("bot", Location{X: 3200, Y: 3200, Z: 0})
+	bot.IsBot = true
+	w.onPlayerMoved(bot, Location{X: 3200, Y: 3200, Z: 0}, Location{X: 3264, Y: 3200, Z: 0})
+	if len(got) != 3 {
+		t.Fatalf("crossings = %v, want the bot crossing included", got)
+	}
+}

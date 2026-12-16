@@ -343,10 +343,10 @@ func isUnwatchedBot(p *Player) bool {
 }
 
 // onPlayerMoved refreshes the active regions when a player
-// crosses a map-square boundary (World.onPlayerMoved,
-// World.ts:309-328; tile occupants and spawn activation are
-// separate NOT STARTED systems, and emitPlayerMapSquareChange
-// has no Go hub family yet).
+// crosses a map-square boundary, then fires the map-square
+// hook (World.onPlayerMoved, World.ts:309-328; tile
+// occupants and spawn activation are separate NOT STARTED
+// systems).
 func (w *World) onPlayerMoved(p *Player, prev, next Location) {
 	if prev.Equals(next) {
 		return
@@ -355,6 +355,13 @@ func (w *World) onPlayerMoved(p *Player, prev, next Location) {
 		if !isUnwatchedBot(p) {
 			w.RefreshActiveRegions()
 			w.activeNPCsForUpdate = w.collectActiveNPCsForUpdate()
+		}
+		// The map-square emit sits outside the unwatched-bot
+		// skip, as in TS (World.ts:320-325): bots cross
+		// squares for content even though they wake no
+		// regions.
+		if w.Hooks.OnPlayerMapSquareChange != nil {
+			w.Hooks.OnPlayerMapSquareChange(p, prev, next)
 		}
 	}
 }

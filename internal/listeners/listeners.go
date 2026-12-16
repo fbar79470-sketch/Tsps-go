@@ -327,6 +327,17 @@ type Deps struct {
 	// with no warning plugins registered.
 	DropWarning func(*game.DropWarningRequest)
 
+	// DropPolicy emits the onItemDropPolicy event before a
+	// dropped item lands (phase 78, seam S3); it reports
+	// whether a hook claimed the drop. Nil proceeds with
+	// the item landing on the ground, as TS with no hooks.
+	DropPolicy func(*game.ItemDropPolicyRequest) bool
+
+	// ItemDiscarded emits item:discarded when a drop (or a
+	// claiming policy hook) takes an item out of the
+	// inventory. Nil drops the event.
+	ItemDiscarded func(*game.ItemDiscardedEvent)
+
 	// Chat supplies the public-chat listener's world seams
 	// (command dispatch, broadcast delivery, nearby players,
 	// mute data, and the social-packet intercept). See ChatHooks
@@ -1389,8 +1400,9 @@ func routeInventoryAction(p *game.Player, widgetID, slot, itemID int, option str
 		if handleAction(p, widgetID, itemID, slot, clickType, option, deps.ItemActionHooks) == itemActionHandled {
 			return Outcome{Recognized: true, Implemented: true}
 		}
-		switch dropItemChecked(p, itemID, game.InventoryInterfaceID, slot, deps.GroundItems, deps.WildernessIn, deps.DropWarning, nil, false) {
-		case dropDone, dropWarned:
+		seams := dropSeams{ground: deps.GroundItems, wildernessIn: deps.WildernessIn, warn: deps.DropWarning, policy: deps.DropPolicy, discarded: deps.ItemDiscarded}
+		switch dropItemChecked(p, itemID, game.InventoryInterfaceID, slot, seams, nil, false) {
+		case dropDone, dropWarned, dropHandled:
 			return Outcome{Recognized: true, Implemented: true}
 		case dropDestroy:
 			return Outcome{Recognized: true, Reason: ReasonDestroyInterface}

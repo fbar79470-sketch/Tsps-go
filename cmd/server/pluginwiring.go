@@ -217,6 +217,9 @@ func installPluginWorldSeams(hub *plugins.Hub, world *game.World) {
 	world.Hooks.OnActiveRegionsUpdated = func(snapshot game.ActiveRegionSnapshot) {
 		hub.EmitActiveRegionsUpdated(snapshot)
 	}
+	world.Hooks.OnPlayerMapSquareChange = func(p *game.Player, previous, location game.Location) {
+		hub.EmitPlayerMapSquareChange(&plugins.PlayerMapSquareChangeEvent{Player: p, Previous: previous, Location: location})
+	}
 	world.Hooks.PlayerProcess = func(p *game.Player, cycle int64) {
 		_ = cycle // See above: the event carries no cycle.
 		hub.EmitPlayerProcess(&plugins.PlayerProcessEvent{Player: p})

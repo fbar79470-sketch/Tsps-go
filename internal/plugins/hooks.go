@@ -8,7 +8,7 @@
 // The PluginApi interface (PluginTypes.ts:999-1559) declares 108 distinct
 // hook families (on* methods; four have two overloads each and count once:
 // onObjectInteraction, onItemOnObject, onItemOnItem,
-// onItemAction). Seventy-eight get a registration method: the six lifecycle
+// onItemAction). Eighty-one get a registration method: the six lifecycle
 // families below (Hub.Emit* methods in this file; the coordinator wires
 // the production call sites) plus onCustomEvent (events.go), onCommand
 // (api.go; fired by the command registry through Hub.EmitCommandHooks,
@@ -126,7 +126,7 @@
 // CombatHooks.PrayerDisabled seam, wired in cmd/server
 // combatwiring.go; PrayerUnlocks' lock gate is its first
 // consumer).
-// The other 34 get NO registration method this phase.
+// The other 31 get NO registration method this phase.
 // Each is listed below with the missing engine system named. A family
 // gets a method only when its event type can be honestly typed AND an
 // emit site exists or is imminent; no family is silently dropped — if
@@ -150,9 +150,10 @@
 // or emit sites would invent behavior TS does not have; the
 // families get methods only if a genuine emit site is found.
 //
-// Map-square tracking — no per-player map-square tracking (TS
-// emitPlayerMapSquareChange, PluginManager.ts:812):
-// `onPlayerMapSquareChange`. (`onZoneEnter` and
+// Map-square tracking — (`onPlayerMapSquareChange` is ported
+// in mapsquare.go since phase 78: fired by World.onPlayerMoved
+// crossings through the WorldHooks seam, wired in cmd/server
+// pluginwiring.go. `onZoneEnter` and
 // `onZoneExit` are ported in zones.go, driven by updatePlayerZones from
 // EmitPlayerProcess.)
 //
@@ -180,8 +181,7 @@
 //
 // NPC interaction & routing — spawned NPCs have drivers but no NPC click
 // routing to the hub beyond the attack option and the click
-// family: `onNpcsInteraction`,
-// `onNpcFirstClick`,
+// family: `onNpcFirstClick`,
 // `onNpcSecondClick`, `onNpcThirdClick`, `onNpcFourthClick`,
 // `onSpellOnNpc`. (`onNpcRoute` is ported in npcroute.go since
 // phase 61: fired by the NPC-option listener's route event and
@@ -200,7 +200,9 @@
 // the name hooks — TS order, `PluginManager.ts:1246-1263`.
 // `onBeforeNpcInteraction` is ported in npcinteraction.go since
 // Phase 62: the same emit runs the before list between the name
-// hooks and the any list.)
+// hooks and the any list. `onNpcsInteraction` is ported in
+// npcinteraction.go since phase 78: the name-list registration
+// over the same name hooks.)
 //
 // World entities & sailing — (onWorldEntityInteraction is
 // ported in sailing.go, fired by the world-entity listener
@@ -290,8 +292,10 @@
 // NPC spawn gate — spawns apply eagerly with no gate call site:
 // `onCanSpawnNpc`.
 //
-// Item-on-X, spells & item actions — the drop listener calls no hub
-// emit: `onItemDropPolicy`. (`onItemOnPlayer` is ported in
+// Item-on-X, spells & item actions — (`onItemDropPolicy` is
+// ported in itemdrop.go since phase 78: fired by the drop
+// listener through the Deps.DropPolicy seam, wired in
+// cmd/server. `onItemOnPlayer` is ported in
 // itemonplayer.go since phase 61: fired by the item-on-player
 // listener's arrival closure through the cmd/server adapter.
 // `onItemOnGroundItem` is ported in itemongrounditem.go, phase 53: fired by the
@@ -532,9 +536,17 @@ type hookRegistry struct {
 	playerLogout     []hookEntry[*PlayerLogoutEvent]
 	playerDisconnect []hookEntry[*PlayerDisconnectEvent]
 	playerProcess    []hookEntry[*PlayerProcessEvent]
-	commandHooks     []hookEntry[*game.CommandEvent]
-	socialPacket     []hookEntry[*SocialPacketEvent]
-	custom           map[string][]hookEntry[any]
+	// Map-square-change hooks (see mapsquare.go): one list,
+	// in registration order, fired by World.onPlayerMoved
+	// crossings through the WorldHooks seam.
+	playerMapSquareChange []hookEntry[*PlayerMapSquareChangeEvent]
+	// Item-drop-policy hooks (see itemdrop.go): one list, in
+	// registration order, fired by the drop listener through
+	// the Deps.DropPolicy seam.
+	itemDropPolicy []hookEntry[*ItemDropEvent]
+	commandHooks   []hookEntry[*game.CommandEvent]
+	socialPacket   []hookEntry[*SocialPacketEvent]
+	custom         map[string][]hookEntry[any]
 
 	// Object-interaction hooks (see objects.go): the route hooks,
 	// the before-interaction hooks, and the three ordered
