@@ -372,6 +372,7 @@ type runtime struct {
 	treeGnomeVillage *treeGnomeVillage
 	grandTree        *grandTree
 	monkeyMadness    *monkeyMadness
+	lostCity         *lostCity
 
 	// Seams, resolved at call time (installed by
 	// cmd/server before Load / at world build).

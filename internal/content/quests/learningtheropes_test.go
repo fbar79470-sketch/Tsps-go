@@ -17,7 +17,7 @@ func TestLearningRegisteredInert(t *testing.T) {
 	if l.quest == nil {
 		t.Fatal("learning_the_ropes not registered")
 	}
-	if got := len(h.rt.registeredQuests()); got != 28 {
+	if got := len(h.rt.registeredQuests()); got != 29 {
 		t.Fatalf("registered quests = %d, want 28", got)
 	}
 	p, session := newTestPlayer("learninginert")
