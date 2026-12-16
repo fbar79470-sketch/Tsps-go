@@ -42,6 +42,7 @@ import (
 	_ "tsps-go/internal/content/npcdrops"
 	_ "tsps-go/internal/content/prayer"
 	_ "tsps-go/internal/content/prayerunlocks"
+	_ "tsps-go/internal/content/questrewardlamps"
 	_ "tsps-go/internal/content/quests"
 	_ "tsps-go/internal/content/ralosrise"
 	_ "tsps-go/internal/content/runecrafting"
