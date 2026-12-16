@@ -423,12 +423,26 @@ func ResolveRangedData(player *Player) (*RangedWeaponData, *AmmunitionData) {
 	}
 	spec, ok := rangedWeaponSpecs[weaponItem.ID()]
 	if !ok {
-		return nil, nil
+		// ItemAliases (RangedWeapon.getFor reads the base
+		// item): the blazing blowpipe 28688 resolves as the
+		// toxic blowpipe 12926 (phase 77; the blowpipe
+		// plugin registers the alias upstream).
+		if base, aliased := rangedItemAliases[weaponItem.ID()]; aliased {
+			spec, ok = rangedWeaponSpecs[base]
+		}
+		if !ok {
+			return nil, nil
+		}
 	}
 	weapon := *spec.data
 	weapon.AttackDistance = rangedAttackDistance(player, weaponItem.ID(), spec)
 	var ammo *AmmunitionData
-	if spec.data.UsesWeaponSlotAmmo {
+	if pluginAmmo := resolvePluginAmmunition(player, weaponItem); pluginAmmo != nil {
+		// Plugin-supplied ammunition wins over the ammo slot
+		// (Ammunition.getFor -> resolveRangedAmmunition,
+		// RangedData.ts:295-315; phase 77).
+		ammo = pluginAmmo
+	} else if spec.data.UsesWeaponSlotAmmo {
 		ammo = rangedAmmunitionByItem[weaponItem.ID()]
 	} else {
 		ammoItem := player.Equipment().ItemAt(AmmunitionSlot)
@@ -653,4 +667,17 @@ func CrystalBowNextStageID(itemID int) (int, bool) {
 		next = crystalBowStageOrder[stage+1][1]
 	}
 	return next, true
+}
+
+// rangedItemAliases maps an item id to the base item whose
+// ranged data it shares (ItemAliases.baseOf). Only the
+// blazing blowpipe is aliased today (phase 77).
+var rangedItemAliases = map[int]int{28688: 12926}
+
+// AmmunitionDataForItem returns the registered ammunition
+// data for an item id, or nil. Content that supplies
+// plugin ammunition (the toxic blowpipe's loaded dart)
+// reads the dart kind through here.
+func AmmunitionDataForItem(itemID int) *AmmunitionData {
+	return ammunitionDataForItem(itemID)
 }

@@ -37,6 +37,7 @@ import (
 	"tsps-go/internal/content/hunter"
 	"tsps-go/internal/content/prayer"
 	"tsps-go/internal/content/sailing"
+	"tsps-go/internal/content/toxicblowpipe"
 	"tsps-go/internal/content/worldadmin"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
@@ -433,6 +434,9 @@ func buildServer(opts Options) (*Server, error) {
 	// Installed here, before hub Load, so the content
 	// package reads them lazily at call time.
 	farming.SetDeregisterGroundItem(groundItems.Deregister)
+	// ToxicBlowpipe ground pickup (phase 77): darts/scales
+	// taken into the pipe deregister the claimed stack.
+	toxicblowpipe.SetDeregisterGroundItem(groundItems.Deregister)
 	farming.SetNpcSpawnSeams(world.QueueAddNPC, func(n *game.NPC) { world.QueueRemoveNPC(n.Index) })
 	// Firemaking ground-item seams (see
 	// internal/content/firemaking/firemaking.go): the

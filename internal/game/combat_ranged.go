@@ -208,17 +208,103 @@ func ammunitionDataForItem(itemID int) *AmmunitionData {
 	return ammunitionDataByItem[itemID]
 }
 
+// rangedAmmoResolvers are the plugin ammunition resolvers
+// (PluginManager.resolveRangedAmmunition, RangedData.ts:
+// 295-315): each may answer the ammunition for the wielded
+// weapon from content state (the toxic blowpipe's loaded
+// dart); the first non-nil answer wins, over the ammo slot.
+// Registration order is answer order.
+var rangedAmmoResolvers []func(player *Player, weapon Item) *AmmunitionData
+
+// RegisterRangedAmmoResolver registers a plugin ammunition
+// resolver. Content registers once at boot (guard against
+// double registration in the content package).
+func RegisterRangedAmmoResolver(resolver func(player *Player, weapon Item) *AmmunitionData) {
+	if resolver != nil {
+		rangedAmmoResolvers = append(rangedAmmoResolvers, resolver)
+	}
+}
+
+// resolvePluginAmmunition asks the registered resolvers for
+// the wielded weapon's ammunition.
+func resolvePluginAmmunition(player *Player, weapon Item) *AmmunitionData {
+	for _, resolver := range rangedAmmoResolvers {
+		if ammo := resolver(player, weapon); ammo != nil {
+			return ammo
+		}
+	}
+	return nil
+}
+
+// rangedAmmoHandler is one registerRangedAmmoHandler
+// registration: check answers the ammo gate (nil = no
+// opinion), decrement spends the shot (true = spent, core
+// must not). Either half may be nil.
+type rangedAmmoHandler struct {
+	check     func(player *Player, amountRequired int, silent bool) *bool
+	decrement func(player *Player, pos Location, amount int) bool
+}
+
+var rangedAmmoHandlers []rangedAmmoHandler
+
+// RegisterRangedAmmoHandler registers a plugin ammo handler
+// (PluginManager.checkRangedAmmo/decrementRangedAmmo): the
+// handlers run before the core ammo checks, in registration
+// order; the first check opinion wins and the first
+// decrement claim spends. Content guards against double
+// registration.
+func RegisterRangedAmmoHandler(
+	check func(player *Player, amountRequired int, silent bool) *bool,
+	decrement func(player *Player, pos Location, amount int) bool,
+) {
+	rangedAmmoHandlers = append(rangedAmmoHandlers, rangedAmmoHandler{check, decrement})
+}
+
+// checkRangedAmmoHandlers asks the handlers' check halves.
+func checkRangedAmmoHandlers(player *Player, amountRequired int, silent bool) *bool {
+	for _, handler := range rangedAmmoHandlers {
+		if handler.check == nil {
+			continue
+		}
+		if checked := handler.check(player, amountRequired, silent); checked != nil {
+			return checked
+		}
+	}
+	return nil
+}
+
+// decrementRangedAmmoHandlers asks the handlers' decrement
+// halves; true means a handler spent the shot.
+func decrementRangedAmmoHandlers(player *Player, pos Location, amount int) bool {
+	for _, handler := range rangedAmmoHandlers {
+		if handler.decrement != nil && handler.decrement(player, pos, amount) {
+			return true
+		}
+	}
+	return false
+}
+
+// pluginAmmunitionFor reports whether a resolver answers
+// for the player's wielded weapon (the plugin-ammo branch
+// of Ammunition.firesFromAmmoSlot).
+func pluginAmmunitionFor(player *Player) bool {
+	if player == nil {
+		return false
+	}
+	weapon := player.Equipment().GetWeapon()
+	return weapon.IsValid() && resolvePluginAmmunition(player, weapon) != nil
+}
+
 // rangedFiresFromAmmoSlot is Ammunition.firesFromAmmoSlot:
 // the shot draws ammo from the ammo slot (normal bows).
 // Weapon-slot ammo (thrown weapons) and plugin-supplied
-// ammo read false. The plugin-ammo half is not ported (no
-// plugin ammo system); the weapon-slot half is exact.
+// ammo (phase 77) read false.
 func rangedFiresFromAmmoSlot(player *Player) bool {
 	if player == nil {
 		return false
 	}
 	weapon := player.GetCombat().RangedWeapon()
-	return weapon != nil && !weapon.UsesWeaponSlotAmmo
+	return weapon != nil && !weapon.UsesWeaponSlotAmmo && !pluginAmmunitionFor(player)
 }
 
 // rangedUsesMeleeStrength reports whether the player's
@@ -675,4 +761,22 @@ func (m *rangedCombatMethod) AttackDistance(attacker *Mobile) int {
 		return 6
 	}
 	return 6
+}
+
+// RangedHitDelay is RangedCombatMethod.landingDelays[0] for
+// a player attacker: the first shot's landing delay.
+// Content methods that subclass the ranged method upstream
+// (the toxic blowpipe) read it here.
+func RangedHitDelay(attacker, target *Mobile) int {
+	delays := playerHitDelays(attacker, target)
+	if len(delays) == 0 {
+		return 1
+	}
+	return delays[0]
+}
+
+// RefreshRangedData re-resolves the player's ranged weapon
+// and ammunition (the shouldRenew refresh).
+func RefreshRangedData(player *Player) {
+	resolveRangedData(player)
 }

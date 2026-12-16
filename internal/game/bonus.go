@@ -44,10 +44,10 @@ package game
 //     NOT PORTED — crystal-bow special cases are item-specific
 //     content, out of scope for Phase 26 (PHASE26_PLAN.md).
 //     A crystal bow reads its plain definition bonuses here.
-//   - applyBonusProviders (PluginManager): NOT PORTED —
-//     registerBonusProvider is table-only in the Go hub
-//     (plugins/hooks.go), with no game-side seam; no provider
-//     can register, so the no-op is exact.
+//   - applyBonusProviders (PluginManager): ported phase 77
+//     as RegisterBonusProvider below (the toxic blowpipe's
+//     loaded-dart bonuses); providers run after the ammo-slot
+//     adjustment, in registration order.
 
 // BonusManager holds the computed attack, defence and other
 // bonus arrays (BonusManager.ts attackBonus/defenceBonus/
@@ -200,6 +200,9 @@ func ComputeBonuses(p *Player, opts *BonusOptions) *BonusManager {
 			bonuses[11] -= ammoBonuses[11]
 		}
 	}
+	for _, provider := range bonusProviders {
+		provider(p, &bonuses, src.ItemBonuses)
+	}
 	out.magicDamage = bonuses[12]
 	for i := 0; i < len(bonuses); i++ {
 		v := int(bonuses[i])
@@ -240,5 +243,25 @@ func bonusFiresFromAmmoSlot(p *Player, opts *BonusOptions) bool {
 	if weapon := p.GetCombat().RangedWeapon(); weapon != nil && weapon.UsesWeaponSlotAmmo {
 		return false
 	}
+	// Plugin-supplied ammunition does not fire from the ammo
+	// slot either (phase 77).
+	if pluginAmmunitionFor(p) {
+		return false
+	}
 	return true
+}
+
+// bonusProviders are the applyBonusProviders chain
+// (PluginManager.applyBonusProviders): content adjusts the
+// computed 14-wide bonus array in place, reading definition
+// bonuses through itemBonuses. Registration order is apply
+// order; content guards against double registration.
+var bonusProviders []func(p *Player, bonuses *[14]float64, itemBonuses func(itemID int) []float64)
+
+// RegisterBonusProvider registers a bonus provider (phase
+// 77; first user: the toxic blowpipe).
+func RegisterBonusProvider(provider func(p *Player, bonuses *[14]float64, itemBonuses func(itemID int) []float64)) {
+	if provider != nil {
+		bonusProviders = append(bonusProviders, provider)
+	}
 }

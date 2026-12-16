@@ -55,6 +55,7 @@ import (
 	_ "tsps-go/internal/content/smithing"
 	_ "tsps-go/internal/content/spellteleports"
 	_ "tsps-go/internal/content/standardeffects"
+	_ "tsps-go/internal/content/toxicblowpipe"
 	_ "tsps-go/internal/content/wilderness"
 	_ "tsps-go/internal/content/wildernessditch"
 	_ "tsps-go/internal/content/woodcutting"

@@ -84,6 +84,10 @@ const (
 // with it (CombatFactory.ts:1105-1108).
 const ToxicBlowpipeID = 12926
 
+// BlazingBlowpipeID is the blazing blowpipe (28688): the
+// same venom exclusion as the toxic blowpipe (phase 77).
+const BlazingBlowpipeID = 28688
+
 // NoxiousHalberdID is ItemIdentifiers.NOXIOUS_HALBERD (29796).
 const NoxiousHalberdID = 29796
 
@@ -864,7 +868,8 @@ func applyPoisonOnHit(attacker, target *Mobile, hit *PendingHit) {
 				if fired := hit.FiredRangedShot(); fired != nil && fired.Weapon != nil {
 					weaponID = fired.Weapon.ID()
 				}
-				if weaponID != ToxicBlowpipeID && projectile.ID() != ToxicBlowpipeID {
+				if weaponID != ToxicBlowpipeID && weaponID != BlazingBlowpipeID &&
+					projectile.ID() != ToxicBlowpipeID && projectile.ID() != BlazingBlowpipeID {
 					poisonType, ok = PoisonTypeForItem(*projectile)
 				}
 			}

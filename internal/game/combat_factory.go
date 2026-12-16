@@ -1568,8 +1568,11 @@ func CheckAmmo(player *Player, amountRequired int, skipReset bool) bool {
 	}
 	weapon := player.Equipment().GetWeapon()
 	ammo := player.Equipment().ItemAt(AmmunitionSlot)
+	if checked := checkRangedAmmoHandlers(player, amountRequired, false); checked != nil {
+		return *checked
+	}
 	if Hooks.CheckAmmo != nil {
-		if checked := Hooks.CheckAmmo(player, weapon, ammo); checked != nil {
+		if checked := Hooks.CheckAmmo(player, weapon, ammo, amountRequired, false); checked != nil {
 			return *checked
 		}
 	}
@@ -1641,6 +1644,9 @@ func DecrementAmmo(player *Player, pos Location, amount int, delayTicks int) {
 	rangedWeapon := combat.RangedWeapon()
 	weapon := player.Equipment().GetWeapon()
 	ammo := player.Equipment().ItemAt(AmmunitionSlot)
+	if decrementRangedAmmoHandlers(player, pos, amount) {
+		return
+	}
 	if Hooks.DecrementAmmo != nil && Hooks.DecrementAmmo(player, weapon, ammo, amount) {
 		return
 	}

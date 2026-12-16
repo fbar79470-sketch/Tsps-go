@@ -467,3 +467,16 @@ func (p *Projectile) sendTo(player *Player, timing ProjectileTiming) {
 		)
 	}
 }
+
+// FireProjectile creates and sends one projectile between
+// two mobiles (Projectile.createProjectile(...).
+// sendProjectile()). Content methods use it; a mobile that
+// does not resolve fires nothing.
+func FireProjectile(source, target *Mobile, projectileID, delay, speed int, startHeight, endHeight float64) {
+	src := projectileMobile(source)
+	victim := projectileMobile(target)
+	if src == nil || victim == nil {
+		return
+	}
+	CreateProjectile(src, victim, projectileID, delay, speed, startHeight, endHeight).SendProjectile()
+}

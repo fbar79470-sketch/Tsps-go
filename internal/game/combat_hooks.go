@@ -312,9 +312,12 @@ type CombatHooks struct {
 	ModifyIncomingDamage func(target *Mobile, hit *HitDamage, damage int) *int
 
 	// CheckAmmo is the plugin ammo check
-	// (CombatFactory.checkAmmo): true = the shot may fire.
-	// Nil means "no opinion" (core checks apply).
-	CheckAmmo func(player *Player, weapon, ammo Item) *bool
+	// (PluginManager.checkRangedAmmo, CombatFactory.ts:
+	// 1718): true = the shot may fire. Nil means "no
+	// opinion" (core checks apply). amountRequired and
+	// silent are the plugin call's arguments (core passes
+	// silent=false).
+	CheckAmmo func(player *Player, weapon, ammo Item, amountRequired int, silent bool) *bool
 	// DecrementAmmo is the plugin ammo decrement
 	// (CombatFactory.decrementAmmo): returning true means the
 	// plugin consumed the ammo and core must not.
