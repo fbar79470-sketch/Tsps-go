@@ -9839,6 +9839,43 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Recruitment Drive + Wanted!, Witch's House,
     diaries batch 2, fairy ring arc, Duel Arena.
 
+82. Phase 87 (eight quests in three batches,
+    PHASE87_PLAN.md): batch 1 In Aid of the Myreque,
+    Recruitment Drive (quests 60 -> 62); batch 2 The
+    Lost Tribe, Wanted! (62 -> 64); batch 3 Witch's
+    House, Holy Grail, Sea Slug, Rag and Bone Man I
+    (64 -> 68 of 193, 67 completable + Learning the
+    Ropes inert). All transcribed into
+    internal/content/quests, no verbatim imports;
+    content unchanged 75 of 577. Batch 1: Burgh de
+    Rott repairs/bank/furnace, Gadderanks, Ivan
+    escort, Rod of Ivandis; Recruitment Drive five-
+    of-seven puzzle rooms (Spishyus, Table, Kuam,
+    Tinley, Ren, Cheevers key, Hynn riddles) +
+    initiate equipment gate. Batch 2: Lost Tribe
+    witness/cellar/treaty scene; Wanted! CommOrb,
+    seven-stop Solus hunt, scan/finale scenes, white-
+    knight equipment row. Batch 3: Witch's House
+    mouse/experiment/Nora patrol, Holy Grail Titan/
+    Percival, Sea Slug torch/crane/boat repair, Rag
+    and Bone Man I wish list + pot-boiler cycle +
+    npc-drops quest-item emit. Gaps named in file
+    headers: no ObstacleRunner/hint-arrow seams (RD),
+    no Darkness plugin (Lost Tribe light check),
+    Wanted! scene line pacing, ferries/fairy rings
+    unported (Sea Slug/BJR fail closed), Rag and
+    Bone Man II deferred on shared varp 714. Verified:
+    build/vet/gofmt clean, CGO-free build clean, race
+    clean on quests, one full serialized suite
+    76 packages, 6,152 top-level + 1,342 subtests
+    pass, 0 fail (log ~/workspace/phase87-tests.log;
+    first attempt restart-interrupted with 0 fails,
+    rerun detached to completion). Live leg skipped:
+    VM down, unit coverage suffices. Not deployed,
+    not pushed (parent pushes/archives). Next
+    candidates: Rag and Bone Man II, diaries batch 2,
+    fairy ring arc, Duel Arena, PlayerBots.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
