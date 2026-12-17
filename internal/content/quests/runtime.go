@@ -373,6 +373,8 @@ type runtime struct {
 	grandTree        *grandTree
 	monkeyMadness    *monkeyMadness
 	lostCity         *lostCity
+	inAid            *inAidOfTheMyreque
+	recruitment      *recruitmentDrive
 	priestInPeril    *priestInPeril
 	waterfallQuest   *waterfallQuest
 	digSite          *digSite
