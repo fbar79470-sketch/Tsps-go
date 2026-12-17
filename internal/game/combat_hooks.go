@@ -131,6 +131,14 @@ type CombatHitRolledEvent struct {
 	Maximum    int
 }
 
+// CombatDamageAppliedEvent is the combat:damage-applied
+// custom event (Mobile.decrementHealth): fired after a hit's
+// health loss is applied, when it took any health.
+type CombatDamageAppliedEvent struct {
+	Target *Mobile
+	Hit    *HitDamage
+}
+
 // CombatHitResolvedEvent is PluginCombatHitResolvedEvent
 // (PluginTypes.ts:489-536, combat:hit-resolved): fired after a
 // hit's damage is applied (CombatFactory.executeHit). Hit is
@@ -242,6 +250,10 @@ type CombatHooks struct {
 	OnCombatHitDamage   func(e *CombatHitDamageEvent)
 	OnCombatHitRolled   func(e *CombatHitRolledEvent)
 	OnCombatHitResolved func(e *CombatHitResolvedEvent)
+	// OnCombatDamageApplied fires the combat:damage-applied
+	// custom event (Mobile.decrementHealth) once a hit's
+	// health loss lands.
+	OnCombatDamageApplied func(e *CombatDamageAppliedEvent)
 
 	// OnAccuratePlayerHit fires when a PendingHit's accuracy
 	// resolves accurate and both combatants are players

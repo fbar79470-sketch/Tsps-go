@@ -638,9 +638,9 @@ func (c *itemContainer) bankFreeSlot() int {
 // min() in GetFreeSlots cannot distinguish from infinity — the
 // array can never hold more than MaxBankSlots slots). Otherwise
 // it is the player's free bank space: capacity minus slots used
-// across tabs 0-9. The capacity plugin event (bank:capacity) has
-// no plugins in Go, so the capacity is always MAX_SLOTS
-// (Bank.getCapacity, Bank.ts:200-205, with the event unhandled).
+// across tabs 0-9. The capacity comes from the bank:capacity
+// plugin event (Bank.getCapacity, Bank.ts:200-205; BankSpace
+// answers it, MAX_SLOTS unhandled).
 //
 // GAP: Bank.withoutLimit (Bank.ts:226-234), which lifts the
 // capacity while items move between tabs or a save loads, is not
@@ -668,7 +668,7 @@ func (c *itemContainer) bankRoomLeft() int {
 			}
 		}
 	}
-	if free := MaxBankSlots - used; free > 0 {
+	if free := BankCapacity(p) - used; free > 0 {
 		return free
 	}
 	return 0
@@ -1406,8 +1406,8 @@ func (c *itemContainer) invokeRefresh() {
 // Bank.ts:43-48). Inventory.full sends "Not enough space in
 // your inventory."; Bank.full emits the bank:full plugin event
 // (a plugin may rewrite the message) and sends the resulting
-// message — with no plugin system the default "Not enough
-// space in bank." is sent, and the event is a gap. Both
+// message (BankFull; unanswered, the default "Not enough
+// space in bank." is sent). Both
 // messages go through Player.SendMessage, which drops them
 // for a nil player. Equipment.full is a no-op in TS and here.
 // The method exists so switchItem/switchItems callers keep
@@ -1417,9 +1417,6 @@ func (c *itemContainer) Full() {
 	case ContainerInventory:
 		c.player.SendMessage("Not enough space in your inventory.")
 	case ContainerBank:
-		// Bank.full's bank:full custom event (Bank.ts:43-48)
-		// is a GAP: no plugin system exists to rewrite the
-		// message, so the default is sent.
-		c.player.SendMessage("Not enough space in bank.")
+		BankFull(c.player)
 	}
 }

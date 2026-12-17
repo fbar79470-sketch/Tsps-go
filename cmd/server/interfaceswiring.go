@@ -1,6 +1,8 @@
 package main
 
 import (
+	"encoding/json"
+	"os"
 	"strconv"
 	"time"
 
@@ -63,6 +65,45 @@ func installInterfacesWiring(
 		interfaces.SetShopOpener(func(p *game.Player, shopID int) {
 			shops.Open(p, shopID, true, 0)
 		})
+		// CustomShops (Phase 88 batch 4): the list re-reads
+		// custom-shops.json each call, as upstream does,
+		// keeping rows whose shop definition exists.
+		interfaces.SetCustomShopSource(
+			func() []interfaces.CustomShopEntry {
+				raw, err := os.ReadFile("data/definitions/custom-shops.json")
+				if err != nil {
+					return nil
+				}
+				var rows []struct {
+					ID   *float64 `json:"id"`
+					Icon *float64 `json:"icon"`
+				}
+				if json.Unmarshal(raw, &rows) != nil {
+					return nil
+				}
+				entries := []interfaces.CustomShopEntry{}
+				for _, row := range rows {
+					if row.ID == nil {
+						continue
+					}
+					definition, ok := shops.ShopDefinition(int(*row.ID))
+					if !ok {
+						continue
+					}
+					icon := -1
+					if row.Icon != nil && *row.Icon == float64(int(*row.Icon)) {
+						icon = int(*row.Icon)
+					}
+					entries = append(entries, interfaces.CustomShopEntry{
+						ID: definition.ID, Name: definition.Name, IconItemID: icon,
+					})
+				}
+				return entries
+			},
+			func(p *game.Player, shopID, targetUID int) bool {
+				return shops.Open(p, shopID, true, targetUID)
+			},
+		)
 	}
 	if coordinator != nil {
 		interfaces.SetSaveRequester(func(p *game.Player, reason string) {

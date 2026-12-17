@@ -63,9 +63,10 @@ type PlayerDyingEvent struct {
 // (possibly zeroed). Already-dead victims take 0 damage;
 // overkill clamps to the hitpoints remaining (min 1);
 // health lost is recorded on the hit; at 0 hitpoints the
-// death sequence begins. The combat:damage-apply /
-// combat:damage-applied events are skipped (no hook
-// fields); the protected-developer rule is skipped (no
+// death sequence begins. The combat:damage-applied event
+// fires through Hooks.OnCombatDamageApplied when health was
+// lost; combat:damage-apply is skipped (no hook field); the
+// protected-developer rule is skipped (no
 // rights system). The hitpoints-locked NPC rule IS ported
 // (below): a locked NPC shows the hit but keeps its HP.
 func DecrementHealth(victim *Mobile, hit *HitDamage) *HitDamage {
@@ -108,6 +109,9 @@ func DecrementHealth(victim *Mobile, hit *HitDamage) *HitDamage {
 	// toward the source's kill credit.
 	if hit.IsReflected() && hit.CreditsItsSource() && hit.Source() != nil {
 		victim.GetCombat().AddDamage(hit.Source(), hit.HealthLost())
+	}
+	if hit.HealthLost() > 0 && Hooks.OnCombatDamageApplied != nil {
+		Hooks.OnCombatDamageApplied(&CombatDamageAppliedEvent{Target: victim, Hit: hit})
 	}
 	if remaining <= 0 {
 		victim.GetCombat().beginDeath()

@@ -29,7 +29,7 @@ import (
 //     is firable since Phase 62 through SetCanBankItemGate
 //     (the port tasks' cargo block answers it); with no gate
 //     installed the deposit proceeds.
-//   - bank:capacity: capacity is always MAX_SLOTS.
+//   - bank:capacity: MAX_SLOTS unless BankSpace answers.
 //   - bank:full / bank:opened / bank:refreshed /
 //     bank:placeholder-identity / bank:inventory-op /
 //     bank:item-op / bank:withdrawn-items / bank:incinerate:
@@ -37,8 +37,9 @@ import (
 //     with no subscribers the default behaviour runs.
 //   - Bank PIN (emitCanBank "open" hook): out of scope —
 //     the bank opens without a PIN by default.
-//   - BankSpace capacity system: out of scope — the
-//     no-plugin default 1410 stands.
+//   - BankSpace capacity system: the interface plugin
+//     (Phase 88 batch 4) answers bank:capacity/bank:full/
+//     bank:opened; unanswered, the default 1410 stands.
 //
 // SAVE HINTS. TS calls PLAYER_PERSISTENCE.requestSave after
 // tab collapse, placeholder release, tab reorder, and drags.

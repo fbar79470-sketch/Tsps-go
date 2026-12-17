@@ -305,10 +305,12 @@ func TestInstallCombatHooksPopulatesSeam(t *testing.T) {
 	}
 	// The table-only families stay unset: the zero seam is inert.
 	if game.Hooks.OnPlayerBeforeDeath != nil ||
-		game.Hooks.OnCombatHitRolled != nil ||
 		game.Hooks.OnAttackTiming != nil || game.Hooks.OnAttackSpeed != nil ||
 		game.Hooks.ManipulateHit != nil {
 		t.Fatal("table-only seam fields must stay unset")
+	}
+	if game.Hooks.OnCombatHitRolled == nil || game.Hooks.OnCombatDamageApplied == nil {
+		t.Fatal("the BossHud custom-event seams must be populated")
 	}
 	if hub.NpcCombatMethodProviderRegistry() == nil {
 		t.Fatal("the provider registry must be installed on the hub")

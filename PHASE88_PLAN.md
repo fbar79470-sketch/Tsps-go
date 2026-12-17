@@ -57,22 +57,22 @@ definition/shop code, exchange unported).
 | SideChannels | 160 | 3,30,7,707,76 | CustomEvent,InterfaceActionClick,PlayerLogin,persistAttribute [gameframe:ready,gameframe:tab-mounted,player:bootstrap-complete,side-channels:replace-chat-channel…] | — | batch 3 | 3 |
 | ReportAbuse | 175 | 875 | CustomEvent,InterfaceActionButton,PlayerLogin,PlayerOption,SocialPacket [settings:setting-clicked] | — | batch 3 | 3 |
 | ItemsKeptOnDeath | 188 | 4,468,584 | InterfaceActionButton | — | batch 3 | 3 |
-| CustomShops | 211 | 30009 | CustomEvent,InterfaceActionButton,ServerStartup,persistAttribute,registerCommand,registerCustomInterface [shop:delivery] | registerCustomInterface seam | missing | 4 |
+| CustomShops | 211 | 30009 | CustomEvent,InterfaceActionButton,ServerStartup,persistAttribute,registerCommand,registerCustomInterface [shop:delivery] | registerCustomInterface seam | batch 4 | 4 |
 | DestroyItem | 223 | 584 | CustomEvent,InterfaceActionButton,ItemDropPolicy [destroy-item:confirm] | — | batch 3 | 3 |
-| MaxHitsInterface | 227 | 30008 | PlayerProcess,registerCommand,registerCustomInterface | registerCustomInterface seam | missing | 4 |
+| MaxHitsInterface | 227 | 30008 | PlayerProcess,registerCommand,registerCustomInterface | registerCustomInterface seam | batch 4 | 4 |
 | MinigameTeleports | 250 | 32,76,848,951 | CustomEvent,InterfaceActionClick,PlayerLogin,persistAttribute [interface:closed,keldagrim:entered-city,tithe-farm:entered] | — | batch 3 | 3 |
 | SideJournalDefaults | 252 | 161,259,3970,399,43,629,712 | CustomEvent,InterfaceActionButton,PlayerLogin,PlayerLogout,persistAttribute [account:play-time,gameframe:ready,gameframe:tab-mounted,player:bootstrap-complete…] | content/sidejournaldefaults (+Summary) | ported | — |
 | EquipmentStats | 257 | 84 | CustomEvent,InterfaceActionButton,PlayerLogin,PlayerProcess | content/equipmentstats | ported | — |
 | ActivityAdviser | 258 | — | CustomEvent,InterfaceActionClick,PlayerLogin,persistAttribute [interface:opened] | — | batch 3 | 3 |
 | TeleportInterface | 277 | — | CustomEvent,InterfaceActionButton,persistAttribute,registerCommand,registerCustomInterface [teleports:open] | +teleportinterface/ 251; registerCustomInterface seam | batch 3 | 3 |
-| BossHud | 307 | 303 | CustomEvent [boss-hud:extra,boss-hud:fade,boss-hud:hide,boss-hud:reset…] | — | missing | 4 |
+| BossHud | 307 | 303 | CustomEvent [boss-hud:extra,boss-hud:fade,boss-hud:hide,boss-hud:reset…] | — | batch 4 | 4 |
 | Emotes | 311 | 216 | CustomEvent,InterfaceActionButton,PlayerLogin,persistAttribute [emotes:unlock,gameframe:tab-mounted] | achievementdiaries/emotes.go | ported | — |
-| BuffTimers | 323 | 15347,15348,4007,96 | PlayerLogin,PlayerLogout,PlayerProcess | — | missing | 4 |
-| BankSpace | 344 | 12,947 | CustomEvent,InterfaceActionClick,NpcDialogueCondition,PlayerLogin,persistAttribute [bank:capacity,bank:full,bank:opened,interface:closed…] | — | missing | 4 |
-| PriceChecker | 351 | 238,464,90 | CustomEvent,InterfaceActionButton [interface:closed] | — | missing | 4 |
+| BuffTimers | 323 | 15347,15348,4007,96 | PlayerLogin,PlayerLogout,PlayerProcess | — | batch 4 | 4 |
+| BankSpace | 344 | 12,947 | CustomEvent,InterfaceActionClick,NpcDialogueCondition,PlayerLogin,persistAttribute [bank:capacity,bank:full,bank:opened,interface:closed…] | — | batch 4 | 4 |
+| PriceChecker | 351 | 238,464,90 | CustomEvent,InterfaceActionButton [interface:closed] | — | batch 4 | 4 |
 | Teleports | 417 | —count_draynor:pending_instance | Button,InterfaceActionButton | — | batch 3 | 3 |
 | SkillLevelUp | 444 | 233 | CanUseItem,CustomEvent,InterfaceActionButton,PlayerDeath,PlayerDisconnect,PlayerLevelUp,PlayerLogin,PlayerLogout [interface:closed,player:world-input] | — | batch 3 | 3 |
-| Omnishop | 513 | —omnishop:currency omnishop:describe omnishop:open omnishop:purchase | CustomEvent,InterfaceActionButton [omnishop:open] | — | missing | 4 |
+| Omnishop | 513 | —omnishop:currency omnishop:describe omnishop:open omnishop:purchase | CustomEvent,InterfaceActionButton [omnishop:open] | — | batch 4 | 4 |
 | Settings | 1332 | 1077,116,121,122,134,137,161,288,743 herblore:unlocked orbs:xp_drops orbs_osm:xp_drops varbit:13113 | CustomEvent,InterfaceActionButton,InterfaceActionClick,PlayerLogin,persistAttribute,registerCommand [gameframe:tab-mounted,interface:closed,network:plugin-message,player:varp-transmit…] | content/settings | ported | — |
 | GrandExchange | 1501 | 289 | AnyNpcInteraction,CustomEvent,InterfaceActionButton,ItemFirstAction,NpcDialogueCondition,NpcInteraction,ObjectInteraction,PlayerLogin,PlayerLogout,PlayerProcess,persistAttribute,registerCommand,registerContentEndpoint [interface:closed,npc-dialogue:action,npc-dialogue:line] | +grandexchange/ 235 (Prices 69 + Sets 166) + data/grand-exchange.json. **NOT interface-only: a full trading system** — persisted offers (`grand-exchange-offers`), buy/sell limits, history, collection box/reminders, guide/market prices + fill-price/simulated-fill logic, 2% sale tax capped 5,000,000 with exemptions, 8 members / 3 F2P slots, clerk dialogue, collect interface, content endpoint, commands, process/login/logout hooks. Go has guide-price code only (internal/game/examine_price.go); no offer/trading engine. Queued as its own phase AFTER Phase 89 SkillCapes (Tyler 2026-12-17); do NOT expand Phase 88 into the GE engine. | missing (full system) | 5 / post-89 |
 | CollectionLog (achievements) | 168+587 support | collection log/overview groups (cache) | npc-drops:roll, collection-log:* | cache DB data, Notifications, npc-drops | missing | 6 |
@@ -137,14 +137,37 @@ than bank-open (deposit-box/seed-vault/GE/etc.) have no Go
 emitters yet; FriendsList recruitBot helper not ported
 (PlayerBots unported).
 
+## Batch 4 (landed)
+
+BossHud 307, BuffTimers 323, BankSpace 344, PriceChecker 351,
+CustomShops 211, MaxHitsInterface 227, Omnishop 513 (2,276
+upstream lines). Seams built: interface colour + inventory
+snapshot sends, combat hit-rolled/damage-applied custom events,
+bank capacity/full enforcement (BankSpace capacity now answers
+bank:capacity, so the 1,410 default only stands with no
+answerer), named combat-spell registry listing, shared
+omnishop:* payload types (Farming/Sailing alias them), custom
+shop list/opener injection (cmd/server re-reads
+custom-shops.json). No verbatim data embedded: bank-space.json
+and the God Wars altar cooldown transcribed.
+Named gaps: no Go boss emits boss-hud:* yet (standard overlay
+leg live); shipped data/definitions/custom-shops.json is empty
+(upstream 32,891 bytes not imported), so ::shops reports none
+until shops are added; Farming rewards still open their menu
+shop instead of omnishop:open; Omnishop button/varp ids resolve
+by gameval name at register/open (fail-closed with no cache
+definitions); MaxHits special rows read a nil-method special
+as matching every style (the game.specialMethodMatches rule);
+BossHud delayed hide/idle fade count PlayerProcess ticks
+instead of TaskManager tasks (±1 tick).
+
 ## Remainder
 
-- Batch 4: BossHud 307, BuffTimers 323, BankSpace 344,
-  PriceChecker 351, CustomShops 211, MaxHitsInterface 227,
-  Omnishop 513. (2,276 upstream lines.)
 - Batch 5: GrandExchange 1,501+235 = 1,736 lines + data —
   FULL trading system, not interface-only (see census row).
   Queued after Phase 89 SkillCapes (Tyler 2026-12-17).
 - Batch 6: CollectionLog 168+587, CombatAchievements
   156+1,542, AdventurePaths 16+1,234 (achievements;
   ~4,700 lines with support). Named remainder, not trivial.
+- Skipped, named: DuelStaking (DuelArena unported),
+  VoiceChat (disabled upstream).

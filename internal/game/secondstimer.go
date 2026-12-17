@@ -71,6 +71,24 @@ func (t *SecondsTimer) SecondsRemaining() int {
 	return remaining
 }
 
+// MillisRemaining reports the milliseconds left
+// (SecondsTimer.ts:67-73): 0 when no countdown was ever
+// started, else the full span minus elapsed wall time,
+// floored at 0.
+func (t *SecondsTimer) MillisRemaining() int64 {
+	if t.seconds == 0 {
+		return 0
+	}
+	var elapsed int64
+	if t.running {
+		elapsed = t.clock().Sub(t.start).Milliseconds()
+	}
+	if remaining := int64(t.seconds)*1000 - elapsed; remaining > 0 {
+		return remaining
+	}
+	return 0
+}
+
 // Finished reports whether the countdown has run out
 // (SecondsTimer.ts:78-84): true when nothing remains, stopping
 // the timer as a side effect; false while time remains. A timer

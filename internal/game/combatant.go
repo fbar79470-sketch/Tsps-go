@@ -402,6 +402,15 @@ func combatantFor(m *Mobile) Combatant {
 	return unknownCombatant{m: m}
 }
 
+// PlayerCombatant returns the Combatant view of a player,
+// for content reading the damage formulas (MaxHitsInterface).
+func PlayerCombatant(p *Player) Combatant {
+	if p == nil {
+		return unknownCombatant{m: nil}
+	}
+	return playerCombatant{p: p}
+}
+
 // IsPlayer reports whether this Mobile is a player (Mobile.ts:967,
 // isPlayer: instanceof Player). It reads the bound combatant
 // identity (see combatantFor): a Mobile whose typed owner never

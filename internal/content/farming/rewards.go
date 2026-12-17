@@ -12,15 +12,12 @@ import (
 
 // Rewards is the Go port of Rewards.Farming.js (261 lines):
 // the Tithe Farm reward shop (Farmer Gricoller's Rewards)
-// and the outfit refunds. There is no omnishop engine in
-// Go, so the shop is a menu shop (plan §1.6): a choose
-// list with point costs read from the same
-// omnishop_stock_data db rows, buying via the menu. The
-// native omnishop_main interface is NOT STARTED. The
-// omnishop:* custom-event handlers below are registered so
-// a future omnishop engine can drive the same stock logic;
-// their payload types are defined here (no Go omnishop
-// payloads exist yet).
+// and the outfit refunds. The shop opens as a menu shop
+// (plan §1.6): a choose list with point costs read from
+// the same omnishop_stock_data db rows, buying via the
+// menu. The omnishop:* custom-event handlers below answer
+// the Omnishop interface plugin (Phase 88 batch 4) over
+// the shared game.Omnishop*Request payloads.
 
 // rewardsShop is the omnishop db table (Rewards SHOP).
 const rewardsShop = "tithe_shop_data"
@@ -422,21 +419,15 @@ func (s *shared) rewardsLogout(p *game.Player) {
 
 // ---------------------------------------------------------------------------
 // Omnishop custom events (Rewards currency / describe /
-// canBuy / purchase): the payloads a future omnishop engine
-// would send. No Go omnishop engine exists yet; the
+// canBuy / purchase): the payloads the Omnishop interface
+// plugin sends (game.Omnishop*Request, aliased below); the
 // handlers answer the same stock logic the menu shop uses.
 // ---------------------------------------------------------------------------
 
 // omnishopCurrencyRequest is the "omnishop:currency"
 // payload (Rewards currency): the shop, the currency db
 // row, the balance answer and the setter.
-type omnishopCurrencyRequest struct {
-	Player   *game.Player
-	Shop     string
-	Currency int
-	Balance  int
-	Set      func(int)
-}
+type omnishopCurrencyRequest = game.OmnishopCurrencyRequest
 
 // rewardsCurrency answers "omnishop:currency" (Rewards
 // currency): the Tithe points balance, clamped 0-16000.
@@ -464,12 +455,7 @@ func (s *shared) rewardsCurrency(payload any) {
 
 // omnishopDescribeRequest is the "omnishop:describe"
 // payload (Rewards describe).
-type omnishopDescribeRequest struct {
-	Player      *game.Player
-	Shop        string
-	Stock       string
-	Description string
-}
+type omnishopDescribeRequest = game.OmnishopDescribeRequest
 
 // rewardsDescribe answers "omnishop:describe" (Rewards
 // describe).
@@ -486,13 +472,7 @@ func (s *shared) rewardsDescribe(payload any) {
 // omnishopCanBuyRequest is the "omnishop:can-buy" payload
 // (Rewards canBuy): Cancel refuses the buy, Unlock marks
 // an unlock purchase (no item, no inventory check).
-type omnishopCanBuyRequest struct {
-	Player *game.Player
-	Shop   string
-	Stock  string
-	Cancel bool
-	Unlock bool
-}
+type omnishopCanBuyRequest = game.OmnishopCanBuyRequest
 
 // rewardsCanBuy answers "omnishop:can-buy" (Rewards
 // canBuy).
@@ -516,12 +496,7 @@ func (s *shared) rewardsCanBuy(payload any) {
 
 // omnishopPurchaseRequest is the "omnishop:purchase"
 // payload (Rewards purchase).
-type omnishopPurchaseRequest struct {
-	Player  *game.Player
-	Shop    string
-	Stock   string
-	Handled bool
-}
+type omnishopPurchaseRequest = game.OmnishopPurchaseRequest
 
 // rewardsPurchase answers "omnishop:purchase" (Rewards
 // purchase): the points were already taken by the shop.

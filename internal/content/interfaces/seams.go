@@ -294,3 +294,75 @@ func payloadMap(payload any) map[string]any {
 	m, _ := payload.(map[string]any)
 	return m
 }
+
+// --- batch 4 helpers ---------------------------------------
+
+// sendWidgetInts is sendInterfaceScript(scriptId, [ints]):
+// a widget run script with integer arguments.
+func sendWidgetInts(p *game.Player, scriptID int, args ...int) {
+	s := senderOf(p)
+	if s == nil {
+		return
+	}
+	translated := make([]protocol.ScriptArg, len(args))
+	for i, arg := range args {
+		translated[i] = protocol.ScriptArgInt(arg)
+	}
+	s.SendWidgetScript(scriptID, translated)
+}
+
+// attrInt64 reads a millisecond timestamp attribute in the
+// shapes JSON saves and Go emitters produce.
+func attrInt64(v any) (int64, bool) {
+	switch n := v.(type) {
+	case int:
+		return int64(n), true
+	case int32:
+		return int64(n), true
+	case int64:
+		return n, true
+	case float64:
+		return int64(n), true
+	case float32:
+		return int64(n), true
+	}
+	return 0, false
+}
+
+// attrMapOf reads a map-shaped attribute (a potion state).
+func attrMapOf(p *game.Player, key string) map[string]any {
+	if p == nil {
+		return nil
+	}
+	m, _ := p.GetAttribute(key).(map[string]any)
+	return m
+}
+
+// CustomShopEntry is one custom-shops.json row resolved
+// against the shop definitions (CustomShops.customShops).
+type CustomShopEntry struct {
+	ID         int
+	Name       string
+	IconItemID int
+}
+
+// SetCustomShopSource installs the custom-shop list source
+// (custom-shops.json rows whose shop definition exists)
+// and the shop opener into a target component
+// (ShopManager.open with a target uid).
+func SetCustomShopSource(list func() []CustomShopEntry, open func(p *game.Player, shopID, targetUID int) bool) {
+	shared.setSource(func() {
+		shared.customShopList = list
+		shared.customShopOpen = open
+	})
+}
+
+func (s *state) customShops() []CustomShopEntry {
+	s.mu.Lock()
+	fn := s.customShopList
+	s.mu.Unlock()
+	if fn == nil {
+		return nil
+	}
+	return fn()
+}

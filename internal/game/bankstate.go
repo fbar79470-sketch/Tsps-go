@@ -52,9 +52,8 @@ const (
 	// item doesn't fit; a plugin can change the message sent.
 	BankFullEventName = "bank:full"
 	// BankCapacityEventName is "bank:capacity" (Bank.ts:55):
-	// asked whenever the bank checks its room. No plugin
-	// answers it in Go, so the capacity is always MAX_SLOTS
-	// (Bank.getCapacity, Bank.ts:200-205).
+	// asked whenever the bank checks its room; BankSpace
+	// answers it (Bank.getCapacity, Bank.ts:200-205).
 	BankCapacityEventName = "bank:capacity"
 	// BankInventoryOpEventName is "bank:inventory-op"
 	// (Bank.ts:90-95): an op on an inventory item in the bank
@@ -100,6 +99,15 @@ type BankRefreshedEvent struct {
 type BankFullEvent struct {
 	Player  *Player
 	Message string
+}
+
+// BankCapacityEvent is the "bank:capacity" payload
+// ({ player, capacity }, Bank.ts:200-205): Capacity starts
+// at MaxBankSlots and the BankSpace plugin overwrites it
+// with the player's real bank space.
+type BankCapacityEvent struct {
+	Player   *Player
+	Capacity int
 }
 
 // BankInventoryOpEvent is the "bank:inventory-op" payload
@@ -433,13 +441,20 @@ func bankNumberAttribute(p *Player, key string, max int) int {
 	return n
 }
 
-// bankCapacity is Bank.getCapacity (Bank.ts:200-205): the
-// player's bank space in slots. The bank:capacity plugin
-// event has no subscribers in Go, so the capacity is always
-// MAX_SLOTS (1410). The BankSpace capacity system (400 F2P /
-// 900 members + unlocks) is out of scope for Phase 46; when
-// it lands it answers the event and this function reads it.
-func bankCapacity(p *Player) int { return MaxBankSlots }
+// BankCapacity is Bank.getCapacity (Bank.ts:200-205): the
+// player's bank space in slots, asked through the
+// bank:capacity plugin event (BankSpace answers it; with no
+// answerer the capacity is MAX_SLOTS, 1410).
+func BankCapacity(p *Player) int {
+	event := &BankCapacityEvent{Player: p, Capacity: MaxBankSlots}
+	bankEmit(p, BankCapacityEventName, event)
+	if event.Capacity < 0 {
+		return 0
+	}
+	return event.Capacity
+}
+
+func bankCapacity(p *Player) int { return BankCapacity(p) }
 
 // bankVarbitSender is the optional SessionPort extension for
 // varbit sends (PacketSender.sendVarbit), following the

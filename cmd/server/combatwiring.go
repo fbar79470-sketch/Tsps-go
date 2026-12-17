@@ -81,16 +81,17 @@ import (
 // secondary-target list, Phase 45). The remaining fields stay
 // unset (the zero seam is inert; combat code checks every field
 // for nil) because their hub families stay table-only this
-// phase — OnPlayerBeforeDeath,
-// OnCombatHitRolled, OnAttackTiming, OnAttackSpeed,
-// ManipulateHit, CanAttack, CheckAmmo,
+// phase — OnPlayerBeforeDeath, OnAttackTiming,
+// OnAttackSpeed, ManipulateHit, CanAttack, CheckAmmo,
 // DecrementAmmo, AmmoRecoveryPercent, SpecialAttackCost,
 // ModifyMagicMaxHit, ModifyMagicHitBounds,
 // ModifyRangedMaxHit, ModifyDefenceRoll, ModifyAccuracyOutcome,
 // AccuracyScale, OnPlayerRespawn, QueueDelayedDamage,
-// AreaAttackTargets, and RetaliationHomeCheck. (OnCombatHitRolled is a custom event —
-// combat:hit-rolled — not one of the 108 hook families, so it
-// has no hub registration surface at all.)
+// AreaAttackTargets, and RetaliationHomeCheck.
+// (OnCombatHitRolled and OnCombatDamageApplied are custom
+// events — combat:hit-rolled / combat:damage-applied — not
+// hook families; they forward to the hub's custom-event
+// listeners for BossHud, Phase 88 batch 4.)
 //
 // Read-back limits, documented at each adapter: the hit-damage
 // adapter writes back only a *HitDamage Damage replacement (the
@@ -267,6 +268,14 @@ func InstallCombatHooks(hub *plugins.Hub, world *game.World) {
 	game.Hooks.OnCombatHitDamage = combatHitDamageAdapter(hub)
 	game.Hooks.OnCombatHitResolved = combatHitResolvedAdapter(hub)
 	game.Hooks.OnCombatAttackDistance = combatAttackDistanceAdapter(hub)
+	// The two combat custom events BossHud reads (Phase 88
+	// batch 4): the damage roll and the applied hit.
+	game.Hooks.OnCombatHitRolled = func(e *game.CombatHitRolledEvent) {
+		hub.EmitCustomEvent("combat:hit-rolled", e)
+	}
+	game.Hooks.OnCombatDamageApplied = func(e *game.CombatDamageAppliedEvent) {
+		hub.EmitCustomEvent("combat:damage-applied", e)
+	}
 	game.Hooks.OnCanAttack = canAttackAdapter(hub)
 	game.Hooks.ModifyIncomingDamage = func(target *game.Mobile, hit *game.HitDamage, damage int) *int {
 		return hub.EmitIncomingDamageModifier(target, hit, damage)

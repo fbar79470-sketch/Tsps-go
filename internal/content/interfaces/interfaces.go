@@ -49,6 +49,10 @@ type sender interface {
 	SendSound(soundID, volume, delay int)
 	SendItemOnInterfaces(uid, itemID, amount int)
 	SendWidgetScript(scriptID int, args []protocol.ScriptArg)
+	// Batch 4 sends (Phase 88).
+	GetVarp(id int) int
+	SendInterfaceColour(uid, colour int)
+	SendInventory(inventoryID, capacity int, slots []protocol.ItemSlot)
 }
 
 func senderOf(p *game.Player) sender {
@@ -78,6 +82,8 @@ func attrInt(v any) (int, bool) {
 	switch n := v.(type) {
 	case int:
 		return n, true
+	case int32:
+		return int(n), true
 	case int64:
 		return int(n), true
 	case float64:
@@ -131,6 +137,10 @@ type state struct {
 	offlineProfile         func(string) (OfflineChannelProfile, bool)
 	blockedWord            func(string) bool
 
+	// Batch 4 injected sources (seams.go).
+	customShopList func() []CustomShopEntry
+	customShopOpen func(p *game.Player, shopID, targetUID int) bool
+
 	poisonStates    map[*game.Player][2]int
 	freezeStates    map[*game.Player]freezeState
 	freezeSpell     map[*game.Player]int
@@ -141,20 +151,42 @@ type state struct {
 	highlightActive map[*game.Player]*highlightState
 	welcomePending  map[*game.Player]bool
 	welcomeVisible  map[*game.Player]bool
+	// Batch 4 per-player state.
+	bossHudStates     map[*game.Player]*bossHudState
+	bossNpcIDs        map[int]bool
+	bossWatchers      map[*game.NPC]map[*game.Player]bool
+	buffTimerStates   map[*game.Player][]buffTimerValue
+	buffEffectStates  map[*game.Player]map[string]int
+	bankSpaceMenus    map[*game.Player][]func()
+	priceCheckers     map[*game.Player]*priceChecker
+	customShopSelect  map[*game.Player]int
+	maxHitsSignatures map[*game.Player]string
+	omnishopShops     map[int]*omnishopShop
+	omnishopSource    omnishopSource
 }
 
 var shared = &state{
-	worldLabel:      "REGULAR",
-	poisonStates:    map[*game.Player][2]int{},
-	freezeStates:    map[*game.Player]freezeState{},
-	freezeSpell:     map[*game.Player]int{},
-	vengeanceStates: map[*game.Player][2]bool{},
-	buffSent:        map[*game.Player]*buffState{},
-	runStates:       map[*game.Player]runState{},
-	notifyQueues:    map[*game.Player]*notifyQueue{},
-	highlightActive: map[*game.Player]*highlightState{},
-	welcomePending:  map[*game.Player]bool{},
-	welcomeVisible:  map[*game.Player]bool{},
+	worldLabel:        "REGULAR",
+	poisonStates:      map[*game.Player][2]int{},
+	freezeStates:      map[*game.Player]freezeState{},
+	freezeSpell:       map[*game.Player]int{},
+	vengeanceStates:   map[*game.Player][2]bool{},
+	buffSent:          map[*game.Player]*buffState{},
+	runStates:         map[*game.Player]runState{},
+	notifyQueues:      map[*game.Player]*notifyQueue{},
+	highlightActive:   map[*game.Player]*highlightState{},
+	welcomePending:    map[*game.Player]bool{},
+	welcomeVisible:    map[*game.Player]bool{},
+	bossHudStates:     map[*game.Player]*bossHudState{},
+	bossNpcIDs:        map[int]bool{},
+	bossWatchers:      map[*game.NPC]map[*game.Player]bool{},
+	buffTimerStates:   map[*game.Player][]buffTimerValue{},
+	buffEffectStates:  map[*game.Player]map[string]int{},
+	bankSpaceMenus:    map[*game.Player][]func(){},
+	priceCheckers:     map[*game.Player]*priceChecker{},
+	customShopSelect:  map[*game.Player]int{},
+	maxHitsSignatures: map[*game.Player]string{},
+	omnishopShops:     map[int]*omnishopShop{},
 }
 
 func (s *state) bind(api *plugins.Api) {
@@ -235,6 +267,17 @@ func (s *state) componentID(name string) (int, bool) {
 	return id, err == nil && ok
 }
 
+func (s *state) varpID(name string) (int, bool) {
+	s.mu.Lock()
+	defs := s.defs
+	s.mu.Unlock()
+	if defs == nil {
+		return 0, false
+	}
+	id, ok, err := defs.GetVarpId(name)
+	return id, err == nil && ok
+}
+
 func (s *state) varbitID(name string) (int, bool) {
 	s.mu.Lock()
 	defs := s.defs
@@ -305,8 +348,8 @@ func promptNumber(p *game.Player, prompt string, execute func(amount int), cance
 	s.SendClientScript(enterAmountScript, game.ClientScriptString(prompt))
 }
 
-// Plugins lists every batch-1/2/3 plugin in upstream file
-// order (batch 3 appends in its own files' order below).
+// Plugins lists every batch-1/2/3/4 plugin in upstream
+// file order (later batches append in their own order).
 // DuelStaking is skipped: DuelArena is unported. VoiceChat
 // is skipped: disabled upstream (enabled: false).
 func Plugins() []plugins.Plugin {
@@ -328,6 +371,10 @@ func Plugins() []plugins.Plugin {
 		SideChannelsPlugin, ReportAbusePlugin, ItemsKeptOnDeathPlugin,
 		DestroyItemPlugin, MinigameTeleportsPlugin, ActivityAdviserPlugin,
 		TeleportInterfacePlugin, TeleportsPlugin, SkillLevelUpPlugin,
+		// Batch 4.
+		BossHudPlugin, BuffTimersPlugin, BankSpacePlugin,
+		PriceCheckerPlugin, CustomShopsPlugin, MaxHitsInterfacePlugin,
+		OmnishopPlugin,
 	}
 }
 

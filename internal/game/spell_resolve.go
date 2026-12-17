@@ -85,6 +85,10 @@ var (
 	// SpellID() now — Worker A added it — but the map is the
 	// registration path's own record).
 	combatSpellIDsByName = map[string]int{}
+	// combatSpellNamesByID keeps the registered display name
+	// per id (the MaxHitsInterface spell list reads it; the
+	// normalized name maps above lose the original form).
+	combatSpellNamesByID = map[int]string{}
 	// utilitySpellsByID is the EffectSpells table, keyed by
 	// spell id: utility spells the combat method must never
 	// receive.
@@ -116,6 +120,7 @@ func RegisterCombatSpellNamed(id int, name string, spell CombatSpell) {
 	spellRegistryMu.Lock()
 	defer spellRegistryMu.Unlock()
 	combatSpellsByID[id] = spell
+	combatSpellNamesByID[id] = name
 	if key := normalizeSpellName(name); key != "" {
 		combatSpellsByName[key] = spell
 		combatSpellIDsByName[key] = id
@@ -129,6 +134,7 @@ func UnregisterCombatSpell(id int) {
 	spellRegistryMu.Lock()
 	defer spellRegistryMu.Unlock()
 	delete(combatSpellsByID, id)
+	delete(combatSpellNamesByID, id)
 	for key, spellID := range combatSpellIDsByName {
 		if spellID == id {
 			delete(combatSpellsByName, key)
@@ -144,6 +150,29 @@ func GetCombatSpell(id int) CombatSpell {
 	spellRegistryMu.RLock()
 	defer spellRegistryMu.RUnlock()
 	return combatSpellsByID[id]
+}
+
+// NamedCombatSpell is one registered combat spell with the
+// name it registered under.
+type NamedCombatSpell struct {
+	Name  string
+	Spell CombatSpell
+}
+
+// CombatSpells lists every named registered combat spell,
+// one per spell id (the CombatSpells enumeration
+// MaxHitsInterface reads). Unnamed registrations are left
+// out, as TS enumerates only the named statics.
+func CombatSpells() []NamedCombatSpell {
+	spellRegistryMu.RLock()
+	defer spellRegistryMu.RUnlock()
+	out := make([]NamedCombatSpell, 0, len(combatSpellNamesByID))
+	for id, name := range combatSpellNamesByID {
+		if spell := combatSpellsByID[id]; spell != nil {
+			out = append(out, NamedCombatSpell{Name: name, Spell: spell})
+		}
+	}
+	return out
 }
 
 // GetCombatSpellByName returns the combat spell registered under

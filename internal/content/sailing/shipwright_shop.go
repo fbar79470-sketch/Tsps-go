@@ -1,8 +1,8 @@
 // The Boat Emporium (BoatShop.Sailing.js): buying a boat
 // from a shipwright. Upstream it plugs into the omnishop
-// (interface 819) through custom events; the Go server has
-// no omnishop engine yet, so the handlers are registered
-// for it and opening the shop falls back to a chatbox menu
+// (interface 819) through custom events; the handlers are
+// registered for it and opening the shop falls back to a
+// chatbox menu when the omnishop does not answer
 // over the same cache stock, paying the same costs and
 // delivering the same way.
 package sailing
@@ -28,38 +28,16 @@ var slotLevels = []int{1, 15, 50, 78, 91}
 // omnishopOpenRequest is the "omnishop:open" emit; an
 // omnishop engine answers Handled. Unanswered, the shop
 // falls back to the chatbox menu.
-type omnishopOpenRequest struct {
-	Player  *game.Player
-	Shop    string
-	Handled bool
-}
+type omnishopOpenRequest = game.OmnishopOpenRequest
 
 // omnishopDescribeRequest is the "omnishop:describe" query.
-type omnishopDescribeRequest struct {
-	Player      *game.Player
-	Shop        string
-	Stock       string
-	Description string
-}
+type omnishopDescribeRequest = game.OmnishopDescribeRequest
 
 // omnishopCanBuyRequest is the "omnishop:can-buy" query.
-type omnishopCanBuyRequest struct {
-	Player *game.Player
-	Shop   string
-	Stock  string
-	ItemID int
-	Cancel bool
-	Unlock bool
-}
+type omnishopCanBuyRequest = game.OmnishopCanBuyRequest
 
 // omnishopPurchaseRequest is the "omnishop:purchase" emit.
-type omnishopPurchaseRequest struct {
-	Player  *game.Player
-	Shop    string
-	Stock   string
-	ItemID  int
-	Handled bool
-}
+type omnishopPurchaseRequest = game.OmnishopPurchaseRequest
 
 // boatShopStock is one boat for sale, read from the
 // omnishop cache tables (the Omnishop.plugin.js shopOf

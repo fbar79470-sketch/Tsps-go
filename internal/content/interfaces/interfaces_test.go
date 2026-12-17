@@ -46,6 +46,17 @@ type fakeSender struct {
 	sounds        [][3]int
 	itemsOn       [][3]int
 	widgetScripts []int
+	widgetArgs    [][]protocol.ScriptArg
+	// Batch 4 sends.
+	varps       map[int]int
+	colours     [][2]int
+	inventories []inventoryCall
+}
+
+type inventoryCall struct {
+	id       int
+	capacity int
+	slots    []protocol.ItemSlot
 }
 
 type contentCall struct {
@@ -75,18 +86,31 @@ func newFakeSender() *fakeSender {
 func (s *fakeSender) SendPacket(p []byte)               { s.packets = append(s.packets, p) }
 func (s *fakeSender) SendRunEnergy(int, bool, int, int) { s.runEnergy++ }
 func (s *fakeSender) SendDestination(int, int)          {}
-func (s *fakeSender) SendVarp(id, value int)            { s.varpSends = append(s.varpSends, [2]int{id, value}) }
-func (s *fakeSender) FlushTick(int64) error             { return nil }
-func (s *fakeSender) Close(int, string)                 { s.open = false }
-func (s *fakeSender) IsOpen() bool                      { return s.open }
-func (s *fakeSender) SendVarbit(id, value int)          { s.varbits[id] = value }
-func (s *fakeSender) GetVarbit(id int) int              { return s.varbits[id] }
-func (s *fakeSender) SendString(text string, uid int)   { s.strings[uid] = text }
-func (s *fakeSender) SendInterfaceRemoval()             { s.removals++ }
-func (s *fakeSender) CloseInterface(groupID int)        { s.closes = append(s.closes, groupID) }
-func (s *fakeSender) SendJingle(id, delay int)          { s.jingles = append(s.jingles, [2]int{id, delay}) }
-func (s *fakeSender) CloseChatboxFor(any) bool          { s.chatClosed++; return true }
-func (s *fakeSender) SendGameMessage(text string)       { s.messages = append(s.messages, text) }
+func (s *fakeSender) SendVarp(id, value int) {
+	s.varpSends = append(s.varpSends, [2]int{id, value})
+	if s.varps == nil {
+		s.varps = map[int]int{}
+	}
+	s.varps[id] = value
+}
+func (s *fakeSender) GetVarp(id int) int { return s.varps[id] }
+func (s *fakeSender) SendInterfaceColour(uid, colour int) {
+	s.colours = append(s.colours, [2]int{uid, colour})
+}
+func (s *fakeSender) SendInventory(id, capacity int, slots []protocol.ItemSlot) {
+	s.inventories = append(s.inventories, inventoryCall{id, capacity, slots})
+}
+func (s *fakeSender) FlushTick(int64) error           { return nil }
+func (s *fakeSender) Close(int, string)               { s.open = false }
+func (s *fakeSender) IsOpen() bool                    { return s.open }
+func (s *fakeSender) SendVarbit(id, value int)        { s.varbits[id] = value }
+func (s *fakeSender) GetVarbit(id int) int            { return s.varbits[id] }
+func (s *fakeSender) SendString(text string, uid int) { s.strings[uid] = text }
+func (s *fakeSender) SendInterfaceRemoval()           { s.removals++ }
+func (s *fakeSender) CloseInterface(groupID int)      { s.closes = append(s.closes, groupID) }
+func (s *fakeSender) SendJingle(id, delay int)        { s.jingles = append(s.jingles, [2]int{id, delay}) }
+func (s *fakeSender) CloseChatboxFor(any) bool        { s.chatClosed++; return true }
+func (s *fakeSender) SendGameMessage(text string)     { s.messages = append(s.messages, text) }
 func (s *fakeSender) SendTypedGameMessage(t int, text, _ string) {
 	s.typed = append(s.typed, typedMessage{t, text})
 }
@@ -148,6 +172,7 @@ func (s *fakeSender) SendItemOnInterfaces(uid, itemID, amount int) {
 }
 func (s *fakeSender) SendWidgetScript(scriptID int, args []protocol.ScriptArg) {
 	s.widgetScripts = append(s.widgetScripts, scriptID)
+	s.widgetArgs = append(s.widgetArgs, args)
 }
 func (s *fakeSender) WithChatboxOwner(owner any, present func()) { present() }
 
@@ -158,7 +183,7 @@ func testPlayer() (*game.Player, *fakeSender) {
 	return p, sess
 }
 
-// testHub loads every batch-1/2/3 plugin (plus a Wilderness
+// testHub loads every batch-1/2/3/4 plugin (plus a Wilderness
 // stub for WelcomeScreen's dependency) and binds shared state.
 func testHub(t *testing.T) *plugins.Hub {
 	t.Helper()
@@ -167,8 +192,8 @@ func testHub(t *testing.T) *plugins.Hub {
 	}}, Plugins()...)
 	hub := plugins.NewHub(list, plugins.HubOptions{})
 	hub.Load()
-	if got := len(hub.Loaded()); got != 42 {
-		t.Fatalf("loaded %d plugins, want 42: %v", got, hub.Loaded())
+	if got := len(hub.Loaded()); got != 49 {
+		t.Fatalf("loaded %d plugins, want 49: %v", got, hub.Loaded())
 	}
 	return hub
 }
@@ -191,6 +216,8 @@ func TestPluginsLoad(t *testing.T) {
 		"SideChannels", "ReportAbuse", "ItemsKeptOnDeath", "DestroyItem",
 		"MinigameTeleports", "ActivityAdviser", "TeleportInterface",
 		"Teleports", "SkillLevelUp",
+		"BossHud", "Buff Timers", "BankSpace", "PriceChecker",
+		"CustomShops", "MaxHitsInterface", "Omnishop",
 	} {
 		if !names[want] {
 			t.Errorf("plugin %s not loaded", want)

@@ -112,6 +112,13 @@ func (s *Session) SendInterfaceDisplayState(uid int, hide bool) {
 	s.SendPacket(protocol.EncodeWidgetSetHidden(uid, hide))
 }
 
+// SendInterfaceColour sets a component's colour as 15-bit
+// RGB (PacketSender.sendInterfaceColour,
+// PacketSender.ts:1106-1109). uid is the full component uid.
+func (s *Session) SendInterfaceColour(uid, colour int) {
+	s.SendPacket(protocol.EncodeWidgetSetColour(uid, colour))
+}
+
 // SendInterfaceAngle sets a model component's camera
 // angles and zoom (PacketSender.sendInterfaceAngle,
 // PacketSender.ts:511-514).
