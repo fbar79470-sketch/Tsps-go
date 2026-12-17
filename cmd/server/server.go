@@ -35,6 +35,7 @@ import (
 	"tsps-go/internal/content/farming"
 	"tsps-go/internal/content/firemaking"
 	"tsps-go/internal/content/hunter"
+	"tsps-go/internal/content/interfaces"
 	"tsps-go/internal/content/prayer"
 	"tsps-go/internal/content/sailing"
 	"tsps-go/internal/content/toxicblowpipe"
@@ -306,6 +307,7 @@ func buildServer(opts Options) (*Server, error) {
 	areaManager, wilderness := newAreaManagerAndWilderness(worldDef, world.RegionManager())
 	world.SetAreaManager(areaManager)
 	installFishingWilderness(wilderness)
+	interfaces.SetWilderness(wilderness)
 	installSlayerWilderness(wilderness)
 	// Thieving world seams (see thievingwiring.go): installed
 	// after the RegionManager (the adapters capture it) and
@@ -546,6 +548,7 @@ func buildServer(opts Options) (*Server, error) {
 		return game.RightsNone
 	}
 	game.TeleportRightsSource = rightsID
+	interfaces.SetRightsSource(rightsID)
 	adapter.commands = wireCommandRegistry(hub, func(p *game.Player, msg string) { p.SendMessage(msg) }, rightsID)
 	adapter.punishment = punishment
 	adapter.examine = storeExamineSource{store: store}

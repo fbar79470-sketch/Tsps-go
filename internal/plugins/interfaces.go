@@ -291,3 +291,15 @@ func (h *Hub) EmitInterfaceActionClick(event *InterfaceActionClickEvent) bool {
 	return runHandledGate(h.Logger(), "interface_action_click", h.hooks.snapshotInterfaceActionClick(), event,
 		func(e *InterfaceActionClickEvent) bool { return e.Handled })
 }
+
+// EmitInterfaceActionClick is the Api form of
+// Hub.EmitInterfaceActionClick, for content that re-emits a
+// click as another button's (WelcomeScreen's Esc leg, which
+// upstream rewrites the packet into a Play click). A nil Api
+// or hub returns false.
+func (a *Api) EmitInterfaceActionClick(event *InterfaceActionClickEvent) bool {
+	if a == nil || a.hub == nil {
+		return false
+	}
+	return a.hub.EmitInterfaceActionClick(event)
+}

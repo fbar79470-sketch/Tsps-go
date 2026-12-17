@@ -590,3 +590,29 @@ func (rt *runtime) chatboxOpen(p *game.Player) bool {
 	}
 	return false
 }
+
+// HasQuestJournal is QuestRuntime.hasQuestJournal: whether
+// the quest table id has a journal to open (a registered quest
+// resolves from the row, or start text exists), for other
+// interfaces that link to a quest (SkillGuide's Quest XP tab).
+func HasQuestJournal(id int) bool {
+	row := shared.metadata.RowByCacheID(id)
+	if row == nil || !row.Released() {
+		return false
+	}
+	if _, ok := shared.metadata.NativeIndex(shared.quests)[id]; ok {
+		return true
+	}
+	return questStartText[row.DisplayName] != ""
+}
+
+// OpenQuestJournal is QuestRuntime.openQuestJournal: the
+// quest list's "Read journal" by quest table id.
+func OpenQuestJournal(p *game.Player, id int) {
+	if p == nil {
+		return
+	}
+	shared.questListAction(&plugins.InterfaceActionClickEvent{
+		Player: p, Slot: id, HasSlot: true, OpID: 2, HasOpID: true,
+	})
+}

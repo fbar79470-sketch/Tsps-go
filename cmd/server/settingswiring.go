@@ -5,6 +5,7 @@ import (
 	"tsps-go/internal/config"
 	"tsps-go/internal/content/charterships"
 	"tsps-go/internal/content/equipmentstats"
+	"tsps-go/internal/content/interfaces"
 	"tsps-go/internal/content/settings"
 )
 
@@ -15,7 +16,9 @@ func installSettingsTables(worldDef *config.World, defs *cache.CacheDefinitions)
 	settings.SetCacheDefinitions(defs)
 	equipmentstats.SetCacheDefinitions(defs)
 	charterships.SetCacheDefinitions(defs)
+	interfaces.SetCacheDefinitions(defs)
 	if worldDef != nil {
 		settings.SetWorldGameframe(worldDef.Gameframe)
+		interfaces.SetWorld(worldDef.Name, "REGULAR")
 	}
 }

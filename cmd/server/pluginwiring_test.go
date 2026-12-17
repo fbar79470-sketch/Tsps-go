@@ -46,13 +46,14 @@ func TestNewPluginHubLoadsCompiledInContent(t *testing.T) {
 	// Mining and Woodcutting. Firemaking (phase 53, no members
 	// flag — F2P) loads between Woodcutting and Cooking.
 	// Quests (phase 68, no members flag — Doric's Quest is
-	// F2P) loads last, after Smithing.
+	// F2P) loads after Smithing; the Phase 88 batch-1 interface
+	// plugins (no members flags) load last, in registration order.
 	hub, err := newPluginHub(&config.World{}, log.Default(), nil)
 	if err != nil {
 		t.Fatalf("newPluginHub: %v", err)
 	}
 	loaded := hub.Loaded()
-	want := []string{"BankBooths", "DateMinutes", "Doors", "Dragons", "Ladders", "LumbridgeGuide", "Food", "Potions", "NpcDrops", "AdminCommands", "Settings", "Shopkeepers", "SideJournalDefaults", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WorldAdmin", "WornWeights", "XpReward", "Hans", "Emotes", "QuestRewardLamps", "EnchantJewellery", "Fishing", "Mining", "Prayer", "Woodcutting", "Firemaking", "Runecrafting", "ShootingStars", "AgentMcp", "Cooking", "Crafting", "EquipmentStats", "Smithing", "Quests"}
+	want := []string{"BankBooths", "DateMinutes", "Doors", "Dragons", "Ladders", "LumbridgeGuide", "Food", "Potions", "NpcDrops", "AdminCommands", "Settings", "Shopkeepers", "SideJournalDefaults", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WorldAdmin", "WornWeights", "XpReward", "Hans", "Emotes", "QuestRewardLamps", "EnchantJewellery", "Fishing", "Mining", "Prayer", "Woodcutting", "Firemaking", "Runecrafting", "ShootingStars", "AgentMcp", "Cooking", "Crafting", "EquipmentStats", "Smithing", "Quests", "IgnoreList", "Trading", "WasdCamera", "AlchemyWarningThreshold", "BossKillCount", "CloseButtons", "LoginTips", "StaffCrowns", "Poison Timer", "Freeze Timer", "MaxHitThreshold", "AntiDragDelay", "Vengeance Timer", "LootTracker", "CameraShake", "AcceptAid", "RunAutoEnable", "TabFilters", "Notifications", "WelcomeScreen", "Buff Bar Start", "SkillGuide", "ValueWarnings", "ScreenHighlight"}
 	if len(loaded) != len(want) {
 		t.Fatalf("Loaded() = %v, want %v", loaded, want)
 	}
@@ -132,7 +133,7 @@ func TestNewPluginHubLoadsMembersContentOnMembersWorld(t *testing.T) {
 		t.Fatalf("newPluginHub: %v", err)
 	}
 	loaded := hub.Loaded()
-	want := []string{"BankBooths", "BoltEnchanting", "DateMinutes", "Doors", "Dragons", "DwarfCannon", "Ectofuntus", "Entrana", "GnomeGliders", "GracefulOutfit", "GrandTree", "Greegrees", "Herblore", "Arceuus", "Ladders", "Agility", "AgilityDispenser", "LumbridgeGuide", "Lunar", "Food", "Potions", "NpcDrops", "PrayerUnlocks", "AdminCommands", "SeekingArrows", "Settings", "Shopkeepers", "SideJournalDefaults", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Thieving", "ToxicBlowpipe", "WarriorsGuild", "Wilderness", "WildernessDitch", "WorldAdmin", "WornWeights", "XpReward", "AchievementDiaries", "Hans", "Emotes", "QuestRewardLamps", "EnchantJewellery", "Fishing", "Fletching", "Mining", "BoneAltars", "Prayer", "Construction", "RalosRise", "Woodcutting", "Farming", "Firemaking", "BarbarianPyres", "Hunter", "Runecrafting", "Sailing", "ShootingStars", "SpiritTrees", "AgentMcp", "CharterShips", "Cooking", "Crafting", "CraftingSpells", "Slayer", "EquipmentStats", "Smithing", "Quests"}
+	want := []string{"BankBooths", "BoltEnchanting", "DateMinutes", "Doors", "Dragons", "DwarfCannon", "Ectofuntus", "Entrana", "GnomeGliders", "GracefulOutfit", "GrandTree", "Greegrees", "Herblore", "Arceuus", "Ladders", "Agility", "AgilityDispenser", "LumbridgeGuide", "Lunar", "Food", "Potions", "NpcDrops", "PrayerUnlocks", "AdminCommands", "SeekingArrows", "Settings", "Shopkeepers", "SideJournalDefaults", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Thieving", "ToxicBlowpipe", "WarriorsGuild", "Wilderness", "WildernessDitch", "WorldAdmin", "WornWeights", "XpReward", "AchievementDiaries", "Hans", "Emotes", "QuestRewardLamps", "EnchantJewellery", "Fishing", "Fletching", "Mining", "BoneAltars", "Prayer", "Construction", "RalosRise", "Woodcutting", "Farming", "Firemaking", "BarbarianPyres", "Hunter", "Runecrafting", "Sailing", "ShootingStars", "SpiritTrees", "AgentMcp", "CharterShips", "Cooking", "Crafting", "CraftingSpells", "Slayer", "EquipmentStats", "Smithing", "Quests", "IgnoreList", "Trading", "WasdCamera", "AlchemyWarningThreshold", "BossKillCount", "CloseButtons", "LoginTips", "StaffCrowns", "Poison Timer", "Freeze Timer", "MaxHitThreshold", "AntiDragDelay", "Vengeance Timer", "LootTracker", "CameraShake", "AcceptAid", "RunAutoEnable", "TabFilters", "Notifications", "WelcomeScreen", "Buff Bar Start", "SkillGuide", "ValueWarnings", "ScreenHighlight"}
 	if len(loaded) != len(want) {
 		t.Fatalf("Loaded() = %v, want %v", loaded, want)
 	}
@@ -167,7 +168,7 @@ func TestNewPluginHubSwitchDisablesDateMinutes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("newPluginHub: %v", err)
 	}
-	want := []string{"BankBooths", "Doors", "Dragons", "Ladders", "LumbridgeGuide", "Food", "Potions", "NpcDrops", "AdminCommands", "Settings", "Shopkeepers", "SideJournalDefaults", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WorldAdmin", "WornWeights", "XpReward", "Hans", "Emotes", "QuestRewardLamps", "EnchantJewellery", "Fishing", "Mining", "Prayer", "Woodcutting", "Firemaking", "Runecrafting", "ShootingStars", "AgentMcp", "Cooking", "Crafting", "EquipmentStats", "Smithing", "Quests"}
+	want := []string{"BankBooths", "Doors", "Dragons", "Ladders", "LumbridgeGuide", "Food", "Potions", "NpcDrops", "AdminCommands", "Settings", "Shopkeepers", "SideJournalDefaults", "SpellTeleports", "Standard Bindings", "Standard Curses", "Freezes", "TeleBlock", "ElementalStaves", "Wilderness", "WildernessDitch", "WorldAdmin", "WornWeights", "XpReward", "Hans", "Emotes", "QuestRewardLamps", "EnchantJewellery", "Fishing", "Mining", "Prayer", "Woodcutting", "Firemaking", "Runecrafting", "ShootingStars", "AgentMcp", "Cooking", "Crafting", "EquipmentStats", "Smithing", "Quests", "IgnoreList", "Trading", "WasdCamera", "AlchemyWarningThreshold", "BossKillCount", "CloseButtons", "LoginTips", "StaffCrowns", "Poison Timer", "Freeze Timer", "MaxHitThreshold", "AntiDragDelay", "Vengeance Timer", "LootTracker", "CameraShake", "AcceptAid", "RunAutoEnable", "TabFilters", "Notifications", "WelcomeScreen", "Buff Bar Start", "SkillGuide", "ValueWarnings", "ScreenHighlight"}
 	loaded := hub.Loaded()
 	if len(loaded) != len(want) {
 		t.Fatalf("Loaded() = %v, want %v", loaded, want)
