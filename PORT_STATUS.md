@@ -10063,6 +10063,51 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Wilderness diary, PlayerBots/Duel Arena/diaries/
     fairy rings per Tyler's pick.
 
+87. Phase 92 (QuestCape, PHASE92_PLAN.md census:
+    QuestCape.plugin.js 10 + QuestCape.QuestCape.js
+    210 lines, docs/quest-cape.md, upstream test 268
+    lines; ids transcribed, no verbatim import):
+    internal/content/quests/questcape.go registers a
+    second members plugin value beside Quests — Wise
+    Old Man seller (claims Talk-to only when eligible,
+    prompt, 99,000 coins, two free slots counting the
+    freed coin slot, cape 9813 + hood 9814), Trim/
+    Untrim (9813 <-> 13068) gated on diary:all-
+    complete even while quests incomplete, Teleport
+    to the Legends' Guild gate (2727, 3349) through
+    checkReqs/confirm/NORMAL, equip gate + login
+    removal (unequip, else bank, else destroy;
+    ultimate ironman never banks), both skipped under
+    quests:equipment-requirements=false or for bots,
+    quest:completed claim message, quest-cape:can-use
+    answerer (Emotes emote gate now answered).
+    Eligibility is the upstream fail-closed catalogue
+    match: cache DB table 0 main quests (type 0, no
+    parent, questpoints_override > 0 or has_subquests
+    — new metadata column — named by sortname,
+    canonical-name match incl. the Perlious Moons
+    typo) must equal the registered set exactly and
+    all be complete; rev 242 requires 187, Go
+    registers 68, so the gate stays closed in real
+    play as upstream documents until the remaining
+    quests land. Content 127 -> 128 of 577; quests
+    unchanged 68/193. Gaps, fail-closed: worn Trim/
+    Teleport options ride the incomplete worn-option
+    label path (inventory options work); Ironman
+    unported (ironman:mode never ultimate, invalid
+    cape banks when a tab has room). Verified:
+    build/vet/gofmt clean, CGO-free clean, race clean
+    quests (QuestCape tests), one full serialized
+    suite 80 packages, 6,311 top-level + 1,342
+    subtests pass, 0 fail (log
+    ~/workspace/phase92-tests.log; first attempt
+    restart-interrupted at 37 packages 0 fail, re-run
+    detached to completion). Not deployed, not pushed
+    (parent pushes/archives). Next candidates: Nex,
+    Combat Achievements, PlayerBots, deploy Phases
+    88-92, or hold big phases until usage resets
+    Dec 20, per Tyler's pick.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
