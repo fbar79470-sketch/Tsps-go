@@ -59,6 +59,7 @@ import (
 	_ "tsps-go/internal/content/shootingstars"
 	_ "tsps-go/internal/content/shopkeepers"
 	_ "tsps-go/internal/content/sidejournaldefaults"
+	_ "tsps-go/internal/content/skillcapes"
 	_ "tsps-go/internal/content/slayer"
 	_ "tsps-go/internal/content/smithing"
 	_ "tsps-go/internal/content/spellteleports"
@@ -208,6 +209,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	if err := installAchievementDiariesTables(worldDef, defs); err != nil {
 		return nil, err
 	}
+	// SkillCapes (Phase 89): cache definitions for gameval,
+	// worn-submenu and item-name lookups.
+	installSkillCapesTables(defs)
 	hub.Load()
 	return hub, nil
 }

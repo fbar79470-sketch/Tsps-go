@@ -9925,6 +9925,42 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     re-verified). Not deployed, not pushed (parent
     pushes/archives). Next: Phase 89 SkillCapes,
     Phase 90 Grand Exchange.
+84. Phase 89 (SkillCapes, PHASE89_PLAN.md census:
+    12 upstream files / 2,115 JS lines + data
+    skillcapes.json transcribed, ids cache-resolved):
+    internal/content/skillcapes ports all units —
+    Common/Perks (skillcape:has-perk now answered:
+    own/max/combined-subset/inventory), Sellers
+    (masters, transcript variants, 99k + free hood,
+    shop-master copies 1600-1609 added as shops.json
+    rows), Trimming (second 99, worn/carried/banked),
+    Boost (99->100, HP/Prayer minute cooldown),
+    Teleports (guild/house/chinchompa 5/day, Hunter
+    gate, Construction menu 187), Options (stamina,
+    searches, spellbook swap 5/day, commune, ring-of-
+    life/ammo-recovery/junk answerers, Vorkath head),
+    Passive (mining extra-ore, HP regen), Metal
+    attraction (350-tick, junk-off, vorkath mithril),
+    MaxCape (Mac buy 2,376,000/sell-back 80%/combine
+    22 variants incl. trouver-locked/disassemble),
+    MacIsland obstacles/raft, WornVariants swaps.
+    Content 123 -> 124 of 577; quests unchanged
+    68/193. Quest cape is a separate upstream plugin
+    (210+10 lines), NOT ported — named gap. Other
+    gaps in plan: worn-option/submenu-label listener
+    path incomplete in Go (inventory options work),
+    SpellbookLocks seam absent, ring-of-life/ammo/
+    junk emitters absent (answerers complete),
+    Construction cape has no master upstream.
+    Verified: build/vet/gofmt clean, CGO-free clean,
+    race clean skillcapes, one full serialized suite
+    78 packages, 6,253 top-level + 1,342 subtests
+    pass, 0 fail after plugin-list test fix (log
+    ~/workspace/phase89-tests.log; initial run 6,252
+    pass + 1 stale plugin-list assertion, fixed and
+    re-verified). Not deployed, not pushed (parent
+    pushes/archives). Next: Phase 90 Grand Exchange,
+    Phase 91 God Wars.
 
 ## Next modules, in priority order
 
