@@ -9876,6 +9876,56 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     candidates: Rag and Bone Man II, diaries batch 2,
     fairy ring arc, Duel Arena, PlayerBots.
 
+83. Phase 88 (all UI interfaces, PHASE88_PLAN.md
+    census of 57 interface plugins / 10,690 lines +
+    CollectionLog/CombatAchievements/AdventurePaths):
+    48 interface plugins ported in four batches into
+    internal/content/interfaces (content 75 -> 123
+    of 577). Batch 1 (24): IgnoreList, Trading,
+    WasdCamera, AlchemyWarningThreshold, BossKillCount,
+    CloseButtons, LoginTips, StaffCrowns, PoisonTimer,
+    FreezeTimer, MaxHitThreshold, AntiDragDelay,
+    VengeanceTimer, LootTracker, CameraShake, AcceptAid,
+    RunAutoEnable, TabFilters, Notifications,
+    WelcomeScreen, BuffBarStart, SkillGuide,
+    ValueWarnings, ScreenHighlight. Batches 2+3 (17):
+    BankPin, Commands, Grouping, FriendsList,
+    SetSkillLevel, WorldMapPosition, HitpointsXpRate,
+    WorldMapPlayers, SideChannels, ReportAbuse,
+    ItemsKeptOnDeath, DestroyItem, MinigameTeleports,
+    ActivityAdviser, TeleportInterface, Teleports,
+    SkillLevelUp, plus content-API/can-bank/player-
+    option seams. Batch 4 (7): BossHud, BuffTimers,
+    BankSpace (bank capacity now enforced: 900
+    members/400 F2P + bonuses, was always 1,410),
+    PriceChecker, CustomShops, MaxHitsInterface,
+    Omnishop. Already ported before phase: Settings,
+    EquipmentStats, SideJournalDefaults,
+    CustomCharacterSummary, Emotes, XpReward.
+    Remainder named, not dropped: GrandExchange is a
+    full trading system (1,501 + 235 support + data;
+    Go has guide prices only), queued Phase 90 after
+    Phase 89 SkillCapes; CollectionLog/
+    CombatAchievements/AdventurePaths ~4,700 lines;
+    DuelStaking (DuelArena unported) and VoiceChat
+    (disabled upstream) skipped-named. Verbatim
+    embedded JSON in batches 2+3 (bank-pin, grouping-
+    channels, destroy-notes, minigame-teleports,
+    teleports, level-up-messages/pictures) flagged
+    for Tyler. Gaps in plan: no boss emits boss-hud:*,
+    custom-shops.json ships empty, SetSkillLevel inert
+    without Presets, BankPin guard sources beyond
+    bank-open unemitted. Verified: build/vet/gofmt
+    clean, CGO-free clean, race clean interfaces/
+    plugins, one full serialized suite 76 packages,
+    6,203 top-level + 1,342 subtests pass, 0 fail
+    after plugin-list test fix (log
+    ~/workspace/phase88-tests.log; initial run 6,200
+    pass + 3 stale plugin-list assertions, fixed and
+    re-verified). Not deployed, not pushed (parent
+    pushes/archives). Next: Phase 89 SkillCapes,
+    Phase 90 Grand Exchange.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
