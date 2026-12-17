@@ -2,8 +2,8 @@
 // (QuestRuntime.js + QuestList.QuestRuntime.js +
 // Quests.plugin.js registration mechanics), the ::quest
 // admin command, and the ported quests — Doric's Quest
-// first; fifty-five registered in phase 86 batch 2
-// (fifty-four completable + Learning the Ropes inert until
+// first; sixty registered in phase 86 batch 3
+// (fifty-nine completable + Learning the Ropes inert until
 // Tutorial Island exists). The runtime answers the
 // three quest queries (quest:is-complete / is-started
 // / get-stage) for
@@ -92,7 +92,7 @@ var Plugin = shared.plugin()
 func (rt *runtime) plugin() plugins.Plugin {
 	return plugins.Plugin{
 		Name:        "Quests",
-		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest, Cook's Assistant, Witch's Potion, Druidic Ritual, Rune Mysteries, Sheep Shearer, Vampyre Slayer, The Knight's Sword, Imp Catcher, Goblin Diplomacy, X Marks the Spot, Prince Ali Rescue, The Restless Ghost, Romeo & Juliet, Black Knights' Fortress, Ernest the Chicken, Pirate's Treasure, The Ides of Milk, The Corsair Curse, Demon Slayer, Misthalin Mystery, Dragon Slayer I, Below Ice Mountain, Tree Gnome Village, The Grand Tree, Monkey Madness I, Lost City, Priest in Peril, Waterfall Quest, The Dig Site, Temple of Ikov, Death Plateau, Troll Stronghold, The Tourist Trap, Desert Treasure I, Dwarf Cannon, Jungle Potion, Monk's Friend, Elemental Workshop I, Gertrude's Cat, Fishing Contest, Alfred Grimhand's Barcrawl, Horror from the Deep, Enter the Abyss, Merlin's Crystal, Nature Spirit, Plague City, Biohazard, In Search of the Myreque, Shilo Village, Heroes' Quest, Scorpion Catcher, The Fremennik Trials and Shield of Arrav are ported, and Learning the Ropes is registered inert until Tutorial Island exists; the remaining quests arrive batch by batch.",
+		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest, Cook's Assistant, Witch's Potion, Druidic Ritual, Rune Mysteries, Sheep Shearer, Vampyre Slayer, The Knight's Sword, Imp Catcher, Goblin Diplomacy, X Marks the Spot, Prince Ali Rescue, The Restless Ghost, Romeo & Juliet, Black Knights' Fortress, Ernest the Chicken, Pirate's Treasure, The Ides of Milk, The Corsair Curse, Demon Slayer, Misthalin Mystery, Dragon Slayer I, Below Ice Mountain, Tree Gnome Village, The Grand Tree, Monkey Madness I, Lost City, Priest in Peril, Waterfall Quest, The Dig Site, Temple of Ikov, Death Plateau, Troll Stronghold, The Tourist Trap, Desert Treasure I, Dwarf Cannon, Jungle Potion, Monk's Friend, Elemental Workshop I, Gertrude's Cat, Fishing Contest, Alfred Grimhand's Barcrawl, Horror from the Deep, Enter the Abyss, Merlin's Crystal, Nature Spirit, Plague City, Biohazard, In Search of the Myreque, Shilo Village, Heroes' Quest, Scorpion Catcher, The Fremennik Trials, Murder Mystery, Family Crest, Fight Arena, Clock Tower, Tribal Totem and Shield of Arrav are ported, and Learning the Ropes is registered inert until Tutorial Island exists; the remaining quests arrive batch by batch.",
 		Register: func(api *plugins.Api) {
 			rt.api = api
 			rt.emit = api.EmitCustomEvent
@@ -161,6 +161,11 @@ func (rt *runtime) register(api *plugins.Api) {
 	registerHeroesQuest(rt, api)
 	registerScorpionCatcher(rt, api)
 	registerFremennikTrials(rt, api)
+	registerMurderMystery(rt, api)
+	registerFamilyCrest(rt, api)
+	registerFightArena(rt, api)
+	registerClockTower(rt, api)
+	registerTribalTotem(rt, api)
 	rt.registerEquipmentGate(api)
 	// Shield of Arrav registers last among the
 	// Varrock-sharing quests, as upstream.
