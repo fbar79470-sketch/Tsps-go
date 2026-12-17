@@ -72,10 +72,10 @@ const (
 
 // Persisted attribute keys (TS OFFERS_ATTRIBUTE etc.).
 const (
-	offersAttr    = "grand-exchange-offers"
-	limitsAttr    = "grand-exchange-limits"
-	historyAttr   = "grand-exchange-history"
-	remindersAttr = "grand-exchange:collection-reminders"
+	offersAttr     = "grand-exchange-offers"
+	limitsAttr     = "grand-exchange-limits"
+	historyAttr    = "grand-exchange-history"
+	remindersAttr  = "grand-exchange:collection-reminders"
 	remindedAtAttr = "grand-exchange:collection-reminded-at"
 )
 

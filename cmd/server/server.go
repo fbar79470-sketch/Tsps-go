@@ -559,6 +559,7 @@ func buildServer(opts Options) (*Server, error) {
 	// wired here where the coordinator is in scope (see
 	// grandexchangewiring.go).
 	installGrandExchangeSaveWiring(coordinator)
+	installGrandExchangeItemPrices(store)
 	adapter.commands = wireCommandRegistry(hub, func(p *game.Player, msg string) { p.SendMessage(msg) }, rightsID)
 	adapter.punishment = punishment
 	adapter.examine = storeExamineSource{store: store}

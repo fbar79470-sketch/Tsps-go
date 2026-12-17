@@ -4,6 +4,7 @@ import (
 	"tsps-go/internal/cache"
 	"tsps-go/internal/config"
 	"tsps-go/internal/content/grandexchange"
+	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
 )
 
@@ -31,5 +32,20 @@ func installGrandExchangeSaveWiring(coordinator *saveCoordinator) {
 	}
 	grandexchange.SetSaveRequester(func(p *game.Player, reason string) {
 		coordinator.schedule(p)
+	})
+}
+
+// installGrandExchangeItemPrices installs the definition
+// source behind /api/item-prices (itemPricesResource): the
+// guide quote, whether one exists, and the noted flag, over
+// the loaded definition Store. Nil store leaves the resource
+// empty, as a cache-less TS boot would quote nothing.
+func installGrandExchangeItemPrices(store *definition.Store) {
+	if store == nil {
+		return
+	}
+	grandexchange.SetItemPriceSource(func(id int) (int, bool, bool) {
+		def := store.Item(id)
+		return def.GrandExchangeValue(), def.HasGrandExchangeValue(), def.IsNoted()
 	})
 }
