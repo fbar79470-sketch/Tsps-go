@@ -262,13 +262,14 @@
 // ported in trades.go, fired from the trading system and the
 // trade-request listener through the game-side trade seam.)
 //
-// Player follow/options/PvP — follow and player-option routing NOT STARTED
-// (walk-to-entity is NOT STARTED): `onPlayerFollow`, `onPlayerOption`.
-// (`onPlayerAttack` is ported in combat.go: it fires from the
+// Player follow — NOT STARTED: `onPlayerFollow`.
+// (`onPlayerOption` is ported in playeroption.go, phase 88;
+// `onPlayerAttack` is ported in combat.go: it fires from the
 // player-option listener after the attack option starts an attack.)
 //
-// Bank & shops — the Bank container exists but there is no bank-open
-// flow: `onCanBank`, `onCanBankItem`. (`onCanShop` and
+// Bank & shops — `onCanBank` is ported in canbank.go (phase 88,
+// fired from the bank-open flow); `onCanBankItem` likewise.
+// (`onCanShop` and
 // `onCanStockItem` are ported in shops.go: the shop-open gate and
 // the load-time stock veto.)
 //
@@ -412,13 +413,10 @@
 // setCommandRights were in this group; they are ported as Api
 // methods in api.go, delegating to the hub's command registry.)
 //
-// Content endpoints & prompts — no HTTP content API: the
-// custom-interface definition is served at
-// /api/interfaces/<groupId> over the HTTP ContentApi
-// (net/http/ContentApi.ts; PluginTypes.ts:1285-1288) and the
-// transport is WS-only: `registerContentEndpoint`,
-// `registerCustomInterface`. (`sendMultiChatboxPrompt` was in
-// this group; it is ported as an Api method in dialogue.go.)
+// Content endpoints & prompts — (`registerContentEndpoint` and
+// `registerCustomInterface` were in this group; they are ported
+// in contentapi.go, phase 88, served at /api/<resource>.
+// `sendMultiChatboxPrompt` is ported in dialogue.go.)
 //
 // Map regions — (replaceMapRegion, replaceMapRegionData, and
 // restoreMapRegion were in this group; they are ported as Api
@@ -645,6 +643,13 @@ type hookRegistry struct {
 	// first-answer gate the bank deposits consult
 	// (PluginManager.ts:1524-1532).
 	canBankItem []hookEntry[*CanBankItemEvent]
+	// Can-bank hooks (see canbank.go): the first-answer gate
+	// banking consults (PluginManager.ts:1510-1522).
+	canBank []hookEntry[*CanBankEvent]
+	// Player-option hooks (see playeroption.go): the handled
+	// gate for right-click player options 4-8
+	// (PluginManager.ts:1738-1750).
+	playerOption []hookEntry[*PlayerOptionEvent]
 	// Active-regions hooks (see activeregions.go): fired on
 	// every active-region refresh (World.ts:904).
 	activeRegionsUpdated   []hookEntry[*ActiveRegionsEvent]

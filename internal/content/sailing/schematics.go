@@ -317,34 +317,27 @@ func (s *shared) schematicCanBuild(payload any) {
 	}
 }
 
-// destroyItemPromptEvent is the "destroy-item:prompt"
-// query. No destroy-item producer exists in Go yet (the
-// hunter pouches precedent), so the answer is registered
-// for it and noted as a residual.
-type destroyItemPromptEvent struct {
-	Player  *game.Player
-	ItemID  int
-	Warning string
-}
-
 // destroyItemPrompt answers the destroy prompt for
 // schematics and their keys (schematics/Unlocks.Schematics.js).
+// The producer is DestroyItem (phase 88), which emits the
+// TS map shape {player, item, itemId, question, warning}.
 func (s *shared) destroyItemPrompt(payload any) {
-	request, ok := payload.(*destroyItemPromptEvent)
-	if !ok || request == nil {
+	request, ok := payload.(map[string]any)
+	if !ok {
 		return
 	}
+	itemID, _ := request["itemId"].(int)
 	for _, resolved := range s.resolveSchematics() {
-		if resolved.row.ItemID != request.ItemID && resolved.keyItemID != request.ItemID {
+		if resolved.row.ItemID != itemID && resolved.keyItemID != itemID {
 			continue
 		}
 		switch resolved.row.Key {
 		case ballisticSchematic:
-			request.Warning = "You'll need to speak to Ava to get another."
+			request["warning"] = "You'll need to speak to Ava to get another."
 		case bosunsSchematic:
-			request.Warning = "You'll need to speak to Elder Raley on The Great Conch to get another."
+			request["warning"] = "You'll need to speak to Elder Raley on The Great Conch to get another."
 		default:
-			request.Warning = "You'll need to find the relevant lockbox again."
+			request["warning"] = "You'll need to find the relevant lockbox again."
 		}
 		return
 	}

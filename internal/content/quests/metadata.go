@@ -55,6 +55,27 @@ type Row struct {
 	// MapElement is the `mapelement` column.
 	MapElement        int
 	MapElementPresent bool
+	// Activity Adviser columns (phase 88).
+	CanRecommend         int
+	CanRecommendPresent  bool
+	Members              int
+	MembersPresent       bool
+	UnstartedState       int
+	UnstartedPresent     bool
+	RequirementStats     []int
+	RequirementQP        int
+	RequirementCombat    int
+	RequirementQuests    []int
+	ReasonPrimary        int
+	ReasonPrimaryPresent bool
+	Series               int
+	SeriesPresent        bool
+	SeriesNo             int
+	SeriesNoPresent      bool
+	PrerequisiteDirect   int
+	StarterOrder         int
+	StarterOrderPresent  bool
+	SortName             string
 }
 
 // Released reports whether the row counts as released
@@ -206,6 +227,19 @@ func LoadMetadata(defs *cache.CacheDefinitions) (*Metadata, error) {
 	qpCol, hasQP := column("questpoints")
 	startCol, hasStart := column("startcoord")
 	mapCol, hasMap := column("mapelement")
+	canRecCol, hasCanRec := column("cr_can_recommend")
+	membersCol, hasMembers := column("members")
+	unstartedCol, hasUnstarted := column("unstartedstate")
+	reqStatsCol, hasReqStats := column("requirement_stats")
+	reqQPCol, hasReqQP := column("requirement_questpoints")
+	reqCombatCol, hasReqCombat := column("requirement_combat")
+	reqQuestsCol, hasReqQuests := column("requirement_quests")
+	reasonCol, hasReason := column("cr_recommendation_reason_is_primary")
+	seriesCol, hasSeries := column("series")
+	seriesNoCol, hasSeriesNo := column("seriesno")
+	prereqCol, hasPrereq := column("prerequisite_direct")
+	starterCol, hasStarter := column("starter_order")
+	sortCol, hasSort := column("sortname")
 
 	intAt := func(row *cache.DbRowType, col int, present bool) (int, bool) {
 		if !present {
@@ -260,6 +294,53 @@ func LoadMetadata(defs *cache.CacheDefinitions) (*Metadata, error) {
 		}
 		if v, ok := intAt(dbRow, mapCol, hasMap); ok {
 			row.MapElement, row.MapElementPresent = v, true
+		}
+		if v, ok := intAt(dbRow, canRecCol, hasCanRec); ok {
+			row.CanRecommend, row.CanRecommendPresent = v, true
+		}
+		if v, ok := intAt(dbRow, membersCol, hasMembers); ok {
+			row.Members, row.MembersPresent = v, true
+		}
+		if v, ok := intAt(dbRow, unstartedCol, hasUnstarted); ok {
+			row.UnstartedState, row.UnstartedPresent = v, true
+		}
+		if hasReqStats {
+			for _, value := range dbRow.Column(reqStatsCol) {
+				if n, ok := value.(int); ok {
+					row.RequirementStats = append(row.RequirementStats, n)
+				}
+			}
+		}
+		if v, ok := intAt(dbRow, reqQPCol, hasReqQP); ok {
+			row.RequirementQP = v
+		}
+		if v, ok := intAt(dbRow, reqCombatCol, hasReqCombat); ok {
+			row.RequirementCombat = v
+		}
+		if hasReqQuests {
+			for _, value := range dbRow.Column(reqQuestsCol) {
+				if n, ok := value.(int); ok {
+					row.RequirementQuests = append(row.RequirementQuests, n)
+				}
+			}
+		}
+		if v, ok := intAt(dbRow, reasonCol, hasReason); ok {
+			row.ReasonPrimary, row.ReasonPrimaryPresent = v, true
+		}
+		if v, ok := intAt(dbRow, seriesCol, hasSeries); ok {
+			row.Series, row.SeriesPresent = v, true
+		}
+		if v, ok := intAt(dbRow, seriesNoCol, hasSeriesNo); ok {
+			row.SeriesNo, row.SeriesNoPresent = v, true
+		}
+		if v, ok := intAt(dbRow, prereqCol, hasPrereq); ok {
+			row.PrerequisiteDirect = v
+		}
+		if v, ok := intAt(dbRow, starterCol, hasStarter); ok {
+			row.StarterOrder, row.StarterOrderPresent = v, true
+		}
+		if hasSort {
+			row.SortName = dbRow.String(sortCol)
 		}
 		meta.rows = append(meta.rows, row)
 		meta.byName[normalizeQuestName(row.DisplayName)] = row

@@ -126,6 +126,13 @@ type Session struct {
 	chatboxOwner           any
 	presentingChatboxOwner any
 	chatboxUnclamped       bool
+
+	// worldMapPacked is the last packed world-map marker
+	// SendWorldMapPosition sent (PacketSender.worldMapPosition);
+	// worldMapSent distinguishes never-sent (-1) from a packed
+	// zero. Guarded by mu.
+	worldMapPacked int
+	worldMapSent   bool
 }
 
 // NewSession returns a Session writing to ch. The sync state starts

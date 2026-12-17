@@ -81,6 +81,7 @@ func registerSailingContent(hub *plugins.Hub, core *game.Sailing) {
 	sailing.RegisterContent(core)
 	if hub != nil {
 		game.SetCanBankItemGate(hub.EmitCanBankItem)
+		game.SetCanBankGate(hub.EmitCanBank)
 	}
 }
 

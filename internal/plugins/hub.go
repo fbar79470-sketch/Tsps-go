@@ -104,6 +104,10 @@ type Hub struct {
 	usableFromDeck map[string]bool
 	usableDeckIDs  map[int]bool
 
+	// content is the custom-interface / content-endpoint
+	// registry (contentapi.go), created in NewHub.
+	content *contentRegistry
+
 	initialized  bool
 	loadedNames  []string
 	declarations map[string]DeclaredConfig
@@ -138,6 +142,7 @@ func NewHub(list []Plugin, opts HubOptions) *Hub {
 		disablePlayerBots: opts.DisablePlayerBots,
 		hooks:             newHookRegistry(),
 		buttonClicks:      newButtonClickRegistry(),
+		content:           newContentRegistry(),
 		deckReach:         make(map[int]int),
 		usableFromDeck:    make(map[string]bool),
 		usableDeckIDs:     make(map[int]bool),

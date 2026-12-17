@@ -63,20 +63,15 @@
 // lookup drops with ReasonTradeRequest; a refused packet returns
 // noAction; a started walk/request counts as acted.
 //
-// Options 3-8 stay decode-drop, each with its own reason:
+// Option 3 (follow) stays decode-drop: ReasonFollowPlayer. TS
+// checks the plane and calls FollowPlayerPacketListener.request
+// (following / pursuit NOT STARTED). Same unobservable plane gate.
 //
-//   - Option 3 (follow): ReasonFollowPlayer. TS checks the plane
-//     and calls FollowPlayerPacketListener.request (following /
-//     pursuit NOT STARTED). Same unobservable plane gate.
-//   - Options 4-8 (plugin-owned): ReasonPlayerOption. TS checks
-//     the plane, fires the route intercept, and walks to the
-//     target with walkToEntity before emitting onPlayerOption
-//     (lines 36-39). walkToEntity is ported (phase 17), but
-//     onPlayerOption stays table-only, so the walk has no
-//     arrival emit to run. The route intercept is NOT fired for
-//     these options: firing it without the emit would be a
-//     half-port, and a plugin that claims the slot has no
-//     arrival to walk itself to.
+// Options 4-8 (plugin-owned, phase 88): the shared gates, the
+// plane check, the player:option-route intercept, and the
+// walk-to-entity with the onPlayerOption arrival emit
+// (PlayerOptionPacketListener lines 36-39). An unwired lookup or
+// emit drops with ReasonPlayerOption.
 //
 // Seams: the coordinator wires PlayerLookup over the World's
 // player list, PlayerHooks over the hub (the option-route custom
@@ -142,6 +137,21 @@ type PlayerHooks struct {
 	// EmitPlayerAttack delivers the onPlayerAttack event for a
 	// started attack.
 	EmitPlayerAttack func(*PlayerAttackEvent)
+	// EmitPlayerOption delivers the onPlayerOption event for
+	// options 4-8 on arrival at the target
+	// (PlayerOptionPacketListener.ts:36-39); nil means no
+	// plugin owns the slot and the click drops named.
+	EmitPlayerOption func(*PlayerOptionEvent) bool
+}
+
+// PlayerOptionEvent is the listener-facing form of
+// PluginPlayerOptionEvent: the player, the target, the
+// 1-based option slot, and the handled flag.
+type PlayerOptionEvent struct {
+	Player  *game.Player
+	Target  *game.Player
+	Option  int
+	Handled bool
 }
 
 // playerRouteResult is playerAttack's outcome: the attack started,
@@ -157,14 +167,12 @@ const (
 // routePlayerOption routes one decoded player_option message. The
 // click-run override is set before routing, even when routing then
 // refuses or drops the packet (the INTERACTION_CLICKS preamble).
-// Options 3-8 drop with their listener reasons without touching
-// game state (the option number comes from the opcode, so the
-// split needs no lookup); option 1 runs the attack path and
-// option 2 the trade-request path. A nil player on option 1 or 2
-// drops with ReasonNoPlayer (the implemented routes' rule — TS
-// guards the dispatch case on `if (this.player)`); a nil player
-// on options 3-8 keeps the pure-drop reason, as those paths never
-// dereference the player.
+// Option 3 drops with its listener reason; option 1 runs the
+// attack path, option 2 the trade-request path, options 4-8
+// the plugin-option path (phase 88). A nil player on an
+// implemented route drops with ReasonNoPlayer (TS guards the
+// dispatch case on `if (this.player)`); a nil player on
+// option 3 keeps the pure-drop reason.
 func routePlayerOption(p *game.Player, msg protocol.PlayerOption, deps Deps, drop func(DropReason) Outcome, acted, noAction func() Outcome) Outcome {
 	if p != nil {
 		if q := p.MovementQueue(); q != nil {
@@ -196,9 +204,58 @@ func routePlayerOption(p *game.Player, msg protocol.PlayerOption, deps Deps, dro
 		default:
 			return noAction()
 		}
+	case 4, 5, 6, 7, 8:
+		if p == nil {
+			return drop(ReasonNoPlayer)
+		}
+		switch playerPluginOption(p, msg, deps) {
+		case playerAttacked:
+			return acted()
+		case playerCombatUnwired:
+			return drop(ReasonPlayerOption)
+		default:
+			return noAction()
+		}
 	default:
 		return drop(playerOptionReason(msg.Option))
 	}
+}
+
+// playerPluginOption ports the options 4-8 branch of
+// executeClientOption (PlayerOptionPacketListener.ts:30-39):
+// the shared gates, the plane check, the route intercept,
+// then walk to the target and emit onPlayerOption on
+// arrival. An unwired lookup or emit seam drops named.
+func playerPluginOption(p *game.Player, msg protocol.PlayerOption, deps Deps) playerRouteResult {
+	if !playerReady(p) || hitpoints(p) <= 0 || tradeBusy(p) {
+		return playerRefused
+	}
+	if deps.Players == nil || deps.PlayerHooks.EmitPlayerOption == nil {
+		return playerCombatUnwired
+	}
+	target := deps.Players.Find(msg.Index)
+	if target == nil || target == p || target.Skills() == nil ||
+		target.Skills().CurrentLevel(game.SkillHitpoints) <= 0 {
+		return playerRefused
+	}
+	if target.Location().Z != p.Location().Z {
+		return playerRefused
+	}
+	if deps.PlayerHooks.EmitOptionRoute != nil {
+		route := &PlayerOptionRouteEvent{Player: p, Target: target, Option: msg.Option}
+		if deps.PlayerHooks.EmitOptionRoute(route) || route.Handled {
+			return playerRefused
+		}
+	}
+	q := p.MovementQueue()
+	if q == nil {
+		return playerRefused
+	}
+	option := msg.Option
+	q.WalkToEntity(game.PlayerTarget(target), func() {
+		deps.PlayerHooks.EmitPlayerOption(&PlayerOptionEvent{Player: p, Target: target, Option: option})
+	})
+	return playerAttacked
 }
 
 // playerAttack ports the option-1 branch of executeClientOption

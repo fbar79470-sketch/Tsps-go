@@ -44,11 +44,10 @@ import (
 // one); the coordinator wires RefusesWhileBusy and
 // EmitInterfaceActionClick into the listener seams.
 //
-// registerCustomInterface (PluginTypes.ts:1289-1293) stays NOT
-// STARTED: the definition is served at /api/interfaces/<groupId>
-// over the HTTP ContentApi (net/http/ContentApi.ts), and the
-// transport is WS-only. It stays in the unfired-member table in
-// hooks.go.
+// registerCustomInterface / registerContentEndpoint are ported
+// in contentapi.go (phase 88): definitions and endpoints are
+// served at /api/<resource> by Hub.ResolveContentAPI, wired into
+// the session HTTP handler.
 
 // InterfaceActionClickEvent is the payload of the
 // interface-action-click hooks. It mirrors

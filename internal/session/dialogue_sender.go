@@ -107,6 +107,12 @@ func (s *Session) SendInterfaceScript(scriptID int) {
 	s.SendPacket(protocol.EncodeWidgetRunScript(scriptID, nil, nil, nil, nil))
 }
 
+// SendWidgetScript runs a widget script with arguments
+// (PacketSender.sendInterfaceScript(scriptId, args)).
+func (s *Session) SendWidgetScript(scriptID int, args []protocol.ScriptArg) {
+	s.SendPacket(protocol.EncodeWidgetRunScript(scriptID, args, nil, nil, nil))
+}
+
 // SendInterfaceRemoval closes the player's interfaces: the full
 // PacketSender.sendInterfaceRemoval (PacketSender.ts:1011-1025),
 // delegating to the interface runtime's removeInterfaces

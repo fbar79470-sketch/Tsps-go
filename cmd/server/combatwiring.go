@@ -136,6 +136,11 @@ func InstallCombatListeners(deps *listeners.Deps, hub *plugins.Hub, players *gam
 		deps.PlayerHooks = listeners.PlayerHooks{
 			EmitOptionRoute:  playerOptionRouteAdapter(hub),
 			EmitPlayerAttack: playerAttackAdapter(hub),
+			EmitPlayerOption: func(event *listeners.PlayerOptionEvent) bool {
+				return hub.EmitPlayerOption(&plugins.PlayerOptionEvent{
+					Player: event.Player, Target: event.Target, Option: event.Option,
+				})
+			},
 		}
 		// Set the field, never the struct: StartDialogue and
 		// EmitOperated were installed by

@@ -90,3 +90,13 @@ func (r *hookRegistry) snapshotItemDropPolicy() []hookEntry[*ItemDropEvent] {
 	defer r.mu.RUnlock()
 	return append([]hookEntry[*ItemDropEvent](nil), r.itemDropPolicy...)
 }
+
+// EmitItemDropPolicy runs the drop-policy hooks for a
+// plugin (PluginManager.emitItemDropPolicy), DestroyItem's
+// confirmation re-run.
+func (a *Api) EmitItemDropPolicy(event *ItemDropEvent) bool {
+	if a == nil || a.hub == nil {
+		return false
+	}
+	return a.hub.EmitItemDropPolicy(event)
+}

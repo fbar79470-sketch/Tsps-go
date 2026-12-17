@@ -410,8 +410,13 @@ func (s *Session) IsWorldMapOpen() bool {
 // location (TS resolves the boat world tile aboard a
 // boat; Go callers pass the player's tile — see gap 51).
 func (s *Session) SendWorldMapPosition(loc game.Location) {
+	packed := packWorldMapCoord(loc.X, loc.Y, loc.Z)
+	s.mu.Lock()
+	s.worldMapPacked = packed
+	s.worldMapSent = true
+	s.mu.Unlock()
 	s.SendInterfaceScriptArgs(worldMapPositionScript,
-		[]int{packWorldMapCoord(loc.X, loc.Y, loc.Z), -1, -1})
+		[]int{packed, -1, -1})
 }
 
 // ToggleWorldMap opens the world map, or closes it when

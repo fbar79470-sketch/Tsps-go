@@ -44,7 +44,16 @@ import (
 // synchronously during the upgrade. The handler sends the welcome
 // packet, starts the idle/pending-login checks, and runs the read loop
 // until the connection closes or errors, then cleans up.
-func NewHandler(newConn func(Channel) *Connection, gateway *GatewayTarget) http.Handler {
+// ContentResolver answers one ContentApi request
+// (ContentApi.resolve): status, body, and headers, or
+// ok=false when the URL is not the content API's.
+type ContentResolver func(method, rawURL, ifNoneMatch string) (status int, body string, headers map[string]string, ok bool)
+
+func NewHandler(newConn func(Channel) *Connection, gateway *GatewayTarget, content ...ContentResolver) http.Handler {
+	var resolveContent ContentResolver
+	if len(content) > 0 {
+		resolveContent = content[0]
+	}
 	upgrader := websocket.Upgrader{
 		EnableCompression: false,
 		CheckOrigin:       func(r *http.Request) bool { return true },
@@ -56,6 +65,22 @@ func NewHandler(newConn func(Channel) *Connection, gateway *GatewayTarget) http.
 				if contentType, body, ok := gateway.Resolve(r.URL.EscapedPath()); ok {
 					w.Header().Set("Content-Type", contentType)
 					_, _ = w.Write(body)
+					return
+				}
+			}
+			if resolveContent != nil {
+				rawURL := r.URL.EscapedPath()
+				if r.URL.RawQuery != "" {
+					rawURL += "?" + r.URL.RawQuery
+				}
+				if status, body, headers, ok := resolveContent(r.Method, rawURL, r.Header.Get("If-None-Match")); ok {
+					for key, value := range headers {
+						w.Header().Set(key, value)
+					}
+					w.WriteHeader(status)
+					if r.Method != http.MethodHead {
+						_, _ = w.Write([]byte(body))
+					}
 					return
 				}
 			}

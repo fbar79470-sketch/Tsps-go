@@ -549,6 +549,12 @@ func buildServer(opts Options) (*Server, error) {
 	}
 	game.TeleportRightsSource = rightsID
 	interfaces.SetRightsSource(rightsID)
+	// Phase 88 batch 2/3 interface seams (see
+	// interfaceswiring.go): online players, members/XP
+	// world facts, wilderness levels, shop/save/profile/
+	// display-name/mute/offline-channel sources, boat
+	// position, and the /api/world-info payload.
+	installInterfacesWiring(hub, world, worldDef, wilderness, shops, coordinator, saves, displayNames, punishment)
 	adapter.commands = wireCommandRegistry(hub, func(p *game.Player, msg string) { p.SendMessage(msg) }, rightsID)
 	adapter.punishment = punishment
 	adapter.examine = storeExamineSource{store: store}
@@ -798,7 +804,18 @@ func buildServer(opts Options) (*Server, error) {
 		// setWorldType equivalent; world.json has no
 		// type/flags/activity key).
 		s.Port(opts.Port), s.revision, worldDef.MembersWorld, 0, "", s.logger,
-	))
+	), func(method, rawURL, ifNoneMatch string) (int, string, map[string]string, bool) {
+		// ContentApi (/api/*): custom interfaces and content
+		// endpoints registered by plugins (Phase 88).
+		if hub == nil {
+			return 0, "", nil, false
+		}
+		response := hub.ResolveContentAPI(method, rawURL, ifNoneMatch)
+		if response == nil {
+			return 0, "", nil, false
+		}
+		return response.Status, response.Body, response.Headers, true
+	})
 	return s, nil
 }
 

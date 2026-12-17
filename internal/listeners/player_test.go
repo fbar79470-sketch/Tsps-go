@@ -245,37 +245,36 @@ func TestPlayerOptionRouteIntercept(t *testing.T) {
 }
 
 func TestPlayerOptionOtherOptionsDrop(t *testing.T) {
-	// Options 3-8 drop with their own reasons, without
-	// touching the seams or queuing movement — including
-	// with a nil player, where the pure-drop reason is kept.
-	// Option 2 is implemented (trade.go); its routing is
-	// pinned by the trade tests.
-	want := map[int]DropReason{
-		3: ReasonFollowPlayer,
-		4: ReasonPlayerOption,
-		5: ReasonPlayerOption,
-		6: ReasonPlayerOption,
-		7: ReasonPlayerOption,
-		8: ReasonPlayerOption,
+	// Option 3 (follow) drops with its reason, including
+	// with a nil player. Options 4-8 are implemented
+	// (phase 88): with no EmitPlayerOption seam wired they
+	// drop ReasonPlayerOption; a nil player drops
+	// ReasonNoPlayer.
+	p := testPlayer()
+	deps := playerTestDeps(otherPlayer(), PlayerHooks{
+		EmitOptionRoute: func(*PlayerOptionRouteEvent) bool {
+			t.Error("option 3: route event must not fire")
+			return false
+		},
+	}, func(*game.Player, *game.Mobile) { t.Error("option 3: seam must not run") })
+	msg := protocol.PlayerOption{Index: 7, Option: 3}
+	if got := routePlayerOutcome(p, msg, deps); got.Reason != ReasonFollowPlayer {
+		t.Fatalf("option 3 = %+v, want %q", got, ReasonFollowPlayer)
 	}
-	for option, reason := range want {
+	if got := routePlayerOutcome(nil, msg, deps); got.Reason != ReasonFollowPlayer {
+		t.Fatalf("option 3 nil player = %+v, want %q", got, ReasonFollowPlayer)
+	}
+	for option := 4; option <= 8; option++ {
 		p := testPlayer()
-		deps := playerTestDeps(otherPlayer(), PlayerHooks{
-			EmitOptionRoute: func(*PlayerOptionRouteEvent) bool {
-				t.Errorf("option %d: route event must not fire", option)
-				return false
-			},
-			EmitPlayerAttack: func(*PlayerAttackEvent) { t.Errorf("option %d: attack emit must not fire", option) },
-		}, func(*game.Player, *game.Mobile) { t.Errorf("option %d: seam must not run", option) })
+		deps := playerTestDeps(otherPlayer(), PlayerHooks{}, func(*game.Player, *game.Mobile) {
+			t.Errorf("option %d: combat seam must not run", option)
+		})
 		msg := protocol.PlayerOption{Index: 7, Option: option}
-		if got := routePlayerOutcome(p, msg, deps); got.Reason != reason {
-			t.Fatalf("option %d = %+v, want %q", option, got, reason)
+		if got := routePlayerOutcome(p, msg, deps); got.Reason != ReasonPlayerOption {
+			t.Fatalf("option %d unwired emit = %+v, want %q", option, got, ReasonPlayerOption)
 		}
-		if p.MovementQueue().WalkToPending() {
-			t.Fatalf("option %d: must not queue a walk-to", option)
-		}
-		if got := routePlayerOutcome(nil, msg, deps); got.Reason != reason {
-			t.Fatalf("option %d nil player = %+v, want %q", option, got, reason)
+		if got := routePlayerOutcome(nil, msg, deps); got.Reason != ReasonNoPlayer {
+			t.Fatalf("option %d nil player = %+v, want %q", option, got, ReasonNoPlayer)
 		}
 	}
 }

@@ -251,6 +251,17 @@ func KeepValue(item Item, src deathValueSource) int {
 	return int(math.Floor(float64(value) * 0.6))
 }
 
+// KeepValueFor is KeepValue against the player's own item
+// definitions (PlayerDeathTask.keepValue(item) read its
+// definition directly); ItemsKeptOnDeath's risk sum.
+func KeepValueFor(player *Player, item Item) int {
+	if player == nil {
+		return 0
+	}
+	src, _ := player.ItemDefinitions().(deathValueSource)
+	return KeepValue(item, src)
+}
+
 // AmountToKeep is PlayerDeathTask.getAmountToKeep: a red skull
 // keeps 0; a skull keeps 0; otherwise 3, plus 1 with Protect
 // Item (max Prayer level >= its requirement AND current Prayer

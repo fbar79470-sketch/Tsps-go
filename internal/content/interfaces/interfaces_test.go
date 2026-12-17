@@ -30,6 +30,33 @@ type fakeSender struct {
 	typed      []typedMessage
 	runEnergy  int
 	chatClosed int
+	// Batch 2/3 sends.
+	contentData   []contentCall
+	tabs          []int
+	playerOpts    []playerOptCall
+	cleared       []int
+	amountTitle   string
+	inputTitle    string
+	chatbox       int
+	subOpen       map[int]bool
+	ifaceOpens    []int
+	display       map[int]bool
+	worldMap      bool
+	mapPos        int
+	sounds        [][3]int
+	itemsOn       [][3]int
+	widgetScripts []int
+}
+
+type contentCall struct {
+	source   string
+	datasets []protocol.ContentDataset
+}
+
+type playerOptCall struct {
+	slot     int
+	option   string
+	priority bool
 }
 
 type scriptCall struct {
@@ -76,6 +103,53 @@ func (s *fakeSender) CloseSubInterface(target int) { s.subCloses = append(s.subC
 func (s *fakeSender) SendCameraShake(slot, random, sine, freq int) {
 	s.shakes = append(s.shakes, [4]int{slot, random, sine, freq})
 }
+func (s *fakeSender) SendContentData(source string, datasets []protocol.ContentDataset) {
+	s.contentData = append(s.contentData, contentCall{source, datasets})
+}
+func (s *fakeSender) SendTab(id int) { s.tabs = append(s.tabs, id) }
+func (s *fakeSender) SendPlayerOption(slot int, option string, priority bool) {
+	s.playerOpts = append(s.playerOpts, playerOptCall{slot, option, priority})
+}
+func (s *fakeSender) ClearItemOnInterface(uid int)       { s.cleared = append(s.cleared, uid) }
+func (s *fakeSender) SendEnterAmountPrompt(title string) { s.amountTitle = title }
+func (s *fakeSender) SendEnterInputPrompt(title string)  { s.inputTitle = title }
+func (s *fakeSender) SendChatboxInterface(groupID int, unclamp bool) {
+	s.chatbox = groupID
+	if s.subOpen == nil {
+		s.subOpen = map[int]bool{}
+	}
+	s.subOpen[groupID] = true
+}
+func (s *fakeSender) IsChatboxInterface(groupID int) bool { return s.chatbox == groupID }
+func (s *fakeSender) IsSubInterfaceOpen(groupID int) bool { return s.subOpen[groupID] }
+func (s *fakeSender) SendInterface(groupID int) {
+	s.ifaceOpens = append(s.ifaceOpens, groupID)
+	if s.subOpen == nil {
+		s.subOpen = map[int]bool{}
+	}
+	s.subOpen[groupID] = true
+}
+func (s *fakeSender) SendInterfaceDisplayState(uid int, hidden bool) {
+	if s.display == nil {
+		s.display = map[int]bool{}
+	}
+	s.display[uid] = hidden
+}
+func (s *fakeSender) IsWorldMapOpen() bool     { return s.worldMap }
+func (s *fakeSender) GetWorldMapPosition() int { return s.mapPos }
+func (s *fakeSender) SendWorldMapPosition(loc game.Location) {
+	s.mapPos = packMapCoord(loc)
+}
+func (s *fakeSender) SendSound(soundID, volume, delay int) {
+	s.sounds = append(s.sounds, [3]int{soundID, volume, delay})
+}
+func (s *fakeSender) SendItemOnInterfaces(uid, itemID, amount int) {
+	s.itemsOn = append(s.itemsOn, [3]int{uid, itemID, amount})
+}
+func (s *fakeSender) SendWidgetScript(scriptID int, args []protocol.ScriptArg) {
+	s.widgetScripts = append(s.widgetScripts, scriptID)
+}
+func (s *fakeSender) WithChatboxOwner(owner any, present func()) { present() }
 
 func testPlayer() (*game.Player, *fakeSender) {
 	p := game.NewPlayer("testplayer", game.Location{X: 3222, Y: 3218, Z: 0})
@@ -84,8 +158,8 @@ func testPlayer() (*game.Player, *fakeSender) {
 	return p, sess
 }
 
-// testHub loads every batch-1 plugin (plus a Wilderness stub
-// for WelcomeScreen's dependency) and binds shared state.
+// testHub loads every batch-1/2/3 plugin (plus a Wilderness
+// stub for WelcomeScreen's dependency) and binds shared state.
 func testHub(t *testing.T) *plugins.Hub {
 	t.Helper()
 	list := append([]plugins.Plugin{{
@@ -93,8 +167,8 @@ func testHub(t *testing.T) *plugins.Hub {
 	}}, Plugins()...)
 	hub := plugins.NewHub(list, plugins.HubOptions{})
 	hub.Load()
-	if got := len(hub.Loaded()); got != 25 {
-		t.Fatalf("loaded %d plugins, want 25: %v", got, hub.Loaded())
+	if got := len(hub.Loaded()); got != 42 {
+		t.Fatalf("loaded %d plugins, want 42: %v", got, hub.Loaded())
 	}
 	return hub
 }
@@ -112,6 +186,11 @@ func TestPluginsLoad(t *testing.T) {
 		"Vengeance Timer", "LootTracker", "CameraShake", "AcceptAid",
 		"RunAutoEnable", "TabFilters", "Notifications", "WelcomeScreen",
 		"Buff Bar Start", "SkillGuide", "ValueWarnings", "ScreenHighlight",
+		"BankPin", "Commands", "Grouping", "FriendsList", "SetSkillLevel",
+		"WorldMapPosition", "Hitpoints XP Rate", "World Map Players",
+		"SideChannels", "ReportAbuse", "ItemsKeptOnDeath", "DestroyItem",
+		"MinigameTeleports", "ActivityAdviser", "TeleportInterface",
+		"Teleports", "SkillLevelUp",
 	} {
 		if !names[want] {
 			t.Errorf("plugin %s not loaded", want)
@@ -140,7 +219,9 @@ func TestWasdCameraLogin(t *testing.T) {
 	hub := testHub(t)
 	p, sess := testPlayer()
 	hub.EmitPlayerLogin(&plugins.PlayerLoginEvent{Player: p, Username: p.Username})
-	if len(sess.packets) != 1 {
+	// Wasd camera plugin message + ReportAbuse's login
+	// player-option packet (batch 3).
+	if len(sess.packets) < 1 {
 		t.Fatalf("packets = %d, want the wasd-camera plugin message", len(sess.packets))
 	}
 }

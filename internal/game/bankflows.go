@@ -191,6 +191,18 @@ func SetCanBankItemGate(gate func(p *Player, item Item, quiet bool) *bool) {
 	CanBankItemGate = gate
 }
 
+// CanBankGate answers the emitCanBank gate
+// (PluginManager.ts:1510-1522): nil is no opinion (banking
+// proceeds), false refuses. The coordinator installs the
+// hub's EmitCanBank here (cmd/server); BankPin is its
+// consumer. Source names who asks ("open" for Bank.open).
+var CanBankGate func(p *Player, source string) *bool
+
+// SetCanBankGate installs the emitCanBank gate.
+func SetCanBankGate(gate func(p *Player, source string) *bool) {
+	CanBankGate = gate
+}
+
 // canBankItem reports whether the gate allows depositing
 // the item (emitCanBankItem(...) === false refuses).
 func canBankItem(p *Player, item Item) bool {
@@ -299,8 +311,13 @@ func bankOpen(p *Player, tab int) {
 	if p == nil {
 		return
 	}
-	// emitCanBank gate (PIN hook): no plugin answers it in
-	// Go, so the open proceeds (see the file header).
+	// emitCanBank gate (Bank.ts:1355-1358): a false answer
+	// (the PIN hook) leaves the bank closed.
+	if CanBankGate != nil {
+		if answer := CanBankGate(p, "open"); answer != nil && !*answer {
+			return
+		}
+	}
 	opening := !BankIsOpen(p)
 	if opening {
 		BankSetNoteWithdrawal(p, false)

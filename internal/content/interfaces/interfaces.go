@@ -12,6 +12,7 @@ import (
 	"tsps-go/internal/cache"
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
+	"tsps-go/internal/protocol"
 )
 
 // sender is the session surface these plugins send through
@@ -30,6 +31,24 @@ type sender interface {
 	SendJingle(id, delay int)
 	SendCameraShake(slot, randomAmplitude, sineAmplitude, sineFrequency int)
 	SendPacket(packet []byte)
+	// Batch 2/3 sends (Phase 88).
+	SendContentData(source string, datasets []protocol.ContentDataset)
+	SendTab(id int)
+	SendPlayerOption(slot int, option string, priority bool)
+	ClearItemOnInterface(uid int)
+	SendEnterAmountPrompt(title string)
+	SendEnterInputPrompt(title string)
+	SendChatboxInterface(groupID int, unclamp bool)
+	IsChatboxInterface(groupID int) bool
+	IsSubInterfaceOpen(groupID int) bool
+	SendInterface(groupID int)
+	SendInterfaceDisplayState(uid int, hidden bool)
+	IsWorldMapOpen() bool
+	GetWorldMapPosition() int
+	SendWorldMapPosition(loc game.Location)
+	SendSound(soundID, volume, delay int)
+	SendItemOnInterfaces(uid, itemID, amount int)
+	SendWidgetScript(scriptID int, args []protocol.ScriptArg)
 }
 
 func senderOf(p *game.Player) sender {
@@ -92,6 +111,25 @@ type state struct {
 	worldLabel string
 	wilderness func(game.Location) bool
 	rights     func(*game.Player) int
+
+	// Batch 2/3 injected sources (seams.go).
+	onlinePlayers          func() []*game.Player
+	membersWorld           bool
+	xpMultiplier           float64
+	boatTile               func(*game.Player) (game.Location, bool)
+	boatAfterTick          func(func())
+	worldMapPositionLoaded bool
+	wildernessLevel        func(game.Location) int
+	wildernessMulti        func(game.Location) bool
+	defaultLocation        *game.Location
+	presetsEnabled         func() bool
+	profileOf              func(*game.Player) string
+	displayNames           *displayNameSource
+	muted                  func(*game.Player) bool
+	shopOpener             func(*game.Player, int)
+	saveRequester          func(*game.Player, string)
+	offlineProfile         func(string) (OfflineChannelProfile, bool)
+	blockedWord            func(string) bool
 
 	poisonStates    map[*game.Player][2]int
 	freezeStates    map[*game.Player]freezeState
@@ -267,7 +305,10 @@ func promptNumber(p *game.Player, prompt string, execute func(amount int), cance
 	s.SendClientScript(enterAmountScript, game.ClientScriptString(prompt))
 }
 
-// Plugins lists every batch-1 plugin in upstream file order.
+// Plugins lists every batch-1/2/3 plugin in upstream file
+// order (batch 3 appends in its own files' order below).
+// DuelStaking is skipped: DuelArena is unported. VoiceChat
+// is skipped: disabled upstream (enabled: false).
 func Plugins() []plugins.Plugin {
 	return []plugins.Plugin{
 		IgnoreListPlugin, TradingPlugin, WasdCameraPlugin,
@@ -279,6 +320,14 @@ func Plugins() []plugins.Plugin {
 		TabFiltersPlugin, NotificationsPlugin, WelcomeScreenPlugin,
 		BuffBarStartPlugin, SkillGuidePlugin, ValueWarningsPlugin,
 		ScreenHighlightPlugin,
+		// Batch 2.
+		BankPinPlugin, CommandsPlugin, GroupingPlugin,
+		FriendsListPlugin, SetSkillLevelPlugin, WorldMapPositionPlugin,
+		HitpointsXpRatePlugin, WorldMapPlayersPlugin,
+		// Batch 3.
+		SideChannelsPlugin, ReportAbusePlugin, ItemsKeptOnDeathPlugin,
+		DestroyItemPlugin, MinigameTeleportsPlugin, ActivityAdviserPlugin,
+		TeleportInterfacePlugin, TeleportsPlugin, SkillLevelUpPlugin,
 	}
 }
 
