@@ -9961,6 +9961,43 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     re-verified). Not deployed, not pushed (parent
     pushes/archives). Next: Phase 90 Grand Exchange,
     Phase 91 God Wars.
+85. Phase 90 (Grand Exchange, PHASE90_PLAN.md census:
+    GrandExchange.plugin.js 1,501 + Prices 69 + Sets 166
+    lines, market data 4,539 entries and 5 price lists
+    transcribed with hashes recorded, no verbatim
+    import): internal/content/grandexchange ports the
+    full system — ge_offers 465/side 467 offer setup
+    (buy/sell, search, quantity/price controls, fee
+    popup), simulated fills (volume/price-distance
+    delay, passive side may never fill, config
+    GrandExchange:maxTradeDelay), fill-price refund,
+    2% tax cap 5M with exempt list, buy limits 4h
+    counted at fill with pending reservation, 8/3
+    slots, free-world members-item refusal, 10x price
+    warnings, coins+platinum payment inventory-then-
+    bank with change rules and preset/one-stack
+    refusals, collection box 402 (per-part note/item/
+    bank, collect-all, abort), history 383 (40 entries,
+    repeat buy), clerk/booth/banker entry + reminder
+    toggle + login reminder, bank-pin guard, can-open/
+    offer-confirmed/offer-collected events, item sets
+    451/430 (enums 1033/1034), pricing experts 237,
+    /api/item-prices. Offers/limits/history persist in
+    the TS attribute shape. Content 124 -> 125 of 577;
+    quests unchanged 68/193. Gaps: pre-adjustable-price
+    saves lose the guide fallback in market varps at
+    batch-2 call sites (placed offers carry price);
+    BankGetTabForItem tab-0 fallback vs TS -1 adapted
+    in bank-payment change logic; config-max delay
+    path unit-untested. Verified: build/vet/gofmt
+    clean, CGO-free clean, race clean grandexchange,
+    one full serialized suite 79 packages, 6,287
+    top-level + 1,342 subtests pass, 0 fail after
+    plugin-list test fix (log
+    ~/workspace/phase90-tests.log; initial run 6,284
+    pass + 3 stale plugin-list assertions, fixed and
+    re-run in full). Not deployed, not pushed (parent
+    pushes/archives). Next: Phase 91 God Wars.
 
 ## Next modules, in priority order
 
