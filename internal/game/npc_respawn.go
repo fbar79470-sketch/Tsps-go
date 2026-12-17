@@ -272,7 +272,37 @@ func (n *NPC) SetSkipDefaultRespawn(skip bool) { n.skipDefaultRespawn = skip }
 // death handling. With no scheduler installed (see
 // SetNpcRespawnScheduler), no respawn is scheduled.
 func (n *NPC) BeginRespawn() {
-	n.BeginRespawnWithTicks(n.Definition().Respawn())
+	ticks := n.Definition().Respawn()
+	if override, ok := npcRespawnOverrides[n.ID]; ok {
+		ticks = override
+	}
+	n.BeginRespawnWithTicks(ticks)
+}
+
+// npcRespawnOverrides is the per-id respawn override registry:
+// the Go form of NpcDefinition.forId(id).setRespawn(ticks),
+// which content calls at startup for bosses whose respawn the
+// definition data does not carry (God Wars generals and
+// bodyguards, 150 ticks). Registered once at boot, read on the
+// tick goroutine; deliberately unsynchronized like the other
+// coordinator-installed wiring in this package.
+var npcRespawnOverrides = map[int]int{}
+
+// SetNpcRespawnTicks overrides the respawn delay for every NPC
+// of the given id (NpcDefinition.setRespawn). A non-positive
+// delay disables the respawn, as in TS.
+func SetNpcRespawnTicks(npcID, ticks int) {
+	npcRespawnOverrides[npcID] = ticks
+}
+
+// NpcRespawnTicks answers the effective respawn delay for an
+// NPC id: the override when one is registered, else -1 (the
+// definition's own delay applies).
+func NpcRespawnTicks(npcID int) int {
+	if ticks, ok := npcRespawnOverrides[npcID]; ok {
+		return ticks
+	}
+	return -1
 }
 
 // BeginRespawnWithTicks schedules this NPC's respawn after

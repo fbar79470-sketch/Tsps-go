@@ -280,6 +280,41 @@ func RollHitDamage(attacker, victim *Mobile, t CombatType, bypassProtectionPraye
 	return hitDamage
 }
 
+// ApplyStyleDamage is CombatFactory.applyStyleDamage: applies
+// an explicit per-style max hit to an incoming hit. NPC
+// definitions carry a single max hit, so a boss whose styles
+// cap differently passes the cap for the style it rolled; the
+// bounds ride as flat bonuses so the exact integer max
+// survives the damage-range floor. Protection prayers still
+// reduce the result when the hit is queued unless
+// bypassProtectionPrayer is set. Damage is capped to the
+// target's current hitpoints. An inaccurate or splat-less hit
+// is left alone.
+func ApplyStyleDamage(hit *PendingHit, maxHit, minHit int, bypassProtectionPrayer bool) {
+	if hit == nil || !hit.IsAccurate() || len(hit.Hits()) == 0 {
+		return
+	}
+	attacker := hit.Attacker()
+	target := hit.Target()
+	if bypassProtectionPrayer {
+		hit.MarkProtectionBypassed()
+	}
+	zero := 0.0
+	minBonus := max(0, minHit)
+	maxBonus := max(0, maxHit)
+	applyDefences := false
+	rolled := GetHitDamage(attacker, target, hit.CombatType(), bypassProtectionPrayer,
+		&SpecialDamageBounds{
+			MinimumMultiplier: &zero,
+			MaximumMultiplier: &zero,
+			MinimumBonus:      &minBonus,
+			MaximumBonus:      &maxBonus,
+		}, true, &applyDefences)
+	hp := combatantFor(target).Hitpoints()
+	hit.Hits()[0].SetDamage(max(0, min(rolled.Damage(), hp)))
+	hit.UpdateTotalDamage()
+}
+
 // ApplyIncomingHitDamage is CombatFactory.applyIncomingHitDamage:
 // the Elysian spirit shield (70% chance, x0.75, shield slot,
 // id 12817; the graphic is skipped) plus the plugin
