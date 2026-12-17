@@ -14,8 +14,9 @@ import (
 // Workshop I (elemental shield), Heroes' Quest
 // (dragon battleaxe and mace) and The Fremennik Trials
 // (the Fremennik helms, blade, shield and armour sets)
-// and Recruitment Drive (initiate sallet, hauberk and
-// cuisse) — because upstream fails open for
+// Recruitment Drive (initiate sallet, hauberk and
+// cuisse) and Wanted! (white knight armour) — because
+// upstream fails open for
 // a quest the server does not have, so the remaining rows
 // arrive with their quests. The refusal is live OSRS's
 // two lines; pluginConfig quests:equipment-requirements
@@ -52,6 +53,11 @@ var equipmentRequirements = func() map[int]equipmentRequirement {
 		}},
 		{"recruitment_drive", "Recruitment Drive", []int{
 			5574, 5575, 5576,
+		}},
+		{"wanted", "Wanted!", []int{
+			6609, 6589, 6587, 6591, 6593, 6595, 6597, 6599,
+			6607, 6601, 6603, 6611, 6605, 6613, 6619, 6615,
+			6623, 6629, 6633, 6621, 6617, 6625, 6627, 6631,
 		}},
 	}
 	out := make(map[int]equipmentRequirement)

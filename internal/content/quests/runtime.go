@@ -375,6 +375,8 @@ type runtime struct {
 	lostCity         *lostCity
 	inAid            *inAidOfTheMyreque
 	recruitment      *recruitmentDrive
+	lostTribe        *lostTribe
+	wanted           *wanted
 	priestInPeril    *priestInPeril
 	waterfallQuest   *waterfallQuest
 	digSite          *digSite
