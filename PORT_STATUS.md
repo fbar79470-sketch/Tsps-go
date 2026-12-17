@@ -9999,6 +9999,70 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     re-run in full). Not deployed, not pushed (parent
     pushes/archives). Next: Phase 91 God Wars.
 
+86. Phase 91 (God Wars Dungeon + WildernessGodWarsBoulder,
+    PHASE91_PLAN.md census: GodWars.plugin.js 33 +
+    godwars/{Common 207, Dungeon 335, Chambers 335,
+    Crossings 171, Combat 170, Bandos 51, Armadyl 47,
+    Saradomin 44, Zamorak 71, Keys 73, Rules 60} +
+    WildernessGodWarsBoulder 51 lines, godwars.json
+    transcribed into Go tables with SHA-256 recorded,
+    no verbatim import): internal/content/godwars
+    ports the dungeon area (multi, overlay 406,
+    essence per follower kill cap 4000 incl. Zaros row
+    varbit 13080, aggression unless god item worn,
+    generals/bodyguards always, shared-chamber reset
+    when empty, rivalries emit, respawn 150 ticks via
+    new per-id override), entrance (boulder/crack 60
+    Agility with fade/crawl timing/hole rope/rope up,
+    Troll Stronghold stage>=20 gate), crossings
+    (Bandos gong 70 Str+hammer, Armadyl grapple 70
+    Ranged, Saradomin ropes 70 Agility, Zamorak swim
+    70 HP + prayer drain) over a new exported agility
+    ObstacleRunner facade, chambers (door 40 essence
+    before ecumenical key, Peek, private instance
+    150k coins via TemplatedInstanceArea with chamber
+    spawns from the definition store, altars pray
+    +1/god item 10min cooldown / teleport out, login
+    recovery), generals+bodyguards captured-spec
+    combat (Graardor slam room 15-35 1/3 + smash 60;
+    Kree'arra tornado 69/blast 21 accuracyAs ranged
+    room; Zilyana strike 27/light 10-20; K'ril swipe
+    46/flames 10-30/special vs Protect Melee 1/9
+    35-49 through prayer always hits + half prayer
+    drain; bodyguard singles) over new
+    game.ApplyStyleDamage, Armadyl melee denial
+    (halberd/salamander only), engage-on-sight +
+    combat:no-retreat, ecumenical key drops in
+    Wilderness GWD (1/60, CA-tier and diary-limit
+    queries), ::essence admin command,
+    godwars:god-items + godwars:kill emits, kills
+    varps + boss kill count, login sync (11708=1,
+    ropes, kills, overlay), wilderness boulder (60
+    Strength, 5.5 XP going in, one move a tick).
+    Content 125 -> 127 of 577 (GodWars +
+    WildernessGodWarsBoulder); quests unchanged
+    68/193. Gaps/residuals, fail-closed: Nex/Ancient
+    Prison unported (ancient essence row only);
+    NpcRivalries unported (emit unheard); Ironman
+    unported (occupied-chamber refusal never fires);
+    Combat Achievements unported (key rate stays
+    1/60); Wilderness diary unported (key limit stays
+    3); allowSummonPet=false has no Go pet seam;
+    applyPrayerDrainModifiers absent (K'ril drains
+    unmodified half); private NPC unique keys cannot
+    pass Api.SpawnNpc; entrance boulder smartMove
+    approximated by instant move. Verified:
+    build/vet/gofmt clean, CGO-free clean, race clean
+    godwars+agility (game targeted respawn race
+    clean), one full serialized suite 80 packages,
+    6,301 top-level + 1,342 subtests pass, 0 fail
+    (log ~/workspace/phase91-tests.log). Not
+    deployed, not pushed (parent pushes/archives).
+    Next candidates: Nex (separate plugin),
+    NpcRivalries, Ironman, Combat Achievements,
+    Wilderness diary, PlayerBots/Duel Arena/diaries/
+    fairy rings per Tyler's pick.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
