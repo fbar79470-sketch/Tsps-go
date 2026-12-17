@@ -37,6 +37,7 @@ import (
 	_ "tsps-go/internal/content/fletching"
 	_ "tsps-go/internal/content/gnomegliders"
 	_ "tsps-go/internal/content/gracefuloutfit"
+	_ "tsps-go/internal/content/grandexchange"
 	_ "tsps-go/internal/content/grandtreedoors"
 	_ "tsps-go/internal/content/greegrees"
 	_ "tsps-go/internal/content/herblore"
@@ -212,6 +213,10 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// SkillCapes (Phase 89): cache definitions for gameval,
 	// worn-submenu and item-name lookups.
 	installSkillCapesTables(defs)
+	// Grand Exchange (Phase 90): cache definitions for
+	// validItem / isMembers / item-set enums, and the
+	// members-world flag for offer slots.
+	installGrandExchangeTables(worldDef, defs)
 	hub.Load()
 	return hub, nil
 }

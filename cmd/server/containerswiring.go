@@ -125,6 +125,14 @@ func (s storeItemDefinitions) ItemGrandExchangeValue(id int) int {
 	return s.store.Item(id).GrandExchangeValue()
 }
 
+// ItemGrandExchangeSellValue returns the guide sell quote,
+// falling back to the buy quote (getGrandExchangeSellValue,
+// ItemDefinition.ts). The GrandExchange units read it
+// through their optional sellValueSource capability.
+func (s storeItemDefinitions) ItemGrandExchangeSellValue(id int) int {
+	return s.store.Item(id).GrandExchangeSellValue()
+}
+
 // ItemHighAlchValue returns the high alchemy value
 // (getHighAlchValue, ItemDefinition.ts:208-210).
 func (s storeItemDefinitions) ItemHighAlchValue(id int) int { return s.store.Item(id).HighAlchValue() }
