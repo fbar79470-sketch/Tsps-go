@@ -2,8 +2,8 @@
 // (QuestRuntime.js + QuestList.QuestRuntime.js +
 // Quests.plugin.js registration mechanics), the ::quest
 // admin command, and the ported quests — Doric's Quest
-// first; sixty-four registered in phase 87 batch 2
-// (sixty-three completable + Learning the Ropes inert until
+// first; sixty-eight registered in phase 87 batch 3
+// (sixty-seven completable + Learning the Ropes inert until
 // Tutorial Island exists). The runtime answers the
 // three quest queries (quest:is-complete / is-started
 // / get-stage) for
@@ -86,13 +86,20 @@ func SetMembersWorld(members bool) {
 	shared.membersWorld = members
 }
 
+// SetClippingSource installs the tile clipping reader
+// (RegionManager.getClipping). cmd/server calls it at
+// world build; nil reads every tile as open.
+func SetClippingSource(fn func(x, y, z int) int32) {
+	shared.clipping = fn
+}
+
 // Plugin is the registered Quests plugin value.
 var Plugin = shared.plugin()
 
 func (rt *runtime) plugin() plugins.Plugin {
 	return plugins.Plugin{
 		Name:        "Quests",
-		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest, Cook's Assistant, Witch's Potion, Druidic Ritual, Rune Mysteries, Sheep Shearer, Vampyre Slayer, The Knight's Sword, Imp Catcher, Goblin Diplomacy, X Marks the Spot, Prince Ali Rescue, The Restless Ghost, Romeo & Juliet, Black Knights' Fortress, Ernest the Chicken, Pirate's Treasure, The Ides of Milk, The Corsair Curse, Demon Slayer, Misthalin Mystery, Dragon Slayer I, Below Ice Mountain, Tree Gnome Village, The Grand Tree, Monkey Madness I, Lost City, Priest in Peril, Waterfall Quest, The Dig Site, Temple of Ikov, Death Plateau, Troll Stronghold, The Tourist Trap, Desert Treasure I, Dwarf Cannon, Jungle Potion, Monk's Friend, Elemental Workshop I, Gertrude's Cat, Fishing Contest, Alfred Grimhand's Barcrawl, Horror from the Deep, Enter the Abyss, Merlin's Crystal, Nature Spirit, Plague City, Biohazard, In Search of the Myreque, Shilo Village, Heroes' Quest, Scorpion Catcher, The Fremennik Trials, Murder Mystery, Family Crest, Fight Arena, Clock Tower, Tribal Totem, In Aid of the Myreque, Recruitment Drive, The Lost Tribe, Wanted! and Shield of Arrav are ported, and Learning the Ropes is registered inert until Tutorial Island exists; the remaining quests arrive batch by batch.",
+		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest, Cook's Assistant, Witch's Potion, Druidic Ritual, Rune Mysteries, Sheep Shearer, Vampyre Slayer, The Knight's Sword, Imp Catcher, Goblin Diplomacy, X Marks the Spot, Prince Ali Rescue, The Restless Ghost, Romeo & Juliet, Black Knights' Fortress, Ernest the Chicken, Pirate's Treasure, The Ides of Milk, The Corsair Curse, Demon Slayer, Misthalin Mystery, Dragon Slayer I, Below Ice Mountain, Tree Gnome Village, The Grand Tree, Monkey Madness I, Lost City, Priest in Peril, Waterfall Quest, The Dig Site, Temple of Ikov, Death Plateau, Troll Stronghold, The Tourist Trap, Desert Treasure I, Dwarf Cannon, Jungle Potion, Monk's Friend, Elemental Workshop I, Gertrude's Cat, Fishing Contest, Alfred Grimhand's Barcrawl, Horror from the Deep, Enter the Abyss, Merlin's Crystal, Nature Spirit, Plague City, Biohazard, In Search of the Myreque, Shilo Village, Heroes' Quest, Scorpion Catcher, The Fremennik Trials, Murder Mystery, Family Crest, Fight Arena, Clock Tower, Tribal Totem, In Aid of the Myreque, Recruitment Drive, The Lost Tribe, Wanted!, Witch's House, Holy Grail, Sea Slug, Rag and Bone Man I and Shield of Arrav are ported, and Learning the Ropes is registered inert until Tutorial Island exists; the remaining quests arrive batch by batch.",
 		Register: func(api *plugins.Api) {
 			rt.api = api
 			rt.emit = api.EmitCustomEvent
@@ -152,6 +159,11 @@ func (rt *runtime) register(api *plugins.Api) {
 	registerBarcrawl(rt, api)
 	registerHorrorFromTheDeep(rt, api)
 	registerEnterTheAbyss(rt, api)
+	// Holy Grail registers before Merlin's Crystal, as
+	// upstream (alphabetical): the two share Arthur,
+	// Merlin and the knights, and Holy Grail defers to
+	// Merlin's Crystal while that is incomplete.
+	registerHolyGrail(rt, api)
 	registerMerlinsCrystal(rt, api)
 	registerNatureSpirit(rt, api)
 	registerPlagueCity(rt, api)
@@ -170,6 +182,9 @@ func (rt *runtime) register(api *plugins.Api) {
 	registerRecruitmentDrive(rt, api)
 	registerLostTribe(rt, api)
 	registerWanted(rt, api)
+	registerWitchsHouse(rt, api)
+	registerSeaSlug(rt, api)
+	registerRagAndBoneManI(rt, api)
 	rt.registerEquipmentGate(api)
 	// Shield of Arrav registers last among the
 	// Varrock-sharing quests, as upstream.

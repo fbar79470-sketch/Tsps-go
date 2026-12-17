@@ -84,6 +84,9 @@ func installQuestWorldSeams(world *game.World) {
 		return
 	}
 	quests.SetWorldSeams(world.NPCs().All, world.Tasks())
+	if regions := world.RegionManager(); regions != nil {
+		quests.SetClippingSource(regions.GetClipping)
+	}
 }
 
 // installQuestNameResolver installs the NPC definition

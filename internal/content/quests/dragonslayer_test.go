@@ -70,17 +70,20 @@ func TestDragonSlayerStartProgress(t *testing.T) {
 	// Scorpion Catcher), Phase 86 batch 2 (The
 	// Fremennik Trials) and Phase 86 batch 3 (Murder
 	// Mystery, Family Crest, Fight Arena, Clock Tower,
-	// Tribal Totem) between Below Ice Mountain and
-	// Shield of Arrav.
-	if registered[len(registered)-38].def.Key != "dragon_slayer_i" {
-		t.Fatalf("thirty-eighth-last registered = %s, want dragon_slayer_i",
-			registered[len(registered)-38].def.Key)
+	// Tribal Totem) and Phase 87 (In Aid of the
+	// Myreque, Recruitment Drive, The Lost Tribe,
+	// Wanted!, Witch's House, Holy Grail, Sea Slug,
+	// Rag and Bone Man I) between Below Ice Mountain
+	// and Shield of Arrav.
+	if registered[len(registered)-46].def.Key != "dragon_slayer_i" {
+		t.Fatalf("forty-sixth-last registered = %s, want dragon_slayer_i",
+			registered[len(registered)-46].def.Key)
 	}
 	for i, key := range []string{
 		"tree_gnome_village", "grand_tree", "monkey_madness_i",
 	} {
-		if got := registered[len(registered)-36+i].def.Key; got != key {
-			t.Fatalf("registered[%d from end] = %s, want %s", 36-i, got, key)
+		if got := registered[len(registered)-44+i].def.Key; got != key {
+			t.Fatalf("registered[%d from end] = %s, want %s", 44-i, got, key)
 		}
 	}
 	p, sess := newTestPlayer("dragonstart")

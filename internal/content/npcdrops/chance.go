@@ -60,6 +60,23 @@ func AskChanceRules(emit func(name string, payload any), player *game.Player, so
 	return req.Rules
 }
 
+// QuestItemEvent is the payload of "npc-drops:quest-item"
+// (NpcDrops.plugin.js:969-999): one quest-gated drop row
+// the quest plugins answer by item id. Allowed nil keeps
+// the row's normal handling; true drops a row the 1/1
+// conditional rule would skip, false suppresses one that
+// rolled. QuestKey/QuestMode carry the row's parsed
+// requirement (the TS request.requirement).
+type QuestItemEvent struct {
+	Player    *game.Player
+	NPC       *game.NPC
+	NpcID     int
+	ItemID    int
+	QuestKey  string
+	QuestMode string
+	Allowed   *bool
+}
+
 // KillChanceEvent is the payload of "npc-drops:chance"
 // (NpcDrops.plugin.js:693-697): the killer, the killed NPC
 // and its content id, the kill's source name (the NPC's

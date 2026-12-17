@@ -140,7 +140,7 @@ func (r *Roller) RollTable(table *Table, ctx KillContext) []Drop {
 	// answerers push the rules every entry rolls under.
 	fillKillContext(&ctx)
 	chance := killChanceRules(ctx)
-	verdicts := r.questVerdicts(table)
+	verdicts := r.questVerdicts(table, ctx)
 
 	var drops []Drop
 	for i := range table.Entries {
@@ -255,11 +255,14 @@ type questVerdict struct {
 	allowed  bool
 }
 
-// questVerdicts asks the QuestVerdict func once per distinct item id
-// carrying a quest requirement, over entries then tertiary
-// (NpcDrops.plugin.js:974-999). Entries without a requirement get no
-// map entry (an undefined verdict: the row rolls normally).
-func (r *Roller) questVerdicts(table *Table) map[int]questVerdict {
+// questVerdicts asks once per distinct item id carrying a quest
+// requirement, over entries then tertiary
+// (NpcDrops.plugin.js:974-999): first the kill's emit
+// ("npc-drops:quest-item", the quest plugins' answer), then the
+// QuestVerdict func when no plugin answered. Entries without a
+// requirement get no map entry (an undefined verdict: the row
+// rolls normally).
+func (r *Roller) questVerdicts(table *Table, ctx KillContext) map[int]questVerdict {
 	verdicts := make(map[int]questVerdict)
 	ask := func(e *Entry) {
 		if e.QuestKey == "" {
@@ -269,6 +272,17 @@ func (r *Roller) questVerdicts(table *Table) map[int]questVerdict {
 			return
 		}
 		verdicts[e.ItemID] = questVerdict{}
+		if ctx.Emit != nil && ctx.Player != nil {
+			request := &QuestItemEvent{
+				Player: ctx.Player, NPC: ctx.NPC, NpcID: ctx.NpcID,
+				ItemID: e.ItemID, QuestKey: e.QuestKey, QuestMode: e.QuestMode,
+			}
+			ctx.Emit("npc-drops:quest-item", request)
+			if request.Allowed != nil {
+				verdicts[e.ItemID] = questVerdict{answered: true, allowed: *request.Allowed}
+				return
+			}
+		}
 		if r.QuestVerdict == nil {
 			return
 		}

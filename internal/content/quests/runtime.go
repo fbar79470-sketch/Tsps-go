@@ -377,6 +377,10 @@ type runtime struct {
 	recruitment      *recruitmentDrive
 	lostTribe        *lostTribe
 	wanted           *wanted
+	witchsHouse      *witchsHouse
+	holyGrail        *holyGrail
+	seaSlug          *seaSlug
+	ragAndBoneManI   *ragAndBoneManI
 	priestInPeril    *priestInPeril
 	waterfallQuest   *waterfallQuest
 	digSite          *digSite
@@ -407,6 +411,12 @@ type runtime struct {
 	// (WorldDefinition.isMembersWorld()); defaults true
 	// (the TS no-world fixture path).
 	membersWorld bool
+	// clipping reads one tile's clipping mask
+	// (RegionManager.getClipping); Witch's House's Nora
+	// sight rule reads the projectile-blocked bit. Nil
+	// reads every tile as open, as getClipping does for
+	// an unloaded region.
+	clipping func(x, y, z int) int32
 
 	mu        sync.Mutex
 	loginHold map[*game.Player]bool // held -> refresh requested
