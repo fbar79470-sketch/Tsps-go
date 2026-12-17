@@ -9,8 +9,8 @@
 // plugins ask for each cape's perk.
 //
 // The quest cape is NOT part of upstream SkillCapes: it is sold
-// by the separate QuestCape plugin (plugins/quests/), which this
-// phase does not port and does not invent here.
+// by the separate QuestCape plugin (plugins/quests/), ported in
+// phase 92 inside the quests package.
 //
 // Residuals (fail-closed, PHASE89_PLAN.md): the shop masters'
 // skillcape shop copies (ids 1600-1609) have no definition

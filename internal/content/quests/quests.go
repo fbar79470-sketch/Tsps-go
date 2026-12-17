@@ -34,6 +34,9 @@ var shared = newRuntime()
 
 func init() {
 	plugins.Register(Plugin)
+	// QuestCape (phase 92) registers beside Quests, as
+	// upstream's quests/ directory holds both plugins.
+	plugins.Register(QuestCapePlugin)
 }
 
 // SetMetadata installs the cache quest table. cmd/server

@@ -48,6 +48,10 @@ type Row struct {
 	// QuestPoints is questpoints_override ?? questpoints
 	// ?? 0 (rev 242 renamed the column).
 	QuestPoints int
+	// HasSubquests is the `has_subquests` column (1 when
+	// the quest has subquest chapters; QuestCape's
+	// catalogue filter).
+	HasSubquests int
 	// StartCoord is the `startcoord` column (packed tile
 	// for Show-on-Map).
 	StartCoord        int
@@ -225,6 +229,7 @@ func LoadMetadata(defs *cache.CacheDefinitions) (*Metadata, error) {
 	endCol, hasEnd := column("endstate")
 	qpOverrideCol, hasQPOverride := column("questpoints_override")
 	qpCol, hasQP := column("questpoints")
+	subquestsCol, hasSubquests := column("has_subquests")
 	startCol, hasStart := column("startcoord")
 	mapCol, hasMap := column("mapelement")
 	canRecCol, hasCanRec := column("cr_can_recommend")
@@ -288,6 +293,9 @@ func LoadMetadata(defs *cache.CacheDefinitions) (*Metadata, error) {
 			row.QuestPoints = v
 		} else if v, ok := intAt(dbRow, qpCol, hasQP); ok {
 			row.QuestPoints = v
+		}
+		if v, ok := intAt(dbRow, subquestsCol, hasSubquests); ok {
+			row.HasSubquests = v
 		}
 		if v, ok := intAt(dbRow, startCol, hasStart); ok {
 			row.StartCoord, row.StartCoordPresent = v, true
