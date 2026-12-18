@@ -495,6 +495,8 @@ func buildServer(opts Options) (*Server, error) {
 	adapter.musicData = musicData
 	adapter.wilderness = wilderness
 	adapter.itemDefinitions = newItemDefinitionSource(store, defs)
+	// Pest Control seams (see pestcontrolwiring.go).
+	installPestControlWiring(hub, world, adapter.itemDefinitions)
 	adapter.plugins = hub
 	adapter.varbitDefs = defs
 	adapter.store = store
