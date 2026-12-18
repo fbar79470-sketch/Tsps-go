@@ -10108,6 +10108,45 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     88-92, or hold big phases until usage resets
     Dec 20, per Tyler's pick.
 
+88. Phase 93 (PestControl, PHASE93_PLAN.md census:
+    PestControl.plugin.js 1,312 + Bots 613 + Rewards
+    189 lines; ids transcribed, no verbatim import):
+    internal/content/pestcontrol registers one members
+    plugin — three landers (40/70/100 combat gates,
+    follower refusal, ladder leave, overlay 407, queue
+    5..25, 500-tick countdown, grouping-aware boarding,
+    bot fill to 25), instanced match (Void Knight +
+    Squire, four shielded portals HP 200/250/250 with
+    shield order/drops at 25+50 ticks, pest waves every
+    10 ticks cap 100, spinner heal/burst, splatter
+    explosion, ravager/splatter structure damage,
+    barricade/gate damage+repair, activity/damage
+    overlay 408 + varbit 5662, win portals/2,000 ticks,
+    lose knight/all-left, commendations 3/4/5 + coins
+    combat x10 at activity >= 1), guards (knight/
+    squire/shielded-portal attack, teleport, alchemy
+    1162/1178, safe death, Squire Leave/Talk-to,
+    escape crystal, login-in-bounds), rewards
+    interface 243 (21 XP rows, herb/mineral/seed
+    packs, 7 void items, void seal, points varp 261
+    cap 4,000), and bot roles/behaviour (defenders,
+    attacker squads, repairers, gate discipline).
+    Content 128 -> 129 of 577; quests unchanged
+    68/193. Gaps, fail-closed: PlayerBots unported —
+    bot creation is a coordinator seam with a fixed
+    melee loadout, not the generated PvP loadout;
+    NPC definition stats unwritable (portal defence
+    bonuses/pest stat rows read cache definitions);
+    grouping/collection-log/escape-crystal/league
+    emits unheard; XP tenths truncate in the engine;
+    displayed per-point plugin message has no seam.
+    Verified: build/vet/gofmt clean, CGO-free clean,
+    race clean pestcontrol, one full serialized suite
+    6,323 top-level + 1,342 subtests pass, 1 fail
+    (plugin-list expectation, fixed and targeted
+    rerun pass; log ~/workspace/phase93-tests.log).
+    Not deployed, not pushed (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
