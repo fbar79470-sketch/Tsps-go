@@ -10568,6 +10568,35 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     ~/workspace/phase106-tests.log). Not deployed, not
     pushed (parent pushes/archives); not
     live/phone-verified.
+102. Phase 107 (Shantay Pass, PHASE107_PLAN.md):
+    areas/ShantayPass.plugin.js (16, no members flag) +
+    areas/shantaypass/ Common (128) / Gate (216) /
+    Jail (270) / Shantay (129) into
+    internal/content/shantaypass, one plugin value.
+    Gate southbound takes a Shantay pass (elite Desert
+    diary exempt), desert warning 565 with varbit 3860
+    counting to the don't-ask toggle, two-step crossing,
+    guard Pass walk-up, billboard Look-at, desert-robes
+    diary task. Shantay transcript conditions (15) and
+    actions answered: buy pass / pay fine / unlock /
+    jail / bank / Port Sarim teleport, Buy-pass variant,
+    met + escaped attributes. Jail arrest to the cell,
+    locked/swinging prison door, Port Sarim fade +
+    pick-lock (Thieving/lockpick chance, 11-tick retries,
+    superseding clicks), cell areas marking escapes.
+    Members-world flag via SetMembersWorld in
+    pluginwiring (guilds precedent); plugin loads on
+    free worlds, pass purchase refused there by
+    condition. Residuals: 0.5 pick fail XP truncates in
+    integer store; fade mount-then-script; pick ramp is
+    upstream's unpublished-rate choice. Content
+    150 -> 151/577, quests 68/193. Verified:
+    build/vet/gofmt clean, CGO-free clean, race clean
+    shantaypass, ONE full serialized suite 93 packages,
+    6,443 top-level + 1,382 subtests pass, 0 failures
+    (log ~/workspace/phase107-tests.log). Not deployed,
+    not pushed (parent pushes/archives); not
+    live/phone-verified.
 
 ## Next modules, in priority order
 

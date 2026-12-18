@@ -67,6 +67,7 @@ import (
 	_ "tsps-go/internal/content/sawmill"
 	_ "tsps-go/internal/content/seekingarrows"
 	_ "tsps-go/internal/content/settings"
+	"tsps-go/internal/content/shantaypass"
 	_ "tsps-go/internal/content/shootingstars"
 	_ "tsps-go/internal/content/shopkeepers"
 	_ "tsps-go/internal/content/shortcuts"
@@ -234,6 +235,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// the members-world flag.
 	if worldDef != nil {
 		guilds.SetMembersWorld(worldDef.MembersWorld)
+		// Shantay Pass (Phase 107): the pass-purchase
+		// conditions read the members-world flag.
+		shantaypass.SetMembersWorld(worldDef.MembersWorld)
 	}
 	hub.Load()
 	return hub, nil
