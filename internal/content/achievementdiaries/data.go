@@ -1,12 +1,14 @@
 // Package achievementdiaries is the Go port of the
 // AchievementDiaries plugin (server/plugins/achievements/
 // AchievementDiaries.plugin.js + diaries/{Data,Progress,Journal,
-// Rewards,Lamps,Actions,LumbridgeDraynorDiary}.AchievementDiaries.js),
-// Phase 75: diary progress, the journal scroll, reward claiming
-// and lamps for all twelve diaries, with task wiring for
-// Lumbridge & Draynor (the other diaries' task modules are not
-// ported yet; their tasks complete only through diary:task emits
-// other content already makes and the ::diary command).
+// Rewards,Lamps,Actions,LumbridgeDraynorDiary,VarrockDiary,
+// VarrockDiaryFinish,FaladorDiary,FaladorDiaryRemainder}.
+// AchievementDiaries.js), Phases 75 + 94: diary progress, the
+// journal scroll, reward claiming and lamps for all twelve
+// diaries, with task wiring for Lumbridge & Draynor, Varrock
+// and Falador (the other nine diaries' task modules are not
+// ported yet; their tasks complete only through diary:task
+// emits other content already makes and the ::diary command).
 //
 // The Hans age dialogue (plugins/npcs/Hans.plugin.js), the
 // Emotes tab dispatch (plugins/interface/Emotes.plugin.js) and

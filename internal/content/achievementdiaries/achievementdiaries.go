@@ -6,10 +6,10 @@ import (
 )
 
 // Plugin is the AchievementDiaries entry (members: true).
-// Cape/Desert/Morytania/NotedDrops and the other diaries'
-// task modules are not ported yet (Phase 75 wires Lumbridge &
-// Draynor plus the Actions subset); progress, journal, rewards
-// and lamps cover all twelve diaries.
+// Cape/NotedDrops and nine diaries' task modules are not
+// ported yet (Phase 75 wires Lumbridge & Draynor plus the
+// Actions subset; Phase 94 adds Varrock + Falador); progress,
+// journal, rewards and lamps cover all twelve diaries.
 var Plugin = plugins.Plugin{
 	Name:        "AchievementDiaries",
 	Description: "Achievement diaries: task lists, progress, tier reward claims and lamps, plus the ::diary command to inspect, complete or reset tiers.",
@@ -48,6 +48,9 @@ var Plugin = plugins.Plugin{
 		api.OnSpellCast(shared.castBonesToPeaches)
 		// Lumbridge & Draynor + Actions.
 		shared.registerLumbridge(api)
+		// Varrock + Falador (Phase 94).
+		shared.registerVarrock(api)
+		shared.registerFalador(api)
 		// Answerers + command.
 		api.OnCustomEvent("diary:task", shared.onDiaryTask)
 		api.OnCustomEvent("diary:is-complete", shared.onDiaryIsComplete)
