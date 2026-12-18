@@ -588,6 +588,20 @@ func DropDeathItems(player, killer *Player, position Location) []Item {
 		// Items a hook adds to the death are lost with it:
 		// to the grave or the floor, as the rest are.
 		droppedItems = append(droppedItems, event.ExtraDrops...)
+		// A hook may rewrite the item itself (RingOfWealth
+		// death-imbue: imbued -> unimbued, kept or lost);
+		// the mutated form is what is kept/dropped.
+		if event.Item.ID() != item.ID() || event.Item.Amount() != item.Amount() {
+			if event.Kept {
+				for i := range kept {
+					if kept[i].Equals(item) {
+						kept[i] = event.Item
+						break
+					}
+				}
+			}
+			item = event.Item
+		}
 		if handled {
 			pluginHandledDrop = true
 			continue

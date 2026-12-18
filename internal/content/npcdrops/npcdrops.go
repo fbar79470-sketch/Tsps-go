@@ -66,9 +66,9 @@
 //     always places owner-only (goes global at 100 ticks) with no
 //     public-from-birth option. Chambers-of-Xeric-style public
 //     drops stay owner-only until the seam grows the option.
-//   - Ring of Wealth coin auto-collect is NOT implemented (no RoW
-//     plugin in Go); currency drops go to the ground like any
-//     other drop.
+//   - Ring of Wealth coin auto-collect landed Phase 112
+//     (placeDrops); RDT pool + Wilderness clue double in
+//     roller.go/tertiary.go.
 //   - The npc-drops:claim / :table / :add / :roll / :generated /
 //     :location emits exist with no consumers yet (this phase
 //     builds no diary/defender/shared-loot listeners); the
@@ -79,6 +79,7 @@ import (
 	"fmt"
 	"sync/atomic"
 
+	"tsps-go/internal/content/jewellery"
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
 )
@@ -87,6 +88,9 @@ import (
 // (NpcDrops.plugin.js:39-40): cache script 7192, sent once per
 // dropped item with (npc id, per-kill key, item id, amount).
 const LootTrackerScript = 7192
+
+// currencyIDs is CURRENCY_IDS: coins, tokkul, platinum tokens.
+var currencyIDs = map[int]bool{995: true, 6529: true, 21555: true}
 
 // TableSource is the loader seam (Worker A, via the coordinator's
 // adapter): the drop tables for an NPC, in dump order, and the
@@ -543,8 +547,8 @@ func (n *npcDrops) isStackable(killer *game.Player, itemID int) bool {
 }
 
 // placeDrops puts rolled drops on the ground for the killer
-// (placeDrops, :1209-1227, minus the Ring of Wealth coin
-// auto-collect — not implemented, see the package comment): per
+// (placeDrops, :1187-1227, incl. Ring of Wealth coin
+// auto-collect): per
 // drop, skip invalid drops; noted drops swap to the note id;
 // stackables register as one stack, non-stackables one call per
 // single unit — through the existing engine seam
@@ -566,6 +570,22 @@ func (n *npcDrops) placeDrops(killer *game.Player, drops []Drop, location game.L
 	for _, d := range drops {
 		if !validDrop(d) {
 			continue
+		}
+		amount := d.Amount
+		if currencyIDs[d.ItemID] && jewellery.IsWearingRingOfWealth(killer) &&
+			jewellery.AutoCollectCurrencies(killer) {
+			collected := killer.Inventory().GetAddableAmount(game.NewItem(d.ItemID, amount))
+			if collected > amount {
+				collected = amount
+			}
+			if collected > 0 {
+				killer.Inventory().Adds(d.ItemID, collected)
+				amount -= collected
+			}
+			if amount <= 0 {
+				continue
+			}
+			d.Amount = amount
 		}
 		id := n.droppedItemID(killer, d)
 		if n.isStackable(killer, id) {

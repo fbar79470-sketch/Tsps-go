@@ -5,6 +5,8 @@ import (
 	"math"
 	"math/rand"
 	"strings"
+
+	"tsps-go/internal/content/jewellery"
 )
 
 // RNG is the roller's randomness source: math/rand in production
@@ -120,8 +122,7 @@ func (r *Roller) legendsComplete(ctx KillContext) bool {
 // and ground placement, which are Worker C's job. Deliberately NOT
 // implemented in this phase (plan §2): the boss rare multiplier
 // (at default config 1 every entry is in the main pool, so no boost
-// logic is exact), Ring of Wealth (nothing rows stay in the
-// rareDrop/gem/megaRare pools), and location filtering
+// logic is exact) and location filtering
 // (drop-locations.json is not imported). The main-roll chance
 // rules ARE wired (phase 62: "npc-drops:chance" and
 // "npc-drops:context" emit once per RollTable — see chance.go).
@@ -218,7 +219,7 @@ func (r *Roller) RollTable(table *Table, ctx KillContext) []Drop {
 		if v, ok := verdicts[e.ItemID]; !(ok && v.answered && v.allowed) && e.OutOf <= 1 {
 			continue
 		}
-		if r.hits(e, rulesMultiplier(e, chance)) {
+		if r.hits(e, rulesMultiplier(e, chance)*tertiaryMultiplier(rules, e)) {
 			drops = append(drops, r.resolveEntry(e, ctx)...)
 		}
 	}
@@ -612,9 +613,9 @@ func pickRollCount(weights []RollCount, rng RNG) int {
 // npc-drops:roll-shared shape, NpcDrops.plugin.js:772-814): one draw
 // over the pool's cumulative weights; a roll past the last slot is a
 // miss, a nothing hit is no drop, a ref recurses (depth cap 4).
-// Ring of Wealth is NOT implemented: nothing rows stay in the
-// rareDrop/gem/megaRare pools (OSRS no-RoW behaviour, plan §2 item
-// 8). An unknown or empty table rolls nothing.
+// Worn ring of wealth removes nothing rows from the
+// rareDrop/gem/megaRare pools (Phase 112). An unknown or
+// empty table rolls nothing.
 func (r *Roller) RollSharedTable(name string, ctx KillContext) []Drop {
 	return r.rollSharedTable(name, ctx, 0)
 }
@@ -640,10 +641,24 @@ func (r *Roller) rollSharedTable(name string, ctx KillContext, depth int) []Drop
 	if len(pool) == 0 {
 		return nil
 	}
-	// No Ring of Wealth filtering in this phase: the full pool rolls.
-	// outOf is entries[0].OutOf for the full pool (a filtered pool
-	// would use the weight sum instead; no filtering exists here).
+	// Ring of wealth: nothing rows leave the rareDrop/gem/
+	// megaRare pools and outOf becomes the weight sum.
 	outOf := pool[0].OutOf
+	if jewellery.IsWearingRingOfWealth(ctx.Player) &&
+		(name == "rareDrop" || name == "gem" || name == "megaRare") {
+		filtered := pool[:0:0]
+		outOf = 0
+		for _, e := range pool {
+			if !e.Nothing {
+				filtered = append(filtered, e)
+				outOf += e.Weight
+			}
+		}
+		pool = filtered
+		if len(pool) == 0 {
+			return nil
+		}
+	}
 	bound := int(outOf)
 	if bound < 1 {
 		bound = 1

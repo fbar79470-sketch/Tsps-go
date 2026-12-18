@@ -9,8 +9,8 @@
 // ids are transcribed (ItemIdentifiers.ts), no verbatim import.
 //
 // Ring of wealth teleports ride the destinations table here;
-// imbue, death-imbue removal and coin collection stay with the
-// queued Wealth batch (RingOfWealth.plugin.js is its own entry).
+// imbue/death-imbue (RingOfWealth) and Lightbearer landed
+// Phase 112 in wealth.go; coin collection/RDT in npcdrops.
 package jewellery
 
 import (

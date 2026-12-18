@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strings"
 
+	"tsps-go/internal/content/jewellery"
 	"tsps-go/internal/game"
 )
 
@@ -42,6 +43,9 @@ type TertiaryChanceRule struct {
 	OutOf     int
 	Guarantee bool
 	Accept    func(*Entry) bool
+	// Multiplier > 0 scales the table rate instead of
+	// replacing it (imbued ring of wealth Wilderness clues).
+	Multiplier float64
 }
 
 // TertiaryChanceEvent is the payload of
@@ -81,19 +85,45 @@ func MatchNamePattern(pattern, name string) bool {
 // no listeners answer: nil rules, and the tertiary loop rolls as
 // before.
 func (r *Roller) tertiaryChanceRules(ctx KillContext) []TertiaryChanceRule {
+	var rules []TertiaryChanceRule
+	// Imbued ring of wealth doubles non-beginner clue
+	// tertiaries in the Wilderness (tertiaryRules).
+	if ctx.InWilderness && jewellery.IsWearingImbuedRingOfWealth(ctx.Player) {
+		// Upstream /^clue scroll \((?!beginner\))/i; RE2 has
+		// no lookahead, so beginner exclusion rides Accept.
+		rules = append(rules, TertiaryChanceRule{
+			Pattern: `/^clue scroll \(/`, Multiplier: 2,
+			Accept: func(e *Entry) bool {
+				return !strings.Contains(strings.ToLower(e.Name), "(beginner)")
+			},
+		})
+	}
 	if ctx.Emit == nil {
-		return nil
+		return rules
 	}
 	req := &TertiaryChanceEvent{Player: ctx.Player, NPC: ctx.NPC, NpcID: ctx.NpcID}
 	ctx.Emit("npc-drops:tertiary-chance", req)
-	return req.Rules
+	return append(rules, req.Rules...)
+}
+
+// tertiaryMultiplier is the product of matching multiplier
+// rules (upstream rulesMultiplier over tertiaryRules).
+func tertiaryMultiplier(rules []TertiaryChanceRule, e *Entry) float64 {
+	multiplier := 1.0
+	for _, rule := range rules {
+		if rule.Multiplier > 0 && MatchNamePattern(rule.Pattern, e.Name) &&
+			(rule.Accept == nil || rule.Accept(e)) {
+			multiplier *= rule.Multiplier
+		}
+	}
+	return multiplier
 }
 
 // tertiaryRuleFor returns the first rule (push order) whose
 // pattern matches the entry's name, or false when none matches.
 func tertiaryRuleFor(rules []TertiaryChanceRule, e *Entry) (TertiaryChanceRule, bool) {
 	for _, rule := range rules {
-		if MatchNamePattern(rule.Pattern, e.Name) {
+		if rule.Multiplier <= 0 && MatchNamePattern(rule.Pattern, e.Name) {
 			return rule, true
 		}
 	}

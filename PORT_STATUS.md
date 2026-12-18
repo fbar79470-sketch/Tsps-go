@@ -10750,6 +10750,32 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     ~/workspace/phase111-tests.log). Not deployed, not
     pushed (parent pushes/archives); not
     live/phone-verified.
+107. Phase 112 (Lightbearer + Ring of Wealth,
+    PHASE112_PLAN.md): Lightbearer.plugin.js (54) +
+    RingOfWealth.plugin.js (308) as two plugin values in
+    internal/content/jewellery (wealth.go); wealth
+    teleports/toggle were Phase 100. Lightbearer: special
+    restore 25 vs 50 ticks worn (25975/25976), swap restart
+    rules, login remember; game seam SpecialRestoreDelayFor/
+    TicksRemaining/RestartSpecialRestore, repeat delay
+    re-resolves each cycle. Wealth: scroll imbue (50k coins,
+    charged-variant map), death-imbue (unimbued + 50k coins
+    to killer/ground/ExtraDrops; death-item mutation
+    read-back seam in adapter + DropDeathItems), coin
+    collection (995/6529/21555 into pack, remainder ground),
+    RDT nothing-row removal (rareDrop/gem/megaRare), imbued
+    Wilderness non-beginner clue tertiary x2. Content
+    160 -> 162/577, quests 70/193. Verified: build/vet/
+    gofmt clean, CGO-free clean, race clean
+    jewellery/npcdrops, ONE full suite 97 packages, 6,478
+    top-level + 1,382 subtests pass; only failure known
+    flake TestEngineTicksAtRate, passing targeted rerun,
+    effective 6,479 (log ~/workspace/phase112-tests.log).
+    Gaps: npc-drops:roll-shared still unanswered (pre-
+    existing, sailing fallback); boss-log remains
+    "not available yet" upstream-faithful. Not deployed,
+    not pushed (parent pushes/archives); not
+    live/phone-verified.
 
 ## Next modules, in priority order
 

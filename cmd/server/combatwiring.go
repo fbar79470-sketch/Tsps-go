@@ -723,6 +723,7 @@ func playerDeathItemDropAdapter(hub *plugins.Hub) func(*game.DeathItemDropEvent)
 			DropEligible:    e.DropEligible,
 		}
 		handled := hub.EmitPlayerDeathItemDrop(ev)
+		e.Item = ev.Item
 		e.Handled = ev.Handled
 		e.SuppressDefaultDrop = ev.SuppressDefaultDrop
 		e.ExtraDrops = ev.ExtraDrops

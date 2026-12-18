@@ -24,8 +24,10 @@ import "sync"
 // atomic against any future caller.
 //
 // Deviations, all documented:
-//   - The delay is flat 50 ticks: EquipmentEffects modifiers
-//     (Lightbearer) are NOT STARTED, so no 25-tick path exists.
+//   - The Lightbearer modifier (Phase 112) resolves in
+//     SpecialRestoreDelayFor: worn 25975/25976 halves the
+//     delay; swap restarts ride RestartSpecialRestore, driven
+//     by the Lightbearer content plugin.
 //   - The restore amount is fixed at 10: TS lets content change
 //     it through the "combat-special:regenerate" custom event;
 //     no such emit exists in Go yet.
@@ -42,9 +44,9 @@ import "sync"
 //     there is no live TS send to mirror. A native
 //     WIDGET_SET_POSITION-based tail would be a deviation,
 //     not a port, and is not built here.
-//   - The player restore countdown
-//     (getSpecialAttackRestore) has no Go equivalent: nothing
-//     reads the remaining time.
+//   - The player restore countdown seconds form
+//     (getSpecialAttackRestore) has no Go equivalent; the
+//     tick form is SpecialRestoreTicksRemaining.
 
 // SpecialAttackOrbVarp is the varp the special-attack orb reads:
 // CombatSpecial.updateBar's updateSpecialAttackOrb sends
@@ -85,7 +87,7 @@ var specialRestoreTasks *TaskManager
 // and a future login-path caller must not race either.
 var (
 	restoringSpecialMu sync.Mutex
-	restoringSpecial   = make(map[*Mobile]bool)
+	restoringSpecial   = make(map[*Mobile]*Task)
 )
 
 // InstallSpecialRestoreWiring installs the TaskManager
@@ -112,7 +114,7 @@ func IsRecoveringSpecialAttack(m *Mobile) bool {
 	}
 	restoringSpecialMu.Lock()
 	defer restoringSpecialMu.Unlock()
-	return restoringSpecial[m]
+	return restoringSpecial[m] != nil
 }
 
 // EnsureSpecialRestore starts the restore task for m when its
@@ -132,7 +134,7 @@ func EnsureSpecialRestore(m *Mobile) bool {
 		return false
 	}
 	restoringSpecialMu.Lock()
-	if restoringSpecial[m] {
+	if restoringSpecial[m] != nil {
 		restoringSpecialMu.Unlock()
 		return false
 	}
@@ -141,9 +143,10 @@ func EnsureSpecialRestore(m *Mobile) bool {
 		restoringSpecialMu.Unlock()
 		return false
 	}
-	restoringSpecial[m] = true
+	task := newSpecialRestoreTask(m, SpecialRestoreDelayFor(m))
+	restoringSpecial[m] = task
 	restoringSpecialMu.Unlock()
-	tasks.Schedule(newSpecialRestoreTask(m))
+	tasks.Schedule(task)
 	return true
 }
 
@@ -151,10 +154,14 @@ func EnsureSpecialRestore(m *Mobile) bool {
 // execution after the full delay (login restarts the timer),
 // repeating every delay until the energy is full or the
 // fighter leaves the world (RestoreSpecialAttackTask).
-func newSpecialRestoreTask(m *Mobile) *Task {
-	task := NewTask(SpecialRestoreDelayTicks, func(cycle int64) (done bool) {
+func newSpecialRestoreTask(m *Mobile, firstDelay int) *Task {
+	if firstDelay < 1 {
+		firstDelay = 1
+	}
+	task := NewTask(firstDelay, func(cycle int64) (done bool) {
 		return restoreSpecialTick(m)
 	})
+	task.SetDelay(SpecialRestoreDelayFor(m))
 	task.Name = specialRestoreTaskName
 	task.Key = m
 	return task
@@ -173,6 +180,9 @@ func restoreSpecialTick(m *Mobile) (done bool) {
 	if !m.IsRegistered() || combat.SpecialPercentage() >= 100 {
 		clearRestoringSpecial(m)
 		return true
+	}
+	if task := restoringSpecialTask(m); task != nil {
+		task.SetDelay(SpecialRestoreDelayFor(m))
 	}
 	amount := combat.SpecialPercentage() + specialRestoreAmount
 	if amount >= 100 {
@@ -217,4 +227,74 @@ func clearRestoringSpecial(m *Mobile) {
 	restoringSpecialMu.Lock()
 	defer restoringSpecialMu.Unlock()
 	delete(restoringSpecial, m)
+}
+
+// Lightbearer ring ids (ItemIdentifiers LIGHTBEARER/_2; the
+// upstream plugin checks only these two).
+const (
+	LightbearerID  = 25975
+	Lightbearer2ID = 25976
+)
+
+// WearsLightbearer reports whether m is a player wearing a
+// Lightbearer in the ring slot.
+func WearsLightbearer(m *Mobile) bool {
+	if m == nil {
+		return false
+	}
+	player := m.AsPlayer()
+	if player == nil || player.Equipment() == nil {
+		return false
+	}
+	id := player.Equipment().ItemAt(RingSlot).ID()
+	return id == LightbearerID || id == Lightbearer2ID
+}
+
+// SpecialRestoreDelayFor is one restore cycle for m now:
+// 25 ticks worn Lightbearer, else 50
+// (CombatSpecial.restoreDelayTicks).
+func SpecialRestoreDelayFor(m *Mobile) int {
+	if WearsLightbearer(m) {
+		return SpecialRestoreDelayTicks / 2
+	}
+	return SpecialRestoreDelayTicks
+}
+
+func restoringSpecialTask(m *Mobile) *Task {
+	restoringSpecialMu.Lock()
+	defer restoringSpecialMu.Unlock()
+	return restoringSpecial[m]
+}
+
+// SpecialRestoreTicksRemaining is ticks until the next
+// restore, 0 when not restoring
+// (CombatSpecial.restoreTicksRemaining).
+func SpecialRestoreTicksRemaining(m *Mobile) int {
+	task := restoringSpecialTask(m)
+	if task == nil || !task.IsRunning() {
+		return 0
+	}
+	return task.RemainingTicks()
+}
+
+// RestartSpecialRestore restarts a running restore timer so
+// the next 10% comes ticks from now; false when nothing is
+// restoring (CombatSpecial.restartRestoreTimer).
+func RestartSpecialRestore(m *Mobile, ticks int) bool {
+	if m == nil {
+		return false
+	}
+	restoringSpecialMu.Lock()
+	old := restoringSpecial[m]
+	tasks := specialRestoreTasks
+	if old == nil || tasks == nil {
+		restoringSpecialMu.Unlock()
+		return false
+	}
+	task := newSpecialRestoreTask(m, ticks)
+	restoringSpecial[m] = task
+	restoringSpecialMu.Unlock()
+	old.Stop()
+	tasks.Schedule(task)
+	return true
 }
