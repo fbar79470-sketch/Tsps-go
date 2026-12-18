@@ -10147,6 +10147,49 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     rerun pass; log ~/workspace/phase93-tests.log).
     Not deployed, not pushed (parent pushes/archives).
 
+89. Phase 94 (diaries batch 2: Varrock + Falador,
+    PHASE94_PLAN.md census: VarrockDiary 335 +
+    VarrockDiaryFinish 87 + FaladorDiary 356 +
+    FaladorDiaryRemainder 117 = 895 lines, plus the
+    EdgevilleDungeon pipe/Vannaka fold-ins; ids/bounds
+    transcribed, no verbatim import): task listeners in
+    internal/content/achievementdiaries/{varrock,falador}.go
+    on the Phase 75 foundation — attempt/success skill
+    listeners, dialogue action/line/condition (Thessalia,
+    Benny newspaper purchase, security book), teleport/
+    spirit-tree/balloon/jewellery arrivals, emote sets,
+    staged tasks (bowl, yew chop-burn with reset on other
+    task progress, rune darts, lunar planks, Taverley
+    willow, north-wall grapple), NPC-death kills, altar
+    sets, zone-enters (Warriors'/Mining Guild, Rat Pits),
+    farming roots/scarecrow, white 2h Wanted! gate.
+    Completable: Varrock 26/42, Falador 34/42 (incl. tasks
+    already credited elsewhere in Go: tea stall, Aubury,
+    estate agent, palace prayer, both rooftop laps).
+    Content unchanged 129/577 (same AchievementDiaries
+    entry; now 3/12 diaries wired), quests 68/193.
+    Fail-closed, listeners wired where event-shaped:
+    Varrock — sawmill plank + 20 mahogany, Stronghold L2,
+    stray dog, Haig/Orlando (museum:get-kudos unanswered),
+    Apothecary, Champions' Guild, kitten colour, Tolna,
+    digsite pendant, white tree fruit, balloon, spottier
+    cape (Asyff unproduced; equipment:changed carries no
+    change detail), waka canoe, skull sceptre; Falador —
+    crest identify/change, haircut, pump bucket, Motherlode
+    strut, bullseye lantern, crystal chest, Rogues' Den
+    wall safe. Deviations: spirit-tree credit only
+    travelling TO the Grand Exchange (Go emits after the
+    move, TS before); initiate/proselyte sets match worn
+    name or id; attempt object names resolve through the
+    object manager. Remaining diaries: Ardougne, Desert,
+    Fremennik, Kandarin, Karamja, Kourend, Morytania,
+    Western Provinces, Wilderness, plus Cape/NotedDrops.
+    Verified: build/vet/gofmt clean, CGO-free clean, race
+    clean achievementdiaries, one full serialized suite
+    81 packages, 6,333 top-level + 1,374 subtests pass,
+    0 fail (log ~/workspace/phase94-tests.log). Not
+    deployed, not pushed (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
