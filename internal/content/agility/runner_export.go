@@ -107,3 +107,19 @@ func IsBusy(player *game.Player) bool { return plugin.isBusy(player) }
 func HoldAgilityCrossing(player *game.Player, untilCycle int64) {
 	plugin.holdAgilityCrossing(player, untilCycle)
 }
+
+// FaceStep is {face: [x, y]}: turn toward a tile.
+func FaceStep(to game.Location) ObstacleStep {
+	return ObstacleStep{step{kind: stepFace, faceTo: to}}
+}
+
+// RunObstacleOnFinish is RunObstacle with an onFinish callback
+// (ObstacleRunner.run's {onFinish}): fires once at the end, with
+// false if the player died or left mid-run.
+func RunObstacleOnFinish(player *game.Player, object plugins.GameObject, steps []ObstacleStep, agility bool, onFinish func(completed bool)) {
+	inner := make([]step, len(steps))
+	for i, s := range steps {
+		inner[i] = s.inner
+	}
+	plugin.run(stepContext{Player: player, Object: object}, inner, runOptions{Agility: agility, OnFinish: onFinish})
+}

@@ -3,8 +3,17 @@ package fishing
 import (
 	"testing"
 
+	"tsps-go/internal/content/doors"
 	"tsps-go/internal/game"
 )
+
+// doorToggle wraps the doors payload so the test can read
+// Handled back after the emit-shaped call.
+type doorToggle struct {
+	*doors.DoorToggleEvent
+}
+
+func (d *doorToggle) event() *doors.DoorToggleEvent { return d.DoorToggleEvent }
 
 // Guild tests: the guild bounds and the invisible +7
 // (Guild.Fishing.js). Fixtures only.
@@ -55,5 +64,61 @@ func TestGuildInvisibleBoost(t *testing.T) {
 	}
 	if got := f.guildInvisibleBoost(nil); got != 0 {
 		t.Fatalf("nil player boost = %d, want 0", got)
+	}
+}
+
+func TestGuildDoorGate(t *testing.T) {
+	f, _ := newTestFishing(t)
+	door := game.NewGameObject(guildDoorID, guildDoorTile, 0, 3, nil)
+	mk := func(p *game.Player, id int, loc game.Location) *doorToggle {
+		return &doorToggle{&doors.DoorToggleEvent{Player: p, Object: door, ObjectID: id, Location: loc}}
+	}
+	// Below 68 entering: handled + message, stays outside.
+	low := newTestPlayer("low", 2611, 3393)
+	low.Skills().SetLevel(game.SkillFishing, 67)
+	low.Skills().SetCurrentLevel(game.SkillFishing, 67, false)
+	session := &testSession{}
+	low.Session = session
+	req := mk(low, guildDoorID, guildDoorTile)
+	f.useGuildDoor(req.event())
+	if !req.Handled || len(session.gameMessages) != 1 {
+		t.Fatalf("low handled=%v messages=%v", req.Handled, session.gameMessages)
+	}
+	if low.Location().Y != 3393 {
+		t.Fatalf("low moved to %v", low.Location())
+	}
+	// Boosted to 68: handled, no refusal (cross runs on the
+	// agility runner's ticks).
+	boosted := newTestPlayer("boosted", 2611, 3393)
+	boosted.Skills().SetLevel(game.SkillFishing, 65)
+	boosted.Skills().SetCurrentLevel(game.SkillFishing, 68, false)
+	req2 := mk(boosted, guildDoorID, guildDoorTile)
+	f.useGuildDoor(req2.event())
+	if !req2.Handled {
+		t.Fatal("boosted not handled")
+	}
+	// Leaving at level 1: handled, no refusal.
+	leaver := newTestPlayer("leaver", 2611, 3394)
+	req3 := mk(leaver, guildDoorID, guildDoorTile)
+	f.useGuildDoor(req3.event())
+	if !req3.Handled {
+		t.Fatal("leaver not handled")
+	}
+	// Other doors / other tiles fall through.
+	other := mk(low, 1234, guildDoorTile)
+	f.useGuildDoor(other.event())
+	if other.Handled {
+		t.Fatal("foreign door handled")
+	}
+	elsewhere := mk(low, guildDoorID, game.Location{X: 2600, Y: 3394})
+	f.useGuildDoor(elsewhere.event())
+	if elsewhere.Handled {
+		t.Fatal("same id elsewhere handled")
+	}
+	// Non-adjacent cross lands straight on the target.
+	far := newTestPlayer("far", 2611, 3390)
+	f.crossGuildDoor(far, door, guildDoorTile)
+	if far.Location() != guildDoorTile {
+		t.Fatalf("far at %v", far.Location())
 	}
 }

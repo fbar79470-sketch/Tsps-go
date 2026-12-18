@@ -437,6 +437,7 @@ func (f *fishing) plugin() plugins.Plugin {
 			// catchLevel, hasToolRequirements, startFishing,
 			// landCatch). MinnowPlatform is deferred
 			// (PHASE35_PLAN.md §7) and attaches nothing.
+			f.registerGuildDoor(api)
 			f.registerInfernalHarpoon(api)
 			f.registerCrystalHarpoon(api)
 			f.registerAnglerOutfit(api)

@@ -10301,6 +10301,29 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     + 1,374 subtests (log ~/workspace/phase98-tests.log).
     Not deployed, not pushed (parent pushes/archives).
 
+94. Phase 99 (Guilds batch, PHASE99_PLAN.md): CooksGuild,
+    CraftingGuild, ChampionsGuild, MiningGuild, RangingGuild
+    (+ ticket-exchange data transcribed), MythsGuild and
+    MythsGuildBarrier in internal/content/guilds, plus the
+    Fishing Guild door (68 Fishing) wired in fishing.
+    Doors/bank gates with head-chef/Master-Crafter/
+    Guildmaster/doorman transcript variants, diary tasks
+    (Varrock champions, Kandarin ranging), diary/99 bank
+    gates, Mining members' area +7/halved respawn/
+    unidentified minerals with Belona toggle, ticket
+    exchange interface 2 replacing shop 1461, statue/
+    basement, dog Pet, DS2 barriers. Seams added: session
+    SendObject/SendObjectRemoval, agility FaceStep +
+    RunObstacleOnFinish, mining RespawnTicksRequest alias.
+    Gaps: DS2 unregistered so barriers refuse until it
+    lands; minerals plain-add (no forceAdd seam). Content
+    133 -> 140/577, quests 68/193. Verified: build/vet/
+    gofmt clean, CGO-free clean, race clean guilds/fishing/
+    session/agility/mining, ONE full serialized suite 85
+    packages, exit 0, 6,372 top-level + 1,382 subtests
+    (log ~/workspace/phase99-tests.log). Not deployed, not
+    pushed (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

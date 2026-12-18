@@ -10,17 +10,22 @@
 // fenced grounds. Kylie Minnow's platform (y 3437 up) is
 // not part of the guild and gets no boost.
 //
-// The Guild DOOR is DEFERRED (PHASE35_PLAN.md §7): it
-// needs the `door:toggle` custom event plus
-// ObstacleRunner.run (one tile per tick through the
-// doorway), and no ForceMovement system exists in Go (gap
-// 16). Door tile (2611,3394,0), level 68 (boosts count),
-// object id 422. Nothing for the door is registered here;
-// the door is a stub comment only, not a half-built hook.
+// The Guild DOOR (deferred in Phase 35, wired Phase 99):
+// the `door:toggle` claim below for DOOR_422 (20925) at
+// (2611,3394,0) only. Entering needs 68 current Fishing
+// (boosts count); leaving is always allowed. The cross
+// hides the door for the crossing player and walks one tile
+// through the doorway under the ObstacleRunner busy lock,
+// re-sending the door on finish.
 package fishing
 
 import (
+	"fmt"
+
+	"tsps-go/internal/content/agility"
+	"tsps-go/internal/content/doors"
 	"tsps-go/internal/game"
+	"tsps-go/internal/plugins"
 )
 
 // ---- Guild constants (Guild.Fishing.js:7-18) ----
@@ -59,4 +64,87 @@ func (f *fishing) guildInvisibleBoost(player *game.Player) int {
 		return guildInvisibleBoostValue
 	}
 	return 0
+}
+
+const (
+	guildLevelRequirement = 68
+	guildDoorID           = 20925 // DOOR_422
+)
+
+// guildDoorTile is the door's tile: a wall on its south
+// edge, so the tile is inside and the tile south outside.
+var guildDoorTile = game.Location{X: 2611, Y: 3394, Z: 0}
+
+// registerGuildDoor wires the door:toggle claim.
+func (f *fishing) registerGuildDoor(api *plugins.Api) {
+	api.OnCustomEvent("door:toggle", f.useGuildDoor)
+}
+
+// useGuildDoor answers "door:toggle" for the guild front
+// door only; every other door falls through to Doors.
+func (f *fishing) useGuildDoor(payload any) {
+	request, ok := payload.(*doors.DoorToggleEvent)
+	if !ok || request == nil || request.Player == nil {
+		return
+	}
+	if request.ObjectID != guildDoorID || request.Location != guildDoorTile {
+		return
+	}
+	request.Handled = true
+	player := request.Player
+	entering := player.Location().Y < guildDoorTile.Y
+	if entering && fishingLevel(player) < guildLevelRequirement {
+		player.SendMessage(fmt.Sprintf("You need a Fishing level of %d to enter the Fishing Guild.", guildLevelRequirement))
+		return
+	}
+	target := game.Location{X: guildDoorTile.X, Y: guildDoorTile.Y - 1, Z: guildDoorTile.Z}
+	if entering {
+		target.Y = guildDoorTile.Y
+	}
+	f.crossGuildDoor(player, request.Object, target)
+}
+
+// guildDoorSender is the per-player loc send surface.
+type guildDoorSender interface {
+	SendObject(id, x, y, z, typ, face int)
+	SendObjectRemoval(x, y, z, typ, face int)
+}
+
+// crossGuildDoor steps the player through the doorway,
+// hiding the door for them while they pass. A start that is
+// not one tile away lands straight on the target, as
+// upstream moveTo does.
+func (f *fishing) crossGuildDoor(player *game.Player, door plugins.GameObject, target game.Location) {
+	if agility.IsBusy(player) {
+		return
+	}
+	from := player.Location()
+	dx, dy := target.X-from.X, target.Y-from.Y
+	if dx < 0 {
+		dx = -dx
+	}
+	if dy < 0 {
+		dy = -dy
+	}
+	if dx+dy != 1 {
+		game.MovePlayerTo(player, target)
+		return
+	}
+	var sender guildDoorSender
+	if player.Session != nil {
+		sender, _ = player.Session.(guildDoorSender)
+	}
+	if sender != nil && door != nil {
+		loc := door.Location()
+		sender.SendObjectRemoval(loc.X, loc.Y, loc.Z, door.Type(), door.Face())
+	}
+	agility.RunObstacleOnFinish(player, door, []agility.ObstacleStep{
+		agility.WaitStep(1),
+		agility.WalkStep(target),
+	}, false, func(bool) {
+		if sender != nil && door != nil {
+			loc := door.Location()
+			sender.SendObject(door.ID(), loc.X, loc.Y, loc.Z, door.Type(), door.Face())
+		}
+	})
 }

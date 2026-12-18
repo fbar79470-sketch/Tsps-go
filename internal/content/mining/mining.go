@@ -1532,6 +1532,11 @@ type respawnTicksRequest struct {
 	Ticks  int
 }
 
+// RespawnTicksRequest is respawnTicksRequest for other content
+// packages (MiningGuild halves the members' area respawn): an
+// alias, so both names are the one payload type.
+type RespawnTicksRequest = respawnTicksRequest
+
 // replaceRock swaps another loc into a rock's place (replaceRock,
 // plugin.js:545-554). Returns the replacement, or nil when there
 // is no object manager.

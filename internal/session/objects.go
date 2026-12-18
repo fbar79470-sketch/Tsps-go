@@ -631,3 +631,26 @@ func (f *SharedObjectDeltaFeed) Deltas(cycle int64) []ObjectDeltaView {
 	}
 	return f.deltas
 }
+
+// SendObject queues a loc add/change frame for this player alone
+// (PacketSender.sendObject, PacketSender.ts:1313-1328): content
+// that swaps a door leaf for one player (Cooks' Guild) sends the
+// wall and open leaf through here. It records nothing in the
+// shown map, exactly as TS sendObject records nothing.
+func (s *Session) SendObject(id, x, y, z, typ, face int) {
+	if s == nil || s.objects == nil {
+		return
+	}
+	s.objects.sendObject(ObjectView{ID: id, X: x, Y: y, Z: z, Type: typ, Face: face})
+}
+
+// SendObjectRemoval queues a loc removal frame for this player
+// alone (PacketSender.sendObjectRemoval,
+// PacketSender.ts:1330-1343): the Fishing Guild door hides for
+// the crossing player, the Cooks' Guild open leaf comes down.
+func (s *Session) SendObjectRemoval(x, y, z, typ, face int) {
+	if s == nil || s.objects == nil {
+		return
+	}
+	s.objects.sendObjectRemoval(ObjectView{X: x, Y: y, Z: z, Type: typ, Face: face})
+}

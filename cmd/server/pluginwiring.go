@@ -41,6 +41,7 @@ import (
 	_ "tsps-go/internal/content/grandexchange"
 	_ "tsps-go/internal/content/grandtreedoors"
 	_ "tsps-go/internal/content/greegrees"
+	"tsps-go/internal/content/guilds"
 	_ "tsps-go/internal/content/herblore"
 	_ "tsps-go/internal/content/hunter"
 	_ "tsps-go/internal/content/interfaces"
@@ -222,6 +223,11 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// validItem / isMembers / item-set enums, and the
 	// members-world flag for offer slots.
 	installGrandExchangeTables(worldDef, defs)
+	// Guilds (Phase 99): the Mining Guild inner doors read
+	// the members-world flag.
+	if worldDef != nil {
+		guilds.SetMembersWorld(worldDef.MembersWorld)
+	}
 	hub.Load()
 	return hub, nil
 }
