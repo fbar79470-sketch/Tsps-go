@@ -10324,6 +10324,33 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (log ~/workspace/phase99-tests.log). Not deployed, not
     pushed (parent pushes/archives).
 
+95. Phase 100 (Jewellery teleports, PHASE100_PLAN.md):
+    Jewellery.plugin.js (326) + Teleports.Jewellery.js (350) +
+    Recharge.Jewellery.js (123) +
+    RechargeDragonstone.Jewellery.js (105) transcribed into
+    internal/content/jewellery: glory/(t)/eternal, games,
+    dueling, skills, combat, burning (Wilderness confirm),
+    digsite, passage, slayer (Check/Teleport sub-ops), returning
+    and ring of wealth teleports; Rub prompt paging, worn/named/
+    sub-op routing, charge use on arrival with count/crumble
+    messages, quest/Kourend/colosseum locks fail-closed.
+    Recharging: Fountain of Heroes 4 / Fountain of Rune 6
+    (eternal glory 1/25,000, wealth 5, noted skills/combat),
+    Legends' totem 4 + Ardougne hard diary task, Recharge
+    Dragonstone Lunar spell (89, hard Fremennik diary).
+    Seam added: plugins.Api.ObjectDefinition (forPlayer).
+    Gaps: worn-option cache params 451+ no Go accessor
+    (position fallback); spell XP 97.5 truncates to 97;
+    wealth imbue/death/coin-collection stay queued. Content
+    140 -> 141/577, quests 68/193. Verified: build/vet/gofmt
+    clean, CGO-free clean, race clean jewellery/plugins, ONE
+    full serialized suite 86 packages, 6,377 top-level +
+    1,382 subtests pass, 2 known timing flakes
+    (TestDisconnectSavesMovedPosition, TestEngineTicksAtRate)
+    re-verified passing targeted, effective 6,379 top-level
+    (log ~/workspace/phase100-tests.log). Not deployed, not
+    pushed (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

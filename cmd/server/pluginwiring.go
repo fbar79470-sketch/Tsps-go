@@ -45,6 +45,7 @@ import (
 	_ "tsps-go/internal/content/herblore"
 	_ "tsps-go/internal/content/hunter"
 	_ "tsps-go/internal/content/interfaces"
+	_ "tsps-go/internal/content/jewellery"
 	_ "tsps-go/internal/content/ladders"
 	_ "tsps-go/internal/content/lumbridgeguide"
 	_ "tsps-go/internal/content/lunar"

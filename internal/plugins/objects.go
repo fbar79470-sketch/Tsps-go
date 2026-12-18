@@ -899,6 +899,19 @@ func (a *Api) GetObjectManager() ObjectManagerAPI {
 	return a.hub.ObjectManager()
 }
 
+// ObjectDefinition resolves the definition a player sees for
+// an object id (ObjectDefinition.forPlayer), or nil when no
+// resolver is installed or no definition exists. Content reads
+// it where a packet carries a morph parent rather than the
+// displayed variant (Jewellery recharge fountains/totem). This
+// is a read, not a registration: it has no load-phase gate.
+func (a *Api) ObjectDefinition(id int, player *game.Player) ObjectDefinition {
+	if a == nil || a.hub == nil {
+		return nil
+	}
+	return a.hub.objectDefinition(id, player)
+}
+
 // objectHookKey is the by-id hook map key: "id:clickType"
 // (PluginManager.ts:1195, 3036).
 func objectHookKey(id, clickType int) string {
