@@ -10504,6 +10504,36 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Not deployed, not pushed (parent pushes/archives); not
     live/phone-verified.
 
+100. Phase 105 (Magic Carpets, PHASE105_PLAN.md):
+    world/MagicCarpets.plugin.js (444 lines) +
+    world/data/magic-carpets.json (953 lines, SHA-256 in
+    plan) transcribed into internal/content/magiccarpets,
+    members. 8 stations (Shantay Pass + Pollnivneach-south
+    hubs, spokes back), 12 captured routes (force-movement
+    steps + camera shots + land/walk-off). Travel menu +
+    Talk-to transcript conditions/travel lines; quest-gated
+    Uzer/Sophanem/Menaphos hidden fail-closed. Fares
+    200 / Charos(a) 100 / Rogue Trader cheap 100/75
+    (query unanswered until Rogue Trader lands) / free
+    hard Desert Diary. Ride: walk to takeoff, silence +
+    jingle, sit/raise/land anims+sounds, hide-carpets
+    varbit 1773, tabs hidden/restored, diary tasks
+    Shantay->Pollnivneach/Uzer, teleport blocked riding,
+    logout fast-forward, death abandon. New generic
+    seams: Player render animations + displayed-equipment
+    override (SyncAnimations + liveAppearanceInput).
+    Residuals: cheap-flights unheard, jingle resume
+    length unmodelled, sendSong via packet precedent.
+    Content 146 -> 147/577, quests 68/193. Verified:
+    build/vet/gofmt clean, CGO-free clean, race clean
+    magiccarpets/game, ONE full serialized suite 91
+    packages, 6,415 top-level + 1,382 subtests pass, 1
+    known timing flake (TestDisconnectSavesMovedPosition)
+    re-verified targeted, effective 6,416 top-level
+    (log ~/workspace/phase105-tests.log).
+    Not deployed, not pushed (parent pushes/archives);
+    not live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

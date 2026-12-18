@@ -526,6 +526,16 @@ type Player struct {
 	npcTransformationID  int
 	hasNpcTransformation bool
 
+	// renderAnimations / displayedEquipment are the transient
+	// appearance overrides (Player.setRenderAnimations /
+	// setDisplayedEquipment, Player.ts:1225-1255; Magic
+	// Carpets phase 105): nil = worn equipment and weapon
+	// animations show. Read/write through RenderAnimations /
+	// SetRenderAnimations / DisplayedEquipment /
+	// SetDisplayedEquipment (appearance.go).
+	renderAnimations   []int
+	displayedEquipment map[int]int
+
 	// OnTransformationChanged, when set, is invoked by
 	// SetNpcTransformationID after Flag.APPEARANCE is set, so
 	// the coordinator can rebuild the sync appearance block

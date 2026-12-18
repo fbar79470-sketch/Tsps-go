@@ -125,6 +125,17 @@ func liveAppearanceInput(p *game.Player) session.AppearanceInput {
 	for i, item := range items {
 		equipment[i] = session.EquippedItem{ID: item.ID(), Amount: item.Amount()}
 	}
+	// Displayed-equipment override (phase 105, Magic Carpets):
+	// shown ids replace worn ids per slot, -1 shows empty.
+	for slot, id := range p.DisplayedEquipment() {
+		if slot >= 0 && slot < len(equipment) {
+			amount := 1
+			if id < 0 {
+				amount = 0
+			}
+			equipment[slot] = session.EquippedItem{ID: id, Amount: amount}
+		}
+	}
 	var transformation *int
 	if id := p.NpcTransformationID(); id >= 0 {
 		transformation = &id

@@ -27,10 +27,10 @@ import (
 // like any other persistent attribute.
 //
 // OTHER GAPS (state that does not exist in Go):
-//   - Displayed equipment (Player.setDisplayedEquipment /
-//     getAppearanceEquipmentIds, Player.ts:1242-1255): the
-//     appearance always shows what is worn. The builder reads the
-//     live equipment container directly.
+//   - Displayed equipment and render animations landed phase
+//     105 (Magic Carpets): SetDisplayedEquipment /
+//     SetRenderAnimations below; liveAppearanceInput applies
+//     the override over the worn container.
 //   - Appearance hidden (Player.isAppearanceHidden, Player.ts:1062):
 //     always false; the builder takes Hidden=false.
 //   - NPC transformation landed phase 81 (Greegrees):
@@ -476,7 +476,7 @@ func (a *Appearance) IsMale() bool {
 // gaps, in priority order:
 //   - Skill animation (Player.getSkillAnimation, Player.ts:1215):
 //     no skill-animation state exists in Go (no skilling content).
-//   - Render animations: no render-animation state exists.
+//   - Render animations landed phase 105 (see below).
 //   - Transformation: the form id is carried (phase 81)
 //     but its NPC sequences are not read here.
 //
@@ -487,7 +487,13 @@ func (a *Appearance) IsMale() bool {
 // The returned slice is freshly allocated on every call.
 func (p *Player) SyncAnimations() []int {
 	defaults := []int{808, 823, 819, 820, 821, 822, 824}
-	if p == nil || p.equipment == nil {
+	if p == nil {
+		return defaults
+	}
+	if len(p.renderAnimations) > 0 {
+		return append([]int(nil), p.renderAnimations...)
+	}
+	if p.equipment == nil {
 		return defaults
 	}
 	weapon := p.equipment.ItemAt(WeaponSlot)
@@ -522,6 +528,71 @@ func (p *Player) SetNpcTransformationID(id int) {
 	}
 	p.npcTransformationID = id
 	p.hasNpcTransformation = id >= 0
+	p.Flags = p.Flags.Set(FlagAppearance)
+	if p.OnTransformationChanged != nil {
+		p.OnTransformationChanged(p)
+	}
+}
+
+// RenderAnimations returns the render-animation override
+// (Player.getRenderAnimations, Player.ts:1225), nil when
+// unset. The returned slice is a copy.
+func (p *Player) RenderAnimations() []int {
+	if p == nil || len(p.renderAnimations) == 0 {
+		return nil
+	}
+	return append([]int(nil), p.renderAnimations...)
+}
+
+// SetRenderAnimations installs or clears (nil) the
+// render-animation override (Player.setRenderAnimations;
+// Magic Carpets' flying sequence in all 7 slots), flags
+// APPEARANCE and fires the appearance rebuild hook.
+func (p *Player) SetRenderAnimations(anims []int) {
+	if p == nil {
+		return
+	}
+	p.renderAnimations = append([]int(nil), anims...)
+	p.Flags = p.Flags.Set(FlagAppearance)
+	if p.OnTransformationChanged != nil {
+		p.OnTransformationChanged(p)
+	}
+}
+
+// DisplayedEquipment returns the displayed-equipment
+// override (Player.getAppearanceEquipmentIds,
+// Player.ts:1242-1255): equipment slot -> item id shown
+// instead of the worn item (-1 shows empty), nil when
+// unset. The returned map is a copy.
+func (p *Player) DisplayedEquipment() map[int]int {
+	if p == nil || len(p.displayedEquipment) == 0 {
+		return nil
+	}
+	out := make(map[int]int, len(p.displayedEquipment))
+	for slot, id := range p.displayedEquipment {
+		out[slot] = id
+	}
+	return out
+}
+
+// SetDisplayedEquipment installs or clears (nil) the
+// displayed-equipment override
+// (Player.setDisplayedEquipment; Magic Carpets shows the
+// carpet in the weapon slot, no shield), flags APPEARANCE
+// and fires the appearance rebuild hook. Worn equipment
+// is untouched.
+func (p *Player) SetDisplayedEquipment(slots map[int]int) {
+	if p == nil {
+		return
+	}
+	if len(slots) == 0 {
+		p.displayedEquipment = nil
+	} else {
+		p.displayedEquipment = make(map[int]int, len(slots))
+		for slot, id := range slots {
+			p.displayedEquipment[slot] = id
+		}
+	}
 	p.Flags = p.Flags.Set(FlagAppearance)
 	if p.OnTransformationChanged != nil {
 		p.OnTransformationChanged(p)
