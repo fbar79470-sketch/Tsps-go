@@ -10469,6 +10469,41 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (log ~/workspace/phase103-tests.log). Not deployed, not
     pushed (parent pushes/archives); not live/phone-verified.
 
+99. Phase 104 (GiantLairs Bryophyta + Obor, PHASE104_PLAN.md):
+    bosses/GiantLairs.plugin.js + giantlairs/{Common, Lair,
+    Obor, Bryophyta, CombatAchievements} (943 lines) +
+    data/giant-boss-lairs.json transcribed (chest tables as
+    npcdrops.Table, weights sum 118 each) into
+    internal/content/giantlairs; no members flag upstream
+    (F2P bosses, loads on free worlds). Key-locked gates
+    (key kept, unlock persisted), Bryophyta warning +
+    attack-on-entry, Obor fade travel + song 26, private
+    areas (Bryophyta multi), boss spawn/respawn (+15 ticks
+    from first chest click after kill), chest once per kill
+    (key consumed, count varp 1529/1733 persisted, loot
+    spill, open object 19 ticks), exit/quick-exit, login
+    restore outside gate. Chest loot via new npcdrops
+    "npc-drops:roll-table" answerer (installed roller incl.
+    shared herb/uncommonSeed). Obor: melee 22, knockback
+    1/4 5-tile slide wall-stopped, boulder/stamp ranged 26
+    halved through Protect from Missiles, rock line +
+    camera shake, pit rocks climb. Bryophyta: melee 16 +
+    poison 8, magic 10 projectile, growthlings 1/5 batch 3
+    (20-tick cooldown), invulnerable while they live, prune
+    with axe/secateurs else hurt-not-kill, logs bronze axe.
+    CA/collection-log emits fail-closed (counts answered;
+    A Slow Death via last-green-hit tracking). Residuals:
+    ground loot owner-only (no private-area term in Go
+    ground items), slides via ForceMovement (ObstacleRunner
+    unexported), session-end music restore degraded (no
+    area-track accessor). Content 145 -> 146/577, quests
+    68/193. Verified: build/vet/gofmt clean, CGO-free
+    clean, race clean giantlairs/npcdrops, ONE full
+    serialized suite 90 packages, 6,409 top-level + 1,382
+    subtests pass, 0 fail (log ~/workspace/phase104-tests.log).
+    Not deployed, not pushed (parent pushes/archives); not
+    live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

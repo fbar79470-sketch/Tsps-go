@@ -36,6 +36,7 @@ import (
 	_ "tsps-go/internal/content/firemaking"
 	_ "tsps-go/internal/content/fishing"
 	_ "tsps-go/internal/content/fletching"
+	_ "tsps-go/internal/content/giantlairs"
 	_ "tsps-go/internal/content/gnomegliders"
 	_ "tsps-go/internal/content/godwars"
 	_ "tsps-go/internal/content/gracefuloutfit"

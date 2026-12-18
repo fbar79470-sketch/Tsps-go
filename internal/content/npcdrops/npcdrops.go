@@ -258,6 +258,38 @@ type ExtraRollsEvent struct {
 	Drops    []Drop
 }
 
+// RollTableEvent is the payload of "npc-drops:roll-table"
+// ({player, table, source, drops} upstream): roll one kill of
+// an explicit table (chest tables, GiantLairs Phase 104).
+// Answered is set when the installed roller rolled it.
+type RollTableEvent struct {
+	Player   *game.Player
+	Table    *Table
+	Source   string
+	Drops    []Drop
+	Answered bool
+}
+
+// rollTable is the "npc-drops:roll-table" listener.
+func (n *npcDrops) rollTable(payload any) {
+	ev, ok := payload.(*RollTableEvent)
+	if !ok || ev == nil || ev.Table == nil {
+		return
+	}
+	roller := n.tableRoller()
+	if roller == nil {
+		return
+	}
+	loc := game.Location{}
+	if ev.Player != nil {
+		loc = ev.Player.Location()
+	}
+	ctx := n.killContext(ev.Player, nil, 0, loc, nil)
+	ctx.NPCName = ev.Source
+	ev.Drops = append(ev.Drops, roller.RollTable(ev.Table, ctx)...)
+	ev.Answered = true
+}
+
 // extraRolls is the "npc-drops:extra-rolls" listener: it rolls
 // Rolls extra main rolls of the event's NPC table into
 // Drops. A non-*ExtraRollsEvent payload, a non-positive Rolls,
@@ -618,6 +650,7 @@ var Plugin = plugins.Plugin{
 		inst.emit = api.EmitCustomEvent
 		api.OnNpcDeath(inst.npcDied)
 		api.OnCustomEvent("npc-drops:extra-rolls", inst.extraRolls)
+		api.OnCustomEvent("npc-drops:roll-table", inst.rollTable)
 		api.RegisterCommand("reloaddrops", inst.reloadDrops, game.RightsOwner, "Reload NPC drops")
 	},
 }
