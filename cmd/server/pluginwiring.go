@@ -49,6 +49,7 @@ import (
 	_ "tsps-go/internal/content/hunter"
 	_ "tsps-go/internal/content/interfaces"
 	_ "tsps-go/internal/content/jewellery"
+	"tsps-go/internal/content/karamja"
 	_ "tsps-go/internal/content/ladders"
 	_ "tsps-go/internal/content/lumbridgeguide"
 	_ "tsps-go/internal/content/lunar"
@@ -227,6 +228,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// SkillCapes (Phase 89): cache definitions for gameval,
 	// worn-submenu and item-name lookups.
 	installSkillCapesTables(defs)
+	// Karamja + Brimhaven Dungeon (Phase 108): cache
+	// definitions for Saniboch / varbit / loc id resolution.
+	karamja.SetDefinitions(defs)
 	// Grand Exchange (Phase 90): cache definitions for
 	// validItem / isMembers / item-set enums, and the
 	// members-world flag for offer slots.

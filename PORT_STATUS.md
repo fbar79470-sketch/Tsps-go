@@ -10597,6 +10597,39 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (log ~/workspace/phase107-tests.log). Not deployed,
     not pushed (parent pushes/archives); not
     live/phone-verified.
+103. Phase 108 (Karamja + Brimhaven Dungeon,
+    PHASE108_PLAN.md): areas/Karamja.plugin.js (67, no
+    members flag) + areas/BrimhavenDungeon.plugin.js (22,
+    members) with Entry (237) / Vines (172) +
+    areas/data/brimhaven-dungeon.json (12, transcribed)
+    into internal/content/karamja, two plugin values.
+    Volcano rocks Climb-down to the side landing, cave
+    entrance Enter to TzHaar, climbing rope claimed via
+    ladders:climb -> ladders:climbUp. Saniboch transcript
+    conditions (5 + inverted -AWo6p) and payment lines
+    (875 once / 1,000,000 permanent, coins box,
+    already-covered and can't-pay legs), Pay variants on
+    Saniboch and the entrance (once variant's Yes
+    rewritten), entrance Enter with pickup anim, 1-tick
+    movement hold, one-visit fee consumed, entry varbits
+    synced on login/pay/consume (cache-resolved ids via
+    SetDefinitions; NoCache skips sync and Pay dialogue
+    fail-closed). Five vines: axe + level going deeper
+    (woodcutting:axe per held item, blessed axe excluded,
+    transcribed cut-chance chart, roll every 2 ticks),
+    by hand going out, deregister/regrow 1 tick, walk
+    through ignoring clipping, vines-cut emit, no XP.
+    Exit loc teleport karam_dungeon_exit (20878) wired
+    in-package — LocTeleports itself remains unported.
+    Karamja agility shortcuts verified already in Go
+    agility, not duplicated; no diary emits upstream in
+    these files. Content 151 -> 153/577, quests 68/193.
+    Verified: build/vet/gofmt clean, CGO-free clean, race
+    clean karamja, ONE full serialized suite 94 packages,
+    6,452 top-level + 1,382 subtests pass, 0 failures
+    (log ~/workspace/phase108-tests.log). Not deployed,
+    not pushed (parent pushes/archives); not
+    live/phone-verified.
 
 ## Next modules, in priority order
 
