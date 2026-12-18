@@ -10777,6 +10777,38 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     not pushed (parent pushes/archives); not
     live/phone-verified.
 
+108. Phase 113 (Smalls batch, PHASE113_PLAN.md): ten
+    upstream plugin values in internal/content/smalls —
+    LightSources + OilLights + Darkness (tinderbox/oil
+    lighting, candle-lantern assembly, still distil/fill,
+    lens fitting, Lumbridge Swamp Caves darkness),
+    Tanning (interface 324, Sbott/Eodan prices),
+    AlKharidGate (door:toggle claim, 10gp toll, free at
+    Prince Ali stage 100; fresh guard dialogue, transcript
+    absent), StrayDogs + Gertrude (pet/shoo/feed +
+    diary:task varrock dog emit; kitten colour menu),
+    AbyssalTentacle (combine/dissolve/check, 10k charges,
+    25% poison), SlayerHelmet creation half (assemble/
+    imbue/disassemble/check), NeitiznotFaceguard (attach/
+    dismantle, Olaf story attribute/varbit 9472) — plus
+    fresh HighwaymanToll dialogue and Splitbark creation
+    at Wizard Jalarast (not upstream entries, uncounted)
+    and the Saradomin sword special (part of upstream
+    SpecialAttacks, uncounted). Content 162 -> 172/577,
+    quests 70/193. Verified: build/vet/gofmt clean,
+    CGO-free clean, race clean smalls, ONE full serialized
+    suite 98 packages, 6,490 top-level pass, exit 0 (log
+    ~/workspace/phase113-tests.log). Gaps: Bob's repair
+    (upstream BrokenItems/Perdu, no generic route);
+    slayer helm recolours + boost effects (gameval ids /
+    not in Go slayer pkg) and helm-unlock producer;
+    darkness equipped-light ids beyond mining helmet;
+    gate swing visuals per-player only; tentacle charge
+    on hit construction (attack-started unwired);
+    splitbark helm fee 6,000 unverified. Not deployed,
+    not pushed (parent pushes/archives); not
+    live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

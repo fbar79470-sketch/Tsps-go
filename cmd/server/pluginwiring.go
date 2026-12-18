@@ -77,6 +77,7 @@ import (
 	_ "tsps-go/internal/content/skillcapes"
 	_ "tsps-go/internal/content/slayer"
 	_ "tsps-go/internal/content/slayertower"
+	_ "tsps-go/internal/content/smalls"
 	_ "tsps-go/internal/content/smithing"
 	_ "tsps-go/internal/content/spellteleports"
 	_ "tsps-go/internal/content/spirittrees"
