@@ -61,6 +61,7 @@ import (
 	_ "tsps-go/internal/content/settings"
 	_ "tsps-go/internal/content/shootingstars"
 	_ "tsps-go/internal/content/shopkeepers"
+	_ "tsps-go/internal/content/shortcuts"
 	_ "tsps-go/internal/content/sidejournaldefaults"
 	_ "tsps-go/internal/content/skillcapes"
 	_ "tsps-go/internal/content/slayer"
