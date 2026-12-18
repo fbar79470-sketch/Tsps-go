@@ -15,9 +15,11 @@ import (
 // balloon, digsite-pendant, Apothecary, kitten-colour, Asyff
 // and white-tree-fruit listeners are wired but nothing
 // produces their events yet; Haig/Orlando read museum:get-kudos,
-// which no Go content answers (kudos stays 0). Sawmill,
-// Stronghold, Stray Dogs, Champions' Guild, Tolna, canoes and
-// the skull sceptre have no TS listener here and stay unwired.
+// which no Go content answers (kudos stays 0). Sawmill
+// tasks complete via diary:task from the Sawmill plugin
+// (Phase 96). Stronghold, Stray Dogs, Champions' Guild,
+// Tolna, canoes and the skull sceptre have no TS listener
+// here and stay unwired.
 const (
 	varrockDiary = "varrock"
 

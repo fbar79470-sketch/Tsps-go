@@ -57,6 +57,7 @@ import (
 	_ "tsps-go/internal/content/ralosrise"
 	_ "tsps-go/internal/content/runecrafting"
 	_ "tsps-go/internal/content/sailing"
+	_ "tsps-go/internal/content/sawmill"
 	_ "tsps-go/internal/content/seekingarrows"
 	_ "tsps-go/internal/content/settings"
 	_ "tsps-go/internal/content/shootingstars"

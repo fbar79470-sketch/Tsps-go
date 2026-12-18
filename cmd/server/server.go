@@ -38,6 +38,7 @@ import (
 	"tsps-go/internal/content/interfaces"
 	"tsps-go/internal/content/prayer"
 	"tsps-go/internal/content/sailing"
+	"tsps-go/internal/content/sawmill"
 	"tsps-go/internal/content/toxicblowpipe"
 	"tsps-go/internal/content/warriorsguild"
 	"tsps-go/internal/content/worldadmin"
@@ -475,6 +476,10 @@ func buildServer(opts Options) (*Server, error) {
 	// WarriorsGuild ground-item seam: landed shots register
 	// through the manager.
 	warriorsguild.SetRegisterGroundItem(groundItems.Register)
+	// Sawmill ground-item seams: the sawdust stack registers
+	// through the manager, deduped by lookup.
+	sawmill.SetRegisterGroundItem(groundItems.Register)
+	sawmill.SetGetGroundItem(groundItems.GetGroundItem)
 	// Hunter ground-item seams (see
 	// internal/content/hunter/context.go): catch drops
 	// register stacks through the manager, and sack/box
