@@ -424,8 +424,47 @@ func attackMeleeRoll(attacker Combatant) int {
 // crush defence bonus named by bonusType, or the max of the
 // three for any other value (including 3, the NPC-attacker
 // default).
+// defenseModifiers / meleeHitModifiers are the
+// register{Melee,Ranged,Magic}DefenseModifier and
+// registerMeleeHitModifier chains (PluginManager), patterned
+// on RegisterBonusProvider (bonus.go): content adjusts the
+// effective defence level / melee max hit. Registration
+// order is apply order; content guards double registration.
+// First user: BarrowsEquipment (phase 101).
+var defenseModifiers []func(defender *Mobile, effectiveDefence int) int
+var meleeHitModifiers []func(attacker *Mobile, maxHit int) int
+
+// RegisterDefenseModifier registers an effective-defence
+// modifier applied by all three defence rolls.
+func RegisterDefenseModifier(m func(defender *Mobile, effectiveDefence int) int) {
+	if m != nil {
+		defenseModifiers = append(defenseModifiers, m)
+	}
+}
+
+// RegisterMeleeHitModifier registers a melee max-hit modifier.
+func RegisterMeleeHitModifier(m func(attacker *Mobile, maxHit int) int) {
+	if m != nil {
+		meleeHitModifiers = append(meleeHitModifiers, m)
+	}
+}
+
+func applyDefenseModifiers(defender Combatant, defLevel int) int {
+	for _, m := range defenseModifiers {
+		defLevel = m(defender.Mobile(), defLevel)
+	}
+	return defLevel
+}
+
+func applyMeleeHitModifiers(attacker Combatant, maxHit int) int {
+	for _, m := range meleeHitModifiers {
+		maxHit = m(attacker.Mobile(), maxHit)
+	}
+	return maxHit
+}
+
 func defenseMeleeRoll(defender Combatant, bonusType int) int {
-	defLevel := effectiveDefenseLevel(defender)
+	defLevel := applyDefenseModifiers(defender, effectiveDefenseLevel(defender))
 	defStab := defender.DefenceBonus(BonusAttackStab)
 	defSlash := defender.DefenceBonus(BonusAttackSlash)
 	defCrush := defender.DefenceBonus(BonusAttackCrush)
@@ -474,7 +513,7 @@ func defenseRangedRoll(defender Combatant, kind string, projectedDefenceLevel *i
 	} else {
 		defRange = defender.DefenceBonus(BonusAttackRange)
 	}
-	// applyRangedDefenseModifiers: identity. See file header.
+	defLevel = applyDefenseModifiers(defender, defLevel)
 	defLevel *= defRange + 64
 	return int(math.Floor(float64(defLevel)))
 }
@@ -500,7 +539,7 @@ func defenseMagicRoll(defender Combatant) int {
 		magicLevel := scalePercent(defender.CurrentLevel(SkillMagic), magicAttackPrayerPercent(defender.Mobile()))
 		defenceLevel := scalePercent(defender.CurrentLevel(SkillDefence), defencePrayerPercent(defender.Mobile()))
 		defLevel = scaleRatio(magicLevel, 7, 10) + scaleRatio(defenceLevel, 3, 10) + defenceStanceBonus(defender) + 8
-		// applyMagicDefenseModifiers: identity. See header.
+		defLevel = applyDefenseModifiers(defender, defLevel)
 	}
 	defLevel *= defender.DefenceBonus(BonusAttackMagic) + 64
 	return int(math.Floor(float64(defLevel)))
@@ -809,7 +848,7 @@ func npcCurrentMaxHit(attacker Combatant, t CombatType) int {
 // resolved includeSpecial ?? isSpecialActivated value.
 func CalculateMaxMeleeHit(attacker Combatant, useSpecial bool) int {
 	if !attacker.IsPlayer() {
-		return npcCurrentMaxHit(attacker, CombatTypeMelee)
+		return applyMeleeHitModifiers(attacker, npcCurrentMaxHit(attacker, CombatTypeMelee))
 	}
 	traits := ActiveTraitsFor(attacker)
 	strengthBonus := attacker.OtherBonus(OtherBonusStrength)
@@ -832,8 +871,7 @@ func CalculateMaxMeleeHit(attacker Combatant, useSpecial bool) int {
 			maxHit = applyDamageMultiplierTraits(maxHit, traits, legacy)
 		}
 	}
-	// applyMeleeHitModifiers: identity. See file header.
-	return int(math.Floor(float64(maxHit)))
+	return applyMeleeHitModifiers(attacker, int(math.Floor(float64(maxHit))))
 }
 
 // CalculateMaxRangedHit is calculateMaxRangedHit: NPCs read

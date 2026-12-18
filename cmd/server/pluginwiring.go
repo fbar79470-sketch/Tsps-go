@@ -17,6 +17,7 @@ import (
 	_ "tsps-go/internal/content/agentmcp"
 	_ "tsps-go/internal/content/agilitydispenser"
 	_ "tsps-go/internal/content/bank"
+	_ "tsps-go/internal/content/barrows"
 	_ "tsps-go/internal/content/boltenchanting"
 	_ "tsps-go/internal/content/charterships"
 	_ "tsps-go/internal/content/construction"

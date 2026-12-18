@@ -294,6 +294,7 @@ func buildServer(opts Options) (*Server, error) {
 	// mechanism is consulted only per click.
 	installLaddersMechanism(world, defs)
 	installStrongholdSeams(world, defs)
+	installBarrowsWiring(world, defs)
 	// Woodcutting Guild landing-tile checks (see
 	// woodcuttingwiring.go): same install order as the
 	// ladders mechanism — the adapters capture the
