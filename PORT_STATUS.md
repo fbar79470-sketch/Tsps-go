@@ -10226,6 +10226,35 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     also caught the pluginwiring expected-list update).
     Not deployed, not pushed (parent pushes/archives).
 
+91. Phase 96 (Sawmill, PHASE96_PLAN.md): upstream
+    Sawmill.plugin.js (187) + sawmill.json (28, transcribed,
+    no verbatim import) ported as internal/content/sawmill.
+    Buy-plank (both operator casings) and Talk-to's
+    Plank-making action (menu deferred 1 tick) open the
+    skillmulti menu (mode 0, price labels, max = logs
+    carried, sawmill:last-amount persisted); conversion
+    plank-by-plank: coupon pays the fee before a voucher
+    (voucher kept, rosewood has no coupon), else coins,
+    voucher doubles one log with >=2 free slots; operator
+    refusal dialogues, coupon-redeem spam line, log-on-
+    operator converts one (noted:false), sawdust 9468
+    ground stack (200-tick despawn, deduped, ground seams
+    in cmd/server). Diary emits wired: normal plank and
+    20-mahogany-in-one-go complete the Varrock tasks
+    (Varrock 26 -> 28/42 completable). Gap: no plank-sack
+    storage:gather answerer in Go yet (construction answers
+    amount/take only), so planks land in inventory; sawdust
+    lookup has no private-area scoping (firemaking
+    precedent). Content 129 -> 130/577, quests 68/193.
+    Verified: build/vet/gofmt clean, CGO-free clean, race
+    clean sawmill, one full serialized suite 83 packages,
+    6,344 top-level + 1,374 subtests pass, 2 fail (stale
+    plugin-list order, fixed; TestDisconnectSavesMovedPosition
+    known timing flake) — both re-verified passing targeted,
+    effective 6,346 top-level (log
+    ~/workspace/phase96-tests.log). Not deployed, not pushed
+    (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
