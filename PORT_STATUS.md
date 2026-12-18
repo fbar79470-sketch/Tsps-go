@@ -10680,6 +10680,34 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not
     live/phone-verified.
 
+105. Phase 110 (Taverley Dungeon census,
+    PHASE110_PLAN.md): census correction — upstream
+    areas/TaverleyDungeon.plugin.js exists (219 lines);
+    agility obstacles (pipe/railing/strange floor/dragon
+    rocks), slayer area, spawns and entrance ladder were
+    already in. Ported the plugin into
+    internal/content/taverleydungeon: key doors via
+    door:toggle (jail doors 2631 need jail key 1591, free
+    exit from inside; dusty gate 2623 needs dusty key
+    1590 both ways; carried or steel key ring;
+    key-on-door emits door:open), Velrak the explorer
+    dusty-key hand-out (dialogue conditions + receipt
+    step sM-0Hv, once, item box), Cauldron of Thunder
+    prison-door suits (Open wakes nearest standing suit
+    818 as NPC 5043, step-out + attack, first-suit
+    message, loc restored on death or 300-tick stand-
+    down). Deviations: no private areas in Go (instanced
+    skip moot); addFirstStep has no Go form (checkpoint
+    step-out). Content 158 -> 159/577, quests 68/193.
+    Verified: build/vet/gofmt clean, CGO-free clean,
+    race clean taverleydungeon, ONE full suite 96
+    packages, 6,465 top-level + 1,382 subtests pass;
+    only failure known flake TestEngineTicksAtRate,
+    passing on targeted rerun, effective 6,466 (log
+    ~/workspace/phase110-tests.log). Not deployed, not
+    pushed (parent pushes/archives); not
+    live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

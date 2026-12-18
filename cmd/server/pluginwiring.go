@@ -80,6 +80,7 @@ import (
 	_ "tsps-go/internal/content/spellteleports"
 	_ "tsps-go/internal/content/spirittrees"
 	_ "tsps-go/internal/content/standardeffects"
+	_ "tsps-go/internal/content/taverleydungeon"
 	_ "tsps-go/internal/content/toxicblowpipe"
 	"tsps-go/internal/content/treasuretrails"
 	_ "tsps-go/internal/content/tutorialisland"
