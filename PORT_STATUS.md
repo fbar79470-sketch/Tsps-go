@@ -10281,6 +10281,26 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     + 1,374 subtests (log ~/workspace/phase97-tests.log).
     Not deployed, not pushed (parent pushes/archives).
 
+93. Phase 98 (Pickable + Windmill, PHASE98_PLAN.md):
+    Pickable.plugin.js (154) + pickables.json (60) transcribed:
+    Wheat/Potato/Onion/Cabbage/Sweetcorn/Flax/Nettles by name +
+    Pick, anim 827, item/message/sound 2581/world:picked a tick
+    later, deplete roll (flax 3/16, sweetcorn empty swap),
+    respawn counted from pick start, tile claim set, nettles
+    gloves rule + 1-2 green sting. Windmill.plugin.js (231,
+    Tyler addition): hopper Fill (grain, sweetcorn item-on),
+    controls Operate, flour bin Empty into pot (flour/cornflour),
+    persisted hopper/bin/kind, count varbits 4920/4923 + state
+    5325, login sync, kind/full guards, flour-collected emit.
+    Gaps: windmill operate leg does not re-send nearest bin
+    (no map-object enumeration; Empty click re-sends its bin);
+    sweetcorn rare seed unmodelled upstream too. Content
+    131 -> 133/577, quests 68/193. Verified: build/vet/gofmt
+    clean, CGO-free clean, race clean pickable, ONE full
+    serialized suite 84 packages, exit 0, 6,360 top-level
+    + 1,374 subtests (log ~/workspace/phase98-tests.log).
+    Not deployed, not pushed (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

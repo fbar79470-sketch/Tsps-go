@@ -50,6 +50,7 @@ import (
 	_ "tsps-go/internal/content/mining"
 	_ "tsps-go/internal/content/npcdrops"
 	_ "tsps-go/internal/content/pestcontrol"
+	_ "tsps-go/internal/content/pickable"
 	_ "tsps-go/internal/content/prayer"
 	_ "tsps-go/internal/content/prayerunlocks"
 	_ "tsps-go/internal/content/questrewardlamps"
