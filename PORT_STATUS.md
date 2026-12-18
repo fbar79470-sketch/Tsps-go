@@ -10708,6 +10708,49 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not
     live/phone-verified.
 
+106. Phase 111 (Mage Arena I+II, PHASE111_PLAN.md): full
+    port of MageArena.plugin.js + magearena/ units (2,436
+    upstream lines) into internal/content/magearena, one
+    file per unit. Spells: 100-cast charging counters,
+    outside-arena gate (magic:spell-unlocked lift),
+    hit-resolved counting. MageArenaI miniquest (varp 267,
+    stages 1/6/7/8, journal): Kolodion intro/duel dialogue
+    (60 Magic), five-form duel (transform on before-death,
+    magic-only), guardian staff, legacy staff restore.
+    Statues: first cape on floor + stage 7, later
+    CreationMenu mode-23 multi-take; mage-arena:cape-
+    received answerer closes the Charge gate. Levers:
+    arena pair 9706/9707 + sparkling pools 2878/2879.
+    BattleMages: god-spell method speed 4, per-instance
+    aggressive definition wrapper, cape/duel exclusion.
+    MageArenaII miniquest (varbit 6067, stages 0-4,
+    journal; components varbits 6063-6066): Kolodion
+    transcript variants/conditions (cast tiers 51/90/100),
+    symbol hand-out, remains hand-ins, cape imbuing,
+    holding line. Enchanted symbol locator (17 spawn
+    points, temperature bands, 8-16 damage, timer varbit
+    6062). Followers: summon forms, god-spell/melee/
+    healer/specials combat (barrage, teleblock 120/60s,
+    energy ball, shock wave; protection prayers halve),
+    god-spell-only damage, remains drop/bank/death rules,
+    dismiss paths. Seams added: quests.RegisterQuest
+    facade, TeleBlockApplySeconds, agility MoveAnimStep,
+    magearena collision wiring. Deviations:
+    onNpcHitModify unported (damage zeroing rides
+    OnCombatHitDamage); battle-mage cape exclusion rides
+    onCanAttack; SpawnNpc unique claim tracked in-package.
+    Content 159 -> 160/577, quests 68 -> 70/193 (two
+    miniquests). Verified: build/vet/gofmt clean, CGO-free
+    clean, race clean magearena, ONE full suite 97
+    packages, 6,473 top-level + 1,382 subtests pass;
+    failures were the plugin-list expectation (MageArena
+    appended, fixed) and known flake
+    TestDisconnectSavesMovedPosition, both passing on
+    targeted rerun, effective 6,475 (log
+    ~/workspace/phase111-tests.log). Not deployed, not
+    pushed (parent pushes/archives); not
+    live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

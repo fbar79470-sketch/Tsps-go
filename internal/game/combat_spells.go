@@ -1614,12 +1614,20 @@ func TeleBlockDescribe(totalSeconds int) string {
 // Phase 29 presentation gap); the message and the block
 // itself are live.
 func TeleBlockApply(victim *Player, casterName string) int {
+	return TeleBlockApplySeconds(victim, casterName,
+		TeleBlockDurationSeconds, TeleBlockProtectedDurationSeconds)
+}
+
+// TeleBlockApplySeconds is TeleBlock.apply with explicit
+// durations (Phase 111): Mage Arena II's followers block for
+// 2 minutes, 1 with Protect from Magic (Wiki), where the
+// spell's own block is 5/2.5. Same message and attribute.
+func TeleBlockApplySeconds(victim *Player, casterName string, seconds, protectedSeconds int) int {
 	if victim == nil {
 		return 0
 	}
-	seconds := TeleBlockDurationSeconds
 	if PrayerActive(&victim.Mobile, PrayerProtectFromMagic) {
-		seconds = TeleBlockProtectedDurationSeconds
+		seconds = protectedSeconds
 	}
 	victim.SetAttribute(teleBlockUntilAttribute, combatCycle()+teleBlockTicks(seconds))
 	victim.SetAttribute(TeleBlockWarnedAttribute, false)

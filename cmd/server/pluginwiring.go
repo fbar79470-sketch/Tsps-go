@@ -53,6 +53,7 @@ import (
 	_ "tsps-go/internal/content/ladders"
 	_ "tsps-go/internal/content/lumbridgeguide"
 	_ "tsps-go/internal/content/lunar"
+	_ "tsps-go/internal/content/magearena"
 	_ "tsps-go/internal/content/magiccarpets"
 	_ "tsps-go/internal/content/mining"
 	_ "tsps-go/internal/content/npcdrops"

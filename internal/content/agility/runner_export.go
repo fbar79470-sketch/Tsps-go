@@ -74,6 +74,14 @@ func MoveStep(to game.Location, speed [2]int, ticks int) ObstacleStep {
 	return ObstacleStep{step{kind: stepMove, moveTo: to, moveSpeed: speed, moveTicks: ticks}}
 }
 
+// MoveAnimStep is {move: tile, anim: id, delay: cycles,
+// speed: [start, end] cycles, ticks: ticks}: an exact-move
+// glide playing an animation (the Mage Arena sparkling
+// pool's jump, Phase 111).
+func MoveAnimStep(to game.Location, animID, animDelay int, speed [2]int, ticks int) ObstacleStep {
+	return ObstacleStep{step{kind: stepMove, moveTo: to, moveAnim: animID, moveAnimDelay: animDelay, moveSpeed: speed, moveTicks: ticks}}
+}
+
 // TeleStep is {tele: tile}.
 func TeleStep(to game.Location) ObstacleStep {
 	return ObstacleStep{step{kind: stepTele, teleTo: to}}
