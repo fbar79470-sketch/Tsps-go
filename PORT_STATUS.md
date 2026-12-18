@@ -10631,6 +10631,55 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     not pushed (parent pushes/archives); not
     live/phone-verified.
 
+104. Phase 109 (Treasure Trails / clue scrolls,
+    PHASE109_PLAN.md): treasuretrails/ 30 files, 4,047
+    lines into internal/content/treasuretrails, five
+    plugin values (BeginnerTreasureTrails,
+    CasketRewardScreen, ClueCapacity free;
+    RewardCaskets, TreasureTrails members). All six
+    tiers. Steps load from the installed cache's
+    clue-helper DB rows exactly as upstream (no step
+    transcription); real-cache probe: beginner 26 steps
+    + 5 hot/cold targets + 8 Charlie tasks, easy 165,
+    medium 167, hard 186, elite 124 (+25 Sherlock
+    tasks), master 265 (129 rollable, 30 three-part
+    parts, 136 hot/cold, 20 Falo songs, 27 Sherlock
+    tasks). Anagram/cipher/cryptic/music talk targets,
+    map/coordinate/fairyring digs, search/key locs,
+    kill steps, emote + outfit/group/empty-slot checks
+    with Uri and hard+ double-agent encounters, STASH
+    build/deposit/withdraw, challenge questions,
+    sliding puzzle + light box, Sherlock skill
+    challenges (51 transcribed, skill-challenges.json
+    SHA-256 892059c9...), Falo songs, master hot/cold
+    device, three-part torn parts, Watson hand-ins,
+    beginner Charlie/Reldo/strange device. Caskets:
+    weighted rolls + tertiaries + milestones + reward
+    screen from verbatim reward tables (Tyler's
+    2026-12-17 import approval; clue-caskets.json
+    SHA-256 87d26369..., reward-caskets.json
+    4bf2d9f7...), Entrana filtering, collection-log
+    obtains. Capacity: scroll boxes/cases, vessels
+    (nest/geode/bottle), missed-clue warnings, Arthur
+    vessel toggle. Named residuals: kill-step and
+    master-part rollable filters keep steps whose NPCs
+    have no world spawn (no Go spawn-registry seam);
+    Mimic (treasure-trails:mimic-casket) and pet award
+    (pets:award) events emitted but unanswered, as
+    upstream without those plugins; encounter/Uri
+    free-tile choice has no collision check; NoCache
+    catalogues empty and clue reads/casket opens fail
+    closed. Content 153 -> 158/577, quests 68/193.
+    Verified: build/vet/gofmt clean, CGO-free clean,
+    race clean treasuretrails, ONE full serialized
+    suite 95 packages, 6,461 top-level + 1,382
+    subtests pass; the only failures were the known
+    flakes TestDisconnectSavesMovedPosition and
+    TestEngineTicksAtRate, both passing on targeted
+    rerun (log ~/workspace/phase109-tests.log). Not deployed, not
+    pushed (parent pushes/archives); not
+    live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

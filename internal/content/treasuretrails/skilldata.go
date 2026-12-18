@@ -1,0 +1,62 @@
+package treasuretrails
+
+import "tsps-go/internal/game"
+
+// skillChallenges transcribes trails/data/skill-challenges.json
+// (53 lines, SHA-256 892059c93d310ea1b3d14d17cbb8b0a6ad0f6592db7b7bfb1f9135ccf133bcdc):
+// which event completes each Sherlock task. Item/npc names are
+// resolved to ids from upstream ItemIdentifiers/NpcIdentifiers;
+// CHIVALRY is PrayerHandler.CHIVALRY = 25.
+var skillChallenges = map[string]skillChallenge{
+	"cluehelper_skillchallenge_elite_0":      {event: "equipment:changed", worn: []wornRule{{slot: game.WeaponSlot, ids: []int{4587}}}},
+	"cluehelper_skillchallenge_elite_1":      {event: "magic:enchanted", match: map[string]fieldRule{"itemId": {ids: []int{1645, 1664, 1702, 11115}}}},
+	"cluehelper_skillchallenge_elite_10":     {event: "npc-death", match: map[string]fieldRule{"npcId": {ids: []int{423, 7249, 11238}}}},
+	"cluehelper_skillchallenge_elite_11":     {event: "hunter:success", match: map[string]fieldRule{"npcId": {ids: []int{5553}}}},
+	"cluehelper_skillchallenge_elite_12":     {event: "hunter:success", match: map[string]fieldRule{"npcId": {ids: []int{2911}}}},
+	"cluehelper_skillchallenge_elite_13":     {event: "mining:success", match: map[string]fieldRule{"itemId": {ids: []int{447}}}},
+	"cluehelper_skillchallenge_elite_14":     {event: "smithing:success", match: map[string]fieldRule{"itemId": {ids: []int{1315}}}},
+	"cluehelper_skillchallenge_elite_15":     {event: "fishing:success", match: map[string]fieldRule{"itemId": {ids: []int{383}}}},
+	"cluehelper_skillchallenge_elite_16":     {event: "woodcutting:success", match: map[string]fieldRule{"logId": {ids: []int{1515}}}},
+	"cluehelper_skillchallenge_elite_17":     {event: "dorgesh-kaan-lamps:fixed", match: map[string]fieldRule{"itemId": {ids: []int{10973}}}},
+	"cluehelper_skillchallenge_elite_18":     {event: "firemaking:success", match: map[string]fieldRule{"itemId": {ids: []int{1515}}}},
+	"cluehelper_skillchallenge_elite_19":     {event: "cooking:success", match: map[string]fieldRule{"itemId": {ids: []int{373}}}},
+	"cluehelper_skillchallenge_elite_2":      {event: "runecrafting:success", match: map[string]fieldRule{"runeId": {ids: []int{561}}}},
+	"cluehelper_skillchallenge_elite_20":     {event: "runecrafting:success", match: map[string]fieldRule{"runeId": {ids: []int{564}}, "amountPerEssence": {min: 2, hasMin: true}}},
+	"cluehelper_skillchallenge_elite_21":     {event: "farming:planted", match: map[string]fieldRule{"seedId": {ids: []int{5321}}}},
+	"cluehelper_skillchallenge_elite_22":     {event: "prayer:activated", match: map[string]fieldRule{"prayerId": {ids: []int{25}}}},
+	"cluehelper_skillchallenge_elite_23":     {event: "smithing:success", match: map[string]fieldRule{"itemId": {ids: []int{13366, 13371, 13376, 13381}}}},
+	"cluehelper_skillchallenge_elite_3":      {event: "fishing:success", match: map[string]fieldRule{"itemId": {ids: []int{22832}}}},
+	"cluehelper_skillchallenge_elite_4":      {event: "skullball:goal", match: map[string]fieldRule{"course": {texts: []string{"werewolf-skullball"}}}},
+	"cluehelper_skillchallenge_elite_5":      {event: "agility:lap", match: map[string]fieldRule{"course": {texts: []string{"ape-atoll"}}}},
+	"cluehelper_skillchallenge_elite_6":      {event: "herblore:made", match: map[string]fieldRule{"itemId": {ids: []int{167, 165, 163, 2442}}}},
+	"cluehelper_skillchallenge_elite_7":      {event: "thieving:success", match: map[string]fieldRule{"method": {texts: []string{"chest"}}, "target": {texts: []string{"Ardougne Castle chest"}}}},
+	"cluehelper_skillchallenge_elite_8":      {event: "crafting:made", match: map[string]fieldRule{"itemId": {ids: []int{1135}}}},
+	"cluehelper_skillchallenge_elite_9":      {event: "fletching:made", match: map[string]fieldRule{"itemId": {ids: []int{855}}}},
+	"cluehelper_skillchallenge_elite_nickel": {event: "mining:success", match: map[string]fieldRule{"itemId": {ids: []int{31719}}}},
+	"cluehelper_skillchallenge_master_0":     {event: "equipment:changed", worn: []wornRule{{slot: game.WeaponSlot, ids: []int{4151, 12773, 12774}}}, area: &areaRule{x: [2]int{3405, 3430}, y: [2]int{3555, 3580}, z: 2}},
+	"cluehelper_skillchallenge_master_1":     {event: "smithing:success", match: map[string]fieldRule{"itemId": {ids: []int{1147}}}},
+	"cluehelper_skillchallenge_master_10":    {event: "herblore:made", match: map[string]fieldRule{"itemId": {ids: []int{12911, 12909, 12907, 12905}}}},
+	"cluehelper_skillchallenge_master_11":    {event: "mining:success", match: map[string]fieldRule{"itemId": {ids: []int{451}}}, worn: []wornRule{{slot: game.HeadSlot, name: "prospector helmet"}, {slot: game.BodySlot, name: "prospector jacket"}, {slot: game.LegSlot, name: "prospector legs"}, {slot: game.FeetSlot, name: "prospector boots"}}},
+	"cluehelper_skillchallenge_master_12":    {event: "thieving:success", match: map[string]fieldRule{"method": {texts: []string{"stall"}}, "stall": {texts: []string{"Gem stall", "Gem Stall"}}}, area: &areaRule{x: [2]int{2600, 2700}, y: [2]int{3280, 3330}, z: -1}},
+	"cluehelper_skillchallenge_master_13":    {event: "thieving:success", match: map[string]fieldRule{"method": {texts: []string{"pickpocket"}}, "target": {texts: []string{"elf"}}}},
+	"cluehelper_skillchallenge_master_14":    {event: "runecrafting:success", match: map[string]fieldRule{"runeId": {ids: []int{565}}}},
+	"cluehelper_skillchallenge_master_15":    {event: "herblore:made", match: map[string]fieldRule{"itemId": {ids: []int{11509}}}},
+	"cluehelper_skillchallenge_master_16":    {event: "fletching:made", match: map[string]fieldRule{"itemId": {ids: []int{811}}}},
+	"cluehelper_skillchallenge_master_17":    {event: "shades-of-mortton:cremated", match: map[string]fieldRule{"remains": {ids: []int{3404, 3405, 17601}}}},
+	"cluehelper_skillchallenge_master_18":    {event: "cooking:sacred-eel-dissected", match: map[string]fieldRule{"itemId": {ids: []int{13339}}}},
+	"cluehelper_skillchallenge_master_19":    {event: "npc-death", match: map[string]fieldRule{"npcId": {ids: []int{6766, 6767, 7573, 7574, 7744, 7745, 8565}}}},
+	"cluehelper_skillchallenge_master_2":     {event: "spirit-trees:travelled", match: map[string]fieldRule{"planted": {boolean: true, hasBool: true}}},
+	"cluehelper_skillchallenge_master_20":    {event: "fishing:success", match: map[string]fieldRule{"itemId": {ids: []int{13439}}}, worn: []wornRule{{slot: game.HeadSlot, ids: []int{13258, 25592}}, {slot: game.BodySlot, ids: []int{13259, 25594}}, {slot: game.LegSlot, ids: []int{13260, 25596}}, {slot: game.FeetSlot, ids: []int{13261, 25598}}}},
+	"cluehelper_skillchallenge_master_21":    {event: "woodcutting:success", match: map[string]fieldRule{"logId": {ids: []int{19669}}}, worn: []wornRule{{slot: game.HeadSlot, ids: []int{10941, 28173}}, {slot: game.BodySlot, ids: []int{10939, 28169}}, {slot: game.LegSlot, ids: []int{10940, 28171}}, {slot: game.FeetSlot, ids: []int{10933, 28175}}}},
+	"cluehelper_skillchallenge_master_22":    {event: "crafting:light-orb-made", match: map[string]fieldRule{"itemId": {ids: []int{10973}}}, area: &areaRule{x: [2]int{2694, 2704}, y: [2]int{5343, 5353}, z: 0}},
+	"cluehelper_skillchallenge_master_23":    {event: "npc-death", match: map[string]fieldRule{"npcId": {ids: []int{7038}}}},
+	"cluehelper_skillchallenge_master_24":    {event: "npc-death", match: map[string]fieldRule{"npcId": {ids: []int{1286, 1285}}}, area: &areaRule{x: [2]int{3456, 3519}, y: [2]int{9664, 9727}, z: 0}},
+	"cluehelper_skillchallenge_master_3":     {event: "construction:tablet-made", match: map[string]fieldRule{"itemId": {ids: []int{19629}}}},
+	"cluehelper_skillchallenge_master_4":     {event: "npc-death", match: map[string]fieldRule{"npcId": {ids: []int{8}}}},
+	"cluehelper_skillchallenge_master_5":     {event: "godwars:kill", match: map[string]fieldRule{"npcId": {ids: []int{2212, 2244, 3161, 3168}}, "godItems": {min: 1, hasMin: true}}},
+	"cluehelper_skillchallenge_master_6":     {event: "crafting:made", match: map[string]fieldRule{"itemId": {ids: []int{1683}}, "furnace": {boolean: true, hasBool: true}}},
+	"cluehelper_skillchallenge_master_7":     {event: "firemaking:success", match: map[string]fieldRule{"itemId": {ids: []int{1513}}}},
+	"cluehelper_skillchallenge_master_8":     {event: "firemaking:success", match: map[string]fieldRule{"itemId": {ids: []int{19669}}}},
+	"cluehelper_skillchallenge_master_9":     {event: "agility:lap", match: map[string]fieldRule{"course": {texts: []string{"rellekka"}}}, worn: []wornRule{{slot: game.HeadSlot, name: "Graceful"}, {slot: game.CapeSlot, name: "Graceful"}, {slot: game.BodySlot, name: "Graceful"}, {slot: game.LegSlot, name: "Graceful"}, {slot: game.HandsSlot, name: "Graceful"}, {slot: game.FeetSlot, name: "Graceful"}}},
+	"cluehelper_skillchallenge_master_vm01":  {event: "hunter:success", match: map[string]fieldRule{"npcId": {ids: []int{12769}}}},
+}

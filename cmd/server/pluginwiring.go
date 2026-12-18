@@ -81,6 +81,7 @@ import (
 	_ "tsps-go/internal/content/spirittrees"
 	_ "tsps-go/internal/content/standardeffects"
 	_ "tsps-go/internal/content/toxicblowpipe"
+	"tsps-go/internal/content/treasuretrails"
 	_ "tsps-go/internal/content/tutorialisland"
 	_ "tsps-go/internal/content/warriorsguild"
 	_ "tsps-go/internal/content/wilderness"
@@ -231,6 +232,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// Karamja + Brimhaven Dungeon (Phase 108): cache
 	// definitions for Saniboch / varbit / loc id resolution.
 	karamja.SetDefinitions(defs)
+	// Treasure Trails (Phase 109): cache definitions for the
+	// clue-helper catalogue.
+	treasuretrails.SetDefinitions(defs)
 	// Grand Exchange (Phase 90): cache definitions for
 	// validItem / isMembers / item-set enums, and the
 	// members-world flag for offer slots.
@@ -242,6 +246,8 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 		// Shantay Pass (Phase 107): the pass-purchase
 		// conditions read the members-world flag.
 		shantaypass.SetMembersWorld(worldDef.MembersWorld)
+		// Treasure Trails (Phase 109): capacity/vessel gates.
+		treasuretrails.SetMembersWorld(worldDef.MembersWorld)
 	}
 	hub.Load()
 	return hub, nil
