@@ -304,8 +304,10 @@ func TestInstallCombatHooksPopulatesSeam(t *testing.T) {
 		t.Fatal("the twenty-three ported seam fields must be populated")
 	}
 	// The table-only families stay unset: the zero seam is inert.
-	if game.Hooks.OnPlayerBeforeDeath != nil ||
-		game.Hooks.OnAttackTiming != nil || game.Hooks.OnAttackSpeed != nil ||
+	if game.Hooks.OnPlayerBeforeDeath == nil {
+		t.Fatal("OnPlayerBeforeDeath seam must be populated (phase 102)")
+	}
+	if game.Hooks.OnAttackTiming != nil || game.Hooks.OnAttackSpeed != nil ||
 		game.Hooks.ManipulateHit != nil {
 		t.Fatal("table-only seam fields must stay unset")
 	}

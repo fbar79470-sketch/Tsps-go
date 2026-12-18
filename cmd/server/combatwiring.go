@@ -257,6 +257,7 @@ func InstallCombatHooks(hub *plugins.Hub, world *game.World) {
 	}
 	game.Hooks.OnNpcDeath = npcDeathAdapter(hub, world)
 	game.Hooks.OnNpcBeforeDeath = npcBeforeDeathAdapter(hub, world)
+	game.Hooks.OnPlayerBeforeDeath = playerBeforeDeathAdapter(hub, world)
 	game.Hooks.OnPlayerDeath = playerDeathAdapter(hub, world)
 	game.Hooks.OnPlayerDefeated = playerDefeatedAdapter(hub)
 	game.Hooks.ShouldDropItemsOnDeath = shouldDropItemsOnDeathAdapter(hub)
@@ -592,6 +593,25 @@ func npcBeforeDeathAdapter(hub *plugins.Hub, world *game.World) func(*game.Comba
 		// but never clear a prevention another adapter may
 		// have set.
 		if hub.EmitNpcBeforeDeath(ev) {
+			e.PreventDeath = true
+		}
+	}
+}
+
+// playerBeforeDeathAdapter bridges CombatHooks.OnPlayerBeforeDeath
+// to the hub family (phase 102, Tutorial Island keepAlive),
+// mirroring npcBeforeDeathAdapter.
+func playerBeforeDeathAdapter(hub *plugins.Hub, world *game.World) func(*game.CombatBeforeDeathEvent) {
+	return func(e *game.CombatBeforeDeathEvent) {
+		if e == nil {
+			return
+		}
+		player := findCombatPlayer(world, e.Victim)
+		if player == nil {
+			return
+		}
+		ev := &plugins.PlayerBeforeDeathEvent{Player: player}
+		if hub.EmitPlayerBeforeDeath(ev) {
 			e.PreventDeath = true
 		}
 	}

@@ -10397,6 +10397,49 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (log ~/workspace/phase101-tests.log). Not deployed, not
     pushed (parent pushes/archives).
 
+97. Phase 102 (Tutorial Island, PHASE102_PLAN.md):
+    areas/tutorialisland (1,908 lines, 7 units) + data
+    tutorial-island.json (1,388 lines, 65 steps) transcribed
+    into internal/content/tutorialisland (data.go literals,
+    SHA-256 in header, no verbatim import). Plugin
+    TutorialIsland OFF by default, mirroring upstream shipped
+    world.json ("TutorialIsland": false); enable via
+    world.local.json {"plugins":{"TutorialIsland":true}}.
+    Config TutorialIsland:allowSkip (default true); answers
+    tutorial:availability. Full flow: progress attribute +
+    legacy stage migration, league gate, bank coins 25 once,
+    experience screen, skip offer at Gielinor Guide, setProgress
+    emits tutorial:step/tutorial:completed (Learning the Ropes
+    now completable at step 671, quests still 68/193),
+    interface (varps 281/406, overlay 614, chatbox text,
+    hint arrows entity/tile/rocks, tab unlock/lock sync +
+    combat tab, flash/reflash, item/component highlights,
+    appearance 679, welcome Play, tab-click completion,
+    mobile fallback), all 10 instructors with variant dialogue,
+    tool hand-outs, answer conditions, skills (fish/chop/light/
+    cook/dough/bake/mine/smelt/smith gate + success listeners),
+    combat (equip checks, rat/chicken gates, Wind Strike ->
+    LEAVE_TALK, level cap 3, keepAlive prevent-death),
+    paths (door exit refusals + door:toggle claim, ladders,
+    bank/poll booths), leave (new-account spawn, starter kit +
+    bank coins, Lumbridge move, ::tutnext/::tutlast).
+    Seams added: plugins OnPlayerBeforeDeath family +
+    cmd/server adapter; tutorialisland.SetWorldSeams +
+    cmd/server/tutorialwiring.go. Gaps: Ironman unported
+    (skip completes directly, ironman:open-setup unheard);
+    door walk-through is RequestWalk + arrival poll, not
+    upstream ObstacleRunner; NPC hint arrow via LocalNPCs
+    fallback; smithing success payloads read by reflection;
+    xp 17.5/6.2 truncate to int (Mining precedent). Content
+    143 -> 144/577, quests 68/193. Verified: build/vet/gofmt
+    clean, CGO-free clean, race clean tutorialisland/plugins,
+    ONE full serialized suite 87 packages, 6,396 top-level
+    + 1,382 subtests pass, 1 failure (TestEngineTicksAtRate,
+    known flake) re-verified targeted green, effective 6,397
+    top-level (log ~/workspace/phase102-tests.log; first run
+    restart-interrupted, rerun in full). Not deployed, not
+    pushed (parent pushes/archives); not live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

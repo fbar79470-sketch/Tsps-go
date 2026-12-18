@@ -75,6 +75,7 @@ import (
 	_ "tsps-go/internal/content/spirittrees"
 	_ "tsps-go/internal/content/standardeffects"
 	_ "tsps-go/internal/content/toxicblowpipe"
+	_ "tsps-go/internal/content/tutorialisland"
 	_ "tsps-go/internal/content/warriorsguild"
 	_ "tsps-go/internal/content/wilderness"
 	_ "tsps-go/internal/content/wildernessditch"

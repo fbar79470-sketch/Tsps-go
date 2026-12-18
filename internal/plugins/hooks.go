@@ -613,9 +613,10 @@ type hookRegistry struct {
 	// and hit-pipeline lists. One list per family, in
 	// registration order; the emits snapshot and run them
 	// through executeHook / runHandledGate.
-	npcDeath        []hookEntry[*NpcDeathEvent]
-	npcBeforeDeath  []hookEntry[*NpcBeforeDeathEvent]
-	npcAttackOption []hookEntry[*NpcAttackOptionEvent]
+	npcDeath          []hookEntry[*NpcDeathEvent]
+	npcBeforeDeath    []hookEntry[*NpcBeforeDeathEvent]
+	playerBeforeDeath []hookEntry[*PlayerBeforeDeathEvent]
+	npcAttackOption   []hookEntry[*NpcAttackOptionEvent]
 
 	// NPC-click hooks (see npcinteraction.go): one list, in
 	// registration order; each entry carries the NPC ids and

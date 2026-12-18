@@ -230,6 +230,17 @@ type NpcBeforeDeathEvent struct {
 	PreventDeath bool
 }
 
+// PlayerBeforeDeathEvent is the payload of the
+// onPlayerBeforeDeath hooks (PluginTypes.ts onPlayerBeforeDeath;
+// phase 102, Tutorial Island keepAlive). A hook that sets
+// PreventDeath cancels the player death sequence
+// (Player.ts appendDeath; Go call site Combat.beginDeath
+// through CombatHooks.OnPlayerBeforeDeath).
+type PlayerBeforeDeathEvent struct {
+	Player       *game.Player
+	PreventDeath bool
+}
+
 // NpcDeathEvent is the payload of the onNpcDeath hooks. It mirrors
 // PluginNpcDeathEvent (PluginTypes.ts:248-262): the killer, every
 // player who damaged the NPC recently (the killer among them), the
@@ -556,6 +567,18 @@ func (r *hookRegistry) snapshotNpcBeforeDeath() []hookEntry[*NpcBeforeDeathEvent
 	return append([]hookEntry[*NpcBeforeDeathEvent](nil), r.npcBeforeDeath...)
 }
 
+func (r *hookRegistry) addPlayerBeforeDeath(e hookEntry[*PlayerBeforeDeathEvent]) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.playerBeforeDeath = append(r.playerBeforeDeath, e)
+}
+
+func (r *hookRegistry) snapshotPlayerBeforeDeath() []hookEntry[*PlayerBeforeDeathEvent] {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return append([]hookEntry[*PlayerBeforeDeathEvent](nil), r.playerBeforeDeath...)
+}
+
 func (r *hookRegistry) addNpcAttackOption(e hookEntry[*NpcAttackOptionEvent]) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -776,6 +799,25 @@ func (a *Api) OnNpcBeforeDeath(handler func(*NpcBeforeDeathEvent)) {
 	}
 	a.hub.hooks.addNpcBeforeDeath(hookEntry[*NpcBeforeDeathEvent]{pluginName: a.name, handler: func(event *NpcBeforeDeathEvent) {
 		if event == nil || event.NPC == nil {
+			return
+		}
+		handler(event)
+	}})
+}
+
+// OnPlayerBeforeDeath registers a player-before-death hook,
+// mirroring onPlayerBeforeDeath (phase 102). Hooks run in
+// registration order, all of them (EmitPlayerBeforeDeath); the
+// emit returns whether any hook set PreventDeath.
+func (a *Api) OnPlayerBeforeDeath(handler func(*PlayerBeforeDeathEvent)) {
+	if handler == nil {
+		return
+	}
+	if !a.canRegister("onPlayerBeforeDeath") {
+		return
+	}
+	a.hub.hooks.addPlayerBeforeDeath(hookEntry[*PlayerBeforeDeathEvent]{pluginName: a.name, handler: func(event *PlayerBeforeDeathEvent) {
+		if event == nil || event.Player == nil {
 			return
 		}
 		handler(event)
@@ -1139,6 +1181,17 @@ func (h *Hub) EmitNpcBeforeDeath(event *NpcBeforeDeathEvent) bool {
 		return false
 	}
 	emitHooks(h.Logger(), "npc_before_death", h.hooks.snapshotNpcBeforeDeath(), event)
+	return event.PreventDeath
+}
+
+// EmitPlayerBeforeDeath runs the player-before-death hooks in
+// registration order and reports whether any hook set
+// PreventDeath (phase 102), label "player_before_death".
+func (h *Hub) EmitPlayerBeforeDeath(event *PlayerBeforeDeathEvent) bool {
+	if h == nil || h.hooks == nil || event == nil {
+		return false
+	}
+	emitHooks(h.Logger(), "player_before_death", h.hooks.snapshotPlayerBeforeDeath(), event)
 	return event.PreventDeath
 }
 

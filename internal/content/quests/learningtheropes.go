@@ -7,7 +7,8 @@ import (
 
 // Learning the Ropes (LearningTheRopes.Quest.js, 181
 // lines; free-to-play, Tutorial Island made a trackable
-// quest on 22 Oct 2025) — REGISTERED INERT.
+// quest on 22 Oct 2025). Tutorial Island landed Phase 102;
+// its step listener (tutorial:step) drives this quest.
 //
 // The quest has no varp of its own: the cache's
 // quest-list script maps its row to get_varp 281, the
@@ -18,20 +19,14 @@ import (
 // 650 cast Wind Strike, 671 complete, 680 home
 // teleport, 1000 left the island.
 //
-// Fail-closed in Go: Tutorial Island content does not
-// exist yet (phase 78 seam S5), so nothing produces
-// tutorial steps and the quest can never progress or
-// complete in play. Registering it keeps the quest
-// list and journal honest (not started, correct start
-// text and rewards) without pretending the tutorial
-// works. The login/bootstrap mirror below is the
-// upstream resync: it reads the tutorial progress
-// attribute, which no Go content sets or persists yet,
-// so it is a no-op until Tutorial Island lands and
-// wires its step listener to applyTutorialProgress.
-// The starter kit (bronze tools, runes, 25 banked
-// coins) is granted by the tutorial's leave flow
-// upstream, not by this file.
+// Tutorial Island (Phase 102) produces the steps: its
+// setProgress emits "tutorial:step" and the listener below
+// mirrors each step into the quest stage, completing at
+// 671. The plugin ships off by default upstream, so with it
+// off the quest stays not-started (the login/bootstrap
+// mirror still resyncs any persisted progress). The
+// starter kit (bronze tools, runes, 25 banked coins) is
+// granted by the tutorial's leave flow, not by this file.
 //
 // Rewards (OSRS Wiki): 1 Quest point, access to the
 // mainland, the Lumbridge Home Teleport, the tutorial's
@@ -55,8 +50,8 @@ const (
 	learningStepCastWindStrike = 650
 
 	// learningProgressAttribute is the tutorial's saved
-	// progress (Common.TutorialIsland PROGRESS_ATTRIBUTE);
-	// unpersisted and unset until Tutorial Island lands.
+	// progress (Common.TutorialIsland PROGRESS_ATTRIBUTE),
+	// persisted by the TutorialIsland plugin (Phase 102).
 	learningProgressAttribute = "tutorial-island:progress"
 )
 
@@ -69,9 +64,9 @@ type learningRopes struct {
 
 // applyTutorialProgress mirrors a tutorial step into
 // the quest stage, completing it on crossing 671
-// (applyTutorialProgress). No Go producer calls this
-// yet: Tutorial Island's step listener will, when it
-// exists. Completing writes the endstate to the shared
+// (applyTutorialProgress), driven by Tutorial Island's
+// tutorial:step emit (Phase 102). Completing writes the
+// endstate to the shared
 // varp, so the stage then still follows the step:
 // skipping the island jumps straight to 1000.
 func (l *learningRopes) applyTutorialProgress(p *game.Player, value int) {
@@ -106,8 +101,8 @@ func learningTutorialProgress(p *game.Player) int {
 // the completion point before this quest existed is
 // completed quietly (no scroll on login), and every
 // account's stage follows its tutorial progress. With
-// no tutorial content the progress attribute is absent
-// and this returns immediately.
+// the tutorial off the progress attribute is absent and
+// this returns immediately.
 func (l *learningRopes) onLogin(p *game.Player) {
 	if p == nil {
 		return
@@ -217,10 +212,16 @@ func learningJournal(p *game.Player, q *Quest, stage int, row *Row) []string {
 	}
 }
 
-// registerLearningTheRopes registers Learning the
-// Ropes inert (registerLearningTheRopesQuest minus
-// Tutorial.onStep, which has no Go producer yet) and
-// its login/bootstrap resync.
+// tutorialStepEvent is Tutorial Island's "tutorial:step"
+// payload (Phase 102).
+type tutorialStepEvent struct {
+	Player *game.Player
+	Value  int
+}
+
+// registerLearningTheRopes registers Learning the Ropes,
+// its tutorial:step listener (Tutorial.onStep) and its
+// login/bootstrap resync.
 func registerLearningTheRopes(rt *runtime, api *plugins.Api) *learningRopes {
 	l := &learningRopes{rt: rt}
 	l.quest = rt.registerQuest(api, QuestDef{
@@ -238,6 +239,11 @@ func registerLearningTheRopes(rt *runtime, api *plugins.Api) *learningRopes {
 			"25 Coins (banked)",
 		},
 		BuildJournal: learningJournal,
+	})
+	api.OnCustomEvent("tutorial:step", func(payload any) {
+		if ev, ok := payload.(*tutorialStepEvent); ok && ev.Player != nil {
+			l.applyTutorialProgress(ev.Player, ev.Value)
+		}
 	})
 	api.OnPlayerLogin(func(event *plugins.PlayerLoginEvent) {
 		if event != nil {
