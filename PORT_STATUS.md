@@ -10255,6 +10255,32 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     ~/workspace/phase96-tests.log). Not deployed, not pushed
     (parent pushes/archives).
 
+92. Phase 97 (Stronghold of Security full, PHASE97_PLAN.md):
+    Doors/Rewards/Sceptre/Data/Dialogues + data JSON
+    transcribed (33 questions generated to Go literals with
+    source SHA-256, no verbatim import), extending the
+    shortcuts package on Phase 95 Travel. Question doors:
+    paired-gap logic (partner via registry/name seams in
+    cmd/server), leaving gap asks unless last-answered or
+    all floors claimed, any answer passes (busy varbit,
+    drag/appear anims, sound, tick moves). Rewards: 2k/3k/5k
+    coins, Box of Health full restore, emote varbits
+    2309-2312 + jingles, Cradle boots menu mode 23
+    repeatable, login restore. Skull sceptre: combines,
+    Invoke teleport (Wilderness 20) + Divine, charges
+    10 + 4/Varrock tier shared pool, crumble at 0, Solztun
+    imbue (transcript conditions/action, converts
+    carried/worn/banked to 21276, varbit 5638), imbued
+    recharge by pieces/fragments, chisel to fragments;
+    Varrock sceptre diary task emits on arrival. Gaps: door
+    chathead anim 4281 has no Go expression seam; without
+    registry seams doors pass unasked. Content 130 ->
+    131/577, quests 68/193. Verified: build/vet/gofmt
+    clean, CGO-free clean, race clean shortcuts, ONE full
+    serialized suite 83 packages, exit 0, 6,350 top-level
+    + 1,374 subtests (log ~/workspace/phase97-tests.log).
+    Not deployed, not pushed (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

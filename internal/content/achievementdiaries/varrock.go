@@ -17,9 +17,10 @@ import (
 // produces their events yet; Haig/Orlando read museum:get-kudos,
 // which no Go content answers (kudos stays 0). Sawmill
 // tasks complete via diary:task from the Sawmill plugin
-// (Phase 96). Stronghold, Stray Dogs, Champions' Guild,
-// Tolna, canoes and the skull sceptre have no TS listener
-// here and stay unwired.
+// (Phase 96); the skull-sceptre teleport task likewise from
+// Stronghold of Security (Phase 97). Stray Dogs, Champions'
+// Guild, Tolna and canoes have no TS listener here and stay
+// unwired.
 const (
 	varrockDiary = "varrock"
 

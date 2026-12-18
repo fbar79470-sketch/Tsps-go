@@ -437,6 +437,10 @@ func (s *shared) beforeObject(e *plugins.ObjectInteractionEvent) {
 		return
 	}
 	switch e.Option {
+	case "Open":
+		if s.sosDoorOpen(e) {
+			e.Handled = true
+		}
 	case "Enter":
 		if s.squeezeWest(e) {
 			e.Handled = true
@@ -456,7 +460,7 @@ func (s *shared) beforeObject(e *plugins.ObjectInteractionEvent) {
 // see PHASE95_PLAN.md — content count unchanged).
 var Plugin = plugins.Plugin{
 	Name:        "Shortcuts",
-	Description: "Standalone shortcuts: Motherlode crawl/western dark tunnel, Kraken crevice, Stronghold of Security travel, Tears of Guthix chasm.",
+	Description: "Standalone shortcuts: Motherlode crawl/western dark tunnel, Kraken crevice, Stronghold of Security (travel, doors, rewards, skull sceptre), Tears of Guthix chasm.",
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		s := &shared{api: api}
@@ -489,6 +493,7 @@ var Plugin = plugins.Plugin{
 			}
 		}, &plugins.ItemUseFilter{Noted: &noted})
 		api.OnObjectInteractionNamed("Rocks", map[string]plugins.ObjectInteractionHandler{"Climb": s.climbRocks})
+		s.registerStronghold(api)
 	},
 }
 

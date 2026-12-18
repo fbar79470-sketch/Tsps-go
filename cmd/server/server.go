@@ -293,6 +293,7 @@ func buildServer(opts Options) (*Server, error) {
 	// before the engine starts; the plugin loaded earlier, the
 	// mechanism is consulted only per click.
 	installLaddersMechanism(world, defs)
+	installStrongholdSeams(world, defs)
 	// Woodcutting Guild landing-tile checks (see
 	// woodcuttingwiring.go): same install order as the
 	// ladders mechanism — the adapters capture the
