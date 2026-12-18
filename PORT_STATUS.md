@@ -10190,6 +10190,42 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     0 fail (log ~/workspace/phase94-tests.log). Not
     deployed, not pushed (parent pushes/archives).
 
+90. Phase 95 (all shortcuts, PHASE95_PLAN.md census):
+    Agility's 322 shortcuts (Phase 58) verified complete
+    incl. grapple/barehanded, stepping stones, crevices,
+    Slayer Tower/Wyrmscraig/Castle Wars stone/Motherlode
+    eastern dark tunnel; gap 41 residuals stand (wall-hole
+    12656 absent from rev-242 cache, Pyramid/diagonal
+    movement-engine gaps). New internal/content/shortcuts
+    ports the standalone slices of four unported parents:
+    MotherlodeMine crawl (26654/26655/30374/30375, Mining-60
+    guild gate) + western dark-tunnel pair (Agility 54;
+    eastern stays Agility's diary-gated entry), Kraken
+    crevice Enter/Use (537/538; Private instance remains
+    with the boss), StrongholdOfSecurity Travel (entrance,
+    warning-579 down-ladders with persisted don't-ask/count,
+    up-ladders via ladders:climbUp, bone chain, portals
+    gated by claimed floor or combat 26/51/76, Varrock
+    diary floor-2 emit; doors/rewards/sceptre remain, so
+    only the combat portal path opens today), TearsOfGuthix
+    chasm (light-creature Attract/lantern, route range 10,
+    rocks climb). Western tunnel + Stronghold ladders claim
+    via OnBeforeObjectInteraction (Agility/Ladders register
+    first). Remainder belongs to unported parents:
+    CastleWars tunnels (7,170), RoguesDen door (1,824),
+    Hueycoatl slope (2,382), RoyalTitans (3,036),
+    PlayerBots ShortcutCrossing (24,467, scope undecided),
+    parent remainders; LocTeleports/Levers/AlKharidGate
+    are travel entries, not shortcuts. Content unchanged
+    129/577 (partial parents), quests 68/193. Verified:
+    build/vet/gofmt clean, CGO-free clean, race clean
+    shortcuts, one full serialized suite 82 packages,
+    6,338 top-level + 1,374 subtests pass, 0 fail (log
+    ~/workspace/phase95-tests.log; first attempt killed by
+    a runtime restart mid-suite and re-run in full, which
+    also caught the pluginwiring expected-list update).
+    Not deployed, not pushed (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
