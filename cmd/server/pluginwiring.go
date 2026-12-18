@@ -26,6 +26,7 @@ import (
 	_ "tsps-go/internal/content/crafting"
 	_ "tsps-go/internal/content/craftingspells"
 	_ "tsps-go/internal/content/dateminutes"
+	_ "tsps-go/internal/content/desert"
 	_ "tsps-go/internal/content/doors"
 	_ "tsps-go/internal/content/dragons"
 	_ "tsps-go/internal/content/dwarfcannon"

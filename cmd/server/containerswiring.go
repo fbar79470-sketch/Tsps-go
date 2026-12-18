@@ -171,6 +171,22 @@ func (s storeItemDefinitions) ItemBonuses(id int) []float64 {
 	return s.store.Item(id).Bonuses()
 }
 
+// ItemCategory returns the cache category for id
+// (game.ItemCategorySource, over the cache CacheDefinitions:
+// the category lives on the cache ObjType). A nil
+// CacheDefinitions or unknown id reads -1 (no category),
+// matching a cache item with no category opcode.
+func (s storeItemDefinitions) ItemCategory(id int) int {
+	if s.defs == nil {
+		return -1
+	}
+	obj := s.defs.GetItem(id)
+	if obj == nil {
+		return -1
+	}
+	return obj.Category
+}
+
 // WeaponAttackSpeed returns the weapon attack speed in ticks
 // for id (game.WeaponInfoSource, over the Store).
 func (s storeItemDefinitions) WeaponAttackSpeed(id int) int {

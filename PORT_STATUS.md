@@ -10534,6 +10534,41 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Not deployed, not pushed (parent pushes/archives);
     not live/phone-verified.
 
+101. Phase 106 (Waterskins + Desert Heat + Water Sources,
+    PHASE106_PLAN.md): items/Waterskins.plugin.js (155,
+    members) + areas/DesertHeat.plugin.js (236, members) +
+    areas/data/desert-heat.json (71, SHA-256 in plan,
+    transcribed) + world/WaterSources.plugin.js (109)
+    into internal/content/desert, three plugin values.
+    Cactus cut (knife/slashing weapon, 1-tick landing,
+    dry swap + 100-tick regrow, Woodcutting roll 12-99%,
+    emptiest skin +1, diary task), pour bucket/bowl/jug/
+    vial doses into non-full skins. Heat: boxes minus
+    towns, per-map-square follow, 150-tick timer less
+    armour category plus resistant clothing (29 items),
+    varbit 13137, strike held while busy/dialogue/
+    interface: Desert amulet 4 shrugs off,
+    desert-heat:protect query (circlet unported),
+    emptiest skin drunk, choc-ice heal 7, else thirst
+    1-10. Water sources: jug/vial/bucket/bowl/cup/
+    fishbowl/kettle/waterskin fill one per tick at
+    fountain/sink/well/tap/barrel/pumps (Fallback hook
+    order), first-fill spam + water-source:filled emit.
+    New generic seams: game.ItemCategorySource +
+    cmd/server adapter, Player.HasInterruptibleInterface.
+    Residuals: repeat tasks tile-checked not
+    click-keyed, 0.4 fail XP truncates in integer store,
+    circlet protection unheard. Content 147 -> 150/577,
+    quests 68/193. Verified: build/vet/gofmt clean,
+    CGO-free clean, race clean desert, ONE full
+    serialized suite 92 packages, 6,426 top-level +
+    1,382 subtests pass, 1 known timing flake
+    (TestEngineTicksAtRate) re-verified targeted,
+    effective 6,427 top-level (log
+    ~/workspace/phase106-tests.log). Not deployed, not
+    pushed (parent pushes/archives); not
+    live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

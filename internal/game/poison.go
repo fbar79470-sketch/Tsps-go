@@ -634,6 +634,13 @@ func (p *Player) hasInterruptibleInterface() bool {
 	return sender != nil && sender.HasInterruptibleInterface()
 }
 
+// HasInterruptibleInterface is the exported form of
+// hasInterruptibleInterface, for content that holds off
+// while an interface is open (DesertHeat's strike).
+func (p *Player) HasInterruptibleInterface() bool {
+	return p.hasInterruptibleInterface()
+}
+
 // ---- Save / restore (PlayerSave.ts applyToPlayer / fromPlayer) ----
 
 // PoisonSave is the live poison state a snapshot writes

@@ -467,6 +467,15 @@ type ItemBonusSource interface {
 	ItemBonuses(id int) []float64
 }
 
+// ItemCategorySource is the optional cache-category read on
+// an ItemDefinitionSource (CacheDefinitions.getItem(id)
+// ?.category): DesertHeat's armour penalty reads it. The
+// cmd/server adapter supplies it; without it every item
+// reads category -1 (no category).
+type ItemCategorySource interface {
+	ItemCategory(id int) int
+}
+
 // WeaponInfoSource is the optional weapon read on an
 // ItemDefinitionSource: attack speed (cache ticks), attack
 // range, and weapon interface name, for the base-attack-speed
