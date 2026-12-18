@@ -10440,6 +10440,35 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     restart-interrupted, rerun in full). Not deployed, not
     pushed (parent pushes/archives); not live/phone-verified.
 
+98. Phase 103 (Slayer Tower, PHASE103_PLAN.md):
+    areas/SlayerTower.plugin.js (150 lines) into
+    internal/content/slayertower, members. Entrance double
+    door (3428,3535): either leaf swings both (closed
+    2108/2111 rot 1 <-> open 2112/2113 north rot 0/2) +
+    gargoyle statues 5116<->5117, sounds 46/2717/2717 and
+    60/2718/2718, shared state, redundant clicks claim
+    without re-swinging; claimed via
+    OnBeforeObjectInteraction so generic Doors never takes
+    the leaves (upstream areas-before-objects ordering).
+    Basement ladder 30191->(3412,9932,3) / 30192->
+    (3417,3536,0) via ladders:climb claim +
+    ladders:climbUp explicit destination. Basement area
+    (3392..3455, 9920..9983, plane 3) darkness overlay:
+    varbit 278 + sub-interface (161<<16|1) group 97 while
+    no light source, sent only on change, process re-check,
+    cleared on leave (not logout). Light-source check is
+    Darkness.plugin.js hasLightSource transcribed (carried
+    lit set, equipped-only set incl. abyssal lanterns,
+    Firemaking cape perk query); Darkness plugin proper
+    (Lumbridge Swamp Caves damage/attack gate) NOT ported,
+    stays with queued Lanterns batch. Content
+    144 -> 145/577, quests 68/193. Verified: build/vet/
+    gofmt clean, CGO-free clean, race clean
+    slayertower/plugins, ONE full serialized suite 89
+    packages, 6,402 top-level + 1,382 subtests pass, 0 fail
+    (log ~/workspace/phase103-tests.log). Not deployed, not
+    pushed (parent pushes/archives); not live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
