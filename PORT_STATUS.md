@@ -10351,6 +10351,52 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (log ~/workspace/phase100-tests.log). Not deployed, not
     pushed (parent pushes/archives).
 
+96. Phase 101 (Barrows + BarrowsEquipment, PHASE101_PLAN.md):
+    Barrows.plugin.js (912) + BarrowsEquipment.plugin.js
+    (392) + combat/Barrows.ts table transcribed into
+    internal/content/barrows: spade dig (2-tick, looted-run
+    reset), sarcophagus search (tunnel dialogue, brother
+    spawn/force-chat/hint), stairs, randomised tunnel layout
+    (spanning doors + puzzle door + corner exit), tunnel
+    doors (locked/puzzle/lockpick charges + Inspect),
+    puzzle interface 25 (wrong reshuffles), chest
+    open/close/loot (exact reward table, Morytania hard
+    diary rune bonus, rewards 155, count, jingle, camera
+    shake, reshuffle, periodic tunnel damage), prayer drain
+    30 ticks (8+killed, hilt exemption, face script),
+    overlay 24 + varbits 457-464, minimap hide 6719,
+    kill points/kills, Ahrim spell rotation, cleanup on
+    leave/death/logout, persisted "barrows" run,
+    collection-log/barrows:chest-looted emits, CA emits
+    fail-closed. Tunnel map decoded from region 14231 in
+    cmd/server/barrowswiring.go (64 doors/4 ladders/1 chest
+    verified at boot against rev-242 cache, no warning).
+    Equipment: durability 1000, degrade 1/90 combat ticks
+    (immediate on combat start), stage ids, Check/degrade
+    messages, broken can't equip, drop/death degrade +
+    amulet of the damned, repair Bob/Aneirin/Dunstan/Tindel
+    (Talk-to fallthrough) + barrows:repair, costs
+    60/100/90/80, set effects (Verac defiler, Ahrim/Karil/
+    Dharok/Guthan damned, drains, Torag damned defence,
+    Verac damned +7 prayer, equipment:effects texts).
+    Seams added: protocol.EncodeHintArrow, game
+    RegisterDefenseModifier/RegisterMeleeHitModifier
+    (bonus-provider pattern). Gaps: CA unported (emits
+    unheard); prayer-drain modifiers no seam (unmodified);
+    onPlayerDealtDamage no seam (damned Ahrim/Karil ride
+    OnCombatHitDamage per hitsplat); Bob generic axe repair
+    NOT this phase (separately queued). Content
+    141 -> 143/577, quests 68/193. Verified: build/vet/
+    gofmt clean, CGO-free clean, race clean
+    barrows/protocol/game, boot smoke (tunnel map counts),
+    ONE full serialized suite 87 packages, 6,388 top-level
+    + 1,382 subtests pass, 1 failure
+    (TestNewPluginHubLoadsMembersContentOnMembersWorld,
+    stale plugin list) fixed and re-verified targeted,
+    effective 6,389 top-level
+    (log ~/workspace/phase101-tests.log). Not deployed, not
+    pushed (parent pushes/archives).
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
