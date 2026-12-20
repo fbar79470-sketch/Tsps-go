@@ -50,6 +50,7 @@ import (
 	_ "tsps-go/internal/content/interfaces"
 	_ "tsps-go/internal/content/jewellery"
 	"tsps-go/internal/content/karamja"
+	_ "tsps-go/internal/content/kingblackdragon"
 	_ "tsps-go/internal/content/ladders"
 	_ "tsps-go/internal/content/lumbridgeguide"
 	_ "tsps-go/internal/content/lunar"
@@ -220,6 +221,10 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 		return nil, err
 	}
 	if err := installDragonsTables(defs); err != nil {
+		return nil, err
+	}
+	// King Black Dragon (Phase 114): the KBD NPC id set.
+	if err := installKingBlackDragonTables(defs); err != nil {
 		return nil, err
 	}
 	installEnchantJewellery(worldDef)

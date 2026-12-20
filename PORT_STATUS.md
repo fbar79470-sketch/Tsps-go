@@ -10808,6 +10808,37 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     splitbark helm fee 6,000 unverified. Not deployed,
     not pushed (parent pushes/archives); not
     live/phone-verified.
+109. Phase 114 (King Black Dragon, PHASE114_PLAN.md):
+    one plugin value in internal/content/kingblackdragon
+    (members) — Lava Maze ladder 18987 into the lair
+    (echo-boss:entry emit, ladders:climbDown to
+    2271,4680, diary:task wilderness lair task on
+    arrival), lair lever 1817 lever-teleport back to
+    3017,3850, and the fight for NPC ids 239/2642/6502
+    resolved from cache display name (12440/_4 excluded
+    as upstream): breaths fiery/ice/poison/shock
+    (projectiles 393/396/394/395) against KBD's own
+    table (fiery 65 / special 50 unprotected, full
+    shield/prayer/antifire matrix), breath messages,
+    dragonfire-breath shield-charging emit (dragonfire
+    EmitBreath exported), special effects 1/2
+    unprotected / 1/8 protected (freeze 10t, poison
+    severity 40, shock -2 all stats but Hitpoints),
+    adjacent 1/3 magic else melee, distant magic,
+    breath 50% fiery else specials equally. Content
+    172 -> 173/577, quests 70/193. Verified:
+    build/vet/gofmt clean, CGO-free clean, race clean
+    kingblackdragon+dragonfire, ONE full serialized
+    suite 99 packages, 6,500 top-level + 1,382 subtest
+    pass, 0 fail, exit 0 (log
+    ~/workspace/phase114-tests.log). Gaps: echo-boss
+    league entry prompt (no Go consumer, entry
+    proceeds); Combat Achievements KBD tasks (separate
+    unported entry); no cache tables = combat provider
+    unregistered (ladder/lever still wired). Not
+    deployed, not pushed (parent pushes/archives); not
+    live/phone-verified. Next in queue: Duel Arena
+    (last).
 
 ## Next modules, in priority order
 

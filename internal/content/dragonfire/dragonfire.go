@@ -372,10 +372,11 @@ func Process(player *game.Player) {
 	}
 }
 
-// emitBreath is emitDragonfireBreath: lets a worn shield
+// EmitBreath is emitDragonfireBreath: lets a worn shield
 // absorb the breath; returns the payload with any lines a
-// listener added.
-func emitBreath(attacker *game.Mobile, player *game.Player, messages []Message) []Message {
+// listener added. Exported for breaths resolved outside
+// this package (the King Black Dragon's own table).
+func EmitBreath(attacker *game.Mobile, player *game.Player, messages []Message) []Message {
 	event := &BreathEvent{Attacker: attacker, Player: player, Messages: messages}
 	emit(BreathEventName, event)
 	return event.Messages
@@ -457,7 +458,7 @@ func Resolve(attacker *game.Mobile, player *game.Player, options ResolveOptions)
 		if PotionTier(player) >= TierSuperAntifire {
 			messages = []Message{{Text: SuperAntifireMessage, Spam: true}}
 		}
-		return Result{Damage: 0, Accurate: true, Messages: emitBreath(attacker, player, messages)}
+		return Result{Damage: 0, Accurate: true, Messages: EmitBreath(attacker, player, messages)}
 	}
 
 	accurate := true
@@ -497,7 +498,7 @@ func Resolve(attacker *game.Mobile, player *game.Player, options ResolveOptions)
 		}
 		messages = append(messages, Message{Text: AntifireMessage, Spam: true})
 	}
-	return Result{Damage: damage, Accurate: accurate, Messages: emitBreath(attacker, player, messages)}
+	return Result{Damage: damage, Accurate: accurate, Messages: EmitBreath(attacker, player, messages)}
 }
 
 // SendMessages is sendDragonfireMessages: layer messages

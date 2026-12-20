@@ -7,6 +7,7 @@ import (
 	"tsps-go/internal/config"
 	"tsps-go/internal/content/consumables"
 	"tsps-go/internal/content/dragons"
+	"tsps-go/internal/content/kingblackdragon"
 )
 
 // Consumables wiring (Phase 69): the Food + Potions tables
@@ -50,6 +51,23 @@ func installDragonsTables(defs *cache.CacheDefinitions) error {
 		return fmt.Errorf("loading dragons tables: %w", err)
 	}
 	dragons.SetTables(tables)
+	return nil
+}
+
+// installKingBlackDragonTables resolves the King Black
+// Dragon NPC ids from the cache and installs them on the
+// registered KingBlackDragon plugin. With nil defs
+// (NoCache mode) the combat provider stays unregistered;
+// the ladder and lever still wire.
+func installKingBlackDragonTables(defs *cache.CacheDefinitions) error {
+	if defs == nil {
+		return nil
+	}
+	tables, err := kingblackdragon.LoadFromCache(defs)
+	if err != nil {
+		return fmt.Errorf("loading king black dragon tables: %w", err)
+	}
+	kingblackdragon.SetTables(tables)
 	return nil
 }
 
