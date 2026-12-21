@@ -404,4 +404,7 @@ func init() {
 	plugins.Register(WildernessObelisksPlugin)
 	plugins.Register(FeroxEnclavePlugin)
 	plugins.Register(WildernessRemainderPlugin)
+	plugins.Register(DeathsOfficePlugin)
+	plugins.Register(FossilIslandUnderwaterPlugin)
+	plugins.Register(MotherlodeMinePlugin)
 }

@@ -11157,6 +11157,29 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     deployed, not pushed (parent pushes/archives); not
     live/phone-verified.
 
+119. Phase 124 (Areas final, PHASE124_PLAN.md):
+    DeathsOffice entrances/private office/Death dialogue/
+    retrieval interface/Coffer/tutorial speaking the
+    upstream gravestones:* event contract fail-closed
+    (no Gravestones producer in Go yet), FossilIsland
+    Underwater rowboats/dive/oxygen drowning/tears/
+    Training exchange, MotherlodeMine veins/machine/
+    sack/rockfalls/crates/upper level/Percy unlocks
+    (crawl already in shortcuts; strut-repaired emit
+    feeds Falador diary). Data transcribed, no verbatim
+    import. Content 208 -> 211/577, quests 70/193.
+    Areas 53/53 verified against the PHASE120 census
+    (every upstream areas/*.plugin.js name registered;
+    AncientPyramidMummies registers as "Ancient Pyramid
+    Mummies"). Verified: build/vet/gofmt clean, CGO-free
+    clean, race clean areas, one full suite 101
+    packages, 6,621 top-level + 1,535 subtests pass, 1
+    known flake TestEngineTicksAtRate re-verified
+    targeted (effective 6,622; log
+    ~/workspace/phase124-tests.log). Not deployed, not
+    pushed (parent pushes/archives); not
+    live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
