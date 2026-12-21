@@ -11292,6 +11292,28 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     broadcast. Not deployed/pushed (parent pushes/
     archives); not live/phone-verified.
 
+125. Phase 130 (Combat Achievements slice 1, PHASE130_PLAN.md):
+    foundation + wiring. Cache-read data (enums 3981-3986/
+    3967/3968/3970/3980/3987, struct params): 655 tasks, six
+    tiers, thresholds 41/169/436/1100/1965/2697 verified
+    against rev-242 cache, 156 plain kill-count tasks;
+    bosses/monsters/legacy-keys data transcribed with hashes.
+    Progress (completed words, points, tier status, login
+    sendAll, complete announce/popup/completed emit, failure
+    announce), Kills (counts by monster name + legacy keys,
+    NPC-death counting, kill/count/kill-count events, login
+    retroactive completion), five interfaces 713-717
+    (burger/filters/boss page/personal-best/locate/
+    collection-log), events complete/has-task/failed/open/
+    tier/summary answering existing Go emits (clue tiers,
+    slayer bracelets, warriors guild, cannon, godwars keys,
+    barrows, giant lairs, Brutus, teleport KC, summary row),
+    ::ca admin command. Content 212 -> 213/577, quests
+    70/193. Gaps: Rewards claiming/lamps + Fights/
+    DerivedRules + tasks units are slice 2; boss-plugin CA
+    units land with their bosses. Not deployed/pushed
+    (parent pushes/archives); not live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

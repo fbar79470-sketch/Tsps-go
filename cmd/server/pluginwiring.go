@@ -21,6 +21,7 @@ import (
 	_ "tsps-go/internal/content/barrows"
 	_ "tsps-go/internal/content/boltenchanting"
 	_ "tsps-go/internal/content/charterships"
+	"tsps-go/internal/content/combatachievements"
 	_ "tsps-go/internal/content/construction"
 	_ "tsps-go/internal/content/consumables"
 	_ "tsps-go/internal/content/cooking"
@@ -254,6 +255,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// Treasure Trails (Phase 109): cache definitions for the
 	// clue-helper catalogue.
 	treasuretrails.SetDefinitions(defs)
+	// Combat Achievements (Phase 130): cache definitions for
+	// task/tier/monster enum + struct reads.
+	combatachievements.SetDefinitions(defs)
 	// Grand Exchange (Phase 90): cache definitions for
 	// validItem / isMembers / item-set enums, and the
 	// members-world flag for offer slots.
