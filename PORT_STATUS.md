@@ -11063,6 +11063,31 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not
     live/phone-verified.
 
+115. Phase 120 (Areas batch 1, PHASE120_PLAN.md census of
+    all 53 areas plugins: 19 ported before + Stronghold,
+    Wilderness partial canAttack-only): new
+    internal/content/areas, nine plugin values —
+    AgilityPyramid sliding blocks (push down a floor + 8
+    damage; gap: no blocks-players flag in Go),
+    Ancient Pyramid Mummies fire/water transformations,
+    Burthorpe drilling/sparring/eating soldiers,
+    DesertQuarry Drew + grinder (buckets/sand persisted,
+    25,000 caps, noted sand 50 coins), DraynorGuardTree
+    chop complaint/Talk-to/stew-for-30-coins/bowl drop,
+    HouseOnTheHillChest numulite notes (open/clunk/spike
+    thirds), McGruborsWood locked main gate + Forester
+    refusal, Misthalin Edgeville/Varrock manhole/Wizards'
+    Tower/Swamp Caves rope, WhiteWolfMountain rock slide
+    (50 Mining, staged clear/walk-through/respawn). Data
+    transcribed, no verbatim JSON import. Content 177 ->
+    186/577, quests 70/193. Verified: build/vet/gofmt
+    clean, CGO-free clean, race clean areas + cmd/server,
+    one full serialized suite exit 0, 102 packages, 6,562
+    top-level + 1,535 subtests pass, 0 fail (log
+    ~/workspace/phase120-tests.log). Not deployed, not
+    pushed (parent pushes/archives); not
+    live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

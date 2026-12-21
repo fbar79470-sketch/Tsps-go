@@ -16,6 +16,7 @@ import (
 	_ "tsps-go/internal/content/admincommands"
 	_ "tsps-go/internal/content/agentmcp"
 	_ "tsps-go/internal/content/agilitydispenser"
+	"tsps-go/internal/content/areas"
 	_ "tsps-go/internal/content/bank"
 	_ "tsps-go/internal/content/barrows"
 	_ "tsps-go/internal/content/boltenchanting"
@@ -246,6 +247,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// Karamja + Brimhaven Dungeon (Phase 108): cache
 	// definitions for Saniboch / varbit / loc id resolution.
 	karamja.SetDefinitions(defs)
+	// Areas batch 1 (Phase 120): cache definitions for Drew /
+	// grinder / guard-tree / rock-slide gameval resolution.
+	areas.SetDefinitions(defs)
 	// Treasure Trails (Phase 109): cache definitions for the
 	// clue-helper catalogue.
 	treasuretrails.SetDefinitions(defs)

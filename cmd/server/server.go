@@ -380,6 +380,8 @@ func buildServer(opts Options) (*Server, error) {
 	// God Wars seams (see godwarswiring.go): chamber spawns
 	// from the Store, world NPC/player lists.
 	installGodWarsWiring(world, store)
+	// Areas batch 1 seams (see areascontentwiring.go).
+	installAreasContentWiring(world)
 	// Tutorial Island seams (see tutorialwiring.go).
 	installTutorialWiring(world, worldDef.MembersWorld)
 	// NPC spawner wiring (see spawnnpcwiring.go): installed after
