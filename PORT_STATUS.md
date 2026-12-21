@@ -11001,6 +11001,45 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     ~/workspace/phase117-tests.log). Not deployed, not
     pushed (parent pushes/archives); not
     live/phone-verified.
+113. Phase 118 (diaries remainder: Ardougne + Fremennik +
+    Kandarin + Kourend & Kebos + Western Provinces +
+    Cape/NotedDrops, PHASE118_PLAN.md census: Ardougne*
+    1,850 + Fremennik 485 + Kandarin 696 + Kourend 467 +
+    Western 325 + Cape 96 + NotedDrops 128 = 4,047 lines;
+    ids/bounds transcribed, no verbatim import; every
+    wired key verified in the catalogue): task listeners
+    in internal/content/achievementdiaries/{ardougne,
+    fremennik,kandarin,kourend,western,cape,noteddrops}.go
+    — all twelve diaries now wired. Completable incl.
+    tasks already credited elsewhere in Go: Ardougne
+    28/42, Fremennik 19/34, Kandarin 38/43, Kourend &
+    Kebos 31/43, Western Provinces 35/44. Cape and
+    NotedDrops full. Content unchanged 176/577 (same
+    AchievementDiaries entry), quests 70/193.
+    Fail-closed, listeners wired where event-shaped:
+    balloon/Bert sand/death runes/manta/Ice Barrage/
+    unicorn/necromancer/Watchtower (Ardougne);
+    eagle/Miscellania/Neitiznot shield/lighthouse/fairy
+    ring/pet rock + unported-quest gates (Fremennik);
+    Barbarian Assault + fairy-ring ALS (Kandarin);
+    Arceuus/crane/Ginea/Khaled/Land's End/Tyss/memoirs/
+    CIR/Hosidius house (Kourend); eagle/chompy hats/
+    gnome restaurant/crystal saw/Zulrah (Western).
+    Unwired (no module listener, no Go producer): silk
+    trader, Fishing Trawler, Tindel, Ardougne lever,
+    Probita, swordchick, Mind helmet, Sandcrab,
+    Wintertodt, Chambers of Xeric, Gnomeball.
+    Deviations: sequence resets read
+    diary:task-completed; teleport:landed/poh:entered/
+    equipment:changed payload gaps fail closed as named
+    in PHASE118_PLAN.md; Fremennik generals accept any
+    private area. Verified: build/vet/gofmt clean,
+    CGO-free clean, race clean achievementdiaries, one
+    full serialized suite exit 0, 100 packages, 6,550
+    top-level + 1,535 subtests pass, 0 fail (log
+    ~/workspace/phase118-tests.log). Not deployed, not
+    pushed (parent pushes/archives); not
+    live/phone-verified.
 
 ## Next modules, in priority order
 

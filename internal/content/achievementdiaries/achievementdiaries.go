@@ -6,10 +6,11 @@ import (
 )
 
 // Plugin is the AchievementDiaries entry (members: true).
-// Cape/NotedDrops and five diaries' task modules are not
-// ported yet (Phase 75 wires Lumbridge & Draynor plus the
-// Actions subset; Phase 94 adds Varrock + Falador; Phase 117
-// adds Desert, Karamja, Wilderness and Morytania); progress,
+// Phase 75 wires Lumbridge & Draynor plus the Actions subset;
+// Phase 94 adds Varrock + Falador; Phase 117 adds Desert,
+// Karamja, Wilderness and Morytania; Phase 118 adds Ardougne,
+// Fremennik, Kandarin, Kourend & Kebos and Western Provinces
+// plus Cape/NotedDrops — all twelve diaries wired. Progress,
 // journal, rewards and lamps cover all twelve diaries.
 var Plugin = plugins.Plugin{
 	Name:        "AchievementDiaries",
@@ -57,6 +58,15 @@ var Plugin = plugins.Plugin{
 		shared.registerKaramja(api)
 		shared.registerWilderness(api)
 		shared.registerMorytania(api)
+		// Ardougne + Fremennik + Kandarin + Kourend & Kebos +
+		// Western Provinces + Cape/NotedDrops (Phase 118).
+		shared.registerArdougne(api)
+		shared.registerFremennik(api)
+		shared.registerKandarin(api)
+		shared.registerKourend(api)
+		shared.registerWestern(api)
+		shared.registerNotedDrops(api)
+		shared.registerCape(api)
 		// Answerers + command.
 		api.OnCustomEvent("diary:task", shared.onDiaryTask)
 		api.OnCustomEvent("diary:is-complete", shared.onDiaryIsComplete)

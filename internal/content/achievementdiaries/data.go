@@ -5,13 +5,13 @@
 // VarrockDiaryFinish,FaladorDiary,FaladorDiaryRemainder,Desert,
 // DesertFinish,KaramjaDiary,KaramjaDiaryFinish,WildernessDiary,
 // WildernessResourceDiary,WildernessTriosDiary,Morytania,
-// MorytaniaActivities}.AchievementDiaries.js), Phases 75 + 94 +
-// 117: diary progress, the journal scroll, reward claiming and
-// lamps for all twelve diaries, with task wiring for Lumbridge
-// & Draynor, Varrock, Falador, Desert, Karamja, Wilderness and
-// Morytania (the other five diaries' task modules are not
-// ported yet; their tasks complete only through diary:task
-// emits other content already makes and the ::diary command).
+// MorytaniaActivities,Ardougne*,FremennikDiary,
+// FremennikLighthouseDiary,KandarinDiary,KandarinDiaryFinish,
+// KourendKebosDiary,KourendDiary*Finish,WesternProvincesDiary,
+// Cape,NotedDrops,NotedDrops.FremennikDiary}.AchievementDiaries.js),
+// Phases 75 + 94 + 117 + 118: diary progress, the journal
+// scroll, reward claiming and lamps for all twelve diaries,
+// with task wiring for all twelve diaries plus Cape/NotedDrops.
 //
 // The Hans age dialogue (plugins/npcs/Hans.plugin.js), the
 // Emotes tab dispatch (plugins/interface/Emotes.plugin.js) and
