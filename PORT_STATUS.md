@@ -11215,6 +11215,28 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (slice 3). Not deployed/pushed (parent pushes/archives);
     not live/phone-verified.
 
+122. Phase 127 (PlayerBots slice 3, PHASE127_PLAN.md):
+    AI depth. Persona rolled once + roster persistence
+    data/saves/ai-bots.json (notes max 12x120 via remember,
+    logout location restored, provider/model recorded);
+    tools expanded to upstream list, validated/cleaned
+    (say/reply_private/start_activity/follow_player/
+    hang_around/trade_request/offer/accept/decline/
+    remember); follow walks with target; trade/gift rules
+    enforced in Go (perTrade 10,000 / perPlayerPerDay
+    25,000 GE value, protected tools, confirm snapshot,
+    120s timeout, daily loss counted on completion);
+    PM hearing + reply only within 10 min via friends
+    events; situation prompt (persona/notes/inventory/
+    nearby/trade/chat/events); check-ins [8,15] min
+    watchTiles-gated; logoutWhenEmpty park/unpark via
+    QueueRemovePlayer seam; disclose both ways. Content
+    unchanged 212/577, quests 70/193. Gaps: bot player-save
+    persistence, chatbox broadcast, conversation/join-in
+    routing, defend/idle holds. Next slice 4 combat/PvP,
+    slice 5 runtime depth. Not deployed/pushed (parent
+    pushes/archives); not live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

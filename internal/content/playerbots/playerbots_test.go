@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -106,11 +107,12 @@ func TestCallLimiterCaps(t *testing.T) {
 
 func TestSpawnWanderAndSay(t *testing.T) {
 	s := &state{
-		limiter: &callLimiter{now: time.Now},
-		rand:    func() float64 { return 0.5 },
-		now:     time.Now,
-		getenv:  func(string) string { return "" },
-		cfg:     DefaultConfig(),
+		limiter:    &callLimiter{now: time.Now},
+		rand:       func() float64 { return 0.5 },
+		now:        time.Now,
+		getenv:     func(string) string { return "" },
+		cfg:        DefaultConfig(),
+		rosterFile: filepath.Join(t.TempDir(), "ai-bots.json"),
 	}
 	s.cfg.Enabled = true
 	s.cfg.Count = 2

@@ -17,10 +17,11 @@
 // from data/ai-places.json; names a subset of
 // data/ai-bot-names.json.
 //
-// Named gaps (later slices, PHASE125_PLAN.md): activities/
-// skilling/combat/PvP, persistence/notes/persona, trade/
-// follow/private messages, scripted site population, and
-// chatbox broadcast (bot speech is overhead ForceChat only).
+// Slice 2 added scripted activities/sites; slice 3
+// (aidepth.go) persona/notes roster, follow, trade/gifts,
+// PMs, check-ins, logoutWhenEmpty. Named gaps: combat/PvP
+// (slice 4), runtime depth (slice 5), bot player-save
+// persistence, chatbox broadcast (overhead ForceChat only).
 package playerbots
 
 import (
@@ -32,6 +33,7 @@ import (
 	"math/rand"
 	"net/http"
 	"os"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -46,20 +48,25 @@ const AIBotAttribute = "ai-bots:ai"
 
 // Config is the effective "PlayerBots:ai" settings.
 type Config struct {
-	Enabled           bool
-	Count             int
-	Places            []string
-	Names             string // "realistic" or "numbered"
-	Disclose          bool
-	ChatRadius        int
-	ReplyChance       float64
-	QuestionChance    float64
-	CooldownSeconds   int
-	CallsPerBotPerMin int
-	CallsPerMinute    int
-	TimeoutSeconds    int
-	WatchTiles        int
-	Providers         []ProviderEntry
+	Enabled                bool
+	Count                  int
+	Places                 []string
+	Names                  string // "realistic" or "numbered"
+	Disclose               bool
+	ChatRadius             int
+	ReplyChance            float64
+	QuestionChance         float64
+	CooldownSeconds        int
+	CallsPerBotPerMin      int
+	CallsPerMinute         int
+	TimeoutSeconds         int
+	WatchTiles             int
+	CheckInMinMinutes      int
+	CheckInMaxMinutes      int
+	LogoutWhenEmptyMinutes int
+	GiftPerTrade           int
+	GiftPerPlayerPerDay    int
+	Providers              []ProviderEntry
 }
 
 // ProviderEntry is one configured model backend.
@@ -72,18 +79,22 @@ type ProviderEntry struct {
 // DefaultConfig mirrors ai/Config.PlayerBots.js DEFAULTS.
 func DefaultConfig() Config {
 	return Config{
-		Enabled:           false,
-		Count:             3,
-		Places:            []string{"lumbridge", "draynor_village", "varrock"},
-		Names:             "realistic",
-		ChatRadius:        15,
-		ReplyChance:       0.35,
-		QuestionChance:    0.6,
-		CooldownSeconds:   6,
-		CallsPerBotPerMin: 4,
-		CallsPerMinute:    30,
-		TimeoutSeconds:    45,
-		WatchTiles:        64,
+		Enabled:             false,
+		Count:               3,
+		Places:              []string{"lumbridge", "draynor_village", "varrock"},
+		Names:               "realistic",
+		ChatRadius:          15,
+		ReplyChance:         0.35,
+		QuestionChance:      0.6,
+		CooldownSeconds:     6,
+		CallsPerBotPerMin:   4,
+		CallsPerMinute:      30,
+		TimeoutSeconds:      45,
+		WatchTiles:          64,
+		CheckInMinMinutes:   8,
+		CheckInMaxMinutes:   15,
+		GiftPerTrade:        10000,
+		GiftPerPlayerPerDay: 25000,
 		Providers: []ProviderEntry{
 			{Provider: "anthropic", Model: "claude-haiku-4-5"},
 			{Provider: "ollama", Model: "llama3.1"},
@@ -124,6 +135,25 @@ func ReadConfig(raw any) Config {
 	}
 	if v, ok := num(m["watchTiles"]); ok && v >= 0 {
 		cfg.WatchTiles = int(v)
+	}
+	if v, ok := m["checkInMinutes"].([]any); ok && len(v) == 2 {
+		if lo, ok := num(v[0]); ok {
+			cfg.CheckInMinMinutes = int(lo)
+		}
+		if hi, ok := num(v[1]); ok {
+			cfg.CheckInMaxMinutes = int(hi)
+		}
+	}
+	if v, ok := num(m["logoutWhenEmptyMinutes"]); ok && v >= 0 {
+		cfg.LogoutWhenEmptyMinutes = int(v)
+	}
+	if gifts, ok := m["gifts"].(map[string]any); ok {
+		if v, ok := num(gifts["perTrade"]); ok && v >= 0 {
+			cfg.GiftPerTrade = int(v)
+		}
+		if v, ok := num(gifts["perPlayerPerDay"]); ok && v >= 0 {
+			cfg.GiftPerPlayerPerDay = int(v)
+		}
 	}
 	if chat, ok := m["chat"].(map[string]any); ok {
 		if v, ok := num(chat["radius"]); ok {
@@ -283,10 +313,27 @@ func CreateProviders(entries []ProviderEntry, getenv func(string) string, client
 }
 
 var botTools = []map[string]any{
-	{"name": "say", "description": "Say something in public chat.", "parameters": map[string]any{
+	{"name": "say", "description": "Say something in public chat (everyone nearby sees it). At most 80 characters.", "parameters": map[string]any{
 		"type": "object", "properties": map[string]any{"text": map[string]any{"type": "string"}}, "required": []string{"text"}}},
-	{"name": "hang_around", "description": "Stay nearby and do nothing for a while.", "parameters": map[string]any{
+	{"name": "reply_private", "description": "Answer a private message. Only to a player who private messaged you.", "parameters": map[string]any{
+		"type": "object", "properties": map[string]any{"player": map[string]any{"type": "string"}, "text": map[string]any{"type": "string"}}, "required": []string{"player", "text"}}},
+	{"name": "start_activity", "description": "Start an activity (woodcutting, mining, fishing, roam), optionally walking to a place first ('here' = where you are).", "parameters": map[string]any{
+		"type": "object", "properties": map[string]any{"activity": map[string]any{"type": "string"}, "place": map[string]any{"type": "string"}}, "required": []string{"activity", "place"}}},
+	{"name": "follow_player", "description": "Walk with a nearby player until you choose to do something else.", "parameters": map[string]any{
+		"type": "object", "properties": map[string]any{"player": map[string]any{"type": "string"}}, "required": []string{"player"}}},
+	{"name": "hang_around", "description": "Stop what you are doing and wander around where you are.", "parameters": map[string]any{
 		"type": "object", "properties": map[string]any{}}},
+	{"name": "trade_request", "description": "Send a nearby player a trade request, or accept the one they sent you.", "parameters": map[string]any{
+		"type": "object", "properties": map[string]any{"player": map[string]any{"type": "string"}}, "required": []string{"player"}}},
+	{"name": "trade_offer", "description": "Put items from your inventory into the open trade (up to 8).", "parameters": map[string]any{
+		"type": "object", "properties": map[string]any{"items": map[string]any{"type": "array", "items": map[string]any{
+			"type": "object", "properties": map[string]any{"item": map[string]any{"type": "string"}, "amount": map[string]any{"type": "integer"}}, "required": []string{"item", "amount"}}}}, "required": []string{"items"}}},
+	{"name": "trade_accept", "description": "Accept the open trade as it stands now.", "parameters": map[string]any{
+		"type": "object", "properties": map[string]any{}}},
+	{"name": "trade_decline", "description": "Close the open trade.", "parameters": map[string]any{
+		"type": "object", "properties": map[string]any{}}},
+	{"name": "remember", "description": "Keep a short note for later sessions: a goal, someone you met, a promise.", "parameters": map[string]any{
+		"type": "object", "properties": map[string]any{"note": map[string]any{"type": "string"}}, "required": []string{"note"}}},
 }
 
 type anthropicProvider struct {
@@ -465,6 +512,14 @@ type bot struct {
 	busy     bool // model call in flight
 	pending  []ToolCall
 	work     *botWork // scripted activity (slice 2)
+
+	// Slice 3 mind state (AI bots only; entry nil = scripted).
+	entry       *rosterEntry
+	chat        []chatLine
+	events      []chatLine
+	follow      string
+	trade       *tradeWatch
+	nextCheckIn time.Time
 }
 
 type state struct {
@@ -495,6 +550,16 @@ type state struct {
 	spawned int
 	tick    int64
 	taskOn  bool
+
+	// Slice 3 state.
+	roster       []rosterEntry
+	rosterLoaded bool
+	rosterDirty  bool
+	rosterFile   string // test override
+	givenToday   map[string]givenEntry
+	parked       bool
+	emptySince   time.Time
+	despawn      func(p *game.Player)
 }
 
 var shared = &state{
@@ -543,6 +608,7 @@ func (s *state) register(api *plugins.Api) {
 	s.api = api
 	api.OnServerStartup(func(*plugins.ServerLifecycleEvent) { s.start() })
 	api.OnSocialPacket(s.onChat)
+	s.registerDepthHooks(api)
 	api.RegisterCommand("aibots", s.aibotsCommand, game.RightsOwner, "List AI bots and what they are doing")
 }
 
@@ -590,6 +656,11 @@ func (s *state) start() {
 		}
 		s.log("playerbots: AI bots enabled (%d), providers %s", cfg.Count, strings.Join(names, ", "))
 	}
+	if cfg.LogoutWhenEmptyMinutes > 0 && !s.anyRealPlayer() {
+		s.parked = true
+		s.emptySince = s.now()
+		s.log("playerbots: AI bots waiting for players (logoutWhenEmpty)")
+	}
 	s.ensureTask()
 }
 
@@ -617,15 +688,26 @@ func (s *state) tickBrain() {
 	defer s.mu.Unlock()
 	s.tick++
 	cfg := s.config()
+	s.presenceTick(cfg)
 	if s.tick%3 == 1 && s.spawn != nil {
-		if cfg.Enabled && s.spawned < cfg.Count {
+		if cfg.Enabled && !s.parked && s.spawned < cfg.Count {
 			s.spawnNext(cfg)
 		} else {
 			s.spawnScripted()
 		}
 	}
 	for _, b := range s.bots {
+		s.watchTrade(b, cfg)
+		if b.entry != nil && !b.nextCheckIn.IsZero() && !s.now().Before(b.nextCheckIn) {
+			b.nextCheckIn = s.now().Add(s.checkInDelay(cfg))
+			if s.realPlayerNear(b.player.Location(), cfg.WatchTiles) {
+				s.askModel(b, cfg, "You've been at this a while. Keep going (make no call), or do something else.")
+			}
+		}
 		s.stepBot(b, cfg)
+	}
+	if s.tick%4 == 0 {
+		s.saveRoster()
 	}
 }
 
@@ -637,14 +719,20 @@ func (s *state) spawnNext(cfg Config) {
 		place = places[0]
 	}
 	name := BotName(cfg, index)
-	p := s.spawn(name, game.Location{X: place.X, Y: place.Y, Z: 0})
+	entry := s.rosterEnsure(name, index)
+	spawnLoc := game.Location{X: place.X, Y: place.Y, Z: 0}
+	if entry.Location != nil {
+		spawnLoc = game.Location{X: entry.Location.X, Y: entry.Location.Y, Z: entry.Location.Z}
+	}
+	p := s.spawn(name, spawnLoc)
 	s.spawned++
 	if p == nil {
 		return
 	}
 	p.IsBot = true
 	p.SetAttribute(AIBotAttribute, true)
-	b := &bot{player: p, place: place, idleTill: s.tick + 4}
+	b := &bot{player: p, place: place, idleTill: s.tick + 4, entry: entry,
+		nextCheckIn: s.now().Add(s.checkInDelay(cfg))}
 	if s.sitesConfig().Activities {
 		modes := []string{"woodcutting", "mining", "fishing"}
 		site := &Site{ID: place.ID, Enabled: true, X: place.X, Y: place.Y,
@@ -654,6 +742,8 @@ func (s *state) spawnNext(cfg Config) {
 	}
 	if len(s.provider) > 0 {
 		b.provider = s.provider[index%len(s.provider)]
+		entry.Provider, entry.Model = b.provider.Name(), b.provider.Model()
+		s.rosterDirty = true
 	}
 	s.bots = append(s.bots, b)
 	s.log("playerbots: %s spawned at %s", name, place.Name)
@@ -666,6 +756,19 @@ func (s *state) stepBot(b *bot, cfg Config) {
 		b.pending = nil
 		for _, call := range calls {
 			s.applyCall(b, call)
+		}
+	}
+	if b.follow != "" {
+		target := s.playerByName(b.follow)
+		if target == nil {
+			b.follow = ""
+		} else if d := chebyshev(b.player.Location(), target.Location()); d > 2 {
+			b.player.MovementQueue().RequestWalk(target.Location(), nil)
+			b.idleTill = s.tick + 4
+			return
+		} else {
+			b.idleTill = s.tick + 4
+			return
 		}
 	}
 	if s.tick < b.idleTill {
@@ -734,6 +837,11 @@ func (s *state) onChat(event *plugins.SocialPacketEvent) {
 	defer s.mu.Unlock()
 	speaker := event.Player
 	text := event.Packet.Text
+	for _, b := range s.bots {
+		if b.entry != nil && chebyshev(b.player.Location(), speaker.Location()) <= cfg.ChatRadius {
+			b.hear(speaker.Username, text, false, s.now())
+		}
+	}
 	lower := strings.ToLower(text)
 	var chosen *bot
 	for _, b := range s.bots {
@@ -783,6 +891,7 @@ func (s *state) askModel(b *bot, cfg Config, prompt string) {
 	}
 	b.busy = true
 	system := s.systemPrompt(b, cfg)
+	prompt = s.situation(b, prompt)
 	go func() {
 		calls, text, err := b.provider.Generate(context.Background(), system, prompt)
 		s.mu.Lock()
@@ -800,31 +909,207 @@ func (s *state) askModel(b *bot, cfg Config, prompt string) {
 }
 
 func (s *state) systemPrompt(b *bot, cfg Config) string {
-	disclose := "Never say you are an AI or name a model; if asked, laugh it off or change the subject without insisting you are human."
+	disclose := "Never say you're an AI, a bot or a language model, and never name a model or company. If someone asks, laugh it off or change the subject in character. Don't insist you're human either: just don't go there."
 	if cfg.Disclose {
-		disclose = "If asked, say plainly that you are an AI-controlled bot."
+		disclose = "You are an AI-controlled player, and you say so plainly when anyone asks."
 	}
-	return fmt.Sprintf("You are %s, a player in Old School RuneScape hanging around %s (%s). "+
-		"Reply like a real player: short, casual, lowercase is fine. Use the say tool to talk, "+
-		"or hang_around to stay quiet. %s", b.player.Username, b.place.Name, b.place.About, disclose)
+	return fmt.Sprintf("You play one character in Old School RuneScape on a community server, among real players. "+
+		"Chat like an OSRS player: under 80 characters, casual, mostly lowercase, abbreviations welcome. "+
+		"Everything you do is a tool call; when nothing needs doing, make no call. "+
+		"You know only what the situation shows; don't invent items, levels or events. "+
+		"Players may ask you for things: small gifts to people you like are fine, but you're not a bank; "+
+		"the server refuses trades that cost you too much. remember keeps a short note for later sessions. %s", disclose)
 }
 
-// applyCall validates and runs one tool call.
+// situation is one bot's prompt context (Prompt.PlayerBots.js
+// buildSituation, compact form).
+func (s *state) situation(b *bot, ask string) string {
+	var lines []string
+	persona := ""
+	if b.entry != nil {
+		persona = b.entry.Persona
+	}
+	lines = append(lines, fmt.Sprintf("You are %s. Your personality: %s", b.player.Username, persona))
+	if b.entry != nil && len(b.entry.Notes) > 0 {
+		lines = append(lines, "Your notes from before:")
+		for _, n := range b.entry.Notes {
+			lines = append(lines, "- "+n)
+		}
+	}
+	loc := b.player.Location()
+	lines = append(lines, fmt.Sprintf("Where: %s (%d,%d).", b.place.Name, loc.X, loc.Y))
+	doing := "hanging around"
+	if b.follow != "" {
+		doing = "following " + b.follow
+	} else if b.work != nil && b.work.activity != nil {
+		doing = b.work.activity.ID
+	}
+	lines = append(lines, "Doing: "+doing+".")
+	var inv []string
+	counts := map[string]int{}
+	for _, it := range b.player.Inventory().GetValidItems() {
+		name := b.player.ItemName(it.ID())
+		if name == "" {
+			name = fmt.Sprintf("item %d", it.ID())
+		}
+		counts[name] += it.Amount()
+	}
+	for name, n := range counts {
+		if n > 1 {
+			inv = append(inv, fmt.Sprintf("%d x %s", n, name))
+		} else {
+			inv = append(inv, name)
+		}
+	}
+	sort.Strings(inv)
+	if len(inv) == 0 {
+		inv = []string{"nothing"}
+	}
+	lines = append(lines, "Inventory: "+strings.Join(inv, ", ")+".")
+	var nearby []string
+	if s.players != nil {
+		for _, p := range s.players() {
+			if p != nil && p != b.player && chebyshev(p.Location(), loc) <= 15 {
+				nearby = append(nearby, p.Username)
+			}
+		}
+	}
+	if len(nearby) == 0 {
+		nearby = []string{"nobody"}
+	}
+	lines = append(lines, "Players near you: "+strings.Join(nearby, ", ")+".")
+	if tr := b.player.Trading(); tr.Interact() != nil && tr.State() >= game.TradeStateTradeScreen {
+		lines = append(lines, fmt.Sprintf("Open trade with %s: they offer %d coins of value; you offer %d.",
+			tr.Interact().Username,
+			containerValue(b.player, tr.Interact().Trading().OfferedItems()),
+			containerValue(b.player, tr.OfferedItems())))
+	}
+	if len(b.chat) > 0 {
+		lines = append(lines, "Recent chat (oldest first):")
+		for _, c := range b.chat {
+			channel := ""
+			if c.private {
+				channel = " (private)"
+			}
+			lines = append(lines, fmt.Sprintf("%s%s: %s", c.from, channel, c.text))
+		}
+	}
+	if len(b.events) > 0 {
+		lines = append(lines, "What happened:")
+		for _, e := range b.events {
+			lines = append(lines, "- "+e.text)
+		}
+	}
+	lines = append(lines, "", ask)
+	return strings.Join(lines, "\n")
+}
+
+// applyCall validates and runs one tool call; problems are
+// noted as events for the next prompt (Mind.execute).
 func (s *state) applyCall(b *bot, call ToolCall) {
+	checked, ok := validateCall(call)
+	if !ok {
+		b.addEvent(fmt.Sprintf("You couldn't do that: bad %s call.", call.Name), s.now())
+		return
+	}
+	call = checked
+	cfg := s.config()
+	problem := ""
 	switch call.Name {
 	case "say":
 		text, _ := call.Input["text"].(string)
-		text = strings.TrimSpace(text)
+		text = strings.TrimLeft(text, " :")
 		if text == "" {
 			return
 		}
-		if len(text) > 80 {
-			text = text[:80]
-		}
 		b.player.ForceChat(text)
 		b.lastSay = s.tick
+		b.hear("You", text, false, s.now())
+	case "reply_private":
+		name, _ := call.Input["player"].(string)
+		text, _ := call.Input["text"].(string)
+		messaged := false
+		for _, c := range b.chat {
+			if c.private && strings.EqualFold(c.from, name) && s.now().Sub(c.at) < 10*time.Minute {
+				messaged = true
+			}
+		}
+		recipient := s.playerByName(name)
+		switch {
+		case !messaged:
+			problem = name + " hasn't messaged you"
+		case recipient == nil:
+			problem = name + " isn't online"
+		case s.api == nil:
+			problem = name + " can't get private messages from you"
+		default:
+			payload := map[string]any{"sender": b.player, "recipient": recipient, "text": text, "sent": false}
+			s.api.EmitCustomEvent("friends:send-private-message", payload)
+			if sent, _ := payload["sent"].(bool); sent {
+				b.hear("You to "+recipient.Username, text, true, s.now())
+			} else {
+				problem = name + " can't get private messages from you"
+			}
+		}
+	case "start_activity":
+		act, _ := call.Input["activity"].(string)
+		placeID, _ := call.Input["place"].(string)
+		mode := activityModes[act]
+		b.follow = ""
+		if placeID != "here" {
+			if place, ok := placeByID(placeID); ok {
+				b.place = place
+				b.player.MovementQueue().RequestWalk(game.Location{X: place.X, Y: place.Y, Z: 0}, nil)
+			}
+		}
+		if mode == "roam" {
+			b.work = nil
+			b.idleTill = s.tick
+		} else {
+			site := &Site{ID: b.place.ID, Enabled: true, X: b.place.X, Y: b.place.Y,
+				SwitchMinutes: [2]int{15, 25},
+				Bots:          map[string]int{"woodcutting": 1, "mining": 1, "fishing": 1}}
+			s.assignWork(b, site, mode)
+		}
+	case "follow_player":
+		name, _ := call.Input["player"].(string)
+		target := s.playerByName(name)
+		if target == nil || chebyshev(b.player.Location(), target.Location()) > 15 {
+			problem = name + " isn't near you"
+		} else {
+			b.follow = target.Username
+			b.work = nil
+		}
 	case "hang_around":
+		b.follow = ""
+		b.work = nil
 		b.idleTill = s.tick + 20
+	case "trade_request":
+		name, _ := call.Input["player"].(string)
+		target := s.playerByName(name)
+		if target == nil || chebyshev(b.player.Location(), target.Location()) > 15 {
+			problem = name + " isn't near you"
+		} else {
+			b.player.Trading().RequestTrade(target)
+		}
+	case "trade_offer":
+		items, _ := call.Input["items"].([]map[string]any)
+		problem = s.tradeOffer(b, items)
+	case "trade_accept":
+		problem = s.tradeAccept(b, cfg)
+	case "trade_decline":
+		if b.player.Trading().Interact() == nil {
+			problem = "there is no open trade"
+		} else {
+			b.player.Trading().CloseTrade()
+			b.trade = nil
+		}
+	case "remember":
+		note, _ := call.Input["note"].(string)
+		s.rememberNote(b.player.Username, note)
+	}
+	if problem != "" {
+		b.addEvent("You couldn't do that: "+problem+".", s.now())
 	}
 }
 

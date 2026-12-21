@@ -30,6 +30,9 @@ func installPlayerBotsWiring(hub *plugins.Hub, world *game.World, itemDefs game.
 		world.QueueAddPlayer(bot)
 		return bot
 	}, world.Players().All)
+	playerbots.SetDespawnSeam(func(p *game.Player) {
+		world.QueueRemovePlayer(p.GetIndex())
+	})
 	playerbots.SetNpcSeam(func(loc game.Location, radius int) []playerbots.SpotNPC {
 		var out []playerbots.SpotNPC
 		for _, npc := range world.NPCsNear(loc, radius, nil) {
