@@ -368,10 +368,19 @@ var carriedLightIDs = map[int]bool{
 	4524: true, 4539: true, 4550: true, 4702: true, 9065: true,
 }
 
-// equipped-only light ids transcribed where known (mining
-// helmet); Kandarin headgear/bruma/abyssal lantern ids are
-// a named gap (PHASE113_PLAN.md).
-var equippedLightIDs = map[int]bool{5013: true}
+// equipped-only light ids (Darkness.plugin.js, Phase 116:
+// full set, slayertower precedent).
+var equippedLightIDs = map[int]bool{
+	5013: true, 13137: true, 13138: true, 13139: true, 13140: true,
+	20720: true, 20721: true,
+	26824: true, 26825: true, 26826: true, 26827: true,
+	26828: true, 26829: true, 26830: true, 26831: true,
+	26832: true, 26833: true, 26834: true, 26835: true,
+	26836: true, 26837: true, 26838: true, 26839: true,
+	26840: true, 26841: true, 26842: true, 26843: true,
+	26844: true, 26845: true, 26846: true, 26847: true,
+	26848: true, 26849: true,
+}
 
 func (s *shared) hasLightSource(p *game.Player, excludeSlot int) bool {
 	if p == nil {

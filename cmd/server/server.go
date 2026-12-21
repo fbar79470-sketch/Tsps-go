@@ -370,6 +370,7 @@ func buildServer(opts Options) (*Server, error) {
 	// NPC drops wiring (see npcdropswiring.go): installed after the
 	// definition load (the table source + roller read the loaded
 	// Store) and before the engine starts.
+	installSmallsSeams(defs, store, world)
 	installNpcDropsWiring(wilderness, store)
 	// Slayer definition seams (see slayerwiring.go): installed
 	// after the definition load (the Slayer-level and hitpoints

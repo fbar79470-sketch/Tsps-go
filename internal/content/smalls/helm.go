@@ -3,6 +3,8 @@ package smalls
 import (
 	"strings"
 
+	"tsps-go/internal/definition"
+
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
 )
@@ -56,6 +58,9 @@ func isSlayerPart(p *game.Player, id int, s *shared) bool {
 }
 
 func (s *shared) helmUnlocked(p *game.Player) bool {
+	if varbitSet(p, "slayer_helm_unlocked") {
+		return true
+	}
 	if p.GetAttribute("slayer_helm_unlocked") == true {
 		return true
 	}
@@ -81,6 +86,14 @@ func (s *shared) imbueHelm(e *plugins.PluginItemOnItemEvent) {
 	}
 	result, ok := imbuedItems[targetID]
 	if !ok {
+		byID, _ := s.helmetTable()
+		if helm := byID[targetID]; helm != nil && helm.colour != nil && helm.form.helm == "slayer_helm" {
+			if id := objID(helm.colour.gameval("slayer_helm_i")); id > 0 {
+				result, ok = id, true
+			}
+		}
+	}
+	if !ok {
 		return
 	}
 	e.Handled = true
@@ -88,7 +101,7 @@ func (s *shared) imbueHelm(e *plugins.PluginItemOnItemEvent) {
 	p.Inventory().DeleteNumber(scrollID, 1)
 	setSlotID(p, targetSlot, result)
 	s.emitEvent("equipment:changed", map[string]any{"player": p})
-	if targetID == slayerHelmetID {
+	if targetID == slayerHelmetID || strings.Contains(strings.ToLower(p.ItemName(targetID)), "slayer helmet") {
 		p.SendMessage("You imbue the Slayer helmet with the scroll.")
 	} else {
 		p.SendMessage("You imbue the black mask with the scroll.")
@@ -177,21 +190,34 @@ func (s *shared) assembleHelm(e *plugins.PluginItemOnItemEvent) {
 
 func (s *shared) disassembleHelm(e *plugins.PluginItemActionEvent) bool {
 	p := e.Player
+	maskID, headID := blackMaskID, -1
 	if e.ItemID != slayerHelmetID && e.ItemID != slayerHelmetIID {
-		return true // recoloured: gap, claim like upstream Partner/Log
+		byID, _ := s.helmetTable()
+		entry := byID[e.ItemID]
+		if entry == nil || (entry.colour != nil && !entry.colour.disassemble) {
+			return true
+		}
+		maskID, headID = entry.maskID, entry.headID
 	}
 	inv := p.Inventory()
 	if inv == nil {
 		return true
 	}
-	if inv.GetFreeSlots() < len(slayerParts) {
+	need := len(slayerParts)
+	if headID > 0 {
+		need++
+	}
+	if inv.GetFreeSlots() < need {
 		p.SendMessage("You don't have enough inventory space to disassemble the helmet.")
 		return true
 	}
 	inv.DeleteNumber(e.ItemID, 1)
-	inv.Adds(blackMaskID, 1)
+	inv.Adds(maskID, 1)
 	for _, part := range slayerParts {
 		inv.Adds(part, 1)
+	}
+	if headID > 0 {
+		inv.Adds(headID, 1)
 	}
 	inv.RefreshItems()
 	s.emitEvent("equipment:changed", map[string]any{"player": p})
@@ -224,8 +250,11 @@ var SlayerHelmetPlugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		registerAll(api)
+		instance.registerBoost()
+		api.OnCustomEvent("slayer:imbued-active", instance.imbuedActive)
 		api.OnItemOnItem(instance.imbueHelm, unnoted())
 		api.OnItemOnItem(instance.assembleHelm, unnoted())
+		api.OnItemOnItem(instance.recolourHelm, unnoted())
 		actions := map[string]plugins.ItemActionHandler{
 			"Disassemble": instance.disassembleHelm,
 			"Check": func(e *plugins.PluginItemActionEvent) bool {
@@ -375,10 +404,42 @@ func (s *shared) dismantleFaceguard(e *plugins.PluginItemActionEvent) bool {
 	return true
 }
 
-// showJaw: jaw on Olaf. Olaf's transcript variant is not
-// wired to content; learn the story directly with the show
-// box (deviation named in plan). Fremennik Exiles unported:
-// quest query unanswered = not false = allowed (upstream).
+const (
+	storyVariant = "after-the-fremennik-trials"
+	storyOption  = "Do you know any great stories about Basilisk Jaws?"
+	showText     = "You show the Basilisk Jaw to Olaf."
+)
+
+// storySteps slices Olaf's story from the show step on
+// (NeitiznotFaceguard storySteps, Phase 116).
+func storySteps(steps []definition.DialogueStep) []definition.DialogueStep {
+	for _, step := range steps {
+		if step.Text == storyOption && step.HasSteps {
+			for i, entry := range step.Steps {
+				if entry.Type == "message" && entry.Text == showText {
+					return step.Steps[i:]
+				}
+			}
+		}
+		if found := storySteps(append(append([]definition.DialogueStep{}, step.Steps...), optionSteps(step)...)); found != nil {
+			return found
+		}
+	}
+	return nil
+}
+
+func optionSteps(step definition.DialogueStep) []definition.DialogueStep {
+	var out []definition.DialogueStep
+	for _, opt := range step.Options {
+		out = append(out, opt.Steps...)
+	}
+	return out
+}
+
+// showJaw: jaw on Olaf plays his transcript story variant
+// exact, sliced from the show step. Fremennik Exiles
+// unported: quest query unanswered = not false = allowed.
+// NoCache/transcript absent: direct learn fallback.
 func (s *shared) showJaw(e *plugins.PluginItemOnNpcEvent) {
 	if e == nil || e.Player == nil || e.Handled || e.ItemID != basiliskJawID || e.NpcID != olafID {
 		return
@@ -389,8 +450,24 @@ func (s *shared) showJaw(e *plugins.PluginItemOnNpcEvent) {
 	if query.Answered && !query.Complete {
 		return
 	}
+	req := &game.StartNamedRequest{
+		Player: p, NPC: e.Target, NPCID: e.NpcID, HasNPCID: true,
+		DefinitionName: e.DefinitionName, Variant: storyVariant,
+		HasVariant: true, Exact: true,
+		Select: func(steps []definition.DialogueStep) []definition.DialogueStep {
+			if found := storySteps(steps); found != nil {
+				return found
+			}
+			return nil
+		},
+	}
+	s.emitEvent(plugins.NpcDialogueStartEventName, req)
+	if req.Handled {
+		e.Handled = true
+		return
+	}
 	e.Handled = true
-	itemStatement(p, basiliskJawID, "You show the Basilisk Jaw to Olaf.")
+	itemStatement(p, basiliskJawID, showText)
 	p.SetAttribute(storyAttribute, true)
 	s.syncStory(p)
 }
@@ -415,7 +492,11 @@ var NeitiznotFaceguardPlugin = plugins.Plugin{
 		})
 		api.OnCustomEvent("npc-dialogue:action", func(payload any) {
 			ev, ok := payload.(*game.NpcDialogueActionEvent)
-			if !ok || ev == nil || ev.Player == nil || ev.Kind == "message" {
+			if !ok || ev == nil || ev.Player == nil {
+				return
+			}
+			if ev.Kind == "message" && ev.NPCID == olafID && ev.Text == showText {
+				ev.Box = &game.NpcDialogueBox{Items: []int{basiliskJawID}}
 				return
 			}
 			if ev.NPCID == olafID && ev.Text == storyAction {

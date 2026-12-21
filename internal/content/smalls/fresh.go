@@ -73,7 +73,7 @@ type splitbarkPiece struct {
 
 // OSRS creation costs at Wizard Jalarast (Wizards' Tower).
 // Set total 11 bark / 11 fine cloth matches sources; helm
-// fee 6,000 unverified (PHASE113_PLAN.md).
+// fee 6,000 verified OSRS Wiki Splitbark helm (Phase 116).
 var splitbarkPieces = []splitbarkPiece{
 	{name: "Splitbark helm", itemID: 3385, bark: 2, cloth: 2, coins: 6000},
 	{name: "Splitbark body", itemID: 3387, bark: 4, cloth: 4, coins: 37000},
@@ -158,4 +158,5 @@ func init() {
 	plugins.Register(SaradominSwordPlugin)
 	plugins.Register(HighwaymanPlugin)
 	plugins.Register(SplitbarkPlugin)
+	plugins.Register(BrokenItemsPlugin)
 }

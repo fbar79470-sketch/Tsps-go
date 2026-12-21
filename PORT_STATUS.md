@@ -10915,6 +10915,41 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Combat Achievements, fairy rings, more
     quests/diaries.
 
+111. Phase 116 (Finish smalls, PHASE116_PLAN.md):
+    BrokenItems plugin ported (PvP-death breaking,
+    deep-Wilderness mangled/lost + killer coins,
+    Perdu repair/lock/unlock, inventory-then-bank
+    pay, ancient sceptre fee + GE Ancient staff);
+    Bob generic repair already landed Phase 101
+    (census only). Slayer helm recolours (14
+    colours, unlock varbits, disassemble returns
+    head, Radiant no-disassemble), task boost
+    (melee 7/6, imbued ranged/magic 23/20, salve/
+    superseded seams, slayer:imbued-active),
+    unlock varbit producer read. Stray dogs: pet
+    sequence, indoor follow pause (RegionManager
+    IsUnderRoof), private-area stop, cat name via
+    cache. Lantern equipped-light ids full set.
+    Neitiznot Olaf transcript story exact + show
+    box. Splitbark helm fee verified 6,000 (OSRS
+    Wiki). Content 175 -> 176/577, quests 70/193.
+    Verified: build/vet/gofmt clean, CGO-free
+    clean, race clean smalls + game, ONE full
+    serialized suite 6,516 top-level + 1,382
+    subtest pass, 1 fail = known flake
+    TestDisconnectSavesMovedPosition (targeted
+    rerun pass; effective 6,517 top-level, log
+    ~/workspace/phase116-tests.log). Gaps: salve
+    amulet plugin unported (seam unanswered),
+    uses-melee-strength ranged weapons take ranged
+    boost (no Go seam), pets:current unanswered
+    (cat detection via cache name only when
+    answered), Perdu non-PvP death breaking has
+    no upstream producer either. Not deployed,
+    not pushed (parent pushes/archives); not
+    live/phone-verified. Queue: Diaries resume,
+    Edgeville Dungeon, all areas.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

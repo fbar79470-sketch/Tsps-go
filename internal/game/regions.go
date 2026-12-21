@@ -284,6 +284,16 @@ func (m *RegionManager) ensureRegion(x, y int) *region {
 // (RegionManager.ts:472-488) with a null private area: the region
 // clip, or 0 when no region is indexed for the tile. It never
 // synthesizes UNLOADED_TILE blocking; see the constant note above.
+// IsUnderRoof reports whether tile (x,y,plane) is under a roof
+// (RegionManager.getRegion(x,y)?.isUnderRoof(x,y,z)).
+func (m *RegionManager) IsUnderRoof(x, y, plane int) bool {
+	if m == nil {
+		return false
+	}
+	r := m.ensureRegion(x, y)
+	return r != nil && r.isUnderRoof(x, y, plane)
+}
+
 func (m *RegionManager) GetClipping(x, y, level int) int32 {
 	return m.getClipping(x, y, level, nil)
 }

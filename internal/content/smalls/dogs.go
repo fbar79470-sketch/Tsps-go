@@ -66,8 +66,19 @@ func (s *shared) dogProcess() {
 		loc, ploc := npc.Location(), p.Location()
 		far := abs(loc.X-ploc.X) > 15 || abs(loc.Y-ploc.Y) > 15 || loc.Z != ploc.Z
 		if f.ticks <= 0 || !npc.IsRegistered() || !p.IsRegistered() ||
-			p.Skills() == nil || p.Skills().CurrentLevel(game.SkillHitpoints) <= 0 || far {
+			p.Skills() == nil || p.Skills().CurrentLevel(game.SkillHitpoints) <= 0 || far ||
+			npc.PrivateArea() != p.PrivateArea() {
 			s.stopDog(npc)
+			continue
+		}
+		// Indoor pause: dog waits outside (upstream isUnderRoof).
+		if roofChecker != nil && roofChecker(ploc.X, ploc.Y, ploc.Z) {
+			npc.SetFollowing(nil)
+			if q := npc.MovementQueue(); q != nil {
+				q.Reset(true)
+			}
+		} else {
+			npc.SetFollowing(p)
 		}
 	}
 }
@@ -124,7 +135,13 @@ func (s *shared) petDog(e *plugins.NpcInteractionEvent) bool {
 		return true
 	}
 	p.ForceChat("Who's a good doggy!")
-	// Pet sequence (human_pickupfloor) id unresolved: gap.
+	if row.delay {
+		if d := cacheDefs(); d != nil {
+			if seq, ok, err := d.GetSeqId("human_pickupfloor"); err == nil && ok {
+				p.PerformAnimation(seq, 0)
+			}
+		}
+	}
 	if row.delay {
 		if s.api != nil {
 			if tm := s.api.GetTaskManager(); tm != nil {
@@ -268,12 +285,15 @@ func (s *shared) followingCat(p *game.Player) bool {
 	return strings.Contains(name, "cat") || strings.Contains(name, "kitten")
 }
 
-// npcNameHint: content id only; name resolution is a gap,
-// so following-cat detection also accepts any pet whose
-// content id is in the kitten/cat range check by caller.
+// npcNameHint resolves the pet's cache NPC name (Phase 116).
 func npcNameHint(npc *game.NPC) string {
 	if npc == nil {
 		return ""
+	}
+	if d := cacheDefs(); d != nil {
+		if def := d.GetNpc(npc.ContentID()); def != nil {
+			return def.Name
+		}
 	}
 	return ""
 }
@@ -347,7 +367,7 @@ var GertrudePlugin = plugins.Plugin{
 	Name:        "Gertrude",
 	Description: "Lets players buy another kitten from Gertrude after her quest for 100 coins and pick its colour, if wearing an activated Ring of Charos.",
 	Members:     true,
-	DependsOn:   []string{"Quests"}, // upstream also Pets; no Pets plugin in Go
+	DependsOn:   []string{"Quests"}, // upstream also Pets; pets:current unanswered in Go
 	Register: func(api *plugins.Api) {
 		registerAll(api)
 		api.OnNpcInteraction("Gertrude", map[string]plugins.NpcInteractionHandler{

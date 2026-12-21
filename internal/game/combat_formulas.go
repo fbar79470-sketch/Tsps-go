@@ -414,9 +414,9 @@ func attackMeleeRoll(attacker Combatant) int {
 		}
 		attRoll *= maxAtt + 64
 	}
-	// applyMeleeAttackAccuracyModifiers: identity (no
-	// equipment effects). See the file header.
-	return applyAccuracyTraits(int(math.Floor(float64(attRoll))), attacker, CombatTypeMelee, traits)
+	return applyRollModifiers(attacker,
+		applyAccuracyTraits(int(math.Floor(float64(attRoll))), attacker, CombatTypeMelee, traits),
+		meleeAccuracyModifiers)
 }
 
 // defenseMeleeRoll is defenseMeleeRoll: the effective defence
@@ -433,6 +433,11 @@ func attackMeleeRoll(attacker Combatant) int {
 // First user: BarrowsEquipment (phase 101).
 var defenseModifiers []func(defender *Mobile, effectiveDefence int) int
 var meleeHitModifiers []func(attacker *Mobile, maxHit int) int
+var rangedHitModifiers []func(attacker *Mobile, maxHit int) int
+var magicHitModifiers []func(attacker *Mobile, maxHit int) int
+var meleeAccuracyModifiers []func(attacker *Mobile, roll int) int
+var rangedAccuracyModifiers []func(attacker *Mobile, roll int) int
+var magicAccuracyModifiers []func(attacker *Mobile, roll int) int
 
 // RegisterDefenseModifier registers an effective-defence
 // modifier applied by all three defence rolls.
@@ -461,6 +466,53 @@ func applyMeleeHitModifiers(attacker Combatant, maxHit int) int {
 		maxHit = m(attacker.Mobile(), maxHit)
 	}
 	return maxHit
+}
+
+// RegisterRangedHitModifier registers a ranged max-hit modifier
+// (registerRangedHitModifier). First user: SlayerHelmet.
+func RegisterRangedHitModifier(m func(attacker *Mobile, maxHit int) int) {
+	if m != nil {
+		rangedHitModifiers = append(rangedHitModifiers, m)
+	}
+}
+
+// RegisterMagicHitModifier registers a magic max-hit modifier
+// (registerMagicHitModifier). First user: SlayerHelmet.
+func RegisterMagicHitModifier(m func(attacker *Mobile, maxHit int) int) {
+	if m != nil {
+		magicHitModifiers = append(magicHitModifiers, m)
+	}
+}
+
+// RegisterMeleeAccuracyModifier registers a melee attack-roll
+// modifier (registerMeleeAttackAccuracyModifier).
+func RegisterMeleeAccuracyModifier(m func(attacker *Mobile, roll int) int) {
+	if m != nil {
+		meleeAccuracyModifiers = append(meleeAccuracyModifiers, m)
+	}
+}
+
+// RegisterRangedAccuracyModifier registers a ranged attack-roll
+// modifier (registerRangedAttackAccuracyModifier).
+func RegisterRangedAccuracyModifier(m func(attacker *Mobile, roll int) int) {
+	if m != nil {
+		rangedAccuracyModifiers = append(rangedAccuracyModifiers, m)
+	}
+}
+
+// RegisterMagicAccuracyModifier registers a magic attack-roll
+// modifier (registerMagicAttackAccuracyModifier).
+func RegisterMagicAccuracyModifier(m func(attacker *Mobile, roll int) int) {
+	if m != nil {
+		magicAccuracyModifiers = append(magicAccuracyModifiers, m)
+	}
+}
+
+func applyRollModifiers(attacker Combatant, roll int, mods []func(*Mobile, int) int) int {
+	for _, m := range mods {
+		roll = m(attacker.Mobile(), roll)
+	}
+	return roll
 }
 
 func defenseMeleeRoll(defender Combatant, bonusType int) int {
@@ -522,9 +574,9 @@ func defenseRangedRoll(defender Combatant, kind string, projectedDefenceLevel *i
 // level times (ranged attack bonus + 64).
 func attackRangedRoll(attacker Combatant) int {
 	attRoll := effectiveRangedAttack(attacker) * (attacker.AttackBonus(BonusAttackRange) + 64)
-	// applyRangedAttackAccuracyModifiers: identity for
-	// players. See file header.
-	return applyAccuracyTraits(int(math.Floor(float64(attRoll))), attacker, CombatTypeRanged, ActiveTraitsFor(attacker))
+	return applyRollModifiers(attacker,
+		applyAccuracyTraits(int(math.Floor(float64(attRoll))), attacker, CombatTypeRanged, ActiveTraitsFor(attacker)),
+		rangedAccuracyModifiers)
 }
 
 // defenseMagicRoll is defenseMagicRoll: NPCs read Magic + 9;
@@ -552,7 +604,9 @@ func defenseMagicRoll(defender Combatant) int {
 // skipped (see the file header).
 func attackMagicRoll(attacker Combatant) int {
 	attRoll := effectiveMagicLevel(attacker) * (attacker.AttackBonus(BonusAttackMagic) + 64)
-	attRoll = applyAccuracyTraits(int(math.Floor(float64(attRoll))), attacker, CombatTypeMagic, ActiveTraitsFor(attacker))
+	attRoll = applyRollModifiers(attacker,
+		applyAccuracyTraits(int(math.Floor(float64(attRoll))), attacker, CombatTypeMagic, ActiveTraitsFor(attacker)),
+		magicAccuracyModifiers)
 	// Demonbane accuracy (AccuracyFormulasDpsCalc.ts:727-730):
 	// after applyAccuracyTraits, the selected spell's
 	// demonbaneAccuracyMultiplier scales the roll through
@@ -881,7 +935,7 @@ func CalculateMaxMeleeHit(attacker Combatant, useSpecial bool) int {
 // melee.
 func CalculateMaxRangedHit(attacker Combatant, useSpecial bool) int {
 	if !attacker.IsPlayer() {
-		return npcCurrentMaxHit(attacker, CombatTypeRanged)
+		return applyRollModifiers(attacker, npcCurrentMaxHit(attacker, CombatTypeRanged), rangedHitModifiers)
 	}
 	traits := ActiveTraitsFor(attacker)
 	player := attacker.Player()
@@ -912,8 +966,7 @@ func CalculateMaxRangedHit(attacker Combatant, useSpecial bool) int {
 			maxHit = applyDamageMultiplierTraits(maxHit, traits, legacy)
 		}
 	}
-	// applyRangedHitModifiers: identity. See file header.
-	return int(math.Floor(float64(maxHit)))
+	return applyRollModifiers(attacker, int(math.Floor(float64(maxHit))), rangedHitModifiers)
 }
 
 // visibleMagicBaseMaxHit is visibleMagicBaseMaxHit: the
@@ -1021,6 +1074,7 @@ func GetMagicHitBounds(attacker Combatant, spellOverride CombatSpell, targetOver
 			maxHit = scaleSpecial(maxHit, demonbane.DemonbaneDamageMultiplier(attacker, targetCombatant))
 		}
 	}
+	maxHit = applyRollModifiers(attacker, maxHit, magicHitModifiers)
 	if Hooks.ModifyMagicMaxHit != nil {
 		if modified := Hooks.ModifyMagicMaxHit(attacker.Mobile(), target, maxHit); modified != nil && *modified >= 0 {
 			maxHit = *modified

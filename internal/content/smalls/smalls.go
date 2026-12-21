@@ -28,7 +28,11 @@ type shared struct {
 	// dog followers: npc -> ticks left + player
 	dogs map[*game.NPC]*dogFollow
 	// tentacle hits awaiting poison roll / degrade
-	spent map[*game.Player]bool
+	spent       map[*game.Player]bool
+	brokenForms map[int]*brokenFound
+	idsByName   map[string]int
+	helmets     map[int]*helmEntry
+	helmHeads   map[int]*recolour
 }
 
 var instance = &shared{
