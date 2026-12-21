@@ -11180,6 +11180,22 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not
     live/phone-verified.
 
+120. Phase 125 (PlayerBots + AI slice 1, PHASE125_PLAN.md):
+    census 111 files / 24,509 lines, 5-slice plan. Runtime +
+    AI skeleton: PlayerBots plugin + PlayerBots:ai config
+    (defaults transcribed: off, count 3, places, caps
+    4/bot/min + 30/min, watchTiles 64), sessionless IsBot
+    spawn seam staggered, brain wander tick, public-chat
+    hearing (named-bot priority, reply chances, cooldown),
+    Anthropic (claude-haiku-4-5) + Ollama (llama3.1) HTTP
+    providers env-keys-only fail-closed, say/hang_around
+    tools validated + applied on tick, ::aibots owner
+    command. Content 211 -> 212/577, quests 70/193. Gaps:
+    activities/skilling/combat/PvP, persistence/notes,
+    trade/follow/PM, scripted sites, chatbox broadcast
+    (overhead ForceChat only). Not deployed/pushed (parent
+    pushes/archives); not live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

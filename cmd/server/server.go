@@ -511,6 +511,8 @@ func buildServer(opts Options) (*Server, error) {
 	adapter.itemDefinitions = newItemDefinitionSource(store, defs)
 	// Pest Control seams (see pestcontrolwiring.go).
 	installPestControlWiring(hub, world, adapter.itemDefinitions)
+	// PlayerBots seams (see playerbotswiring.go).
+	installPlayerBotsWiring(hub, world, adapter.itemDefinitions, logger)
 	adapter.plugins = hub
 	adapter.varbitDefs = defs
 	adapter.store = store
