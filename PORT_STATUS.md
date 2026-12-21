@@ -11335,6 +11335,25 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (Nex etc.); not deployed/pushed (parent pushes/
     archives); not live/phone-verified.
 
+127. Phase 132 (more quests batch, PHASE132_PLAN.md):
+    Ten quests ported in three parallel slices: Client of
+    Kourend, The Queen of Thieves, The Tale of the
+    Righteous, The Depths of Despair (Kourend house chain),
+    The Garden of Death, Tears of Guthix, Sheep Herder,
+    Hazeel Cult, Observatory Quest, Big Chompy Bird
+    Hunting. Dialogue/data transcribed, no verbatim
+    imports. Registered quests 68 -> 78; content unchanged
+    213/577 (same Quests entry), quests 70 -> 80/193,
+    6,705 tests (6,704 pass + known flake
+    TestDisconnectSavesMovedPosition re-verified targeted;
+    1,535 subtests). Gaps: Tears minigame itself unported;
+    no Ferries producer (Veos sailing partially fallback);
+    favour varbits untouched; Observatory telescope model
+    via EncodeWidgetSetModel; Big Chompy hunt sequence
+    lengths fall back without frame data; not deployed/
+    pushed (parent pushes/archives); not live/phone-
+    verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
