@@ -251,6 +251,35 @@ func (h *handler) route(w http.ResponseWriter, r *http.Request) error {
 		return h.catalogAction(w)
 	case "/api/players", "/api/players/save", "/api/players/action":
 		return h.playerRoutes(w, r)
+	case "/api/bots":
+		if r.Method != http.MethodGet {
+			return methodNotAllowed()
+		}
+		if h.seams.BotsStatus == nil {
+			return &httpError{404, "Bot management is not wired"}
+		}
+		sendJSON(w, 200, h.seams.BotsStatus())
+		return nil
+	case "/api/bots/action":
+		if r.Method != http.MethodPost {
+			return methodNotAllowed()
+		}
+		if !originAllowed(r) {
+			return &httpError{403, "Cross-origin request refused"}
+		}
+		if h.seams.BotsAction == nil {
+			return &httpError{404, "Bot management is not wired"}
+		}
+		body, err := readJSON(r)
+		if err != nil {
+			return err
+		}
+		status, err := h.seams.BotsAction(body)
+		if err != nil {
+			return &httpError{400, err.Error()}
+		}
+		sendJSON(w, 200, status)
+		return nil
 	case "/api/plugins/import":
 		if r.Method != http.MethodPost {
 			return methodNotAllowed()

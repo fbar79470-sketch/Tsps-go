@@ -13,6 +13,7 @@ import (
 	"log"
 	"path/filepath"
 
+	"tsps-go/internal/content/playerbots"
 	"tsps-go/internal/content/worldadmin"
 	"tsps-go/internal/game"
 	"tsps-go/internal/persist"
@@ -127,6 +128,17 @@ func installWorldAdminSeams(hub *plugins.Hub, world *game.World, adapter *worldA
 				return true, err
 			}
 			return true, nil
+		},
+		BotsStatus: func() any {
+			var status any
+			adapter.tickTasks.run(func() { status = playerbots.AdminStatus() })
+			return status
+		},
+		BotsAction: func(body map[string]any) (any, error) {
+			var status any
+			var err error
+			adapter.tickTasks.run(func() { status, err = playerbots.AdminAction(body) })
+			return status, err
 		},
 		Punishment:  punishment,
 		JSONSaves:   jsonSaves,

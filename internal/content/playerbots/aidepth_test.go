@@ -76,7 +76,7 @@ func TestValidateCallCleansAndDrops(t *testing.T) {
 
 type fakeDefs struct{}
 
-func (fakeDefs) IsStackable(id int) bool      { return id == 995 }
+func (fakeDefs) IsStackable(id int) bool      { return id == 995 || id == game.BloodMoneyItemID }
 func (fakeDefs) IsNoted(id int) bool          { return false }
 func (fakeDefs) WeightGrams(id int) int       { return 0 }
 func (fakeDefs) EquipmentSlot(id int) int     { return -1 }

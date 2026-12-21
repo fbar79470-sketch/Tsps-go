@@ -104,6 +104,12 @@ type Seams struct {
 	JSONSaves bool
 	// ApplyLiveXP live-applies a new experienceMultiplier.
 	ApplyLiveXP func(rate float64)
+	// BotsStatus snapshots PlayerBots runtime state for the
+	// Bots tab (JSON-ready); nil hides bot management.
+	BotsStatus func() any
+	// BotsAction applies one bot panel action
+	// (spawn/despawn/behaviour/ai) and returns new status.
+	BotsAction func(body map[string]any) (any, error)
 	// DownloadRelease fetches a plugin release; nil uses GitHub.
 	DownloadRelease func(packageID, version string) (pluginRelease, error)
 	Logger          *log.Logger

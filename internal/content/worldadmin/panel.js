@@ -24,7 +24,7 @@ function el(tag, text) {
   return node;
 }
 function show(tab) {
-  for (const id of ["dashboard", "config", "players", "plugins"]) {
+  for (const id of ["dashboard", "config", "players", "bots", "plugins"]) {
     $(id).hidden = id !== tab;
   }
   $("login").hidden = true;
@@ -192,6 +192,72 @@ async function renderPlayers() {
   box.append(table);
 }
 
+async function renderBots() {
+  const box = $("bots");
+  box.replaceChildren(el("h2", "Player bots"));
+  let status;
+  try { status = await api("/api/bots"); }
+  catch (err) { box.append(el("p", String(err.message || err))); return; }
+  const act = async (body) => {
+    try { await postJSON("/api/bots/action", body); }
+    catch (err) { box.append(el("p", String(err.message || err))); return; }
+    renderBots();
+  };
+  const providers = status.providers.length
+    ? status.providers.map((p) => p.name + "/" + p.model).join(", ")
+    : "none configured (bots wander/skill silently)";
+  box.append(el("p", "Providers: " + providers));
+  box.append(el("p", "Model calls last minute: " + status.caps.usedLastMinute +
+    " / " + status.caps.perMinute + " (per bot cap " + status.caps.perBotPerMinute + ")"));
+  box.append(el("p", "Brain tick avg " + status.tick.avgMs.toFixed(2) + "ms, p95 " +
+    status.tick.p95Ms.toFixed(2) + "ms, max " + status.tick.maxMs.toFixed(2) + "ms"));
+  if (status.stress.want) {
+    box.append(el("p", "Stress bots: " + status.stress.spawned + " / " + status.stress.want));
+  }
+  const enabled = el("input"); enabled.type = "checkbox"; enabled.checked = status.aiEnabled;
+  const count = el("input"); count.type = "number"; count.min = "0"; count.max = "100";
+  count.value = status.aiCount;
+  const applyAI = el("button", "Apply AI bots");
+  applyAI.onclick = () => act({ action: "ai", enabled: enabled.checked, count: Number(count.value) });
+  const aiRow = el("div");
+  aiRow.append(el("label", "AI bots enabled "), enabled, el("label", " count "), count, applyAI);
+  if (status.parked) aiRow.append(el("span", " (parked: world empty)"));
+  box.append(aiRow);
+  const behaviour = el("select");
+  for (const mode of ["woodcutting", "mining", "fishing", "combat_training", "pvp", "recruit", "auto"]) {
+    const opt = el("option", mode); opt.value = mode; behaviour.append(opt);
+  }
+  const spawn = el("button", "Spawn bot");
+  spawn.onclick = () => act({ action: "spawn", behaviour: behaviour.value });
+  const spawnRow = el("div");
+  spawnRow.append(behaviour, spawn);
+  box.append(spawnRow);
+  const table = el("table");
+  const head = el("tr");
+  for (const title of ["Name", "Kind", "Place", "HP%", "Provider", "Calls/min", "Behaviour", ""]) {
+    head.append(el("th", title));
+  }
+  table.append(head);
+  for (const bot of status.bots) {
+    const row = el("tr");
+    row.append(el("td", bot.displayName), el("td", bot.kind),
+      el("td", bot.place + " (" + bot.x + "," + bot.y + ")"),
+      el("td", String(bot.hpPercent)), el("td", bot.provider || ""),
+      el("td", String(bot.callsLastMinute)));
+    const sel = el("select");
+    for (const mode of ["woodcutting", "mining", "fishing", "combat_training", "pvp", "auto", "manual"]) {
+      const opt = el("option", mode); opt.value = mode; sel.append(opt);
+    }
+    sel.onchange = () => act({ action: "behaviour", name: bot.name, behaviour: sel.value });
+    const cell = el("td"); cell.append(sel); row.append(cell);
+    const despawn = el("button", "Despawn");
+    despawn.onclick = () => act({ action: "despawn", name: bot.name });
+    const cell2 = el("td"); cell2.append(despawn); row.append(cell2);
+    table.append(row);
+  }
+  box.append(table);
+}
+
 function renderPlugins() {
   const box = $("plugins");
   box.replaceChildren(el("h2", "Plugins"));
@@ -255,6 +321,7 @@ for (const button of document.querySelectorAll("#tabs button")) {
   button.onclick = () => {
     show(button.dataset.tab);
     if (button.dataset.tab === "players") renderPlayers();
+    if (button.dataset.tab === "bots") renderBots();
   };
 }
 // If the cookie is already set, catalog loads and the login form goes away.

@@ -11266,6 +11266,31 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     cosmetics/magic packages, ditch crossing, death loot +
     LOD/budget (slice 5 runtime depth). Not deployed/pushed
     (parent pushes/archives); not live/phone-verified.
+124. Phase 129 (PlayerBots slice 5 + OpenAI-compatible
+    provider, PHASE129_PLAN.md): bots complete. Runtime:
+    ::bot/::bh/::botname/::botinfo/::bothotspots/::botme/
+    ::botstatus commands (upstream rights), diagnostics
+    snapshot lines + brain-tick avg/p95/max ring, death
+    loot (Wilderness bot drops suppressed unless eligible
+    real killer; blood money 75/150/300/500 by profile
+    once per death behind BOT_DEATH_BLOOD_MONEY=1, the
+    upstream PvP-preset gate), LOD/budget (64 brain
+    steps/tick round-robin, far bots every 4th tick),
+    stress bots (STRESS_TEST_BOT_COUNT env, cap 2000, GE
+    bounds wander/chat/emote); WorldAdmin Bots tab
+    (/api/bots + /api/bots/action, tick-marshaled: list/
+    status, spawn/despawn/behaviour, AI enable/count live
+    reconcile, provider + cap usage). Provider: openai entry
+    (aliases groq/gemini/openrouter) POST chat/completions
+    with function tools, env-only BOT_LLM_BASE_URL/
+    BOT_LLM_MODEL/BOT_LLM_API_KEY, fail-closed, same caps/
+    validation; default-listed third so free tiers work
+    with env alone. Content unchanged 212/577, quests
+    70/193. Gaps: botme wander-only, recruit clan-chat
+    join, stuck-diagnosis reduced, stress loadout dressing
+    omitted, bot player-save persistence, chatbox
+    broadcast. Not deployed/pushed (parent pushes/
+    archives); not live/phone-verified.
 
 ## Next modules, in priority order
 

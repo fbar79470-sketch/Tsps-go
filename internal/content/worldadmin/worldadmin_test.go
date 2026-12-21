@@ -116,6 +116,15 @@ func newFixture(t *testing.T) *fixture {
 			}
 			return false, nil
 		},
+		BotsStatus: func() any {
+			return map[string]any{"aiEnabled": true, "bots": []any{}}
+		},
+		BotsAction: func(body map[string]any) (any, error) {
+			if body["action"] == "bogus" {
+				return nil, fmt.Errorf("unknown action")
+			}
+			return map[string]any{"ok": true, "action": body["action"]}, nil
+		},
 		Punishment:  f.punish,
 		JSONSaves:   true,
 		ApplyLiveXP: func(rate float64) { f.liveXP = append(f.liveXP, rate) },
@@ -638,5 +647,24 @@ func TestPluginInstallViaSeam(t *testing.T) {
 	handler.ServeHTTP(rec, req)
 	if rec.Code != 201 || !strings.Contains(rec.Body.String(), "Downloaded") {
 		t.Errorf("install = %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestBotsRoutes(t *testing.T) {
+	f := newFixture(t)
+	if rec := f.request(t, "GET", "/api/bots", "", "", false); rec.Code != 401 {
+		t.Errorf("no token bots = %d, want 401", rec.Code)
+	}
+	rec := f.request(t, "GET", "/api/bots", "", "", true)
+	if rec.Code != 200 || decode(t, rec)["aiEnabled"] != true {
+		t.Fatalf("bots status = %d %s", rec.Code, rec.Body.String())
+	}
+	rec = f.request(t, "POST", "/api/bots/action", `{"action":"spawn","behaviour":"mining"}`, "application/json", true)
+	if rec.Code != 200 || decode(t, rec)["action"] != "spawn" {
+		t.Fatalf("bots action = %d %s", rec.Code, rec.Body.String())
+	}
+	rec = f.request(t, "POST", "/api/bots/action", `{"action":"bogus"}`, "application/json", true)
+	if rec.Code != 400 {
+		t.Fatalf("bogus bots action = %d, want 400", rec.Code)
 	}
 }

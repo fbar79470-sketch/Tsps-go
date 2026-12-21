@@ -22,9 +22,11 @@
 // PMs, check-ins, logoutWhenEmpty; slice 4 (combat.go,
 // pvp.go, combatdata.go) combat training, gear/loadouts,
 // PvP policies/controller, wilderness hotspots/regional
-// pool (opt-in). Named gaps: runtime depth (slice 5), bot
-// player-save persistence, chatbox broadcast (overhead
-// ForceChat only).
+// pool (opt-in). Slice 5 (runtime.go): commands,
+// diagnostics, death loot, LOD/budget, stress bots, plus
+// the OpenAI-compatible provider (free tiers via env).
+// Named gaps: bot player-save persistence, chatbox
+// broadcast (overhead ForceChat only).
 package playerbots
 
 import (
@@ -77,6 +79,10 @@ type ProviderEntry struct {
 	Provider string `json:"provider"`
 	Model    string `json:"model"`
 	Effort   string `json:"effort"`
+	// BaseURL is the OpenAI-compatible endpoint root
+	// (openai provider only; env BOT_LLM_BASE_URL wins
+	// when the entry leaves it empty). Never a key.
+	BaseURL string `json:"baseUrl"`
 }
 
 // DefaultConfig mirrors ai/Config.PlayerBots.js DEFAULTS.
@@ -101,6 +107,7 @@ func DefaultConfig() Config {
 		Providers: []ProviderEntry{
 			{Provider: "anthropic", Model: "claude-haiku-4-5"},
 			{Provider: "ollama", Model: "llama3.1"},
+			{Provider: "openai"},
 		},
 	}
 }
@@ -194,6 +201,7 @@ func ReadConfig(raw any) Config {
 			e.Provider, _ = pm["provider"].(string)
 			e.Model, _ = pm["model"].(string)
 			e.Effort, _ = pm["effort"].(string)
+			e.BaseURL, _ = pm["baseUrl"].(string)
 			if e.Provider != "" {
 				cfg.Providers = append(cfg.Providers, e)
 			}
@@ -301,6 +309,20 @@ func CreateProviders(entries []ProviderEntry, getenv func(string) string, client
 					model = "claude-haiku-4-5"
 				}
 				out = append(out, &anthropicProvider{model: model, key: key, client: client, timeout: timeout})
+			}
+		case "openai", "groq", "gemini", "openrouter":
+			base := strings.TrimRight(e.BaseURL, "/")
+			if base == "" {
+				base = strings.TrimRight(getenv("BOT_LLM_BASE_URL"), "/")
+			}
+			model := e.Model
+			if model == "" {
+				model = getenv("BOT_LLM_MODEL")
+			}
+			if base != "" && model != "" {
+				out = append(out, &openAIProvider{
+					name: e.Provider, model: model, base: base,
+					key: getenv("BOT_LLM_API_KEY"), client: client, timeout: timeout})
 			}
 		case "ollama":
 			if url := strings.TrimRight(getenv("OLLAMA_URL"), "/"); url != "" {
@@ -518,6 +540,14 @@ type bot struct {
 	train    *trainState // combat training (slice 4)
 	pvp      *pvpState   // PvP controller (slice 4)
 
+	// Slice 5 runtime state.
+	manual    bool // ::bh manual: brain paused
+	stress    bool // stress-test bot (wander/chat/emote)
+	botme     bool // real player driven by ::botme
+	nextChat  int64
+	nextEmote int64
+	lastStep  int64
+
 	// Slice 3 mind state (AI bots only; entry nil = scripted).
 	entry       *rosterEntry
 	chat        []chatLine
@@ -562,6 +592,13 @@ type state struct {
 	pvpQueue   []int // hotspot indexes awaiting spawn
 	pvpSpawned int
 
+	// Slice 5 state.
+	stressWant    int
+	stressSpawned int
+	stepCursor    int
+	tickDurations []time.Duration
+	deathPlans    map[*game.Player]bool // victim -> eligible killer paid
+
 	// Slice 3 state.
 	roster       []rosterEntry
 	rosterLoaded bool
@@ -603,7 +640,7 @@ func (s *state) plugin() plugins.Plugin {
 			"PlayerBots:ai": {
 				Type: "json", Label: "AI bots",
 				DefaultText: "AI bots off (3 bots when enabled)", HasDefaultText: true,
-				Help: "Settings for bots that chat through an AI model, merged over the shipped defaults, e.g. { \"enabled\": true, \"count\": 3, \"places\": [\"lumbridge\"] }. Also takes names, disclose, providers and gifts; API keys come from the server environment, never here.",
+				Help: "Settings for bots that chat through an AI model, merged over the shipped defaults, e.g. { \"enabled\": true, \"count\": 3, \"places\": [\"lumbridge\"] }. Also takes names, disclose, providers and gifts; API keys come from the server environment, never here (ANTHROPIC_API_KEY, OLLAMA_URL, or BOT_LLM_BASE_URL/BOT_LLM_MODEL/BOT_LLM_API_KEY for OpenAI-compatible free tiers like Groq/Gemini/OpenRouter).",
 			},
 			"PlayerBots:sites": {
 				Type: "json", Label: "Bot site overrides",
@@ -626,6 +663,7 @@ func (s *state) register(api *plugins.Api) {
 	api.OnSocialPacket(s.onChat)
 	s.registerDepthHooks(api)
 	s.registerCombatHooks(api)
+	s.registerRuntimeHooks(api)
 	api.RegisterCommand("aibots", s.aibotsCommand, game.RightsOwner, "List AI bots and what they are doing")
 }
 
@@ -649,6 +687,11 @@ func (s *state) log(format string, args ...any) {
 // start reads config, builds providers, and schedules the
 // brain tick. Disabled (default) is a no-op.
 func (s *state) start() {
+	s.stressWant = stressBotCount(s.getenv)
+	if s.stressWant > 0 {
+		s.log("playerbots: stress-test bots requested: %d", s.stressWant)
+		s.ensureTask()
+	}
 	cfg := s.config()
 	sites := s.sitesConfig()
 	for i := range sites.Hotspots {
@@ -672,7 +715,7 @@ func (s *state) start() {
 	}
 	s.provider = CreateProviders(cfg.Providers, s.getenv, nil, timeout)
 	if len(s.provider) == 0 {
-		s.log("playerbots: AI bots enabled (%d) but no provider configured (ANTHROPIC_API_KEY/OLLAMA_URL); bots wander without model calls", cfg.Count)
+		s.log("playerbots: AI bots enabled (%d) but no provider configured (ANTHROPIC_API_KEY/OLLAMA_URL/BOT_LLM_BASE_URL+BOT_LLM_MODEL); bots wander without model calls", cfg.Count)
 	} else {
 		names := make([]string, len(s.provider))
 		for i, p := range s.provider {
@@ -708,11 +751,16 @@ func (s *state) ensureTask() {
 // tickBrain spawns staggered (one per 3 ticks ≈ 1.5s at
 // 500ms ticks, upstream login pacing) and steps each bot.
 func (s *state) tickBrain() {
+	started := time.Now()
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	defer func() {
+		s.recordTickDuration(time.Since(started))
+		s.mu.Unlock()
+	}()
 	s.tick++
 	cfg := s.config()
 	s.presenceTick(cfg)
+	s.spawnStressBatch()
 	if s.tick%3 == 1 && s.spawn != nil {
 		if cfg.Enabled && !s.parked && s.spawned < cfg.Count {
 			s.spawnNext(cfg)
@@ -727,7 +775,14 @@ func (s *state) tickBrain() {
 	if s.tick%10 == 0 {
 		s.regionalTick(s.sitesConfig())
 	}
-	for _, b := range s.bots {
+	// LOD/budget (slice 5): at most botStepBudget brain
+	// steps per tick, round-robin; bots far from every real
+	// player step every 4th tick. Pending model results and
+	// manual/stress cheap paths still run promptly.
+	steps := 0
+	n := len(s.bots)
+	for i := 0; i < n; i++ {
+		b := s.bots[(s.stepCursor+i)%n]
 		s.watchTrade(b, cfg)
 		if b.entry != nil && !b.nextCheckIn.IsZero() && !s.now().Before(b.nextCheckIn) {
 			b.nextCheckIn = s.now().Add(s.checkInDelay(cfg))
@@ -735,7 +790,22 @@ func (s *state) tickBrain() {
 				s.askModel(b, cfg, "You've been at this a while. Keep going (make no call), or do something else.")
 			}
 		}
+		if b.manual {
+			continue
+		}
+		if len(b.pending) == 0 && !b.stress && steps >= botStepBudget {
+			continue
+		}
+		if len(b.pending) == 0 && !b.stress && s.tick-b.lastStep < 4 &&
+			!s.realPlayerNear(b.player.Location(), 64) {
+			continue
+		}
+		steps++
+		b.lastStep = s.tick
 		s.stepBot(b, cfg)
+	}
+	if n > 0 {
+		s.stepCursor = (s.stepCursor + steps) % n
 	}
 	if s.tick%4 == 0 {
 		s.saveRoster()
@@ -782,6 +852,10 @@ func (s *state) spawnNext(cfg Config) {
 
 // stepBot applies pending model results, then wanders.
 func (s *state) stepBot(b *bot, cfg Config) {
+	if b.stress {
+		s.stepStress(b)
+		return
+	}
 	if len(b.pending) > 0 {
 		calls := b.pending
 		b.pending = nil
