@@ -1,7 +1,7 @@
 package main
 
 // playerbotswiring.go installs the PlayerBots seams (Phase
-// 125 slice 1): the sessionless IsBot factory (PestControl
+// 125 slice 1; slice 4 item resolver + NPC combat level): the sessionless IsBot factory (PestControl
 // precedent) and the world player list. Bots spawn only when
 // pluginConfig "PlayerBots:ai" enables them; model keys come
 // from the environment, never here.
@@ -30,6 +30,15 @@ func installPlayerBotsWiring(hub *plugins.Hub, world *game.World, itemDefs game.
 		world.QueueAddPlayer(bot)
 		return bot
 	}, world.Players().All)
+	playerbots.SetItemResolver(func(key string) int {
+		if defs == nil {
+			return 0
+		}
+		if id, ok, _ := defs.GetObjId(key); ok {
+			return id
+		}
+		return 0
+	})
 	playerbots.SetDespawnSeam(func(p *game.Player) {
 		world.QueueRemovePlayer(p.GetIndex())
 	})
@@ -41,6 +50,7 @@ func installPlayerBotsWiring(hub *plugins.Hub, world *game.World, itemDefs game.
 				if def := defs.GetNpc(npc.ContentID()); def != nil {
 					spot.Name = def.Name
 					spot.Actions = def.Actions
+					spot.CombatLevel = def.CombatLevel
 				}
 			}
 			out = append(out, spot)

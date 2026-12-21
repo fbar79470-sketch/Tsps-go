@@ -360,6 +360,16 @@ func (h *Hub) EmitItemAction(event *PluginItemActionEvent) bool {
 	return event.Handled
 }
 
+// EmitItemAction runs an inventory/equipment click through
+// the item-action hooks (Phase 128: PlayerBots eating).
+// Delegates to Hub.EmitItemAction; nil Api/hub/event false.
+func (a *Api) EmitItemAction(event *PluginItemActionEvent) bool {
+	if a == nil || a.hub == nil {
+		return false
+	}
+	return a.hub.EmitItemAction(event)
+}
+
 // EmitCanUseItem runs the can-use-item hooks through the
 // first-answer gate and reports the outcome, mirroring
 // PluginManager.emitCanUseItem (PluginManager.ts:1654-1657)

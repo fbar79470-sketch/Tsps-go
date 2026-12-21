@@ -19,9 +19,12 @@
 //
 // Slice 2 added scripted activities/sites; slice 3
 // (aidepth.go) persona/notes roster, follow, trade/gifts,
-// PMs, check-ins, logoutWhenEmpty. Named gaps: combat/PvP
-// (slice 4), runtime depth (slice 5), bot player-save
-// persistence, chatbox broadcast (overhead ForceChat only).
+// PMs, check-ins, logoutWhenEmpty; slice 4 (combat.go,
+// pvp.go, combatdata.go) combat training, gear/loadouts,
+// PvP policies/controller, wilderness hotspots/regional
+// pool (opt-in). Named gaps: runtime depth (slice 5), bot
+// player-save persistence, chatbox broadcast (overhead
+// ForceChat only).
 package playerbots
 
 import (
@@ -511,7 +514,9 @@ type bot struct {
 	lastSay  int64
 	busy     bool // model call in flight
 	pending  []ToolCall
-	work     *botWork // scripted activity (slice 2)
+	work     *botWork    // scripted activity (slice 2)
+	train    *trainState // combat training (slice 4)
+	pvp      *pvpState   // PvP controller (slice 4)
 
 	// Slice 3 mind state (AI bots only; entry nil = scripted).
 	entry       *rosterEntry
@@ -550,6 +555,12 @@ type state struct {
 	spawned int
 	tick    int64
 	taskOn  bool
+
+	// Slice 4 state.
+	itemID     func(key string) int
+	wild       *game.Wilderness
+	pvpQueue   []int // hotspot indexes awaiting spawn
+	pvpSpawned int
 
 	// Slice 3 state.
 	roster       []rosterEntry
@@ -597,7 +608,12 @@ func (s *state) plugin() plugins.Plugin {
 			"PlayerBots:sites": {
 				Type: "json", Label: "Bot site overrides",
 				DefaultText: "No overrides: the shipped bot-sites.json applies", HasDefaultText: true,
-				Help: "Scripted skilling sites, e.g. { \"lumbridge\": { \"enabled\": true, \"bots\": { \"woodcutting\": 5, \"mining\": 5, \"fishing\": 5 } } }. \"activities\": true also puts AI bots to work skilling at their place.",
+				Help: "Scripted skilling sites, e.g. { \"lumbridge\": { \"enabled\": true, \"bots\": { \"woodcutting\": 5, \"mining\": 5, \"fishing\": 5, \"combat_training\": 5 } } }. \"activities\": true also puts AI bots to work skilling at their place. PvP hotspots opt in per site, e.g. { \"edge_low\": { \"enabled\": true, \"bots\": 5 } }; regional pool { \"pvp\": { \"enabled\": true, \"pool\": 32, \"perRegion\": 4 } }.",
+			},
+			"PlayerBots:activeRegionBotsByRegion": {
+				Type: "json", Label: "Wilderness bots per map square",
+				DefaultText: "Shipped value in bot-sites.json", HasDefaultText: true,
+				Help: "Target number of regional PvP bots in individual 64x64 map squares, keyed plane:regionX:regionY with whole-number counts. Applies when the regional pool is enabled in PlayerBots:sites.",
 			},
 		},
 		Register: s.register,
@@ -609,6 +625,7 @@ func (s *state) register(api *plugins.Api) {
 	api.OnServerStartup(func(*plugins.ServerLifecycleEvent) { s.start() })
 	api.OnSocialPacket(s.onChat)
 	s.registerDepthHooks(api)
+	s.registerCombatHooks(api)
 	api.RegisterCommand("aibots", s.aibotsCommand, game.RightsOwner, "List AI bots and what they are doing")
 }
 
@@ -634,11 +651,18 @@ func (s *state) log(format string, args ...any) {
 func (s *state) start() {
 	cfg := s.config()
 	sites := s.sitesConfig()
-	if len(s.jobs) > 0 {
-		s.log("playerbots: %d scripted site bots queued", len(s.jobs))
+	for i := range sites.Hotspots {
+		if sites.Hotspots[i].Enabled {
+			for n := 0; n < sites.Hotspots[i].Bots; n++ {
+				s.pvpQueue = append(s.pvpQueue, i)
+			}
+		}
+	}
+	if len(s.jobs) > 0 || len(s.pvpQueue) > 0 || sites.PvpPoolEnabled {
+		s.log("playerbots: %d scripted site bots, %d pvp hotspot bots queued, regional pool %v",
+			len(s.jobs), len(s.pvpQueue), sites.PvpPoolEnabled)
 		s.ensureTask()
 	}
-	_ = sites
 	if !cfg.Enabled || cfg.Count <= 0 {
 		return
 	}
@@ -692,9 +716,16 @@ func (s *state) tickBrain() {
 	if s.tick%3 == 1 && s.spawn != nil {
 		if cfg.Enabled && !s.parked && s.spawned < cfg.Count {
 			s.spawnNext(cfg)
-		} else {
+		} else if s.jobIdx < len(s.jobs) {
 			s.spawnScripted()
+		} else if len(s.pvpQueue) > 0 {
+			idx := s.pvpQueue[0]
+			s.pvpQueue = s.pvpQueue[1:]
+			s.spawnPvpBot(&s.sitesConfig().Hotspots[idx], false, "")
 		}
+	}
+	if s.tick%10 == 0 {
+		s.regionalTick(s.sitesConfig())
 	}
 	for _, b := range s.bots {
 		s.watchTrade(b, cfg)
@@ -770,6 +801,9 @@ func (s *state) stepBot(b *bot, cfg Config) {
 			b.idleTill = s.tick + 4
 			return
 		}
+	}
+	if s.stepPvp(b) || s.stepTrain(b) {
+		return
 	}
 	if s.tick < b.idleTill {
 		return

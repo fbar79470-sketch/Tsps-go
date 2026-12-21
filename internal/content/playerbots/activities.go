@@ -98,11 +98,11 @@ type Site struct {
 	Enabled       bool
 	X, Y          int
 	SwitchMinutes [2]int
-	Bots          map[string]int // mode -> count (combat_training deferred)
+	Bots          map[string]int // mode -> count
 }
 
 // DefaultSites mirrors shipped bot-sites.json skilling sites
-// (lumbridge disabled upstream; PvP sites are slice 4).
+// (lumbridge disabled upstream; PvP hotspots in pvp.go).
 func DefaultSites() []Site {
 	return []Site{{
 		ID: "lumbridge", Enabled: false, X: 3222, Y: 3218,
@@ -115,13 +115,19 @@ func DefaultSites() []Site {
 type SitesConfig struct {
 	Sites      []Site
 	Activities bool // AI bots also skill at their place
+	// Slice 4 PvP (opt-in; upstream counts transcribed).
+	Hotspots        []Hotspot
+	PvpPoolEnabled  bool
+	PvpPool         int // cap (upstream botPool 845)
+	PvpPerRegion    int // upstream activeRegionBotsPerRegion 16
+	RegionOverrides map[string]int
 }
 
 // ReadSitesConfig applies overrides over shipped sites:
 // {"lumbridge":{"enabled":true,"bots":{"woodcutting":2}}}
 // or {"sites":[{...}]}, plus {"activities":true} for AI bots.
 func ReadSitesConfig(raw any) SitesConfig {
-	out := SitesConfig{Sites: DefaultSites()}
+	out := SitesConfig{Sites: DefaultSites(), Hotspots: DefaultHotspots(), PvpPool: 845, PvpPerRegion: 16}
 	m, ok := raw.(map[string]any)
 	if !ok {
 		return out
@@ -171,6 +177,37 @@ func ReadSitesConfig(raw any) SitesConfig {
 		if key == "activities" {
 			continue
 		}
+		if key == "pvp" {
+			if pm, ok := v.(map[string]any); ok {
+				if b, ok := pm["enabled"].(bool); ok {
+					out.PvpPoolEnabled = b
+				}
+				if n, ok := num(pm["pool"]); ok && n >= 0 {
+					out.PvpPool = int(n)
+				}
+				if n, ok := num(pm["perRegion"]); ok && n >= 0 {
+					out.PvpPerRegion = int(n)
+				}
+			}
+			continue
+		}
+		hotspot := false
+		for i := range out.Hotspots {
+			if out.Hotspots[i].ID == key {
+				hotspot = true
+				if hm, ok := v.(map[string]any); ok {
+					if b, ok := hm["enabled"].(bool); ok {
+						out.Hotspots[i].Enabled = b
+					}
+					if n, ok := num(hm["bots"]); ok && n >= 0 {
+						out.Hotspots[i].Bots = int(n)
+					}
+				}
+			}
+		}
+		if hotspot {
+			continue
+		}
 		if key == "sites" {
 			if list, ok := v.([]any); ok {
 				for _, e := range list {
@@ -192,9 +229,10 @@ func ReadSitesConfig(raw any) SitesConfig {
 
 // SpotNPC is a fishing-spot candidate from the NPC seam.
 type SpotNPC struct {
-	NPC     *game.NPC
-	Name    string
-	Actions []string
+	NPC         *game.NPC
+	Name        string
+	Actions     []string
+	CombatLevel int // slice 4 training bands
 }
 
 // SetNpcSeam installs nearby-NPC lookup (cmd/server wiring).
@@ -330,6 +368,14 @@ func (s *state) sitesConfig() SitesConfig {
 		s.sites = ReadSitesConfig(nil)
 		if s.api != nil {
 			s.sites = ReadSitesConfig(s.api.GetPluginConfig("PlayerBots:sites", nil))
+			if raw, ok := s.api.GetPluginConfig("PlayerBots:activeRegionBotsByRegion", nil).(map[string]any); ok {
+				s.sites.RegionOverrides = map[string]int{}
+				for key, v := range raw {
+					if n, ok := num(v); ok && n >= 0 {
+						s.sites.RegionOverrides[key] = int(n)
+					}
+				}
+			}
 		}
 		s.jobs = scriptedQueue(s.sites)
 	}
@@ -344,10 +390,6 @@ func (s *state) spawnScripted() {
 	}
 	job := s.jobs[s.jobIdx]
 	s.jobIdx++
-	if job.Mode == "combat_training" {
-		s.log("playerbots: combat_training site bots deferred to slice 4")
-		return
-	}
 	place := Place{ID: job.Site.ID, Name: job.Site.ID, X: job.Site.X, Y: job.Site.Y}
 	name := BotName(s.config(), 1000+s.jobIdx)
 	p := s.spawn(name, game.Location{X: job.Site.X, Y: job.Site.Y, Z: 0})
@@ -356,7 +398,11 @@ func (s *state) spawnScripted() {
 	}
 	p.IsBot = true
 	b := &bot{player: p, place: place, idleTill: s.tick}
-	s.assignWork(b, job.Site, job.Mode)
+	if job.Mode == "combat_training" {
+		s.assignTrain(b, job.Site)
+	} else {
+		s.assignWork(b, job.Site, job.Mode)
+	}
 	s.bots = append(s.bots, b)
 	s.log("playerbots: scripted %s (%s) at %s", name, job.Mode, job.Site.ID)
 }

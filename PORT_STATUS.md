@@ -11237,6 +11237,36 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     slice 5 runtime depth. Not deployed/pushed (parent
     pushes/archives); not live/phone-verified.
 
+123. Phase 128 (PlayerBots slice 4, PHASE128_PLAN.md):
+    combat training + PvP. Census ~8,100 upstream lines
+    (TrainCombat/PvpController/policies/nodes/chatter) +
+    data transcribed to Go literals with sha256 recorded
+    (bot-combat-gear melee 7/ranged 6/magic 4 tiers,
+    bot-activities combat_training stages, bot-sites 4 PvP
+    hotspots + pool 845/16, pvp-bot-loadouts 28 groups /
+    103 archetypes / 48 pools); item enum keys resolve via
+    cache-gameval seam, fail-closed. Training: site
+    combat_training bots spawn, style/levels/gear tier,
+    trout x16, stage-band NPC claims (Duck excluded),
+    eat 45%, retreat/restock, 300-720s rotation. PvP:
+    profile weights 18/48/24/10, style-tag loadout rule +
+    combat band + min-profile archetype pick, kit applied,
+    seek/bait/fight/escape weighted controller, wilderness
+    level-range target selection, eat/spec/smite-or-protect
+    prayer/retreat policies, chatter, death respawn fresh
+    kit, maxFights replenish; regional pool around real
+    players' wilderness regions with
+    PlayerBots:activeRegionBotsByRegion overrides; duel
+    auto-accept + spell-rune bypass hooks; Api.EmitItemAction
+    seam for eating. Deviation named: upstream ships
+    hotspots enabled + 845 pool; Go opt-in via
+    PlayerBots:sites (boot unchanged, counts capped).
+    Content unchanged 212/577, quests 70/193. Gaps:
+    freeze/kite/vengeance/PJ/avenge, pressure micro-policies,
+    cosmetics/magic packages, ditch crossing, death loot +
+    LOD/budget (slice 5 runtime depth). Not deployed/pushed
+    (parent pushes/archives); not live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
