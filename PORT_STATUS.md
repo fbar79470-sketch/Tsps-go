@@ -11195,6 +11195,25 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     trade/follow/PM, scripted sites, chatbox broadcast
     (overhead ForceChat only). Not deployed/pushed (parent
     pushes/archives); not live/phone-verified.
+121. Phase 126 (PlayerBots slice 2, PHASE126_PLAN.md):
+    scripted activities/skilling/navigation/sites. Tiers +
+    12 skilling activities + lumbridge site transcribed;
+    PlayerBots:sites config (shipped site disabled upstream,
+    boot unchanged; override enables), staggered scripted
+    population per mode, AI bots skill when activities:true.
+    Brain state machine seek (object scan by definition
+    name+option / fishing-spot NPC seam, one-gatherer claims,
+    spread over nearest) → segmented walk (door-open emits,
+    stuck skip) → interact via plugin emits (Chop down/Mine/
+    Net/Lure/Cage/Harpoon) until full/stall 120s →
+    disposition drop/bank/cook-then-bank, activity switch on
+    switchMinutes. Tools granted, agility 99. Content
+    unchanged 212/577 (same PlayerBots entry), quests
+    70/193. Gaps: combat training + PvP sites (slice 4),
+    sell (drop fallback), smelt/light-fire dispositions,
+    long routes/shortcut/climb/ditch, outfits, persistence
+    (slice 3). Not deployed/pushed (parent pushes/archives);
+    not live/phone-verified.
 
 ## Next modules, in priority order
 

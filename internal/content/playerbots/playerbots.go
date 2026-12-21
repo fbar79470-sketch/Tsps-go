@@ -464,6 +464,7 @@ type bot struct {
 	lastSay  int64
 	busy     bool // model call in flight
 	pending  []ToolCall
+	work     *botWork // scripted activity (slice 2)
 }
 
 type state struct {
@@ -478,6 +479,16 @@ type state struct {
 	now      func() time.Time
 	getenv   func(string) string
 	logf     func(format string, args ...any)
+
+	npcsNear  func(loc game.Location, radius int) []SpotNPC
+	sites     SitesConfig
+	sitesRead bool
+	jobs      []struct {
+		Site *Site
+		Mode string
+	}
+	jobIdx int
+	claims map[string]*bot
 
 	mu      sync.Mutex
 	bots    []*bot
@@ -518,6 +529,11 @@ func (s *state) plugin() plugins.Plugin {
 				DefaultText: "AI bots off (3 bots when enabled)", HasDefaultText: true,
 				Help: "Settings for bots that chat through an AI model, merged over the shipped defaults, e.g. { \"enabled\": true, \"count\": 3, \"places\": [\"lumbridge\"] }. Also takes names, disclose, providers and gifts; API keys come from the server environment, never here.",
 			},
+			"PlayerBots:sites": {
+				Type: "json", Label: "Bot site overrides",
+				DefaultText: "No overrides: the shipped bot-sites.json applies", HasDefaultText: true,
+				Help: "Scripted skilling sites, e.g. { \"lumbridge\": { \"enabled\": true, \"bots\": { \"woodcutting\": 5, \"mining\": 5, \"fishing\": 5 } } }. \"activities\": true also puts AI bots to work skilling at their place.",
+			},
 		},
 		Register: s.register,
 	}
@@ -551,6 +567,12 @@ func (s *state) log(format string, args ...any) {
 // brain tick. Disabled (default) is a no-op.
 func (s *state) start() {
 	cfg := s.config()
+	sites := s.sitesConfig()
+	if len(s.jobs) > 0 {
+		s.log("playerbots: %d scripted site bots queued", len(s.jobs))
+		s.ensureTask()
+	}
+	_ = sites
 	if !cfg.Enabled || cfg.Count <= 0 {
 		return
 	}
@@ -595,8 +617,12 @@ func (s *state) tickBrain() {
 	defer s.mu.Unlock()
 	s.tick++
 	cfg := s.config()
-	if s.spawned < cfg.Count && s.spawn != nil && s.tick%3 == 1 {
-		s.spawnNext(cfg)
+	if s.tick%3 == 1 && s.spawn != nil {
+		if cfg.Enabled && s.spawned < cfg.Count {
+			s.spawnNext(cfg)
+		} else {
+			s.spawnScripted()
+		}
 	}
 	for _, b := range s.bots {
 		s.stepBot(b, cfg)
@@ -619,6 +645,13 @@ func (s *state) spawnNext(cfg Config) {
 	p.IsBot = true
 	p.SetAttribute(AIBotAttribute, true)
 	b := &bot{player: p, place: place, idleTill: s.tick + 4}
+	if s.sitesConfig().Activities {
+		modes := []string{"woodcutting", "mining", "fishing"}
+		site := &Site{ID: place.ID, Enabled: true, X: place.X, Y: place.Y,
+			SwitchMinutes: [2]int{15, 25},
+			Bots:          map[string]int{"woodcutting": 1, "mining": 1, "fishing": 1}}
+		s.assignWork(b, site, modes[index%len(modes)])
+	}
 	if len(s.provider) > 0 {
 		b.provider = s.provider[index%len(s.provider)]
 	}
@@ -636,6 +669,9 @@ func (s *state) stepBot(b *bot, cfg Config) {
 		}
 	}
 	if s.tick < b.idleTill {
+		return
+	}
+	if s.stepWork(b) {
 		return
 	}
 	// Wander: a short leg near the home place, then pause.
