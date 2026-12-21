@@ -866,8 +866,11 @@ func AddPendingHit(qHit *PendingHit) {
 	if isUntargetable(target) || target.NeedsPlacement {
 		return
 	}
-	// emitPlayerDealtDamage: skipped (no hook field; the
-	// hub's player-dealt-damage event is content-facing).
+	if Hooks.OnPlayerDealtDamage != nil && attacker != nil && combatantFor(attacker).IsPlayer() {
+		Hooks.OnPlayerDealtDamage(&PlayerDealtDamageEvent{
+			Player: combatantFor(attacker).Player(), Target: target, Hit: qHit,
+		})
+	}
 	if !ReadsProtectionInVictimTurn(qHit) {
 		ApplyProtectionPrayer(qHit)
 	}

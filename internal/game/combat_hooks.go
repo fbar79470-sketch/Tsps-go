@@ -149,6 +149,17 @@ type CombatHitResolvedEvent struct {
 	Hit      *PendingHit
 }
 
+// PlayerDealtDamageEvent is PluginPlayerDealtDamageEvent
+// (PluginTypes.ts:561-565): a hit a player has queued on its
+// target, fired from CombatFactory.addPendingHit before the
+// protection prayer is read and experience is paid. Hit is the
+// queued PendingHit.
+type PlayerDealtDamageEvent struct {
+	Player *Player
+	Target *Mobile
+	Hit    *PendingHit
+}
+
 // CombatAttackDistanceEvent is PluginCombatAttackDistanceEvent
 // (PluginTypes.ts:614-657, combat:attack-distance): fired when
 // CombatRange resolves an attack distance. Distance is mutable
@@ -250,6 +261,9 @@ type CombatHooks struct {
 	OnCombatHitDamage   func(e *CombatHitDamageEvent)
 	OnCombatHitRolled   func(e *CombatHitRolledEvent)
 	OnCombatHitResolved func(e *CombatHitResolvedEvent)
+	// OnPlayerDealtDamage fires the player-dealt-damage event
+	// (CombatFactory.addPendingHit) for player attackers.
+	OnPlayerDealtDamage func(e *PlayerDealtDamageEvent)
 	// OnCombatDamageApplied fires the combat:damage-applied
 	// custom event (Mobile.decrementHealth) once a hit's
 	// health loss lands.

@@ -27,6 +27,19 @@ var Plugin = plugins.Plugin{
 			shared.restoreKills(event.Player)
 		})
 		api.OnNpcDeath(shared.onNpcDeath)
+		api.OnNpcDeath(shared.fightNpcDeath)
+		api.OnPlayerDealtDamage(shared.onDealt)
+		api.OnCombatHitResolved(shared.onHitResolved)
+		api.OnBeforeNpcInteraction(shared.rememberInteraction)
+		api.OnPlayerLogout(shared.rewardsLogout)
+		api.OnNpcDialogueVariant(shared.dialogueVariant)
+		api.OnNpcDialogueCondition(shared.dialogueCondition)
+		api.OnCustomEvent("npc-dialogue:line", shared.dialogueLine)
+		api.OnCustomEvent(thrallDurationEvt, shared.thrallDuration)
+		api.OnItemActionNamed(antiqueLampName, map[string]plugins.ItemActionHandler{
+			"Rub": shared.rubLamp,
+		}, nil)
+		shared.registerTaskUnits()
 		api.OnInterfaceActionClick(func(event *plugins.InterfaceActionClickEvent) {
 			if shared.click(event) {
 				event.Handled = true

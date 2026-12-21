@@ -232,11 +232,12 @@
 // canAttackPermission, the hit-resolution path, and the attack
 // cycle, plus the CombatMethod/Hit types (Worker 2 follow-up,
 // outside the Phase 16 contracts):
-// `onPlayerHitModify`, `onPlayerDealtDamage`, `onAttackTiming`,
+// `onPlayerHitModify`, `onAttackTiming`,
 // `onAnimationStall`, `onAttackSpeed`,
 // `onNpcAggressionTolerance`.
 // (`onCombatHitPrepare`, `onCombatHitRoll`, `onCombatHitDamage`,
-// `onCombatHitResolved`, and `onCombatAttackDistance` are ported
+// `onCombatHitResolved`, `onPlayerDealtDamage` (phase 131), and
+// `onCombatAttackDistance` are ported
 // in combat.go, fired through the CombatHooks seam, as is
 // `onCanAttack` since phase 26; `onSpellDisabled` and
 // `onSpellRuneBypass` are ported in spells.go, fired through
@@ -665,6 +666,7 @@ type hookRegistry struct {
 	combatHitRoll          []hookEntry[*CombatHitRollEvent]
 	combatHitDamage        []hookEntry[*CombatHitDamageEvent]
 	combatHitResolved      []hookEntry[*CombatHitResolvedEvent]
+	playerDealtDamage      []hookEntry[*PlayerDealtDamageEvent]
 	combatAttackDistance   []hookEntry[*CombatAttackDistanceEvent]
 	canAttack              []hookEntry[*CanAttackEvent]
 	canTeleport            []hookEntry[*CanTeleportEvent]

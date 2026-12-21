@@ -56,11 +56,12 @@ import (
 //     on the struct InstallDialogueListeners installed, and
 //     never clobbers StartDialogue or EmitOperated.
 //
-// Seam coverage. Twenty-three of the CombatHooks fields are populated —
+// Seam coverage. Twenty-four of the CombatHooks fields are populated —
 // the ones whose hub families Phase 16 ports: OnNpcDeath,
 // OnPlayerDeath, OnCombatHitPrepare, OnCombatHitRoll,
 // OnCombatHitDamage, OnCombatHitResolved,
-// OnCombatAttackDistance, and (Phase 26) OnCanAttack, plus
+// OnCombatAttackDistance, (Phase 131) OnPlayerDealtDamage,
+// and (Phase 26) OnCanAttack, plus
 // (Phase 27) the four spell fields SpellDisabled,
 // SpellRuneBypass, CheckSpellRuneSource, and
 // ConsumeSpellRuneSource, plus (Phase 64) PrayerDisabled,
@@ -268,6 +269,7 @@ func InstallCombatHooks(hub *plugins.Hub, world *game.World) {
 	game.Hooks.OnCombatHitRoll = combatHitRollAdapter(hub)
 	game.Hooks.OnCombatHitDamage = combatHitDamageAdapter(hub)
 	game.Hooks.OnCombatHitResolved = combatHitResolvedAdapter(hub)
+	game.Hooks.OnPlayerDealtDamage = playerDealtDamageAdapter(hub)
 	game.Hooks.OnCombatAttackDistance = combatAttackDistanceAdapter(hub)
 	// The two combat custom events BossHud reads (Phase 88
 	// batch 4): the damage roll and the applied hit.
@@ -845,6 +847,27 @@ func combatHitResolvedAdapter(hub *plugins.Hub) func(*game.CombatHitResolvedEven
 			ev.Hit = e.Hit
 		}
 		hub.EmitCombatHitResolved(ev)
+	}
+}
+
+// playerDealtDamageAdapter translates a game player-dealt-
+// damage event to the hub event (CombatFactory.ts:932). Hit
+// passes through opaquely as the shared *PendingHit pointer
+// (nil stays nil, so the emit's hit guard applies). Hooks
+// observe; no read-back.
+func playerDealtDamageAdapter(hub *plugins.Hub) func(*game.PlayerDealtDamageEvent) {
+	return func(e *game.PlayerDealtDamageEvent) {
+		if e == nil {
+			return
+		}
+		ev := &plugins.PlayerDealtDamageEvent{
+			Player: e.Player,
+			Target: e.Target,
+		}
+		if e.Hit != nil {
+			ev.Hit = e.Hit
+		}
+		hub.EmitPlayerDealtDamage(ev)
 	}
 }
 

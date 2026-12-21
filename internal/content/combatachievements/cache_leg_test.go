@@ -37,4 +37,30 @@ func TestCacheLeg(t *testing.T) {
 	if len(d.tasks) < 600 {
 		t.Fatalf("tasks = %d", len(d.tasks))
 	}
+	// Slice 2: derived rules census, task-unit names resolve,
+	// tier lamps are the Antique lamps the Rub action keys on.
+	derived := s.derive()
+	derivedTasks := map[int]bool{}
+	for _, rule := range derived {
+		derivedTasks[rule.task.id] = true
+	}
+	t.Logf("derived rules=%d over %d tasks", len(derived), len(derivedTasks))
+	if len(derivedTasks) == 0 {
+		t.Fatal("no derived rules")
+	}
+	s.registerTaskUnits()
+	s.ensureRules()
+	if len(s.pendingRules) != 0 {
+		t.Fatalf("unresolved task-unit rules: %+v", s.pendingRules)
+	}
+	unitRules := 0
+	for _, list := range s.rules {
+		unitRules += len(list)
+	}
+	t.Logf("total fight rules=%d", unitRules)
+	for _, tr := range d.tiers {
+		if name := s.itemNameOf(tr.lamp); name != antiqueLampName {
+			t.Fatalf("tier %s lamp %d named %q, want %q", tr.name, tr.lamp, name, antiqueLampName)
+		}
+	}
 }

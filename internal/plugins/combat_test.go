@@ -447,6 +447,20 @@ func TestCombatHitEmits(t *testing.T) {
 	if damage != 2 {
 		t.Fatalf("damage calls after nil-hit emit = %d, want 2", damage)
 	}
+	// Player-dealt-damage (phase 131): runs with player,
+	// target and hit; guards drop incomplete events.
+	dealt := 0
+	newApi(h, "Watch").OnPlayerDealtDamage(func(*PlayerDealtDamageEvent) { dealt++ })
+	player := game.NewPlayer("dealt", game.Location{})
+	h.EmitPlayerDealtDamage(&PlayerDealtDamageEvent{Player: player, Target: target, Hit: "hit"})
+	h.EmitPlayerDealtDamage(&PlayerDealtDamageEvent{Target: target, Hit: "hit"})
+	h.EmitPlayerDealtDamage(&PlayerDealtDamageEvent{Player: player, Hit: "hit"})
+	h.EmitPlayerDealtDamage(&PlayerDealtDamageEvent{Player: player, Target: target})
+	h.EmitPlayerDealtDamage(nil)
+	if dealt != 1 {
+		t.Fatalf("dealt calls = %d, want 1", dealt)
+	}
+
 	// Nil events / nil hub: no panic.
 	h.EmitCombatHitPrepare(nil)
 	h.EmitCombatHitRoll(nil)

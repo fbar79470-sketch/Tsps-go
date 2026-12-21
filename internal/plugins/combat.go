@@ -148,8 +148,12 @@
 // pipeline types or call sites outside the Phase 16 contracts (see
 // the unfired-family table in hooks.go): onNpcHitModify,
 // onPlayerHitModify, onPlayerBeforeDeath,
-// onPlayerDealtDamage, onAttackTiming, onAnimationStall,
+// onAttackTiming, onAnimationStall,
 // onAttackSpeed, and onNpcAggressionTolerance.
+// onPlayerDealtDamage landed in phase 131 (Combat Achievements
+// fight tracking): the hub family plus the
+// CombatHooks.OnPlayerDealtDamage seam fired at
+// combat_factory.go AddPendingHit, plus the cmd/server wiring.
 // onNpcBeforeDeath landed in phase 54: the game-side
 // CombatHooks.OnNpcBeforeDeath seam already existed (fired at
 // combat_death.go beginDeath); the phase added the hub family plus
@@ -483,6 +487,19 @@ type CombatHitResolvedEvent struct {
 	Hit      any
 }
 
+// PlayerDealtDamageEvent is the payload of the
+// onPlayerDealtDamage hooks. It mirrors
+// PluginPlayerDealtDamageEvent (PluginTypes.ts:561-565): a hit
+// the player has queued on its target. Hit is the queued hit
+// (opaque `any`; see the file header). It fires from
+// CombatFactory.addPendingHit (CombatFactory.ts:932), before
+// the protection prayer is read.
+type PlayerDealtDamageEvent struct {
+	Player *game.Player
+	Target *game.Mobile
+	Hit    any
+}
+
 // CombatAttackDistanceEvent is the payload of the
 // onCombatAttackDistance hooks. It mirrors
 // PluginCombatAttackDistanceEvent (PluginTypes.ts:634-641):
@@ -721,6 +738,18 @@ func (r *hookRegistry) snapshotCombatHitResolved() []hookEntry[*CombatHitResolve
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return append([]hookEntry[*CombatHitResolvedEvent](nil), r.combatHitResolved...)
+}
+
+func (r *hookRegistry) addPlayerDealtDamage(e hookEntry[*PlayerDealtDamageEvent]) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.playerDealtDamage = append(r.playerDealtDamage, e)
+}
+
+func (r *hookRegistry) snapshotPlayerDealtDamage() []hookEntry[*PlayerDealtDamageEvent] {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return append([]hookEntry[*PlayerDealtDamageEvent](nil), r.playerDealtDamage...)
 }
 
 func (r *hookRegistry) addCombatAttackDistance(e hookEntry[*CombatAttackDistanceEvent]) {
@@ -1102,6 +1131,22 @@ func (a *Api) OnCombatHitResolved(handler func(*CombatHitResolvedEvent)) {
 	a.hub.hooks.addCombatHitResolved(hookEntry[*CombatHitResolvedEvent]{pluginName: a.name, handler: handler})
 }
 
+// OnPlayerDealtDamage registers a player-dealt-damage hook,
+// mirroring onPlayerDealtDamage (PluginTypes.ts:1147). Hooks
+// run in registration order, all of them
+// (EmitPlayerDealtDamage). A nil handler is ignored silently,
+// mirroring the createApi guard. There is no registration
+// wrapper.
+func (a *Api) OnPlayerDealtDamage(handler func(*PlayerDealtDamageEvent)) {
+	if handler == nil {
+		return
+	}
+	if !a.canRegister("onPlayerDealtDamage") {
+		return
+	}
+	a.hub.hooks.addPlayerDealtDamage(hookEntry[*PlayerDealtDamageEvent]{pluginName: a.name, handler: handler})
+}
+
 // OnCombatAttackDistance registers an attack-distance hook,
 // mirroring onCombatAttackDistance (PluginTypes.ts:1160). Hooks
 // run in registration order, all of them
@@ -1449,6 +1494,22 @@ func (h *Hub) EmitCombatHitResolved(event *CombatHitResolvedEvent) {
 		return
 	}
 	emitHooks(h.Logger(), "combat_hit_resolved", h.hooks.snapshotCombatHitResolved(), event)
+}
+
+// EmitPlayerDealtDamage runs the player-dealt-damage hooks in
+// registration order, mirroring
+// PluginManager.emitPlayerDealtDamage (PluginManager.ts:
+// 1750-1761) with label "player_dealt_damage": every hook
+// runs. A nil Hub, a Hub without a registry, a nil event, or
+// an event without a player, target, or hit runs no hooks.
+//
+// The production call site is the hit-queueing path, through
+// the game-side CombatHooks seam (see the file header).
+func (h *Hub) EmitPlayerDealtDamage(event *PlayerDealtDamageEvent) {
+	if h == nil || h.hooks == nil || event == nil || event.Player == nil || event.Target == nil || event.Hit == nil {
+		return
+	}
+	emitHooks(h.Logger(), "player_dealt_damage", h.hooks.snapshotPlayerDealtDamage(), event)
 }
 
 // EmitCombatAttackDistance runs the attack-distance hooks in

@@ -1,9 +1,10 @@
 // Package combatachievements is the Go port of
-// CombatAchievements.plugin.js slice 1 (Phase 130): cache-read
-// task/tier/monster data, progress, kill counts, the five
-// interfaces, and the combat-achievements:* event contract other
-// content already emits. Rewards claiming (Ghommal) and fight
-// rules are slice 2.
+// CombatAchievements.plugin.js: cache-read task/tier/monster
+// data, progress, kill counts, the five interfaces, and the
+// combat-achievements:* event contract other content already
+// emits (slice 1, Phase 130), plus Rewards claiming (Ghommal/
+// Laidee), fight tracking, description-derived rules and the
+// tasks/ units (slice 2, Phase 131).
 package combatachievements
 
 import (
@@ -116,6 +117,33 @@ type state struct {
 	api  *plugins.Api
 	defs *cache.CacheDefinitions
 	data *dataSet
+
+	// cycleFunc overrides the world tick in tests; nil reads
+	// api.Core().Cycle(). npcNameFunc/itemNameFunc likewise
+	// override the cache name reads in tests.
+	cycleFunc    func() int64
+	npcNameFunc  func(*game.NPC) string
+	itemNameFunc func(int) string
+
+	// Fight tracking (fights.go), guarded by fightMu.
+	fightMu      sync.Mutex
+	fights       map[*game.NPC]*fightSet
+	taken        map[*game.Player][]takenHit
+	lastFought   map[*game.Player]int64
+	defence      map[*game.NPC]*defenceSeen
+	rules        map[string][]fightRule
+	pendingRules []pendingRule
+	derived      bool
+	// taskUnitsRegistered keeps a second hub Load in one
+	// process from registering the tasks/ units twice.
+	taskUnitsRegistered bool
+	dkDeaths            map[*game.Player]map[string]int64
+
+	// Reward claiming (rewards.go), guarded by rewardMu.
+	rewardMu       sync.Mutex
+	rewardSessions map[*game.Player]*rewardSession
+	pendingClaim   map[*game.Player]*claimRequest
+	pendingRub     map[*game.Player]*rubRequest
 }
 
 var shared = &state{}

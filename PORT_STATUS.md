@@ -11314,6 +11314,27 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     units land with their bosses. Not deployed/pushed
     (parent pushes/archives); not live/phone-verified.
 
+126. Phase 131 (Combat Achievements slice 2, PHASE131_PLAN.md):
+    Rewards + Fights/DerivedRules + tasks units, closing the
+    entry. Ghommal/Laidee claim dialogue (variant/conditions/
+    hand-over claim, lamp + hilt + Master lucky penny),
+    antique lamps via xpreward:open (5k/20 .. 50k/70),
+    Master-claimed thrall duration x2; fight tracking from
+    first hit either way (dealt/taken/killing blow + prayers/
+    Defence-drain credit, idle + history windows) with the
+    summary predicates; description-derived rules (29 tasks,
+    36 rules on the rev-242 cache leg; 64 fight rules total);
+    all nine tasks/ units (Barrows, GiantLairs, KQ, Mole, DKs,
+    Vorkath, Sarachnis, Scorpia, KBD — unported bosses'
+    rules register as upstream and fire when fought;
+    Sarachnis/Scorpia read their boss plugins' NPC
+    attributes). New onPlayerDealtDamage hub family + game
+    seam + cmd adapter (phase 26/54 precedent). Content
+    unchanged 213/577 (same entry), quests 70/193, 6,673
+    tests. Gaps: boss-plugin CA units land with their bosses
+    (Nex etc.); not deployed/pushed (parent pushes/
+    archives); not live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
