@@ -11413,6 +11413,29 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     unported quests fail closed; not deployed/pushed
     (parent pushes/archives); not live/phone-verified.
 
+131. Phase 136 (more quests batch 5, PHASE136_PLAN.md):
+    Ten quests ported: A Night at the Theatre, At First
+    Light, Ribbiting Tale, Meat and Greet, Tai Bwo Wannai
+    Trio, My Arm's Big Adventure, Fairytale II - Cure a
+    Queen, Rum Deal, Ghosts Ahoy, What Lies Below. Plus
+    the FairyRings plugin (dials/travel log, code locks,
+    Zanaris rings, ring table cache-read DB 89, gate
+    Fairytale II started + stage-40 permission,
+    teleport:landed source fairy-ring for diaries).
+    Dialogue/data transcribed, no verbatim imports.
+    Registered quests 108 -> 118; content 214 -> 215/577
+    (FairyRings entry), quests 110 -> 120/193, 6,749
+    tests (6,745 pass in ONE full suite + 2 quest-order
+    tests updated and re-verified + known flakes
+    TestDisconnectSavesMovedPosition/TestEngineTicksAtRate
+    re-verified targeted; 1,535 subtests; race clean
+    quests/fairyrings/cmd-server). Gaps: Theatre of Blood
+    + A Taste of Hope unported (Night start/raid leg fail
+    closed); Tai Bwo Wannai Cleanup favour producer absent
+    (Murcaily tubers fail closed); fairy coded rings fail
+    closed without cache defs; not deployed/pushed
+    (parent pushes/archives); not live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

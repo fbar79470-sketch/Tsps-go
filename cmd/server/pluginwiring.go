@@ -38,6 +38,7 @@ import (
 	_ "tsps-go/internal/content/enchantjewellery"
 	_ "tsps-go/internal/content/entrana"
 	_ "tsps-go/internal/content/equipmentstats"
+	_ "tsps-go/internal/content/fairyrings"
 	_ "tsps-go/internal/content/firemaking"
 	_ "tsps-go/internal/content/fishing"
 	_ "tsps-go/internal/content/fletching"
