@@ -9,17 +9,44 @@ import (
 	"tsps-go/internal/content/woodcutting"
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
+	"tsps-go/internal/session"
 )
 
 type fakeSession struct {
-	messages []string
-	sounds   []int
-	varbits  [][2]int
-	closed   int
-	prompts  []string
+	messages   []string
+	sounds     []int
+	varbits    [][2]int
+	closed     int
+	prompts    []string
+	interfaces []int
+	strings    map[int]string
+	packets    int
+	scripts    []int
 }
 
-func (f *fakeSession) SendPacket([]byte)                 {}
+func (f *fakeSession) SendPacket([]byte) { f.packets++ }
+func (f *fakeSession) SendSoundEffect(id, _, _, _ int) {
+	f.sounds = append(f.sounds, id)
+}
+func (f *fakeSession) SendAreaSound(id, _, _, _, _, _, _, _ int) {
+	f.sounds = append(f.sounds, id)
+}
+func (f *fakeSession) SendGraphic(_, _, _, _, _, _ int) {}
+func (f *fakeSession) SendInterface(id int) {
+	f.interfaces = append(f.interfaces, id)
+}
+func (f *fakeSession) SendString(text string, uid int) {
+	if f.strings == nil {
+		f.strings = map[int]string{}
+	}
+	f.strings[uid] = text
+}
+func (f *fakeSession) MountSubInterface(_, _, _ int) *session.SubInterfaceMount {
+	return nil
+}
+func (f *fakeSession) SendInterfaceScriptWithArgs(id int, _ ...game.ClientScriptArg) {
+	f.scripts = append(f.scripts, id)
+}
 func (f *fakeSession) SendRunEnergy(int, bool, int, int) {}
 func (f *fakeSession) SendDestination(int, int)          {}
 func (f *fakeSession) SendVarp(int, int)                 {}

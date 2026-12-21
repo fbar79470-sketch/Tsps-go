@@ -11113,6 +11113,30 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not
     live/phone-verified.
 
+117. Phase 122 (Areas batch 3, PHASE122_PLAN.md): eight
+    more areas plugins in internal/content/areas —
+    CatacombsOfKourend statue/vines/exits/bone restore,
+    ColossalWyrmAgility termites + Worm Tongue omnishop,
+    DorgeshKaanLamps ten broken lamps/six part areas,
+    MorUiRek vent doors/caste titles/fire-cape access,
+    WerewolfAgility Charos trapdoor/stick throw,
+    WerewolfSkullball goals/timer/scoreboard (collision +
+    transcript seams wired in cmd/server),
+    PortPhasmatysBarrier toll/guard, FossilStorage crate
+    interface/bench/cleaning (archaeology kit query
+    fail-closed, no producer yet). Data transcribed, no
+    verbatim import. Content 197 -> 205/577, quests
+    70/193. Remaining areas: DeathsOffice, FeroxEnclave,
+    FossilIslandUnderwater, MotherlodeMine,
+    RevenantCaves, Wilderness remainder,
+    WildernessObelisks. Verified: build/vet/gofmt clean,
+    CGO-free clean, race clean areas, one full suite
+    exit 0, 102 packages, 6,578 top-level + 1,535
+    subtests pass, 0 fail (log
+    ~/workspace/phase122-tests.log). Not deployed, not
+    pushed (parent pushes/archives); not
+    live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

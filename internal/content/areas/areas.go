@@ -21,6 +21,7 @@ import (
 	"sync"
 
 	"tsps-go/internal/cache"
+	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
 )
@@ -61,6 +62,17 @@ type state struct {
 	clearing  map[game.Location]bool
 	pyramidOn bool
 	burthOn   bool
+
+	// Phase 122 batch 3 seams and state.
+	regions        *game.RegionManager
+	dialogues      *definition.DialogueData
+	spawnNPC       func(id int, loc game.Location, owner *game.Player) *game.NPC
+	removeNPC      func(npc *game.NPC) bool
+	ventPasses     map[*game.Player]*ventPass
+	skullGames     map[*game.Player]*skullGame
+	skullTick      int64
+	skullOn        bool
+	fossilCleaning map[*game.Player]int
 }
 
 var shared = &state{rand: rand.Float64, clearing: map[game.Location]bool{}}
@@ -78,6 +90,14 @@ func SetWorldSeams(npcs func() []*game.NPC, players func() []*game.Player) {
 	shared.npcs = npcs
 	shared.players = players
 }
+
+// SetRegions installs the collision manager WerewolfSkullball
+// rolls its ball against (RegionManager.canMove/blocked).
+func SetRegions(regions *game.RegionManager) { shared.regions = regions }
+
+// SetDialogueData installs the transcript catalogue the
+// Skullball Trainer overhead lines read.
+func SetDialogueData(data *definition.DialogueData) { shared.dialogues = data }
 
 type resolvedIDs struct {
 	drewNPC     int
@@ -347,6 +367,8 @@ func registerShared(api *plugins.Api) {
 	shared.api = api
 	shared.emit = api.EmitCustomEvent
 	shared.prompt = api.SendMultiChatboxPrompt
+	shared.spawnNPC = api.SpawnNpc
+	shared.removeNPC = api.RemoveNpc
 }
 
 func init() {
@@ -370,4 +392,12 @@ func init() {
 	plugins.Register(KeldagrimPlugin)
 	plugins.Register(PortPhasmatysGhostsPlugin)
 	plugins.Register(ResourceAreaPlugin)
+	plugins.Register(CatacombsOfKourendPlugin)
+	plugins.Register(ColossalWyrmAgilityPlugin)
+	plugins.Register(DorgeshKaanLampsPlugin)
+	plugins.Register(MorUiRekPlugin)
+	plugins.Register(WerewolfAgilityPlugin)
+	plugins.Register(WerewolfSkullballPlugin)
+	plugins.Register(PortPhasmatysBarrierPlugin)
+	plugins.Register(FossilStoragePlugin)
 }

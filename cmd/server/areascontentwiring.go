@@ -11,4 +11,5 @@ import (
 
 func installAreasContentWiring(world *game.World) {
 	areas.SetWorldSeams(world.NPCs().All, world.Players().All)
+	areas.SetRegions(world.RegionManager())
 }

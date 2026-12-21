@@ -5,6 +5,7 @@ import (
 	"log"
 
 	"tsps-go/internal/cache"
+	"tsps-go/internal/content/areas"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
 	"tsps-go/internal/listeners"
@@ -230,6 +231,7 @@ func loadDialoguePlayback(dir string, store *definition.Store, world *game.World
 	if err != nil {
 		return nil, fmt.Errorf("loading dialogue data: %w", err)
 	}
+	areas.SetDialogueData(data)
 	return game.NewDialoguePlayback(dialoguePlaybackDeps(data, store, world, hub, prompts, logf, shops)), nil
 }
 
