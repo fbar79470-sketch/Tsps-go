@@ -2,11 +2,14 @@
 // AchievementDiaries plugin (server/plugins/achievements/
 // AchievementDiaries.plugin.js + diaries/{Data,Progress,Journal,
 // Rewards,Lamps,Actions,LumbridgeDraynorDiary,VarrockDiary,
-// VarrockDiaryFinish,FaladorDiary,FaladorDiaryRemainder}.
-// AchievementDiaries.js), Phases 75 + 94: diary progress, the
-// journal scroll, reward claiming and lamps for all twelve
-// diaries, with task wiring for Lumbridge & Draynor, Varrock
-// and Falador (the other nine diaries' task modules are not
+// VarrockDiaryFinish,FaladorDiary,FaladorDiaryRemainder,Desert,
+// DesertFinish,KaramjaDiary,KaramjaDiaryFinish,WildernessDiary,
+// WildernessResourceDiary,WildernessTriosDiary,Morytania,
+// MorytaniaActivities}.AchievementDiaries.js), Phases 75 + 94 +
+// 117: diary progress, the journal scroll, reward claiming and
+// lamps for all twelve diaries, with task wiring for Lumbridge
+// & Draynor, Varrock, Falador, Desert, Karamja, Wilderness and
+// Morytania (the other five diaries' task modules are not
 // ported yet; their tasks complete only through diary:task
 // emits other content already makes and the ::diary command).
 //
@@ -229,6 +232,8 @@ type state struct {
 	pendingLamps map[playerKey]*lampRequest
 	// emoteVariants is Emotes' variantIndices WeakMap.
 	emoteVariants map[playerKey]int
+	// pendingHumidify is DesertFinish's pendingHumidify WeakMap.
+	pendingHumidify map[playerKey]int64
 	// emitHook is the unit-test emit seam (nil in production:
 	// emits go through the hub api).
 	emitHook func(name string, payload any)

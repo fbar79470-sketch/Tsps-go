@@ -6,9 +6,10 @@ import (
 )
 
 // Plugin is the AchievementDiaries entry (members: true).
-// Cape/NotedDrops and nine diaries' task modules are not
+// Cape/NotedDrops and five diaries' task modules are not
 // ported yet (Phase 75 wires Lumbridge & Draynor plus the
-// Actions subset; Phase 94 adds Varrock + Falador); progress,
+// Actions subset; Phase 94 adds Varrock + Falador; Phase 117
+// adds Desert, Karamja, Wilderness and Morytania); progress,
 // journal, rewards and lamps cover all twelve diaries.
 var Plugin = plugins.Plugin{
 	Name:        "AchievementDiaries",
@@ -51,6 +52,11 @@ var Plugin = plugins.Plugin{
 		// Varrock + Falador (Phase 94).
 		shared.registerVarrock(api)
 		shared.registerFalador(api)
+		// Desert + Karamja + Wilderness + Morytania (Phase 117).
+		shared.registerDesert(api)
+		shared.registerKaramja(api)
+		shared.registerWilderness(api)
+		shared.registerMorytania(api)
 		// Answerers + command.
 		api.OnCustomEvent("diary:task", shared.onDiaryTask)
 		api.OnCustomEvent("diary:is-complete", shared.onDiaryIsComplete)

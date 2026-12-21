@@ -10950,6 +10950,58 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     live/phone-verified. Queue: Diaries resume,
     Edgeville Dungeon, all areas.
 
+112. Phase 117 (diaries batch 3: Desert + Karamja +
+    Wilderness + Morytania, PHASE117_PLAN.md census:
+    Desert 213 + DesertFinish 70 + KaramjaDiary 243 +
+    KaramjaDiaryFinish 126 + WildernessDiary 98 +
+    WildernessResourceDiary 166 + WildernessTriosDiary
+    89 + Morytania 306 + MorytaniaActivities 87 = 1,398
+    lines; ids/bounds transcribed, no verbatim import;
+    every wired key verified in the catalogue): task
+    listeners in internal/content/achievementdiaries/
+    {desert,karamja,wilderness,morytania}.go on the
+    Phase 75 foundation — skill success listeners,
+    counters (clay/potato cactus, bananas/seaweed/palm
+    leaves), staged tasks (menaphite thug, mahogany
+    chop-burn, Resource Area crab/logs/rune-scimitar
+    sequences, boss trios with cross-resets), NPC-death
+    kills by name+zone, agility obstacles, ferry/glider/
+    charter/cart/boaty arrivals, farming health/harvest/
+    scarecrow/fertilize, dialogue line (Emblem Trader),
+    combat-hit spells (Ice Barrage, god spells),
+    humidify waterskins. Completable incl. tasks
+    already credited elsewhere in Go: Desert 28/39,
+    Karamja 31/44, Wilderness 17/40, Morytania 34/38.
+    Content unchanged 176/577 (same AchievementDiaries
+    entry; now 7/12 diaries wired), quests 70/193.
+    Fail-closed, listeners wired where event-shaped:
+    Desert — Pyramid Plunder three, Kalphite Hive,
+    herbalist, phoenix, eagle, statuette, camulet,
+    genie, Pollnivneach tablet; Karamja — bananas,
+    Ardougne ferry, TzHaar attempt/champion/Ket-Zek,
+    arena ticket, machete, cart, favour, Lady of the
+    Waves, Brimhaven stairs, charter (from-port slug
+    unreadable in Go payload), palm leaves; Wilderness
+    — GWD entry, golden helmet, rune scimitar, twenty
+    producerless tasks (orbs/chests/dragons/etc.);
+    Morytania — Trouble Brewing, cremation,
+    Dragontooth, Temple Trek. Deviations: completion
+    resets read diary:task-completed (TS diary:task
+    completed answer); trio credit is the npc-drops:roll
+    Killer only (TS every rewarded player); Wilderness
+    level from the levelled strips only; cooked-spider
+    id variants all accepted. Remaining diaries:
+    Ardougne, Fremennik, Kandarin, Kourend & Kebos,
+    Western Provinces, plus Cape/NotedDrops.
+    Verified: build/vet/gofmt clean, CGO-free clean,
+    race clean achievementdiaries, one full serialized
+    suite 6,526 top-level + 1,434 subtests pass, 1 fail
+    = known flake TestEngineTicksAtRate (targeted
+    rerun pass; effective 6,527 top-level, log
+    ~/workspace/phase117-tests.log). Not deployed, not
+    pushed (parent pushes/archives); not
+    live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
