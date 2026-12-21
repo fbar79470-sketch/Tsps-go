@@ -11088,6 +11088,31 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not
     live/phone-verified.
 
+116. Phase 121 (Areas batch 2, PHASE121_PLAN.md): eleven
+    more areas plugins in internal/content/areas —
+    ForthosDungeon grubby gate (57 Thieving), KalphiteCave
+    multi + Buggie off-task refusal, Rellekka tunnel,
+    SulphurMine gas clouds, Trollheim thrower anchor,
+    WyvernCave Weve refusal, DorgeshuunGuides fade travel,
+    Wyrmscraig cave crawl, Keldagrim passages/stairs/
+    ferrymen/city zone, PortPhasmatysGhosts ghostspeak
+    variants/conditions/wail/quick-bank, ResourceArea
+    diary-tier fee gate (swing to crossing player only,
+    named gap). Data transcribed, no verbatim import.
+    Content 186 -> 197/577, quests 70/193. Remaining
+    areas: CatacombsOfKourend, ColossalWyrmAgility,
+    DeathsOffice, DorgeshKaanLamps, FeroxEnclave,
+    FossilIslandUnderwater, FossilStorage, MorUiRek,
+    MotherlodeMine, PortPhasmatysBarrier, RevenantCaves,
+    WerewolfAgility, WerewolfSkullball, Wilderness
+    remainder, WildernessObelisks. Verified: build/vet/
+    gofmt clean, CGO-free clean, race clean areas, one
+    full suite exit 0, 102 packages, 6,569 top-level +
+    1,535 subtests pass, 0 fail (log
+    ~/workspace/phase121-tests.log). Not deployed, not
+    pushed (parent pushes/archives); not
+    live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
