@@ -29,6 +29,7 @@ import (
 	_ "tsps-go/internal/content/desert"
 	_ "tsps-go/internal/content/doors"
 	_ "tsps-go/internal/content/dragons"
+	"tsps-go/internal/content/duelarena"
 	_ "tsps-go/internal/content/dwarfcannon"
 	_ "tsps-go/internal/content/ectofuntus"
 	_ "tsps-go/internal/content/enchantjewellery"
@@ -227,6 +228,10 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	if err := installKingBlackDragonTables(defs); err != nil {
 		return nil, err
 	}
+	// Duel Arena (Phase 115): cache ids, members flag, duel zone.
+	if err := installDuelArenaTables(worldDef, defs); err != nil {
+		return nil, err
+	}
 	installEnchantJewellery(worldDef)
 	installSettingsTables(worldDef, defs)
 	// Achievement diaries (Phase 75): diary data + Emotes /
@@ -270,6 +275,7 @@ func installPluginWorldSeams(hub *plugins.Hub, world *game.World) {
 	if hub == nil || world == nil {
 		return
 	}
+	duelarena.SetRegionManager(world.RegionManager())
 	hub.SetCycleSource(world.ProcessCycle)
 	hub.SetActiveRegionSnapshotSource(world.ActiveRegionSnapshot)
 	world.Hooks.OnActiveRegionsUpdated = func(snapshot game.ActiveRegionSnapshot) {

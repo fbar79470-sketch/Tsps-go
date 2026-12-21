@@ -10839,6 +10839,81 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     deployed, not pushed (parent pushes/archives); not
     live/phone-verified. Next in queue: Duel Arena
     (last).
+110. Phase 115 (Duel Arena, PHASE115_PLAN.md): two
+    plugin values in internal/content/duelarena —
+    DuelArena (dependsOn Shopkeepers) + DuelStaking
+    (dependsOn DuelArena; enables the staking UI).
+    Legacy Duel: Challenge routing (option 1/4/6,
+    duel-zone menu + pvp icon varbits 14017/14022),
+    request/reciprocal session, cache rules screen
+    755 (rule buttons, presets 89/90/92, bulk 94/96)
+    and the server-defined staking interface 30011
+    (mounted in 755, hidden children, stake
+    add/remove 1/5/10/All/X with snapshot/revision
+    revalidation, duelarena:can-stake gate), confirm
+    756 (scripts 6177/6193, show-inventories 6190 +
+    inv 2000), canStart winnings/equipment/style/
+    fun-weapon blocks, arena spawns 3335-3346 x
+    3246-3252 (RegionManager.canMove seam), 3-2-1
+    countdown, forfeit, death/leave settlement
+    (duelarena:duel-won / settle-winnings /
+    validate-winnings emits, ground drop on full
+    inventory, persistence:save), gates (teleport/
+    trade/bank/shop, eat/drink, equip/unequip,
+    should-drop, can-attack mutual IN_DUEL,
+    phoenix-necklace:eligible, pvp:count-stats).
+    Unranked: invite/accept, duel screen 757 (shared
+    build, load-out step, copy opponent), templated
+    battle arena (chunk 417,578 6x5x4; countdown
+    10/FIGHT!, 2000-tick limit, trapdoor/portal,
+    death stand, rune-pouch spell source), builds
+    Max/Med/Zerker/1 Def Pure with default load-outs
+    (enum 4390 indices transcribed from
+    pvp-arena.json, SHA-256 in PHASE115_PLAN.md),
+    supplies chest editor (click/drag/seek/
+    spellbook), load-out sharing + copy popup,
+    stash (containers/skills/spellbook/timers/
+    affliction/character attributes aside and back;
+    persistence:snapshot handler registered).
+    Ranked (members world): side panel 762 via
+    side-channels:replace-grouping, Official 1v1
+    Duels group clan snapshots (listened -1 / PvP
+    Arena 2, tier ranks), sign-up/pairing closest
+    rank, invitation (15 rank up front, 566 ticks,
+    reminders/popups), staging area template
+    (chunk 419,408), swap to Elo stake/gain (K 50,
+    equal ranks 25), weekly build rotation, ready
+    via chest top, settlement (stake+gain back,
+    16+streak points win / 12 loss, cap 15000),
+    lapse/abandon/withdraw refunds, PvP Arena
+    Points shop currency + blighted surge sack x50
+    delivery, recruitment board rank line. Hospital
+    healers (20% + 2) + dialogue conditions;
+    scoreboard legacy wins/losses. Content
+    173 -> 175/577, quests 70/193. Verified:
+    build/vet/gofmt clean, CGO-free clean, race
+    clean duelarena + cmd/server plugin-list, ONE
+    full serialized suite 100 packages, 6,511
+    top-level + 1,382 subtest pass, 1 fail =
+    known timing flake TestDisconnectSavesMovedPosition
+    (targeted rerun pass; effective 6,512 top-level),
+    exit 1 from the flake (log
+    ~/workspace/phase115-tests.log). Gaps:
+    persistence:snapshot has no Go producer yet
+    (mid-fight save still writes arena state);
+    clans:release-guest, PlayerBots duel emits,
+    phoenix-necklace / pvp:count-stats answerers,
+    and the Ironman can-stake answerer have no Go
+    consumer (emits fire unheard, staking allowed
+    as upstream without Ironman); pet summoning
+    has no area seam; effect-timer frames not sent
+    (no seam); Combat Achievements / Collection
+    Log untouched (separate entries). Not deployed,
+    not pushed (parent pushes/archives); not
+    live/phone-verified. Queue empty after this;
+    next picks unchosen: PlayerBots scope, Nex,
+    Combat Achievements, fairy rings, more
+    quests/diaries.
 
 ## Next modules, in priority order
 
