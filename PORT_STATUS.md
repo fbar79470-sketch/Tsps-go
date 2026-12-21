@@ -11371,6 +11371,25 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     not deployed/pushed (parent pushes/archives); not
     live/phone-verified.
 
+129. Phase 134 (more quests batch 3, PHASE134_PLAN.md):
+    Ten quests ported: Curse of the Empty Lord, His
+    Faithful Servants, The Golem, Daddy's Home, The
+    Forsaken Tower, Hand in the Sand, Creature of
+    Fenkenstrain, Getting Ahead, A Porcine of Interest,
+    Bone Voyage. Dialogue/data transcribed, no verbatim
+    imports. Registered quests 88 -> 98; content unchanged
+    213/577 (same Quests entry), quests 90 -> 100/193,
+    6,744 tests (all pass in one serialized run, no
+    flakes; 1,535 subtests). Gaps: no Museum module
+    answers museum:get-kudos yet, so Bone Voyage's
+    100-Kudos start gate fails closed in production;
+    Getting Ahead lair and Porcine cave are owner-only
+    spawns on shared tiles, not private areas; Daddy's
+    Home lecture songs unreproduced (no session song
+    surface); Porcine sharp-weapon check is name-based;
+    not deployed/pushed (parent pushes/archives); not
+    live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

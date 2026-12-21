@@ -1124,8 +1124,8 @@ func TestTribalTotemFlow(t *testing.T) {
 
 func TestPhase86Batch3Registered(t *testing.T) {
 	h := newHarness(t)
-	if got := len(h.rt.registeredQuests()); got != 88 {
-		t.Fatalf("registered quests = %d, want 88", got)
+	if got := len(h.rt.registeredQuests()); got != 98 {
+		t.Fatalf("registered quests = %d, want 98", got)
 	}
 	points := 0
 	for _, key := range []string{
