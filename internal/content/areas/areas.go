@@ -400,4 +400,8 @@ func init() {
 	plugins.Register(WerewolfSkullballPlugin)
 	plugins.Register(PortPhasmatysBarrierPlugin)
 	plugins.Register(FossilStoragePlugin)
+	plugins.Register(RevenantCavesPlugin)
+	plugins.Register(WildernessObelisksPlugin)
+	plugins.Register(FeroxEnclavePlugin)
+	plugins.Register(WildernessRemainderPlugin)
 }

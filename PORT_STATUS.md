@@ -11137,6 +11137,26 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not
     live/phone-verified.
 
+118. Phase 123 (Areas batch 4, PHASE123_PLAN.md):
+    RevenantCaves entrances/100k fee/crevice warning/
+    exits/teleport scroll/singles-plus, WildernessObelisks
+    six + house obelisk (diary-gated destination menu,
+    recorded timeline, teleblock stays), FeroxEnclave
+    barriers/pool/Clan Wars FFA/Castle Wars portal,
+    Wilderness remainder (webs, pvp_icons overlay,
+    statistics K/D, diary, Fountain of Rune, Demonic
+    Ruins; canAttack already counted). Data transcribed,
+    no verbatim import. Content 205 -> 208/577, quests
+    70/193. Remaining areas: DeathsOffice,
+    FossilIslandUnderwater, MotherlodeMine. Verified:
+    build/vet/gofmt clean, CGO-free clean, race clean
+    areas, one full suite 101 packages, 6,591 top-level
+    + 1,535 subtests pass, 1 known flake
+    TestEngineTicksAtRate re-verified targeted (effective
+    6,592; log ~/workspace/phase123-tests.log). Not
+    deployed, not pushed (parent pushes/archives); not
+    live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

@@ -9,7 +9,8 @@ import (
 	"tsps-go/internal/game"
 )
 
-func installAreasContentWiring(world *game.World) {
+func installAreasContentWiring(world *game.World, membersWorld bool) {
 	areas.SetWorldSeams(world.NPCs().All, world.Players().All)
 	areas.SetRegions(world.RegionManager())
+	areas.SetMembersWorld(membersWorld)
 }
