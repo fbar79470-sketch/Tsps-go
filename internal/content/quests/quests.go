@@ -102,7 +102,7 @@ var Plugin = shared.plugin()
 func (rt *runtime) plugin() plugins.Plugin {
 	return plugins.Plugin{
 		Name:        "Quests",
-		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest, Cook's Assistant, Witch's Potion, Druidic Ritual, Rune Mysteries, Sheep Shearer, Vampyre Slayer, The Knight's Sword, Imp Catcher, Goblin Diplomacy, X Marks the Spot, Prince Ali Rescue, The Restless Ghost, Romeo & Juliet, Black Knights' Fortress, Ernest the Chicken, Pirate's Treasure, The Ides of Milk, The Corsair Curse, Demon Slayer, Misthalin Mystery, Dragon Slayer I, Below Ice Mountain, Tree Gnome Village, The Grand Tree, Monkey Madness I, Lost City, Priest in Peril, Waterfall Quest, The Dig Site, Temple of Ikov, Death Plateau, Troll Stronghold, The Tourist Trap, Desert Treasure I, Dwarf Cannon, Jungle Potion, Monk's Friend, Elemental Workshop I, Gertrude's Cat, Fishing Contest, Alfred Grimhand's Barcrawl, Horror from the Deep, Enter the Abyss, Merlin's Crystal, Nature Spirit, Plague City, Biohazard, In Search of the Myreque, Shilo Village, Heroes' Quest, Scorpion Catcher, The Fremennik Trials, Murder Mystery, Family Crest, Fight Arena, Clock Tower, Tribal Totem, In Aid of the Myreque, Recruitment Drive, The Lost Tribe, Wanted!, Witch's House, Holy Grail, Sea Slug, Rag and Bone Man I, Client of Kourend, The Queen of Thieves, The Tale of the Righteous, The Depths of Despair, The Garden of Death, Tears of Guthix, Sheep Herder, Hazeel Cult, Observatory Quest, Big Chompy Bird Hunting and Shield of Arrav are ported, and Learning the Ropes is registered inert until Tutorial Island exists; the remaining quests arrive batch by batch.",
+		Description: "The quest runtime and the ported quests: stages, quest points, the side-journal quest list, journals and completion scrolls. Doric's Quest, Cook's Assistant, Witch's Potion, Druidic Ritual, Rune Mysteries, Sheep Shearer, Vampyre Slayer, The Knight's Sword, Imp Catcher, Goblin Diplomacy, X Marks the Spot, Prince Ali Rescue, The Restless Ghost, Romeo & Juliet, Black Knights' Fortress, Ernest the Chicken, Pirate's Treasure, The Ides of Milk, The Corsair Curse, Demon Slayer, Misthalin Mystery, Dragon Slayer I, Below Ice Mountain, Tree Gnome Village, The Grand Tree, Monkey Madness I, Lost City, Priest in Peril, Waterfall Quest, The Dig Site, Temple of Ikov, Death Plateau, Troll Stronghold, The Tourist Trap, Desert Treasure I, Dwarf Cannon, Jungle Potion, Monk's Friend, Elemental Workshop I, Gertrude's Cat, Fishing Contest, Alfred Grimhand's Barcrawl, Horror from the Deep, Enter the Abyss, Merlin's Crystal, Nature Spirit, Plague City, Biohazard, In Search of the Myreque, Shilo Village, Heroes' Quest, Scorpion Catcher, The Fremennik Trials, Murder Mystery, Family Crest, Fight Arena, Clock Tower, Tribal Totem, In Aid of the Myreque, Recruitment Drive, The Lost Tribe, Wanted!, Witch's House, Holy Grail, Sea Slug, Rag and Bone Man I, Client of Kourend, The Queen of Thieves, The Tale of the Righteous, The Depths of Despair, The Garden of Death, Tears of Guthix, Sheep Herder, Hazeel Cult, Observatory Quest, Big Chompy Bird Hunting, Bear Your Soul, Skippy and the Mogres, Rag and Bone Man II, Vale Totems, Troll Romance, Devious Minds, In Search of Knowledge, The Ascent of Arceuus, Sleeping Giants, Eadgar's Ruse and Shield of Arrav are ported, and Learning the Ropes is registered inert until Tutorial Island exists; the remaining quests arrive batch by batch.",
 		Register: func(api *plugins.Api) {
 			rt.api = api
 			rt.emit = api.EmitCustomEvent
@@ -198,6 +198,16 @@ func (rt *runtime) register(api *plugins.Api) {
 	registerHazeelCult(rt, api)
 	registerObservatoryQuest(rt, api)
 	registerBigChompyBirdHunting(rt, api)
+	registerBearYourSoul(rt, api)
+	registerSkippyAndTheMogres(rt, api)
+	registerRagAndBoneManII(rt, api)
+	registerValeTotems(rt, api)
+	registerTrollRomance(rt, api)
+	registerDeviousMinds(rt, api)
+	registerInSearchOfKnowledge(rt, api)
+	registerAscentOfArceuus(rt, api)
+	registerSleepingGiants(rt, api)
+	registerEadgarsRuse(rt, api)
 	rt.registerEquipmentGate(api)
 	// Shield of Arrav registers last among the
 	// Varrock-sharing quests, as upstream.

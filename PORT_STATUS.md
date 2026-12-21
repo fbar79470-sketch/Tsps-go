@@ -11354,6 +11354,23 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not live/phone-
     verified.
 
+128. Phase 133 (more quests batch 2, PHASE133_PLAN.md):
+    Ten quests ported in three parallel slices: Bear Your
+    Soul, Skippy and the Mogres, Rag and Bone Man II, Vale
+    Totems, Troll Romance, Devious Minds, In Search of
+    Knowledge, The Ascent of Arceuus, Sleeping Giants,
+    Eadgar's Ruse. Dialogue/data transcribed, no verbatim
+    imports. Registered quests 78 -> 88; content unchanged
+    213/577 (same Quests entry), quests 80 -> 90/193,
+    6,737 tests (6,736 pass + known flake
+    TestDisconnectSavesMovedPosition re-verified targeted;
+    1,535 subtests). Gaps: Vale Totems minigame and
+    Giants' Foundry unported (quest seams emitted for
+    them); Children of the Sun unported so Vale Totems
+    intro refuses in production; tome Read option unbuilt;
+    not deployed/pushed (parent pushes/archives); not
+    live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`

@@ -70,8 +70,8 @@ func p87b3Condition(answer func(*plugins.NpcDialogueConditionEvent) *bool, p *ga
 func TestPhase87Batch3Registered(t *testing.T) {
 	h := newHarness(t)
 	registered := h.rt.registeredQuests()
-	if len(registered) != 78 {
-		t.Fatalf("registered quests = %d, want 68", len(registered))
+	if len(registered) != 88 {
+		t.Fatalf("registered quests = %d, want 88", len(registered))
 	}
 	points := 0
 	for _, key := range []string{"witchs_house", "holy_grail", "sea_slug", "rag_and_bone_man_i"} {
