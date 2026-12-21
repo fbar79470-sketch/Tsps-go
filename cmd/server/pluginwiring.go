@@ -32,6 +32,7 @@ import (
 	"tsps-go/internal/content/duelarena"
 	_ "tsps-go/internal/content/dwarfcannon"
 	_ "tsps-go/internal/content/ectofuntus"
+	_ "tsps-go/internal/content/edgevilledungeon"
 	_ "tsps-go/internal/content/enchantjewellery"
 	_ "tsps-go/internal/content/entrana"
 	_ "tsps-go/internal/content/equipmentstats"

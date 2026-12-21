@@ -11040,6 +11040,28 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     ~/workspace/phase118-tests.log). Not deployed, not
     pushed (parent pushes/archives); not
     live/phone-verified.
+114. Phase 119 (Edgeville Dungeon, PHASE119_PLAN.md census:
+    EdgevilleDungeon 17 + BrassKeyDoor 84 + Common 25 +
+    Diary 37 + data 26 = 189 lines; data transcribed, no
+    verbatim import): internal/content/edgevilledungeon —
+    brass key door (1804 at 3115,3450) claimed before
+    generic Doors: locked without a brass key (carried or
+    steel-key-ring stored), unlock message/keyring variant
+    + sound 2402, ObstacleRunner wait/swap to invisible
+    wall 38848 + open leaf 1539 with sound 62, shut after
+    2 ticks, walk through either way, busy clicks claimed
+    silently; Wilderness easy Earth warrior diary task
+    emitted. Pipe/Vannaka diary tasks already folded into
+    achievementdiaries; GiantLairs already Phase 104.
+    Content 176 -> 177/577, quests 70/193. Verified:
+    build/vet/gofmt clean, CGO-free clean, race clean
+    edgevilledungeon, one full serialized suite 101
+    packages, 6,552 top-level + 1,535 subtests pass, 1
+    fail = known flake TestEngineTicksAtRate (targeted
+    rerun pass; effective 6,553 top-level, log
+    ~/workspace/phase119-tests.log). Not deployed, not
+    pushed (parent pushes/archives); not
+    live/phone-verified.
 
 ## Next modules, in priority order
 
