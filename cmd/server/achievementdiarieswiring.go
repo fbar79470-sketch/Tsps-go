@@ -6,6 +6,7 @@ import (
 	"tsps-go/internal/cache"
 	"tsps-go/internal/config"
 	"tsps-go/internal/content/achievementdiaries"
+	"tsps-go/internal/content/museum"
 	_ "tsps-go/internal/content/sidejournaldefaults"
 	"tsps-go/internal/content/xpreward"
 )
@@ -21,6 +22,7 @@ func installAchievementDiariesTables(worldDef *config.World, defs *cache.CacheDe
 	_ = worldDef
 	achievementdiaries.SetCacheDefinitions(defs)
 	xpreward.SetCacheDefinitions(defs)
+	museum.SetCacheDefinitions(defs)
 	if defs == nil {
 		return nil
 	}

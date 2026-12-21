@@ -61,6 +61,7 @@ import (
 	_ "tsps-go/internal/content/magearena"
 	_ "tsps-go/internal/content/magiccarpets"
 	_ "tsps-go/internal/content/mining"
+	_ "tsps-go/internal/content/museum"
 	_ "tsps-go/internal/content/npcdrops"
 	_ "tsps-go/internal/content/pestcontrol"
 	_ "tsps-go/internal/content/pickable"

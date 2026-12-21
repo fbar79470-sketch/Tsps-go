@@ -11390,6 +11390,29 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     not deployed/pushed (parent pushes/archives); not
     live/phone-verified.
 
+130. Phase 135 (more quests batch 4, PHASE135_PLAN.md):
+    Ten quests ported: The Eyes of Glouphrie, Shadows of
+    Custodia, Between a Rock..., Fairytale I - Growing
+    Pains, Enlightened Journey, Children of the Sun,
+    Haunted Mine, Olaf's Quest, Mountain Daughter,
+    Eagles' Peak. Plus the Museum plugin (kudos ledger
+    max 166, attainable 146; quiz, salvaging, displays,
+    Minas reports/lamps) answering museum:get-kudos, so
+    Bone Voyage's 100-Kudos gate is reachable. Dialogue/
+    data transcribed, no verbatim imports. Registered
+    quests 98 -> 108; content 213 -> 214/577 (Museum
+    entry), quests 100 -> 110/193, 6,747 tests (6,745
+    pass + plugin-list test updated for Museum and known
+    flake TestDisconnectSavesMovedPosition, both
+    re-verified targeted; 1,535 subtests; race clean
+    quests/museum). Gaps: no BalloonTransport producer
+    (Enlightened Journey flight stalls at stage 6);
+    Shadows rod ground-spawn may duplicate per login;
+    Haunted Mine flooded-channel clipping uninstalled;
+    eagle transport unported; Minas reports for four
+    unported quests fail closed; not deployed/pushed
+    (parent pushes/archives); not live/phone-verified.
+
 ## Next modules, in priority order
 
 1. The engine-systems plan in `CONTENT_MIGRATION_PLAN.md`
