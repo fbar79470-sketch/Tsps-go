@@ -245,8 +245,18 @@ async function renderBots() {
       el("td", String(bot.hpPercent)), el("td", bot.provider || ""),
       el("td", String(bot.callsLastMinute)));
     const sel = el("select");
-    for (const mode of ["woodcutting", "mining", "fishing", "combat_training", "pvp", "auto", "manual"]) {
-      const opt = el("option", mode); opt.value = mode; sel.append(opt);
+    const modes = ["woodcutting", "mining", "fishing", "combat_training", "pvp", "auto", "manual"];
+    if (!modes.includes(bot.kind)) {
+      // Current state (ai/wander/stress/...) is not a settable
+      // behaviour; show it selected so the dropdown tells the
+      // truth and picking any mode below fires onchange.
+      const cur = el("option", bot.kind); cur.value = ""; cur.selected = true;
+      sel.append(cur);
+    }
+    for (const mode of modes) {
+      const opt = el("option", mode); opt.value = mode;
+      if (mode === bot.kind) opt.selected = true;
+      sel.append(opt);
     }
     sel.onchange = () => act({ action: "behaviour", name: bot.name, behaviour: sel.value });
     const cell = el("td"); cell.append(sel); row.append(cell);
