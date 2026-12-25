@@ -11712,3 +11712,34 @@ live/phone-verified. Remaining delta: 14 new entries
 systems/editors), 5 new quests, 269 changed triage,
 engine/protocol selective; Castle Wars after upstream
 batches.
+
+Phase 144 (2026-12-24, `PHASE144_PLAN.md`) — Upstream
+delta batch 6: last 4 small new entries in
+internal/content/upstreamdelta batch6_a/b — ShiloFurnace
+(coffer fee/menu, elite Karamja free), NpcChatter
+(captured-chatter engine; skip tables transcribed,
+document read at runtime from
+data/definitions/npc-captured-chatter.json, not placed —
+verbatim import needs Tyler approval, fails closed
+without it), Vineyard (barrel/pick/payment), Hydras
+(style-switch + acid-pool special). Wiring: batch6a/b
+defs, chatter active-NPC/location seams, hydra viewers;
+plugin-list tests updated (F2P +1 NpcChatter, members
++4). Data transcribed/cache-read, no verbatim imports.
+Content 314 -> 318/685, quests 120/193 unchanged
+(stopped). Phase 137 partial + Castle Wars plan untouched.
+Build/vet/gofmt + CGO-free arm64 clean; race clean
+upstreamdelta + cmd/server. Full suite as actually ran
+in this tree (Phase 137 partial tests present):
+110 packages, 7,009 top-level + 1,535 subtests pass,
+0 fail (~/workspace/phase144-tests.log). Named gaps:
+item-on-furnace fee gate is a main hook (no before-form
+OnItemOnObject; earlier handler can bypass), chatter
+document unplaced (above), vineyard full-pack payment
+lost without ground manager, hydra status-apply typed
+payload only, none live/phone-verified. Remaining
+delta: 10 skipped systems/editors (modes x3, KnightWaves,
+LeechfinFishing, GroupStorage, AccountManagement,
+editors x3), 5 new quests, 269 changed triage,
+engine/protocol selective; Castle Wars after upstream
+batches.

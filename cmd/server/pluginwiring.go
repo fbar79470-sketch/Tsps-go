@@ -295,6 +295,10 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// gates and potion-storage deposits.
 	upstreamdelta.SetDefinitionsBatch5B(defs)
 	upstreamdelta.SetDefinitionsBatch5C(defs)
+	// Upstream delta batch 6 (Phase 144): Shilo furnace /
+	// chatter gamevals, vineyard busy varbit + pick seq.
+	upstreamdelta.SetDefinitionsBatch6A(defs)
+	upstreamdelta.SetDefinitionsBatch6B(defs)
 	if worldDef != nil {
 		upstreamdelta.SetBatch5BMembersWorld(worldDef.MembersWorld)
 		upstreamdelta.SetBatch5CMembersWorld(worldDef.MembersWorld)
@@ -356,6 +360,13 @@ func installPluginWorldSeams(hub *plugins.Hub, world *game.World) {
 	})
 	upstreamdelta.SetBatch5BNpcs(world.NPCs().All)
 	upstreamdelta.SetBatch5CNpcs(world.NPCs().All)
+	// Upstream delta batch 6 (Phase 144): chatter discovery
+	// over active NPCs/regions, hydra tile-effect viewers.
+	upstreamdelta.SetBatch6AActiveNpcs(world.ActiveNPCsForUpdate)
+	upstreamdelta.SetBatch6ALocationActive(world.IsLocationActive)
+	upstreamdelta.SetBatch6BOnlinePlayers(func() []*game.Player {
+		return world.Players().All()
+	})
 	hub.SetCycleSource(world.ProcessCycle)
 	hub.SetActiveRegionSnapshotSource(world.ActiveRegionSnapshot)
 	world.Hooks.OnActiveRegionsUpdated = func(snapshot game.ActiveRegionSnapshot) {
