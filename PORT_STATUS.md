@@ -11578,3 +11578,20 @@ this tree (Phase 137 partial tests present): 109 packages,
 boots infusion unported (separate entry), echo-boss:entry
 no consumer, Tears drink XP tenth truncates, eagle
 boulder re-clip startup-only, none live/phone-verified.
+
+Phase 139 (2026-12-24, `PHASE139_UPSTREAM_PLAN.md`) — Upstream
+delta batch 1 (Tyler: upstream before Castle Wars; census
+~/workspace/upstream-delta-census-2026-12-24.md, denominator
+577 -> 685): 21 new entries in internal/content/upstreamdelta —
+SalveAmulet, MagicShortbowScroll, Ectoplasmator,
+NecklaceOfFaith, MagicFang, ScalyBlueDragonhide, DyeMixing,
+Karim, Zogres, Pellem, KourendTalismanDrops,
+KillCountMessages, GrimstoneDungeon, CrombwickManor,
+RecoilImmunity, FlatArmour, FarmingShed, SpellbookSublist,
+StreakInfo, BeautifulScenery, KourendWoodland. Data
+transcribed/cache-read, no verbatim imports. Content
+219 -> 240/685, quests 120/193 unchanged (stopped).
+Phase 137 partial quest work and Castle Wars plan untouched.
+Remaining delta: ~88 new entries, 5 new quests, 269 changed
+entries triage, engine/protocol selective sync; Castle Wars
+after upstream batches.

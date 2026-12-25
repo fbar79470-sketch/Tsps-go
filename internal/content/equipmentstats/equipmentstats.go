@@ -103,6 +103,8 @@ var salveAmulets = map[int]targetBonus{
 	10588: {percent: 20, meleeOnly: true},
 	12017: {percent: 100.0 / 6, meleeOnly: false},
 	12018: {percent: 20, meleeOnly: false},
+	26763: {percent: 100.0 / 6, meleeOnly: false},
+	26782: {percent: 20, meleeOnly: false},
 }
 
 // targetBonus is one undead/Slayer line's bonus. active is

@@ -98,6 +98,7 @@ import (
 	_ "tsps-go/internal/content/toxicblowpipe"
 	"tsps-go/internal/content/treasuretrails"
 	_ "tsps-go/internal/content/tutorialisland"
+	"tsps-go/internal/content/upstreamdelta"
 	_ "tsps-go/internal/content/warriorsguild"
 	_ "tsps-go/internal/content/wilderness"
 	_ "tsps-go/internal/content/wildernessditch"
@@ -274,6 +275,12 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// Eagle transport (Phase 138): cache definitions for
 	// gameval id resolution.
 	eagletransport.SetDefinitions(defs)
+	// Upstream delta batch 1 (Phase 139): cache definitions
+	// for flat-armour gamevals / shed / streak / scenery ids.
+	upstreamdelta.SetDefinitionsC(defs)
+	if tables, err := upstreamdelta.LoadNpcsBFromCache(defs); err == nil {
+		upstreamdelta.SetNpcsBTables(tables)
+	}
 	// Grand Exchange (Phase 90): cache definitions for
 	// validItem / isMembers / item-set enums, and the
 	// members-world flag for offer slots.
