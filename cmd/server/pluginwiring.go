@@ -278,6 +278,12 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// Upstream delta batch 1 (Phase 139): cache definitions
 	// for flat-armour gamevals / shed / streak / scenery ids.
 	upstreamdelta.SetDefinitionsC(defs)
+	// Upstream delta batch 2 (Phase 140): plaque/alpaca/
+	// varbit gamevals + MuseumEntrance members flag.
+	upstreamdelta.SetDefinitionsBatch2C(defs)
+	if worldDef != nil {
+		upstreamdelta.SetBatch2BMembersWorld(worldDef.MembersWorld)
+	}
 	if tables, err := upstreamdelta.LoadNpcsBFromCache(defs); err == nil {
 		upstreamdelta.SetNpcsBTables(tables)
 	}
@@ -310,6 +316,10 @@ func installPluginWorldSeams(hub *plugins.Hub, world *game.World) {
 	}
 	duelarena.SetRegionManager(world.RegionManager())
 	eagletransport.SetRegions(world.RegionManager())
+	upstreamdelta.SetBatch2ARegion(world.RegionManager())
+	upstreamdelta.SetBatch2AOnlinePlayers(func() []*game.Player {
+		return world.Players().All()
+	})
 	hub.SetCycleSource(world.ProcessCycle)
 	hub.SetActiveRegionSnapshotSource(world.ActiveRegionSnapshot)
 	world.Hooks.OnActiveRegionsUpdated = func(snapshot game.ActiveRegionSnapshot) {

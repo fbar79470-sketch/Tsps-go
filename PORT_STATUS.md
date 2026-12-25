@@ -11595,3 +11595,30 @@ Phase 137 partial quest work and Castle Wars plan untouched.
 Remaining delta: ~88 new entries, 5 new quests, 269 changed
 entries triage, engine/protocol selective sync; Castle Wars
 after upstream batches.
+
+Phase 140 (2026-12-24, `PHASE140_PLAN.md`) — Upstream
+delta batch 2: 20 smallest remaining new entries (mode
+systems + admin editors skipped) in
+internal/content/upstreamdelta batch2_a/b/c — RottenPotato,
+ItemInspects, MeiyerditchTattyNote, CalcifiedMoth,
+ZurielsStaff, BurningClaws, TeleportSpheres,
+WarningScreens, AldarinCauldron, DairyBuffalo,
+MuseumEntrance, ZanarisMarket, FossilBoneMachine,
+DarkmeyerWall, ShadowSpiders, Amrod, CommemorativePlaques,
+CrystalSaw, CandleSeller, Alpaca. Wiring: batch2c defs,
+batch2b members flag, batch2a region/online-players seams;
+plugin-list tests updated (F2P +4, members +20). Data
+transcribed/cache-read, no verbatim imports. Content
+240 -> 260/685, quests 120/193 unchanged (stopped).
+Phase 137 partial + Castle Wars plan untouched. Full suite
+as actually ran in this tree (Phase 137 partial tests
+present): 109 packages, 6,893 top-level + 1,535 subtests
+pass, 1 known flake TestEngineTicksAtRate re-verified
+passing targeted (~/workspace/phase140-tests.log). Named
+gaps: fail-closed emits (random-events, party-room,
+construction:random-house/level-boost, combat:burn,
+league tasks), warning-screen legacy migration partial,
+Darkmeyer climbs not in agility data, none
+live/phone-verified. Remaining delta: ~68 new entries,
+5 new quests, 269 changed triage, engine/protocol
+selective; Castle Wars after upstream batches.
