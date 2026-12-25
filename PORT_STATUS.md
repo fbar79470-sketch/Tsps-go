@@ -11560,3 +11560,21 @@ pick is Tyler's. Verification counts are unchanged from phase 24
    the Wilderness Ditch).
 3. HTTP extras (`ContentApi`, `/regions` — `GatewayTarget`
    DONE in phase 37), then WebRTC (needs a Go stack + relay port) if required.
+
+Phase 138 (2026-12-24, `PHASE138_PLAN.md`) — Smalls batch:
+Collection Log (cache-read tabs/categories, 125 categories /
+1,738 items rev-242, obtain/count/slots/open answered,
+npc-drops + reward-shop hooks, interface 621/908),
+Cerberus (3 arenas, triple/souls/lava, winch/Key Master,
+kill count + Slayer XP), Tears of Guthix minigame (Juna
+eligibility/stories, streams, drink rewards, quest-goal
+run seam), Eagle transport (hub flights, eyries, vine/
+boulder). Content 215 -> 219/577, quests 120/193
+unchanged. Phase 137 partial quest work remains
+uncommitted and untouched. Full suite as actually ran in
+this tree (Phase 137 partial tests present): 109 packages,
+6,830 top-level + 1,535 subtests pass, 0 fail
+(~/workspace/phase138-tests.log). Named gaps: Pegasian
+boots infusion unported (separate entry), echo-boss:entry
+no consumer, Tears drink XP tenth truncates, eagle
+boulder re-clip startup-only, none live/phone-verified.

@@ -5,6 +5,7 @@ import (
 
 	"tsps-go/internal/cache"
 	"tsps-go/internal/config"
+	"tsps-go/internal/content/cerberus"
 	"tsps-go/internal/content/consumables"
 	"tsps-go/internal/content/dragons"
 	"tsps-go/internal/content/kingblackdragon"
@@ -88,4 +89,20 @@ func hasGlobalWorldTag(worldDef *config.World, tag string) bool {
 		}
 	}
 	return false
+}
+
+// installCerberusTables resolves the Cerberus gameval ids
+// from the cache and installs them on the registered
+// Cerberus plugin. With nil defs (NoCache mode) the boss
+// stays inert except its persisted kill attribute.
+func installCerberusTables(defs *cache.CacheDefinitions) error {
+	if defs == nil {
+		return nil
+	}
+	tables, err := cerberus.LoadFromCache(defs)
+	if err != nil {
+		return fmt.Errorf("loading cerberus tables: %w", err)
+	}
+	cerberus.SetTables(tables)
+	return nil
 }

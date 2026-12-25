@@ -20,7 +20,9 @@ import (
 	_ "tsps-go/internal/content/bank"
 	_ "tsps-go/internal/content/barrows"
 	_ "tsps-go/internal/content/boltenchanting"
+	_ "tsps-go/internal/content/cerberus"
 	_ "tsps-go/internal/content/charterships"
+	"tsps-go/internal/content/collectionlog"
 	"tsps-go/internal/content/combatachievements"
 	_ "tsps-go/internal/content/construction"
 	_ "tsps-go/internal/content/consumables"
@@ -33,6 +35,7 @@ import (
 	_ "tsps-go/internal/content/dragons"
 	"tsps-go/internal/content/duelarena"
 	_ "tsps-go/internal/content/dwarfcannon"
+	"tsps-go/internal/content/eagletransport"
 	_ "tsps-go/internal/content/ectofuntus"
 	_ "tsps-go/internal/content/edgevilledungeon"
 	_ "tsps-go/internal/content/enchantjewellery"
@@ -91,6 +94,7 @@ import (
 	_ "tsps-go/internal/content/spirittrees"
 	_ "tsps-go/internal/content/standardeffects"
 	_ "tsps-go/internal/content/taverleydungeon"
+	_ "tsps-go/internal/content/tearsofguthix"
 	_ "tsps-go/internal/content/toxicblowpipe"
 	"tsps-go/internal/content/treasuretrails"
 	_ "tsps-go/internal/content/tutorialisland"
@@ -234,6 +238,10 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	if err := installKingBlackDragonTables(defs); err != nil {
 		return nil, err
 	}
+	// Cerberus (Phase 138): cache-resolved boss tables.
+	if err := installCerberusTables(defs); err != nil {
+		return nil, err
+	}
 	// Duel Arena (Phase 115): cache ids, members flag, duel zone.
 	if err := installDuelArenaTables(worldDef, defs); err != nil {
 		return nil, err
@@ -260,6 +268,12 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// Combat Achievements (Phase 130): cache definitions for
 	// task/tier/monster enum + struct reads.
 	combatachievements.SetDefinitions(defs)
+	// Collection Log (Phase 138): cache definitions for
+	// tab/category struct reads.
+	collectionlog.SetDefinitions(defs)
+	// Eagle transport (Phase 138): cache definitions for
+	// gameval id resolution.
+	eagletransport.SetDefinitions(defs)
 	// Grand Exchange (Phase 90): cache definitions for
 	// validItem / isMembers / item-set enums, and the
 	// members-world flag for offer slots.
@@ -288,6 +302,7 @@ func installPluginWorldSeams(hub *plugins.Hub, world *game.World) {
 		return
 	}
 	duelarena.SetRegionManager(world.RegionManager())
+	eagletransport.SetRegions(world.RegionManager())
 	hub.SetCycleSource(world.ProcessCycle)
 	hub.SetActiveRegionSnapshotSource(world.ActiveRegionSnapshot)
 	world.Hooks.OnActiveRegionsUpdated = func(snapshot game.ActiveRegionSnapshot) {
