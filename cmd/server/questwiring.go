@@ -7,6 +7,7 @@ import (
 	"tsps-go/internal/config"
 	"tsps-go/internal/content/museum"
 	"tsps-go/internal/content/quests"
+	"tsps-go/internal/content/upstreamdelta"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
 )
@@ -77,6 +78,7 @@ func installQuestTranscriptRecord(playback *game.DialoguePlayback) {
 	}
 	quests.SetTranscriptRecord(playback.Record)
 	museum.SetTranscriptRecord(playback.Record)
+	upstreamdelta.SetTranscriptRecordBatch5C(playback.Record)
 }
 
 // installQuestWorldSeams installs the world NPC list and

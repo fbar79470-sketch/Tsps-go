@@ -11680,3 +11680,35 @@ CivilianCats Pets definitions fallback, none
 live/phone-verified. Remaining delta: ~28 new entries,
 5 new quests, 269 changed triage, engine/protocol
 selective; Castle Wars after upstream batches.
+
+Phase 143 (2026-12-24, `PHASE143_PLAN.md`) — Upstream
+delta batch 5: 14 next smallest remaining new entries
+(mode systems, admin editors, KnightWaves, GroupStorage,
+AccountManagement, LeechfinFishing skipped) in
+internal/content/upstreamdelta batch5_a/b/c — Imps,
+BryophytasStaff, PrifddinasRabbit, Nechryael, EtchedFangs,
+EnchantedValley, DistantWorld, RespawnPoints,
+TarSwampMushroom, WaterbirthPressureDoors, Taxidermist,
+VikingShouters, BankSettings (incl. DepositLocks +
+PotionStorage sub-units), Barlak. Wiring: batch5b/c defs +
+members flags, batch5a/b/c region/players/npcs, batch5b
+npc-spawn index (godwarswiring), batch5c transcript record
+(questwiring); plugin-list tests updated (F2P +5, members
++14). Data transcribed/cache-read, no verbatim imports.
+Content 300 -> 314/685, quests 120/193 unchanged
+(stopped). Phase 137 partial + Castle Wars plan untouched.
+Build/vet/gofmt + CGO-free clean; race clean batch5.
+Full suite as actually ran in this tree (Phase 137 partial
+tests present): 110 packages, 6,985 top-level + 1,535
+subtests pass, 0 fail (~/workspace/phase143-tests.log).
+Named gaps: DepositLocks bulk-deposit skip inert (core
+CanBankItemEvent lacks container/slot), no emitters for
+combat:magic-defence-roll / can-resurrect-thrall /
+can-examine-npc (rabbit handlers inert), league:near-bank
+unanswered (rupture combine refuses), TarSwamp logout hold
+unwired, jewellery respawn reads default directly, none
+live/phone-verified. Remaining delta: 14 new entries
+(ShiloFurnace, NpcChatter, Vineyard, Hydras + 10 skipped
+systems/editors), 5 new quests, 269 changed triage,
+engine/protocol selective; Castle Wars after upstream
+batches.

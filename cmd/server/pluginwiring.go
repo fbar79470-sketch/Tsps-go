@@ -290,6 +290,15 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	upstreamdelta.SetDefinitionsBatch4A(defs)
 	upstreamdelta.SetDefinitionsBatch4B(defs)
 	upstreamdelta.SetDefinitionsBatch4C(defs)
+	// Upstream delta batch 5 (Phase 143): distant-world /
+	// taxidermist gamevals, members flags for respawn-point
+	// gates and potion-storage deposits.
+	upstreamdelta.SetDefinitionsBatch5B(defs)
+	upstreamdelta.SetDefinitionsBatch5C(defs)
+	if worldDef != nil {
+		upstreamdelta.SetBatch5BMembersWorld(worldDef.MembersWorld)
+		upstreamdelta.SetBatch5CMembersWorld(worldDef.MembersWorld)
+	}
 	if worldDef != nil {
 		upstreamdelta.SetBatch2BMembersWorld(worldDef.MembersWorld)
 	}
@@ -334,6 +343,19 @@ func installPluginWorldSeams(hub *plugins.Hub, world *game.World) {
 	upstreamdelta.SetBatch4ARegion(world.RegionManager())
 	upstreamdelta.SetBatch4BRegion(world.RegionManager())
 	upstreamdelta.SetBatch4BNpcs(world.NPCs().All)
+	// Upstream delta batch 5 (Phase 143): imp landing tiles,
+	// distant-world coverage, viking guard discovery.
+	upstreamdelta.SetBatch5ARegion(world.RegionManager())
+	upstreamdelta.SetBatch5AOnlinePlayers(func() []*game.Player {
+		return world.Players().All()
+	})
+	upstreamdelta.SetBatch5ANpcs(world.NPCs().All)
+	upstreamdelta.SetBatch5BRegion(world.RegionManager())
+	upstreamdelta.SetBatch5BPlayers(func() []*game.Player {
+		return world.Players().All()
+	})
+	upstreamdelta.SetBatch5BNpcs(world.NPCs().All)
+	upstreamdelta.SetBatch5CNpcs(world.NPCs().All)
 	hub.SetCycleSource(world.ProcessCycle)
 	hub.SetActiveRegionSnapshotSource(world.ActiveRegionSnapshot)
 	world.Hooks.OnActiveRegionsUpdated = func(snapshot game.ActiveRegionSnapshot) {

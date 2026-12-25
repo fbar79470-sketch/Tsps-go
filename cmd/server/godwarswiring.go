@@ -6,6 +6,7 @@ package main
 
 import (
 	"tsps-go/internal/content/godwars"
+	"tsps-go/internal/content/upstreamdelta"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
 )
@@ -18,5 +19,10 @@ func installGodWarsWiring(world *game.World, store *definition.Store) {
 		}
 	}
 	godwars.SetChamberSpawns(rows)
+	// Upstream delta batch 5 (Phase 143): DistantWorld
+	// spawn index from the loaded definition store.
+	if store != nil {
+		upstreamdelta.SetBatch5BNpcSpawns(store.NPCSpawns())
+	}
 	godwars.SetWorldSeams(world.NPCs().All, world.Players().All)
 }
