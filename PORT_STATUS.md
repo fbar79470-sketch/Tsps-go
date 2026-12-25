@@ -11650,3 +11650,33 @@ curse-rule seam absent, bird-bath:drank no listener, none
 live/phone-verified. Remaining delta: ~48 new entries,
 5 new quests, 269 changed triage, engine/protocol
 selective; Castle Wars after upstream batches.
+
+Phase 142 (2026-12-24, `PHASE142_PLAN.md`) — Upstream
+delta batch 4: 20 next smallest new entries (mode systems,
+admin editors, KnightWaves, GroupStorage,
+AccountManagement, LeechfinFishing skipped) in
+internal/content/upstreamdelta batch4_a/b/c —
+SailorsAmulet, QuartzSceptres, Fishbowl,
+TeleportAnchoringScroll, TwinflameStaff, BasaltTeleports,
+FireOfEternalLight, BabaYagasHouse, MuseumCamp,
+CharredIsland, CustomAnimations, Bellshroom,
+DorgeshKaanTrain, NpcContact, KillLog, WizardJalarast,
+Disease, ElunedEnchant, BasiliskKnights, CivilianCats.
+Wiring: batch4a/b/c defs, batch4a/b region, batch4b npcs;
+plugin-list tests updated (F2P +1 CustomAnimations,
+members +20). Data transcribed/cache-read, no verbatim
+imports. Content 280 -> 300/685, quests 120/193 unchanged
+(stopped). Phase 137 partial + Castle Wars plan untouched.
+Full suite as actually ran in this tree (Phase 137 partial
+tests present): 110 packages, 6,947 top-level + 1,535
+subtests pass, 1 known flake TestDisconnectSavesMovedPosition
+re-verified passing targeted x3 (~/workspace/phase142-tests.log).
+Named gaps: ElementalSpells/SmokeStaves unported (Twinflame
+weakness bonus inert), lunar NpcContact menu double-open,
+Splitbark Talk-to shadows WizardJalarast transcript,
+CustomAnimations no cache seq overlay/frame-map source,
+Disease splats omitted, Basilisk melee wall check absent,
+CivilianCats Pets definitions fallback, none
+live/phone-verified. Remaining delta: ~28 new entries,
+5 new quests, 269 changed triage, engine/protocol
+selective; Castle Wars after upstream batches.

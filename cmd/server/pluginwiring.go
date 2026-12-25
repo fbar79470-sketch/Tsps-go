@@ -284,6 +284,12 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// Upstream delta batch 3 (Phase 141): popout/bank-
 	// tutorial/Peter varbit gamevals.
 	upstreamdelta.SetDefinitionsBatch3C(defs)
+	// Upstream delta batch 4 (Phase 142): pet-fish/basalt/
+	// sailors gamevals, custom-animation graphic validation,
+	// npc-contact/kill-log/disease gamevals.
+	upstreamdelta.SetDefinitionsBatch4A(defs)
+	upstreamdelta.SetDefinitionsBatch4B(defs)
+	upstreamdelta.SetDefinitionsBatch4C(defs)
 	if worldDef != nil {
 		upstreamdelta.SetBatch2BMembersWorld(worldDef.MembersWorld)
 	}
@@ -323,6 +329,11 @@ func installPluginWorldSeams(hub *plugins.Hub, world *game.World) {
 	upstreamdelta.SetBatch2AOnlinePlayers(func() []*game.Player {
 		return world.Players().All()
 	})
+	// Upstream delta batch 4 (Phase 142): anchoring landing
+	// tiles, Baba Yaga exit blocked-check/house lookup.
+	upstreamdelta.SetBatch4ARegion(world.RegionManager())
+	upstreamdelta.SetBatch4BRegion(world.RegionManager())
+	upstreamdelta.SetBatch4BNpcs(world.NPCs().All)
 	hub.SetCycleSource(world.ProcessCycle)
 	hub.SetActiveRegionSnapshotSource(world.ActiveRegionSnapshot)
 	world.Hooks.OnActiveRegionsUpdated = func(snapshot game.ActiveRegionSnapshot) {
