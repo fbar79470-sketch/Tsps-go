@@ -281,6 +281,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// Upstream delta batch 2 (Phase 140): plaque/alpaca/
 	// varbit gamevals + MuseumEntrance members flag.
 	upstreamdelta.SetDefinitionsBatch2C(defs)
+	// Upstream delta batch 3 (Phase 141): popout/bank-
+	// tutorial/Peter varbit gamevals.
+	upstreamdelta.SetDefinitionsBatch3C(defs)
 	if worldDef != nil {
 		upstreamdelta.SetBatch2BMembersWorld(worldDef.MembersWorld)
 	}

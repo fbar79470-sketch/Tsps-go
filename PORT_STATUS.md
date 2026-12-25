@@ -11622,3 +11622,31 @@ Darkmeyer climbs not in agility data, none
 live/phone-verified. Remaining delta: ~68 new entries,
 5 new quests, 269 changed triage, engine/protocol
 selective; Castle Wars after upstream batches.
+
+Phase 141 (2026-12-24, `PHASE141_PLAN.md`) — Upstream
+delta batch 3: 20 next smallest new entries (mode systems,
+admin editors, KnightWaves, GroupStorage,
+AccountManagement, LeechfinFishing skipped) in
+internal/content/upstreamdelta batch3_a/b/c —
+NightmareStaffOrbs, CombinationRunes, NoxiousHalberd,
+GuardianBoots, DragonHunterLance, RiteOfVileTransference,
+LithkrenVaultNotes, KaruulmSlayerDungeon, MessageScrolls,
+LockedDoors, KillerwattPlane, PineapplePlant, BirdBath,
+MonkeySpeak, AliLeafletDropper, PopoutPanel, BankTutorial,
+Catablepon, Peter, Drakes. Wiring: batch3c defs;
+plugin-list tests updated (F2P +7, members +20). Data
+transcribed/cache-read, no verbatim imports. Content
+260 -> 280/685, quests 120/193 unchanged (stopped).
+Phase 137 partial + Castle Wars plan untouched. Full
+suite as actually ran in this tree (Phase 137 partial
+tests present): 110 packages, 6,921 top-level + 1,535
+subtests pass, 0 fail (~/workspace/phase141-tests.log).
+Named gaps: standard-book item spells don't emit magic:spell-cost
+(combination runes don't pay there), Death Charge doesn't
+read the rite upgrade, Harmonised staff dismantle +
+Lithkren book Read unported, MessageScrolls approach-range,
+BankTutorial ScreenHighlight legs partial, Catablepon
+curse-rule seam absent, bird-bath:drank no listener, none
+live/phone-verified. Remaining delta: ~48 new entries,
+5 new quests, 269 changed triage, engine/protocol
+selective; Castle Wars after upstream batches.
