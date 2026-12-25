@@ -299,6 +299,11 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// chatter gamevals, vineyard busy varbit + pick seq.
 	upstreamdelta.SetDefinitionsBatch6A(defs)
 	upstreamdelta.SetDefinitionsBatch6B(defs)
+	// Upstream delta batch 7 (Phase 145): KnightWaves
+	// varbit, EchoBosses roles, Leechfin item gamevals.
+	upstreamdelta.SetDefinitionsBatch7A(defs)
+	upstreamdelta.SetDefinitionsBatch7B(defs)
+	upstreamdelta.SetDefinitionsBatch7C(defs)
 	if worldDef != nil {
 		upstreamdelta.SetBatch5BMembersWorld(worldDef.MembersWorld)
 		upstreamdelta.SetBatch5CMembersWorld(worldDef.MembersWorld)

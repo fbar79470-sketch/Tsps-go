@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"tsps-go/internal/cache"
+	"tsps-go/internal/content/upstreamdelta"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
 )
@@ -63,7 +64,13 @@ func loadGameDefinitions(dir string, world *game.World, defs *cache.CacheDefinit
 		return nil, fmt.Errorf("applying custom definitions: %w", err)
 	}
 
-	store, err := definition.Load(dir, definition.LoadOptions{Cache: defs, Gamevals: gamevals, Logf: logf})
+	// GroundItemsEditor (Phase 145): map-editor saved
+	// ground-item placements as a definition source.
+	sources := definition.NewRegistry()
+	if err := upstreamdelta.RegisterBatch7CGroundItemsSource(sources); err != nil {
+		return nil, fmt.Errorf("registering ground-items editor source: %w", err)
+	}
+	store, err := definition.Load(dir, definition.LoadOptions{Cache: defs, Gamevals: gamevals, Logf: logf, Sources: sources})
 	if err != nil {
 		return nil, fmt.Errorf("loading definitions: %w", err)
 	}

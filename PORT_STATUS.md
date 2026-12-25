@@ -11743,3 +11743,43 @@ LeechfinFishing, GroupStorage, AccountManagement,
 editors x3), 5 new quests, 269 changed triage,
 engine/protocol selective; Castle Wars after upstream
 batches.
+
+Phase 145 (2026-12-25, `PHASE145_PLAN.md`) — Upstream
+remaining systems batch (Tyler: keep going with
+upstream): 7 of the 10 skipped entries in
+internal/content/upstreamdelta batch7_a/b/c —
+KnightWaves (8-knight room, melee-only/no-Prayer,
+drains, safe death, Chivalry/Piety varbit, Camelot
+respawn grant; inert until King's Ransom lands,
+fail-closed as upstream), EchoBosses (14 roles
+cache-resolved, claim/validate/configure/completed/
+release sessions, uniques with 2x guarantee, PB/
+killcount varbits; inert until LeagueMode sets
+league:type and boss adapters claim), LeechfinFishing
+(cut 20 Cooking XP + 1/3 blood sac per tick, squeeze
+50 sacs + vial, Eat refusal), CustomSprites
+(/api/sprites + login-screen), GroundItemsEditor
+(map-editor ground_items definition source wired in
+definitionwiring), MapEditorCommands (::reloadmap
+owner, pack lookup; reloader seam unwired, fail
+closed), AccountManagement (interface 109 tabs,
+persisted varbit 10060). Wiring: batch7a/b/c defs,
+ground-items source; plugin-list tests F2P +4,
+members +7 (325 active). Data transcribed/cache-read,
+no verbatim imports. Content 318 -> 325/685, quests
+120/193 unchanged (stopped). Phase 137 partial +
+Castle Wars plan untouched. Build/vet/gofmt +
+CGO-free arm64 clean; race clean upstreamdelta +
+cmd/server. Full suite as actually ran in this tree
+(Phase 137 partial tests present): 110 packages,
+7,046 top-level + 1,537 subtests pass, 0 fail
+(~/workspace/phase145-tests.log). Named gaps:
+KnightWaves/EchoBosses inert behind unported
+King's Ransom/LeagueMode (above), prayerunlocks
+triage pending, Echo models/recolours no sync seam,
+no onWalkRoute (cutting stops on move/logout),
+::reloadmap reloader unwired, none live/phone-
+verified. Remaining delta: 3 systems (GroupIronman
+2,447, GroupStorage 996, DeadmanMode 178), 5 new
+quests, 269 changed triage, engine/protocol
+selective; Castle Wars after upstream.
