@@ -304,6 +304,15 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	upstreamdelta.SetDefinitionsBatch7A(defs)
 	upstreamdelta.SetDefinitionsBatch7B(defs)
 	upstreamdelta.SetDefinitionsBatch7C(defs)
+	// Upstream delta batch 8 (Phase 147): GroupIronman
+	// unlock enum, GroupStorage shared-bank ids,
+	// DeadmanMode varbit.
+	upstreamdelta.SetDefinitionsBatch8A(defs)
+	upstreamdelta.SetDefinitionsBatch8B(defs)
+	upstreamdelta.SetDefinitionsBatch8C(defs)
+	if worldDef != nil {
+		upstreamdelta.SetBatch8BMembersWorld(worldDef.MembersWorld)
+	}
 	if worldDef != nil {
 		upstreamdelta.SetBatch5BMembersWorld(worldDef.MembersWorld)
 		upstreamdelta.SetBatch5CMembersWorld(worldDef.MembersWorld)
@@ -370,6 +379,14 @@ func installPluginWorldSeams(hub *plugins.Hub, world *game.World) {
 	upstreamdelta.SetBatch6AActiveNpcs(world.ActiveNPCsForUpdate)
 	upstreamdelta.SetBatch6ALocationActive(world.IsLocationActive)
 	upstreamdelta.SetBatch6BOnlinePlayers(func() []*game.Player {
+		return world.Players().All()
+	})
+	// Upstream delta batch 8 (Phase 147): group messages,
+	// storage session holder checks.
+	upstreamdelta.SetBatch8AOnlinePlayers(func() []*game.Player {
+		return world.Players().All()
+	})
+	upstreamdelta.SetBatch8BOnlinePlayers(func() []*game.Player {
 		return world.Players().All()
 	})
 	hub.SetCycleSource(world.ProcessCycle)

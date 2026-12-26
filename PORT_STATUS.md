@@ -11811,3 +11811,36 @@ fail (~/workspace/phase146-tests.log). Named gaps:
 quest-progress varps unmapped, 2004 item/identkit ids
 untranslated, friends/ignores not in .sav, none
 live/phone-verified (server down).
+
+Phase 147 (2026-12-25, `PHASE147_PLAN.md`) — Upstream
+remaining systems (Tyler: keep going with upstream;
+Castle Wars after): last 3 of the 10 skipped entries
+in internal/content/upstreamdelta batch8_a/b/c —
+GroupIronman (all 20 units: variants/hardcore/
+leaving+wipe/unranked/wealth caps/restrictions/pvm/
+unlocks 80->200/chat/::gim/node/armour/tab/settings/
+recruiting/houses/store; inert until Ironman lands,
+ironman:mode unanswered, Grouping snapshot predates
+delta fields, fail-closed), GroupStorage (store/
+session lock/access/items/view/buttons, shared_bank
+724/725; shut until Ironman + Grouping ironman/
+leaving fields land), DeadmanMode (world-type
+condition live, preparation locks XP/PvP/stats/
+presets, 12h protection + Doomsayer; no deadman
+profile seam in persist, enabling config locks
+everyone until profile wiring lands). Wiring:
+batch8a/b/c defs, batch8b members flag, batch8a/b
+online players; plugin-list tests F2P +2, members
++3 (328 active). Data transcribed/cache-read, no
+verbatim imports. Content 325 -> 328/685, quests
+120/193 unchanged (stopped). Phase 137 partial +
+Castle Wars plan untouched. Build/vet/gofmt +
+CGO-free arm64 clean; race clean upstreamdelta.
+Full suite as actually ran in this tree (Phase 137
+partial tests present): 109 packages ok, 7,094
+top-level + 1,537 subtests pass, 1 known flake
+TestEngineTicksAtRate re-verified passing targeted
+x3 (~/workspace/phase147-tests.log). New-entry
+upstream delta done. Remaining: 5 new quests
+(stopped), 269 changed-entry triage, engine/
+protocol selective sync; Castle Wars next.
