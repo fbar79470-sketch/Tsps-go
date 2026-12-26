@@ -274,3 +274,90 @@ func TestGertrudeGates(t *testing.T) {
 		t.Fatalf("gate message missing %v", fs.messages)
 	}
 }
+
+// TestFeedVarlamoreDog: Chiribaya feeds like the other
+// Varlamore dogs — one joined message, stray-dogs:fed.
+func TestFeedVarlamoreDog(t *testing.T) {
+	p, fs := testPlayer(game.Location{X: 3200, Y: 3400})
+	give(p, 526, 1)
+	var emitted []string
+	orig := instance.emit
+	instance.emit = func(name string, payload any) { emitted = append(emitted, name) }
+	defer func() { instance.emit = orig }()
+	npc := game.NewNPC(1, game.Location{X: 3201, Y: 3400})
+	npc.SetRegistered(true)
+	e := &plugins.PluginItemOnNpcEvent{Player: p, Target: npc, DefinitionName: "Chiribaya",
+		ItemID: 526, Slot: findSlot(p, 526)}
+	instance.feedDog(e)
+	if !e.Handled || p.Inventory().GetAmount(526) != 0 {
+		t.Fatal("Chiribaya not fed")
+	}
+	if !fs.has("You give the dog some nice bones.<br>It happily gnaws on them.") {
+		t.Fatalf("joined feed message missing: %v", fs.messages)
+	}
+	found := false
+	for _, name := range emitted {
+		if name == "stray-dogs:fed" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("stray-dogs:fed not emitted: %v", emitted)
+	}
+}
+
+// TestGertrudeQuickBuy: without the ring, Kitten sells a
+// random kitten for 100 coins; a normal cat already held
+// blocks the sale.
+func TestGertrudeQuickBuy(t *testing.T) {
+	p, _ := testPlayer(game.Location{X: 3200, Y: 3400})
+	give(p, coinsID, 250)
+	origEmit, origRand := instance.emit, instance.rand
+	instance.emit = func(name string, payload any) {
+		if q, ok := payload.(*game.QuestStateRequest); ok {
+			q.Complete = true
+		}
+	}
+	instance.rand = func() float64 { return 0 }
+	defer func() { instance.emit, instance.rand = origEmit, origRand }()
+	if !instance.gertrudeKitten(p) {
+		t.Fatal("quick buy not handled")
+	}
+	if p.Inventory().GetAmount(coinsID) != 150 || p.Inventory().GetAmount(kittenIDs[0]) != 1 {
+		t.Fatalf("coins=%d kitten=%d", p.Inventory().GetAmount(coinsID),
+			p.Inventory().GetAmount(kittenIDs[0]))
+	}
+	// Still raising that kitten: no second sale.
+	instance.gertrudeKitten(p)
+	if p.Inventory().GetAmount(coinsID) != 150 {
+		t.Fatal("sold a second kitten while raising one")
+	}
+	// A normal cat counts as still raising too.
+	p2, _ := testPlayer(game.Location{X: 3200, Y: 3400})
+	give(p2, coinsID, 100)
+	give(p2, 1561, 1) // Pet cat
+	if !instance.raisingKitten(p2) {
+		t.Fatal("normal cat not counted as raising")
+	}
+	instance.gertrudeKitten(p2)
+	if p2.Inventory().GetAmount(coinsID) != 100 {
+		t.Fatal("sold a kitten to a normal-cat owner")
+	}
+}
+
+// TestTanningCloseButton: component 90 closes the
+// interface; 91 is its hover layer and does not.
+func TestTanningCloseButton(t *testing.T) {
+	p, _ := testPlayer(game.Location{X: 3274, Y: 3191})
+	instance.openTanning(p, nil, nil)
+	hover := &plugins.InterfaceActionClickEvent{
+		Player: p, ButtonID: (tanningGroup << 16) | 91}
+	if instance.tanningClick(hover) || instance.tanning[p] == nil {
+		t.Fatal("hover layer closed the tanning interface")
+	}
+	close := &plugins.InterfaceActionClickEvent{
+		Player: p, ButtonID: tanningCloseButton}
+	if !instance.tanningClick(close) || instance.tanning[p] != nil {
+		t.Fatal("close button did not close the tanning interface")
+	}
+}

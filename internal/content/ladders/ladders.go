@@ -16,6 +16,8 @@
 package ladders
 
 import (
+	"strings"
+
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
 )
@@ -178,9 +180,45 @@ func (e *ladderEngine) climb(req ClimbRequest) bool {
 	return m.Climb(req)
 }
 
+// isStaircase: staircases are walked, not climbed — live sends
+// no animation for any of them, only the teleport (ladders,
+// trapdoors and ropes keep the climb).
+func isStaircase(name string) bool {
+	return strings.Contains(strings.ToLower(name), "stair")
+}
+
+// climbMessage is the game message a climb sends as the player
+// lands, by loc id (climb-links.json messages), else "".
+func climbMessage(objectID int) string {
+	switch objectID {
+	case 10136:
+		return "You climb up the stairs."
+	case 10137:
+		return "You climb down the stairs."
+	}
+	return ""
+}
+
+// withClimbMessage wraps req.OnArrival so the loc's message
+// sends on the landing tick, before any arrival callback.
+func withClimbMessage(req ClimbRequest) ClimbRequest {
+	message := climbMessage(req.ObjectID)
+	if message == "" || req.Player == nil {
+		return req
+	}
+	player, onArrival := req.Player, req.OnArrival
+	req.OnArrival = func() {
+		player.SendMessage(message)
+		if onArrival != nil {
+			onArrival()
+		}
+	}
+	return req
+}
+
 // requestFromEvent builds the climb request for an object click:
-// animated, destination unresolved (the map decides), no arrival
-// callback.
+// destination unresolved (the map decides), animated unless the
+// object is a staircase, no arrival callback.
 func (e *ladderEngine) requestFromEvent(ev *plugins.ObjectInteractionEvent, delta int, toEnd bool) ClimbRequest {
 	req := ClimbRequest{Delta: delta, ToEnd: toEnd, Animate: true}
 	if ev == nil {
@@ -193,10 +231,13 @@ func (e *ladderEngine) requestFromEvent(ev *plugins.ObjectInteractionEvent, delt
 		req.ObjectID = ev.Object.ID()
 	}
 	req.Definition = ev.Definition
+	if ev.Definition != nil && isStaircase(ev.Definition.Name()) {
+		req.Animate = false
+	}
 	req.Location = ev.Location
 	req.SourceLocation = ev.SourceLocation
 	req.ClickType = ev.ClickType
-	return req
+	return withClimbMessage(req)
 }
 
 // claimedElsewhere is claimedElsewhere (Ladders.plugin.js:201-207):
@@ -313,8 +354,10 @@ func (e *ladderEngine) onClimbEvent(payload any, delta int) {
 	animate := true
 	if ev.Animate != nil {
 		animate = *ev.Animate
+	} else if ev.Definition != nil && isStaircase(ev.Definition.Name()) {
+		animate = false
 	}
-	e.climb(ClimbRequest{
+	e.climb(withClimbMessage(ClimbRequest{
 		Player:         ev.Player,
 		Object:         ev.Object,
 		ObjectID:       objectID,
@@ -326,7 +369,7 @@ func (e *ladderEngine) onClimbEvent(payload any, delta int) {
 		Destination:    ev.Destination,
 		Animate:        animate,
 		OnArrival:      ev.OnArrival,
-	})
+	}))
 }
 
 // climbOptions builds the shared option map for one climbable name
@@ -356,7 +399,7 @@ func climbOptions(engine *ladderEngine) map[string]plugins.ObjectInteractionHand
 // module.exports).
 var Plugin = plugins.Plugin{
 	Name:        "Ladders",
-	Description: "Climbing for ladders, staircases, trapdoors, ropes and similar scenery, moving the player a level up or down with the climb animation.",
+	Description: "Climbing for ladders, staircases, trapdoors, ropes and similar scenery, moving the player a level up or down: ladders with the climb animation, staircases walked with none.",
 	Register: func(api *plugins.Api) {
 		engine := engineFromAPI(api)
 		options := climbOptions(engine)

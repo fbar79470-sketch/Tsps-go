@@ -1,10 +1,11 @@
 // Package kingblackdragon is the Go port of
-// bosses/KingBlackDragon.plugin.js (286 lines, TSPS
-// commit bfd81e3; Phase 114, PHASE114_PLAN.md): the Lava
-// Maze ladder into the lair, the lair lever back out, and
-// the fight — melee bite plus four breaths (fiery, ice,
-// poison, shock) resolved against KBD's own dragonfire
-// table, higher than the chromatic dragons'.
+// bosses/KingBlackDragon.plugin.js (Phase 114; entrance
+// reworked Phase 150 to upstream's spider-room route):
+// the Lava Maze ladder down to the poison spider room,
+// its lever into the lair and the lair lever back beside
+// it, and the fight — melee bite plus four breaths
+// (fiery, ice, poison, shock) resolved against KBD's own
+// dragonfire table, higher than the chromatic dragons'.
 //
 // The NPC ids (KING_BLACK_DRAGON, _2, _3 in TS) resolve
 // from the cache display name, the dragons precedent:
@@ -31,18 +32,33 @@ import (
 	"tsps-go/internal/plugins"
 )
 
-// Object ids and destinations (KingBlackDragon.plugin.js:
-// 1-6): the Lava Maze ladder (3017, 3849) leads into the
-// lair; the lair's lever sends the player back to the
-// tile north of that ladder.
+// Object ids and destinations (upstream
+// KingBlackDragon.plugin.js): the Lava Maze ladder
+// (3017, 3849) leads down to the poison spider room,
+// whose lever (3067, 10253) teleports into the lair; the
+// lair's lever (2271, 4680) teleports back beside the
+// spider room's lever, and that room's ladder climbs
+// back up to the Lava Maze.
 const (
-	ladderDownObjectID = 18987
-	lairLeverObjectID  = 1817
+	ladderDownObjectID    = 18987 // wildymirrorladdertop1
+	ladderUpObjectID      = 18988 // wildymirrorladder1
+	entranceLeverObjectID = 1816  // dragonkinginlever
+	lairLeverObjectID     = 1817  // dragonkingoutlever
 )
 
 var (
-	lairLocation   = game.Location{X: 2271, Y: 4680, Z: 0}
-	ladderLocation = game.Location{X: 3017, Y: 3850, Z: 0}
+	lairLocation            = game.Location{X: 2271, Y: 4680, Z: 0}
+	spiderRoomLadderLanding = game.Location{X: 3069, Y: 10255, Z: 0}
+	spiderRoomLeverLanding  = game.Location{X: 3067, Y: 10254, Z: 0}
+	lavaMazeLadderLanding   = game.Location{X: 3016, Y: 3849, Z: 0}
+)
+
+// The entrance lever's lines, both spam; the lair lever's
+// pull line is every captured lever's, with no line on
+// its landing.
+const (
+	pullMessage     = "You pull the lever..."
+	intoLairMessage = "... and teleport into the Dragon's lair."
 )
 
 // Breath kinds (Breath, KingBlackDragon.plugin.js:10-15).
@@ -217,6 +233,8 @@ type state struct {
 	tables *Tables
 	emit   func(name string, payload any)
 	rand   func() float64
+	// teleportFn overrides the lever teleport in tests.
+	teleportFn func(player *game.Player, destination game.Location, onArrival func())
 }
 
 var shared = &state{rand: rand.Float64}
@@ -237,13 +255,13 @@ func SetTables(tables *Tables) {
 func (s *state) plugin() plugins.Plugin {
 	return plugins.Plugin{
 		Name:        "KingBlackDragon",
-		Description: "The King Black Dragon: the Lava Maze ladder and lair lever, and the fight with dragonfire checked against antifire protection.",
+		Description: "The King Black Dragon: the Lava Maze ladder to the spider room, its lever into the lair and the lair lever back, and the fight with dragonfire checked against antifire protection.",
 		Members:     true,
 		Register:    s.register,
 	}
 }
 
-// register wires the combat-method provider and the two
+// register wires the combat-method provider and the four
 // object clicks (KingBlackDragon.plugin.js register).
 func (s *state) register(api *plugins.Api) {
 	if api == nil {
@@ -256,7 +274,9 @@ func (s *state) register(api *plugins.Api) {
 			return s.newMethod()
 		}, false)
 	}
-	api.OnObjectFirstClick([]int{ladderDownObjectID}, s.climbDownToLair)
+	api.OnObjectFirstClick([]int{ladderDownObjectID}, s.climbDownToSpiderRoom)
+	api.OnObjectFirstClick([]int{ladderUpObjectID}, s.climbUpToLavaMaze)
+	api.OnObjectFirstClick([]int{entranceLeverObjectID}, s.pullEntranceLever)
 	api.OnObjectFirstClick([]int{lairLeverObjectID}, s.pullLairLever)
 }
 
@@ -266,9 +286,39 @@ func (s *state) emitEvent(name string, payload any) {
 	}
 }
 
-// climbDownToLair is climbDownToLair: the echo-boss entry
-// ask first, then the climb.
-func (s *state) climbDownToLair(event *plugins.ObjectInteractionEvent) bool {
+// climbDownToSpiderRoom is climbDownToSpiderRoom: the
+// Lava Maze ladder down to the spider room, not into the
+// lair.
+func (s *state) climbDownToSpiderRoom(event *plugins.ObjectInteractionEvent) bool {
+	if event == nil || event.Player == nil {
+		return false
+	}
+	destination := spiderRoomLadderLanding
+	s.emitEvent("ladders:climbDown", &ladders.ClimbEvent{
+		Player:      event.Player,
+		Destination: &destination,
+	})
+	return true
+}
+
+// climbUpToLavaMaze is climbUpToLavaMaze: the spider
+// room's ladder back up to the Lava Maze.
+func (s *state) climbUpToLavaMaze(event *plugins.ObjectInteractionEvent) bool {
+	if event == nil || event.Player == nil {
+		return false
+	}
+	destination := lavaMazeLadderLanding
+	s.emitEvent("ladders:climbUp", &ladders.ClimbEvent{
+		Player:      event.Player,
+		Destination: &destination,
+	})
+	return true
+}
+
+// pullEntranceLever is pullEntranceLever: the spider
+// room's lever into the lair; a league character carrying
+// the echo orb is asked first ("echo-boss:entry").
+func (s *state) pullEntranceLever(event *plugins.ObjectInteractionEvent) bool {
 	if event == nil || event.Player == nil {
 		return false
 	}
@@ -276,7 +326,7 @@ func (s *state) climbDownToLair(event *plugins.ObjectInteractionEvent) bool {
 	entry := &EchoEntryEvent{
 		Player: player,
 		Boss:   "king-black-dragon",
-		Enter:  func() { s.climbDown(player) },
+		Enter:  func() { s.teleportIntoLair(player) },
 	}
 	s.emitEvent("echo-boss:entry", entry)
 	if !entry.Handled {
@@ -285,32 +335,46 @@ func (s *state) climbDownToLair(event *plugins.ObjectInteractionEvent) bool {
 	return true
 }
 
-// climbDown is climbDown: ladders:climbDown to the lair,
-// with the Wilderness diary task on arrival.
-func (s *state) climbDown(player *game.Player) {
-	destination := lairLocation
-	s.emitEvent("ladders:climbDown", &ladders.ClimbEvent{
-		Player:      player,
-		Destination: &destination,
-		OnArrival: func() {
-			s.emitEvent("diary:task", map[string]any{
-				"player": player,
-				"diary":  "wilderness",
-				"task":   "enter-the-king-black-dragon-s-lair",
-			})
-		},
+// leverTeleport is upstream's lever:teleport for these
+// levers: the pull line, then the teleport. Go has no
+// lever:teleport consumer; game.Teleport with the lever
+// type is the runecrafting precedent.
+func (s *state) leverTeleport(player *game.Player, destination game.Location, landed string, onArrival func()) {
+	player.SendTypedMessage(spamChatType, pullMessage, "")
+	arrive := func() {
+		if landed != "" {
+			player.SendTypedMessage(spamChatType, landed, "")
+		}
+		if onArrival != nil {
+			onArrival()
+		}
+	}
+	if s.teleportFn != nil {
+		s.teleportFn(player, destination, arrive)
+		return
+	}
+	game.Teleport(player, destination, game.TeleportTypeLever, arrive, nil)
+}
+
+// teleportIntoLair is teleportIntoLair: into the lair,
+// with the Wilderness diary task once the teleport lands.
+func (s *state) teleportIntoLair(player *game.Player) {
+	s.leverTeleport(player, lairLocation, intoLairMessage, func() {
+		s.emitEvent("diary:task", map[string]any{
+			"player": player,
+			"diary":  "wilderness",
+			"task":   "enter-the-king-black-dragon-s-lair",
+		})
 	})
 }
 
-// pullLairLever is pullLairLever: the lever teleport back
-// to the tile north of the Lava Maze ladder. Go has no
-// lever:teleport consumer; game.Teleport with the lever
-// type is the runecrafting precedent.
+// pullLairLever is pullLairLever: the lair's lever, back
+// out beside the spider room's lever.
 func (s *state) pullLairLever(event *plugins.ObjectInteractionEvent) bool {
 	if event == nil || event.Player == nil {
 		return false
 	}
-	game.Teleport(event.Player, ladderLocation, game.TeleportTypeLever, nil, nil)
+	s.leverTeleport(event.Player, spiderRoomLeverLanding, "", nil)
 	return true
 }
 

@@ -6,7 +6,7 @@ import (
 	"tsps-go/internal/game"
 )
 
-// The 7 declared climb-link pairs, TRANSCRIBED into a Go table
+// The declared climb-link pairs, TRANSCRIBED into a Go table
 // with per-pair JSON line citations (the Phase 33 transcription
 // precedent — transcribing upstream table values into Go source
 // with citations is normal porting methodology; the file itself
@@ -118,6 +118,52 @@ var declaredPairs = []struct {
 		landing:     loc(2571, 3294, 1),
 		downLanding: loc(2571, 3298, 0),
 	},
+	{
+		name:    "Kebos Lowlands spiral staircase",
+		up:      declaredEndpoint{id: 34502, x: 1239, y: 3685, z: 0},
+		down:    declaredEndpoint{id: 34503, x: 1239, y: 3685, z: 1},
+		landing: loc(1240, 3687, 1),
+	},
+	{
+		name:        "Civitas illa Fortis, Kualti underground staircase",
+		up:          declaredEndpoint{id: 52642, x: 1640, y: 9564, z: 0},
+		down:        declaredEndpoint{id: 52641, x: 1640, y: 3165, z: 0},
+		landing:     loc(1640, 3164, 0),
+		downLanding: loc(1640, 9567, 0),
+	},
+	{
+		name:        "Keep Le Faye, ground to first floor",
+		up:          declaredEndpoint{id: 15645, x: 2769, y: 3404, z: 0},
+		down:        declaredEndpoint{id: 15648, x: 2769, y: 3405, z: 1},
+		landing:     loc(2769, 3407, 1),
+		downLanding: loc(2769, 3403, 0),
+	},
+	{
+		name:        "Keep Le Faye, first to second floor",
+		up:          declaredEndpoint{id: 15645, x: 2769, y: 3398, z: 1},
+		down:        declaredEndpoint{id: 15648, x: 2769, y: 3399, z: 2},
+		landing:     loc(2769, 3401, 2),
+		downLanding: loc(2769, 3397, 1),
+	},
+	{
+		name:        "Braindeath Island brewery, north stairs",
+		up:          declaredEndpoint{id: 10136, x: 2151, y: 5109, z: 0},
+		down:        declaredEndpoint{id: 10137, x: 2153, y: 5109, z: 1},
+		landing:     loc(2153, 5108, 1),
+		downLanding: loc(2151, 5109, 0),
+	},
+	{
+		name:        "Paterdomus temple, north spiral staircase",
+		up:          declaredEndpoint{id: 61189, x: 3417, y: 3492, z: 0},
+		down:        declaredEndpoint{id: 16673, x: 3417, y: 3493, z: 1},
+		downLanding: loc(3417, 3494, 0),
+	},
+	{
+		name:        "Paterdomus temple, south spiral staircase",
+		up:          declaredEndpoint{id: 61190, x: 3417, y: 3484, z: 0},
+		down:        declaredEndpoint{id: 62173, x: 3417, y: 3484, z: 1},
+		downLanding: loc(3417, 3483, 0),
+	},
 }
 
 // declaredLinks maps "id:x,y,z" to the link for that endpoint,
@@ -145,5 +191,5 @@ func declaredLinkFor(id int, loc game.Location) (declaredLink, bool) {
 }
 
 // DeclaredPairCount reports how many declared pairs the table
-// holds (7, matching climb-links.json).
+// holds (matching climb-links.json).
 func DeclaredPairCount() int { return len(declaredPairs) }

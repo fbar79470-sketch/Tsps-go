@@ -864,6 +864,12 @@ func TestLootingBagWildernessGate(t *testing.T) {
 	if got := count(rat, KillContext{NPCName: "Rat", InWilderness: true}, 1000); got < 10 {
 		t.Errorf("Looting bag (wilderness Rat) = %d, want > 10 (1/15)", got)
 	}
+	// One bag per player: an owner never gets another.
+	owner := game.NewPlayer("owner", game.Location{})
+	owner.Inventory().Adds(11941, 1)
+	if got := count(man, KillContext{Player: owner, NPCName: "Man", InWilderness: true}, 1000); got != 0 {
+		t.Errorf("Looting bag dropped %d times for an owner, want 0", got)
+	}
 }
 
 // --- seed banding ------------------------------------------------------

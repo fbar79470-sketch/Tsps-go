@@ -17,6 +17,7 @@ type arenaDef struct {
 	winch   game.Location
 	outside game.Location
 	entry   game.Location
+	flames  []game.Location
 	bounds  game.Boundary
 }
 
@@ -25,15 +26,21 @@ func loc(x, y int) game.Location { return game.Location{X: x, Y: y, Z: 0} }
 var arenaDefs = []arenaDef{
 	{
 		name: "west", winch: loc(1291, 1254), outside: loc(1292, 1253),
-		entry: loc(1240, 1226), bounds: game.NewBoundary(1224, 1256, 1225, 1270, 0),
+		entry:  loc(1240, 1226),
+		flames: []game.Location{loc(1239, 1242), loc(1240, 1242), loc(1241, 1242)},
+		bounds: game.NewBoundary(1224, 1256, 1225, 1270, 0),
 	},
 	{
 		name: "north", winch: loc(1307, 1269), outside: loc(1309, 1269),
-		entry: loc(1304, 1290), bounds: game.NewBoundary(1288, 1320, 1289, 1334, 0),
+		entry:  loc(1304, 1290),
+		flames: []game.Location{loc(1303, 1306), loc(1304, 1306), loc(1305, 1306)},
+		bounds: game.NewBoundary(1288, 1320, 1289, 1334, 0),
 	},
 	{
 		name: "east", winch: loc(1328, 1254), outside: loc(1328, 1253),
-		entry: loc(1368, 1226), bounds: game.NewBoundary(1352, 1384, 1225, 1270, 0),
+		entry:  loc(1368, 1226),
+		flames: []game.Location{loc(1367, 1242), loc(1368, 1242), loc(1369, 1242)},
+		bounds: game.NewBoundary(1352, 1384, 1225, 1270, 0),
 	},
 }
 

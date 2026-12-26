@@ -73,9 +73,11 @@ var formByKey = func() map[string]form {
 	return out
 }()
 
-// transformZones: Ape Atoll, its dungeons (all planes),
-// Ardougne Zoo (plane 0). Go boundaries are per-plane, so
-// the all-plane boxes expand over planes 0-3.
+// transformZones: Ape Atoll, its dungeons (all planes), the
+// Ape Atoll course hole's Recipe for Disaster room and its
+// hot-coal room (plane 0), Ardougne Zoo (plane 0). Go
+// boundaries are per-plane, so the all-plane boxes expand
+// over planes 0-3.
 var transformZones = func() []game.Boundary {
 	var zones []game.Boundary
 	for plane := 0; plane <= 3; plane++ {
@@ -83,8 +85,34 @@ var transformZones = func() []game.Boundary {
 			game.NewBoundary(2688, 2815, 2688, 2815, plane),
 			game.NewBoundary(2688, 2815, 9088, 9215, plane))
 	}
-	return append(zones, game.NewBoundary(2594, 2612, 3272, 3286, 0))
+	return append(zones,
+		game.NewBoundary(3018, 3027, 5454, 5460, 0),
+		game.NewBoundary(3054, 3069, 5478, 5491, 0),
+		game.NewBoundary(2594, 2612, 3272, 3286, 0))
 }()
+
+// humanAggressiveNatives are the Ape Atoll natives aggressive
+// to a human form (spider, scorpion, snake, jungle spider,
+// monkey guards), by npc id.
+var humanAggressiveNatives = map[int]bool{
+	5238: true, 5242: true, 5243: true, 5244: true, 5275: true, 5276: true,
+}
+
+// inApeAtoll is the island and its dungeons (all planes), by
+// the NPC's own location, so the zoo is unaffected.
+func inApeAtoll(loc game.Location) bool {
+	return loc.X >= 2688 && loc.X <= 2815 &&
+		((loc.Y >= 2688 && loc.Y <= 2815) || (loc.Y >= 9088 && loc.Y <= 9215))
+}
+
+func (g *greegrees) questComplete(p *game.Player, key string) bool {
+	if g.api == nil {
+		return false
+	}
+	query := &game.QuestStateRequest{Player: p, Key: key}
+	g.api.EmitCustomEvent("quest:is-complete", query)
+	return query.Complete
+}
 
 func inTransformZone(loc game.Location) bool {
 	for _, zone := range transformZones {
@@ -285,6 +313,15 @@ func (g *greegrees) areaHooks() *game.Area {
 	area.NpcAggressionHook = func(p *game.Player, npc *game.NPC) *bool {
 		if _, has := g.currentForm(p); has {
 			allow := false
+			return &allow
+		}
+		// Human form on Ape Atoll: the natives the Wiki makes
+		// aggressive towards a human (the data has most of
+		// them passive) aggress until Monkey Madness II is
+		// complete. The tolerance timer and range still apply.
+		if npc != nil && humanAggressiveNatives[npc.ID] &&
+			inApeAtoll(npc.Location()) && !g.questComplete(p, "monkey_madness_ii") {
+			allow := true
 			return &allow
 		}
 		return nil

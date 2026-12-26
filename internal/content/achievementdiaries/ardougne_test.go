@@ -159,7 +159,7 @@ func TestArdougneTriggers(t *testing.T) {
 				s.ardougneTeleportArrival(map[string]any{
 					"player": p, "name": "Ardougne Teleport"})
 			}, "cast-the-ardougne-teleport-spell"},
-		{"watchtower teleport", game.Location{X: 2549, Y: 3112, Z: 2},
+		{"watchtower teleport", game.Location{X: 2933, Y: 4712, Z: 2},
 			func(s *state, p *game.Player) {
 				s.ardougneTeleportArrival(map[string]any{
 					"player": p, "name": "watchtower teleport"})
@@ -178,7 +178,7 @@ func TestArdougneTriggers(t *testing.T) {
 					"from": game.Location{X: 2412, Y: 4434, Z: 0},
 					"to":   p.Location()})
 			}, "visit-the-island-east-of-the-necromancer-s-tower"},
-		{"yanille grapple", game.Location{X: 2556, Y: 3074, Z: 1},
+		{"yanille grapple", game.Location{X: 2556, Y: 3073, Z: 1},
 			func(s *state, p *game.Player) {
 				s.ardougneYanilleGrapple(map[string]any{
 					"player": p, "objectId": 17047, "method": "grapple",

@@ -51,6 +51,8 @@ func (s *state) cerberusDeath(event *plugins.NpcDeathEvent) {
 		if f.arena.fight == f {
 			f.arena.fight = nil
 		}
+		// Her fire wall goes as she despawns.
+		s.clearFireWall(f.arena)
 	}
 	player := event.Killer
 	if player == nil || !player.IsRegistered() {

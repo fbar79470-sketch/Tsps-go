@@ -699,7 +699,7 @@ func (s *shared) npcKilled(event *plugins.NpcDeathEvent) {
 	if s.slaughterPreventsDecrement(player, npc) {
 		return
 	}
-	remaining := task.Count - 1 - s.expeditiousExtraKills(player, npc)
+	remaining := task.Count - s.unlockKills(player, npc) - s.expeditiousExtraKills(player, npc)
 	if remaining < 0 {
 		remaining = 0
 	}
@@ -708,6 +708,16 @@ func (s *shared) npcKilled(event *plugins.NpcDeathEvent) {
 		return
 	}
 	s.complete(player, task)
+}
+
+// unlockKills is how many kills a counted kill of this NPC
+// is worth: Double Trouble makes a Dusk kill count as two
+// (Tasks.Slayer.js: unlockKills), else one.
+func (s *shared) unlockKills(p *game.Player, npc *game.NPC) int {
+	if s.npcName(npc) == "Dusk" && s.hasUnlock(p, "Double Trouble") {
+		return 2
+	}
+	return 1
 }
 
 // addTaskXP accumulates the task-XP attribute (whole XP).
@@ -746,6 +756,33 @@ func killedAmount(task taskContext) int {
 	return task.Original
 }
 
+// basePoints is a master's points per task: the elite
+// Western Provinces Diary raises Nieve's and Steve's to 15,
+// the elite Kourend & Kebos Diary raises Konar's to 20;
+// milestones multiply the raised points (Tasks.Slayer.js:
+// basePoints).
+func (s *shared) basePoints(p *game.Player, master *Master) int {
+	if master == nil {
+		return 0
+	}
+	var diary string
+	var points int
+	switch master.ID {
+	case 6: // Nieve, Steve
+		diary, points = "western", 15
+	case konarID:
+		diary, points = "kourend", 20
+	default:
+		return master.Points
+	}
+	req := &DiaryCompleteEvent{Player: p, Diary: diary, Tier: "elite"}
+	s.ask("diary:is-complete", req)
+	if req.Complete {
+		return points
+	}
+	return master.Points
+}
+
 // complete finishes a task (Tasks.Slayer.js: complete).
 func (s *shared) complete(p *game.Player, task taskContext) {
 	master := s.tables.Masters[task.MasterID]
@@ -763,10 +800,7 @@ func (s *shared) complete(p *game.Player, task taskContext) {
 	}
 	streak := s.streak(p, task.MasterID) + 1
 	s.setStreak(p, task.MasterID, streak)
-	base := 0
-	if master != nil {
-		base = master.Points
-	}
+	base := s.basePoints(p, master)
 	if base == 0 {
 		s.message(p, fill(noPointsMasterMessage, map[string]string{"streak": fmt.Sprintf("%d", streak)}))
 		return

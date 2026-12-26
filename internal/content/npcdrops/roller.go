@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"tsps-go/internal/content/jewellery"
+	"tsps-go/internal/game"
 )
 
 // RNG is the roller's randomness source: math/rand in production
@@ -299,10 +300,53 @@ func (r *Roller) questVerdicts(table *Table, ctx KillContext) map[int]questVerdi
 	return verdicts
 }
 
-// lootingBagDrops is the Wilderness gate for Looting-bag rows
-// (NpcDrops.plugin.js:97-101, lootingBagDrops).
+// lootingBagIDs are the closed/open looting bag items.
+var lootingBagIDs = []int{11941, 22586}
+
+// ownsLootingBag is ownsLootingBag: one bag per player.
+// It asks "looting-bag:owned", and with no answerer in Go
+// also checks the backpack and bank tabs directly (a
+// placeholder, amount 0, is no bag).
+func ownsLootingBag(ctx KillContext) bool {
+	player := ctx.Player
+	if player == nil {
+		return false
+	}
+	if ctx.Emit != nil {
+		request := &LootingBagOwnedEvent{Player: player}
+		ctx.Emit("looting-bag:owned", request)
+		if request.Owned {
+			return true
+		}
+	}
+	if inv := player.Inventory(); inv != nil {
+		for _, id := range lootingBagIDs {
+			if inv.GetAmount(id) > 0 {
+				return true
+			}
+		}
+	}
+	for tab := 0; tab < player.BankCount(); tab++ {
+		if tab == game.BankSearchTabIndex {
+			continue
+		}
+		if bank := player.Bank(tab); bank != nil {
+			for _, id := range lootingBagIDs {
+				if bank.GetAmount(id) > 0 {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// lootingBagDrops is the Wilderness gate for Looting-bag
+// rows: Wilderness only, never from the excluded NPCs,
+// and never for a player who already owns a bag.
 func (r *Roller) lootingBagDrops(ctx KillContext) bool {
-	return ctx.InWilderness && !lootingBagExcludedNPCs[ctx.NPCName]
+	return ctx.InWilderness && !lootingBagExcludedNPCs[ctx.NPCName] &&
+		!ownsLootingBag(ctx)
 }
 
 // RollOnce is one extra main roll of table (the

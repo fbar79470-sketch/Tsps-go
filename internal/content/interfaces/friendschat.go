@@ -427,6 +427,9 @@ func fcJoin(p *game.Player, rawOwnerName string, notify, rejoin bool) bool {
 		}
 		return false
 	}
+	if rejoin {
+		fcNotification(p, "Attempting to join chat-channel...")
+	}
 	memberName := accountNameOf(p.Username)
 	rank := fcMemberRank(profile, p)
 	privileged := rank == rankJMod
@@ -1076,7 +1079,7 @@ func fcHandleWidgetAction(p *game.Player, groupID, childID int, option string, o
 		fcRequestName(p, "Enter a name for your chat-channel:", func(rawName string) {
 			name := strings.Join(strings.Fields(rawName), " ")
 			if len(name) < 1 || len(name) > 12 || !channelNamePattern.MatchString(name) {
-				fcNotification(p, "Chat-channel names must contain 1 to 12 valid characters.")
+				fcNotification(p, "Invalid chat-channel name entered!")
 				return
 			}
 			if fcSetupIsLive(p) {
@@ -1179,7 +1182,6 @@ func fcOnLogin(p *game.Player) {
 	fcSendSnapshot(p)
 	fcRefreshFriendWatchers(p.GetLongUsername(), p)
 	if lastOwner := p.Relations().GetFriendsChatLastOwner(); lastOwner != "" {
-		fcNotification(p, "Attempting to join chat-channel...")
 		fcJoin(p, lastOwner, true, true)
 	}
 }

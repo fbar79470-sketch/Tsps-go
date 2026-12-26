@@ -37,7 +37,7 @@ import (
 	"strings"
 )
 
-const foodSHA256 = "c1398cdde601feb5aa89dbb8f877360817c8c71905bd4649c023387ef3250d15"
+const foodSHA256 = "1125eb1a4eeccd7f9552a24731f6afd68eddb4e0a1c92d457f9b97cab3202caf"
 
 func dataDir() string {
 	if dir := os.Getenv("TSPS_DATA_DIR"); dir != "" {
@@ -256,8 +256,14 @@ type foodRow struct {
 	Messages     []string      `json:"messages"`
 	HealMessage  optString     `json:"healMessage"`
 	AfterMessage string        `json:"afterMessage"`
-	Say          string        `json:"say"`
-	Refuse       string        `json:"refuse"`
+	// MessageType "game" keeps eat/after lines as game
+	// messages; otherwise they are spam (filterable).
+	MessageType       string `json:"messageType"`
+	FullHealthMessage string `json:"fullHealthMessage"`
+	LeavesInFreeSlot  bool   `json:"leavesInFreeSlot"`
+	CountsEaten       *bool  `json:"countsEaten"`
+	Say               string `json:"say"`
+	Refuse            string `json:"refuse"`
 	foodEffect
 	PoisonImmunity int           `json:"poisonImmunity"`
 	PoisonDose     int           `json:"poisonDose"`
@@ -482,6 +488,22 @@ func foodLiteral(f foodRow) string {
 	}
 	if f.AfterMessage != "" {
 		fields = append(fields, "AfterMessage: "+q(f.AfterMessage))
+	}
+	if f.MessageType != "" {
+		fields = append(fields, "MessageType: "+q(f.MessageType))
+	}
+	if f.FullHealthMessage != "" {
+		fields = append(fields, "FullHealthMessage: "+q(f.FullHealthMessage))
+	}
+	if f.LeavesInFreeSlot {
+		fields = append(fields, "LeavesInFreeSlot: true")
+	}
+	if f.CountsEaten != nil {
+		if *f.CountsEaten {
+			fields = append(fields, "CountsEaten: &countsEatenTrue")
+		} else {
+			fields = append(fields, "CountsEaten: &countsEatenFalse")
+		}
 	}
 	if f.Say != "" {
 		fields = append(fields, "Say: "+q(f.Say))

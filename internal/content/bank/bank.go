@@ -12,7 +12,8 @@
 // bindings + hub families):
 //
 //   - OnObjectInteractionNamed("Bank booth", {"Bank", "Use"}),
-//     ("Bank chest", {"Use"}), ("Bank Chest", {"Use"}).
+//     ("Bank Booth", {"Bank"}), ("Bank chest", {"Use"}),
+//     ("Bank Chest", {"Use"}), ("Big chest", {"Use"}).
 //   - OnNpcInteraction("Banker", {"Talk-to", "Bank"}).
 //   - OnCustomEvent("npc-dialogue:action", bankerDialogueAction).
 //   - OnInterfaceActionClick (bankInterfaceAction + the widget
@@ -149,6 +150,14 @@ var Plugin = plugins.Plugin{
 		api.OnObjectInteractionNamed("Bank booth", map[string]plugins.ObjectInteractionHandler{
 			"Bank": func(ev *plugins.ObjectInteractionEvent) bool { return openBank(api, ev.Player) },
 			"Use":  func(ev *plugins.ObjectInteractionEvent) bool { return openBank(api, ev.Player) },
+		})
+		// Burgh de Rott's booth (12798) is named "Bank Booth".
+		api.OnObjectInteractionNamed("Bank Booth", map[string]plugins.ObjectInteractionHandler{
+			"Bank": func(ev *plugins.ObjectInteractionEvent) bool { return openBank(api, ev.Player) },
+		})
+		// Sleeping Giants' foundry chest: Use banks.
+		api.OnObjectInteractionNamed("Big chest", map[string]plugins.ObjectInteractionHandler{
+			"Use": func(ev *plugins.ObjectInteractionEvent) bool { return openBank(api, ev.Player) },
 		})
 		api.OnObjectInteractionNamed("Bank chest", map[string]plugins.ObjectInteractionHandler{
 			"Use": func(ev *plugins.ObjectInteractionEvent) bool { return openBank(api, ev.Player) },

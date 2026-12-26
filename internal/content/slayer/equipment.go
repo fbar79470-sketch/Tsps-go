@@ -110,6 +110,11 @@ func isImmuneMonster(name string) bool {
 // isThrallImmuneMonster reports whether a monster name is one
 // thralls can't hurt.
 func isThrallImmuneMonster(name string) bool {
+	// Cave kraken joins the list upstream; the generated
+	// table still transcribes the old JSON.
+	if name == "Cave kraken" {
+		return true
+	}
 	for _, n := range gearThrallImmune {
 		if n == name {
 			return true

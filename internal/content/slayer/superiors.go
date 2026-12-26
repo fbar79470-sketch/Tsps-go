@@ -200,7 +200,13 @@ func (s *shared) spawnForTask(p *game.Player, task taskContext) *game.NPC {
 // 200, which plugins change (a league's tier passive unlocks
 // it and makes them 1 in 50); the toggle-off always holds.
 func (s *shared) spawnRule(p *game.Player, npc *game.NPC) SlayerSuperiorSpawnEvent {
-	rule := SlayerSuperiorSpawnEvent{Player: p, NPC: npc, Unlocked: s.unlockBit(p, superiorUnlockBit), Chance: superiorChance}
+	// Elite Combat Achievement rewards claimed raise the
+	// chance to 1 in 150 (Superiors.Slayer.js: ELITE_CHANCE).
+	chance := superiorChance
+	if s.combatAchievementClaimed(p, "Elite") && chance > 150 {
+		chance = 150
+	}
+	rule := SlayerSuperiorSpawnEvent{Player: p, NPC: npc, Unlocked: s.unlockBit(p, superiorUnlockBit), Chance: chance}
 	s.ask("slayer:superior-spawn", &rule)
 	if s.varbit(p, "slayer_toggleoff_superiormobs") == 1 {
 		rule.Unlocked = false

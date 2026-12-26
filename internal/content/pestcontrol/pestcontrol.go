@@ -136,6 +136,16 @@ var pestLevels = map[string][3]int{
 	"spinner": {37, 55, 74}, "torcher": {33, 49, 67}, "defiler": {33, 50, 66}, "brawler": {51, 76, 101},
 }
 
+// pestHitpoints[type][tier] is the Wiki hitpoints for each
+// pest at that lander's level, set outright on spawn (a
+// floor of twice the level gave Novice pests two to three
+// times theirs). The NPC definition's max cannot be written
+// in Go, so the current hitpoints carry the table.
+var pestHitpoints = map[string][3]int{
+	"splatter": {13, 23, 33}, "shifter": {23, 38, 53}, "ravager": {23, 38, 53},
+	"spinner": {33, 53, 73}, "torcher": {18, 30, 45}, "defiler": {27, 45, 62}, "brawler": {53, 83, 113},
+}
+
 func flatPestIDs(typ string) []int {
 	var out []int
 	for _, tier := range pestIDs[typ] {

@@ -500,13 +500,27 @@ var SkillLevelUpPlugin = plugins.Plugin{
 			}
 		})
 		api.OnPlayerLevelUp(func(event *plugins.PlayerLevelUpEvent) {
-			if manager := event.Player.GetDialogueManager(); manager != nil && manager.IsActive() {
+			// A plugin's option menu resets the dialogue chain
+			// that showed it, but the conversation is still
+			// open until the player picks an option: wait for
+			// both to end before announcing.
+			inConversation := func() bool {
+				if manager := event.Player.GetDialogueManager(); manager != nil && manager.IsActive() {
+					return true
+				}
+				if prompts := api.MultiChatboxPrompt(); prompts != nil {
+					_, _, pending := prompts.GetPending(event.Player)
+					return pending
+				}
+				return false
+			}
+			if inConversation() {
 				var wait func()
 				wait = func() {
 					if !event.Player.IsRegistered() {
 						return
 					}
-					if manager.IsActive() {
+					if inConversation() {
 						shared.later(1, wait)
 						return
 					}

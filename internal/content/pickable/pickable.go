@@ -45,6 +45,18 @@ type row struct {
 	respawnMax  int // 0 = flat respawnMin
 	empty       map[int]int
 	needsGloves *gloveRule
+	// pickTicks is ticks from animation to item (default 1;
+	// nettles 2); startSound plays the pick sound with the
+	// animation too (nettles).
+	pickTicks  int
+	startSound bool
+}
+
+func (r *row) ticks() int {
+	if r.pickTicks > 0 {
+		return r.pickTicks
+	}
+	return 1
 }
 
 // rows is pickables.json's pickables table, transcribed.
@@ -56,7 +68,7 @@ var rows = []row{
 	{name: "Sweetcorn", item: 5986, message: "You pick some sweetcorn.", deplete: 1, respawnMin: 20,
 		empty: map[int]int{51829: 51831, 51830: 51832}},
 	{name: "Flax", item: 1779, message: "You pick some flax.", deplete: 0.1875, respawnMin: 10},
-	{name: "Nettles", item: 4241, message: "You pick the nettles.", deplete: 0,
+	{name: "Nettles", item: 4241, message: "You pick a handful of nettles.", deplete: 1, respawnMin: 15, pickTicks: 2, startSound: true,
 		needsGloves: &gloveRule{
 			names: []string{"glove", "gauntlet", "vambrace", "vambs", "bracers"},
 			also:  []string{"Bunny paws", "Crab claw", "Crabclaw hook", "Holy wraps", "Pirate's hook", "Regen bracelet"},
@@ -171,7 +183,7 @@ func privateAreaOf(obj plugins.GameObject) *game.PrivateArea {
 
 // deplete removes the plant for everyone (or swaps in its
 // empty version) until it respawns. The respawn counts from
-// the pick's first tick; the removal comes a tick after it.
+// the pick's first tick; the removal comes pickTicks after it.
 func (s *shared) deplete(obj plugins.GameObject, r *row) {
 	key := plantKey(obj)
 	s.picked[key] = true
@@ -186,7 +198,7 @@ func (s *shared) deplete(obj plugins.GameObject, r *row) {
 			objects.Register(empty, true)
 		}
 	}
-	delay := s.respawnTicks(r) - 1
+	delay := s.respawnTicks(r) - r.ticks()
 	if delay < 1 {
 		delay = 1
 	}
@@ -206,7 +218,7 @@ func (s *shared) deplete(obj plugins.GameObject, r *row) {
 	}
 }
 
-// pickSecondTick is the pick's second tick: what the plant
+// pickSecondTick is the pick's last tick: what the plant
 // gives, and whether it goes.
 func (s *shared) pickSecondTick(player *game.Player, obj plugins.GameObject, r *row) {
 	key := plantKey(obj)
@@ -225,7 +237,7 @@ func (s *shared) pickSecondTick(player *game.Player, obj plugins.GameObject, r *
 		return
 	}
 	player.Inventory().Adds(r.item, 1)
-	player.SendMessage(r.message)
+	player.SendTypedMessage(105, r.message, "") // ChatType.SPAM
 	// "world:picked" { player, itemId, plant }.
 	s.emitEvent("world:picked", map[string]any{
 		"player": player, "itemId": r.item, "plant": r.name,
@@ -262,11 +274,14 @@ func (s *shared) pick(e *plugins.ObjectInteractionEvent) bool {
 	loc := e.Object.Location()
 	e.Player.SetPositionToFace(&loc)
 	e.Player.PerformAnimation(pickAnimation, 0)
+	if r.startSound {
+		game.SendSound(e.Player, game.NewSound(pickSound, 10, 0, 0))
+	}
 	player, obj := e.Player, e.Object
 	// Not keyed to the player: a new click must not lose a
 	// pick already under way.
 	if tm := s.taskManager(); tm != nil {
-		tm.Schedule(game.NewTask(1, func(int64) bool {
+		tm.Schedule(game.NewTask(r.ticks(), func(int64) bool {
 			s.pickSecondTick(player, obj, r)
 			return true
 		}))

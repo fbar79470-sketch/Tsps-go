@@ -24,7 +24,7 @@ func testTables() *Tables {
 	return &Tables{
 		Attacking: 5862, Sitting: 5863, Resetting: 5866,
 		SoulRanged: 5867, SoulMagic: 5868, SoulMelee: 5869,
-		Winch: 23104, Portcullis: 23105, Caves: []int{23106, 23107, 23108},
+		Winch: 23104, Portcullis: 23105, Flames: 23109, Caves: []int{23106, 23107, 23108},
 		SeqStand: 1, SeqSit: 2, SeqMagic: 3, SeqRanged: 4, SeqMelee: 5,
 		SeqHowl: 6, SeqLava: 7, SeqSoulRanged: 8, SeqSoulMagic: 9, SeqSoulMelee: 10,
 		SpotMagic: 11, SpotRanged: 12, SpotLavaFlight: 13, SpotLavaPool: 1246,
@@ -533,5 +533,71 @@ func TestSendKillCountOnLogin(t *testing.T) {
 	h.state.sendKillCount(&plugins.PlayerLoginEvent{Player: player})
 	if fs.varps[killCountVarp] != 7 {
 		t.Fatalf("varp = %d, want 7", fs.varps[killCountVarp])
+	}
+}
+
+type fakeObjects struct {
+	plugins.ObjectManagerAPI
+	registered   []plugins.GameObject
+	deregistered []plugins.GameObject
+}
+
+func (f *fakeObjects) Register(obj plugins.GameObject, _ bool) {
+	f.registered = append(f.registered, obj)
+}
+func (f *fakeObjects) Deregister(obj plugins.GameObject, _ bool) {
+	f.deregistered = append(f.deregistered, obj)
+}
+
+// TestFireWall: waking stands three flames across the
+// arena entrance, clearing takes them down, and Pass
+// queues the crossing to the far tile with the burn.
+func TestFireWall(t *testing.T) {
+	h := newHarness()
+	objects := &fakeObjects{}
+	h.state.objectsFn = func() plugins.ObjectManagerAPI { return objects }
+	west := h.west()
+	h.state.placeFireWall(west)
+	h.state.placeFireWall(west) // already up: no doubles
+	if len(objects.registered) != 3 || len(west.fireWall) != 3 {
+		t.Fatalf("registered = %d wall = %d, want 3/3",
+			len(objects.registered), len(west.fireWall))
+	}
+	for i, flame := range objects.registered {
+		if flame.ID() != h.state.tables.Flames ||
+			flame.Location() != west.def.flames[i] {
+			t.Fatalf("flame %d = %d at %v", i, flame.ID(), flame.Location())
+		}
+	}
+	h.state.clearFireWall(west)
+	if len(objects.deregistered) != 3 || len(west.fireWall) != 0 {
+		t.Fatalf("deregistered = %d wall = %d, want 3/0",
+			len(objects.deregistered), len(west.fireWall))
+	}
+
+	// Pass from the entrance side crosses north, burning.
+	p, _ := testPlayer("passer", loc(1240, 1241))
+	ev := &plugins.ObjectInteractionEvent{
+		Player: p, ObjectID: h.state.tables.Flames, Location: loc(1240, 1242)}
+	if !h.state.passFireWall(ev) {
+		t.Fatal("pass not claimed")
+	}
+	if len(h.laters) != 2 {
+		t.Fatalf("laters = %d, want walk + burn", len(h.laters))
+	}
+	h.laters[0].action()
+	if q := p.MovementQueue(); q == nil || q.Size() == 0 {
+		t.Fatal("crossing not queued")
+	} else if dest, ok := q.GetDestination(); !ok || dest != loc(1240, 1243) {
+		t.Fatalf("crossing destination = %v %v, want (1240,1243)", dest, ok)
+	}
+	h.laters[1].action()
+	if got := queuedDamage(p); got != fireWallDamage {
+		t.Fatalf("burn damage = %d, want %d", got, fireWallDamage)
+	}
+	// A flame tile in no arena is not claimed.
+	ev.Location = loc(3200, 3200)
+	if h.state.passFireWall(ev) {
+		t.Fatal("pass claimed outside the arenas")
 	}
 }

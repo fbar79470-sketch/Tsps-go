@@ -9,22 +9,24 @@ import (
 
 type fakeSession struct {
 	messages []string
+	typed    []string
 	sounds   []int
 	varbits  [][2]int
 	packets  int
 }
 
-func (f *fakeSession) SendPacket([]byte)                        { f.packets++ }
-func (f *fakeSession) SendVarbit(id, v int)                     { f.varbits = append(f.varbits, [2]int{id, v}) }
-func (f *fakeSession) SendRunEnergy(int, bool, int, int)        {}
-func (f *fakeSession) SendDestination(int, int)                 {}
-func (f *fakeSession) SendVarp(int, int)                        {}
-func (f *fakeSession) FlushTick(int64) error                    { return nil }
-func (f *fakeSession) Close(int, string)                        {}
-func (f *fakeSession) IsOpen() bool                             { return true }
-func (f *fakeSession) SendGameMessage(m string)                 { f.messages = append(f.messages, m) }
-func (f *fakeSession) SendTypedGameMessage(int, string, string) {}
-func (f *fakeSession) SendSoundEffect(id, _, _, _ int)          { f.sounds = append(f.sounds, id) }
+func (f *fakeSession) SendPacket([]byte)                                    { f.packets++ }
+func (f *fakeSession) SendVarbit(id, v int)                                 { f.varbits = append(f.varbits, [2]int{id, v}) }
+func (f *fakeSession) SendRunEnergy(int, bool, int, int)                    {}
+func (f *fakeSession) SendDestination(int, int)                             {}
+func (f *fakeSession) SendVarp(int, int)                                    {}
+func (f *fakeSession) FlushTick(int64) error                                { return nil }
+func (f *fakeSession) Close(int, string)                                    {}
+func (f *fakeSession) IsOpen() bool                                         { return true }
+func (f *fakeSession) SendGameMessage(m string)                             { f.messages = append(f.messages, m) }
+func (f *fakeSession) SendTypedGameMessage(_ int, m, _ string)              { f.typed = append(f.typed, m) }
+func (f *fakeSession) SendSoundEffect(id, _, _, _ int)                      { f.sounds = append(f.sounds, id) }
+func (f *fakeSession) SendAreaSound(int, int, int, int, int, int, int, int) {}
 
 type fakeDef struct {
 	id   int
@@ -191,8 +193,8 @@ func TestPickFlaxDepletesAndRespawns(t *testing.T) {
 	if p.Inventory().GetAmount(1779) != 1 {
 		t.Fatalf("flax = %d, want 1", p.Inventory().GetAmount(1779))
 	}
-	if len(s.messages) != 1 || s.messages[0] != "You pick some flax." {
-		t.Fatalf("messages = %v", s.messages)
+	if len(s.typed) != 1 || s.typed[0] != "You pick some flax." {
+		t.Fatalf("typed = %v", s.typed)
 	}
 	if len(h.events) != 1 || h.events[0]["itemId"] != 1779 || h.events[0]["plant"] != "Flax" {
 		t.Fatalf("events = %v", h.events)
@@ -286,21 +288,41 @@ func TestNettlesStingAndGloves(t *testing.T) {
 	at := game.Location{X: 3090, Y: 3420}
 	h.click(p, 15507, "Nettles", at)
 	h.tick(1)
+	if len(s.messages) != 0 {
+		t.Fatalf("sting before second tick: %v", s.messages)
+	}
+	h.tick(1)
 	if p.Inventory().GetAmount(4241) != 0 {
 		t.Fatal("nettles given without gloves")
 	}
 	if len(s.messages) != 1 || s.messages[0] != stungMessage {
 		t.Fatalf("messages = %v", s.messages)
 	}
-	// With gloves: picked, never depletes.
+	// With gloves: picked after two ticks (spam line, pick
+	// sound at the start too), depletes, back 15 ticks after
+	// the pick started.
 	p.Equipment().Set(game.HandsSlot, game.NewItem(1059, 1))
 	h.click(p, 15507, "Nettles", at)
-	h.tick(1)
+	if len(s.sounds) == 0 || s.sounds[len(s.sounds)-1] != pickSound {
+		t.Fatalf("start sound = %v", s.sounds)
+	}
+	h.tick(2)
 	if p.Inventory().GetAmount(4241) != 1 {
 		t.Fatal("nettles not given with gloves")
 	}
+	if len(s.typed) != 1 || s.typed[0] != "You pick a handful of nettles." {
+		t.Fatalf("typed = %v", s.typed)
+	}
+	if h.objects.at[at] != nil {
+		t.Fatal("nettles not depleted")
+	}
+	h.tick(12)
+	if h.objects.at[at] != nil {
+		t.Fatal("nettles respawned early")
+	}
+	h.tick(1)
 	if h.objects.at[at] == nil {
-		t.Fatal("nettles depleted")
+		t.Fatal("nettles did not respawn")
 	}
 }
 

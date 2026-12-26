@@ -449,9 +449,8 @@ func (m *match) spawnWave() {
 		} else {
 			npc.MovementCoordinator().SetRadius(64)
 		}
-		level := pestLevels[typ][m.boat.pestTier]
-		if hp := max(npc.Definition().Hitpoints(), level*2); hp > npc.CurrentHitpoints() {
-			npc.SetHitpoints(hp)
+		if hp, ok := pestHitpoints[typ]; ok {
+			npc.SetHitpoints(hp[m.boat.pestTier])
 		}
 	}
 }
@@ -694,7 +693,11 @@ func (m *match) handleObject(p *game.Player, obj plugins.GameObject, clickType i
 	if st == nil {
 		return false
 	}
-	if st.kind == "gate" && clickType == 1 && st.damage < st.maxDamage {
+	if st.kind == "gate" && clickType == 1 && st.damage >= st.maxDamage {
+		p.SendMessage("It's been totally destroyed!")
+		return true
+	}
+	if st.kind == "gate" && clickType == 1 {
 		open := !st.open
 		for _, part := range m.structures {
 			if part.kind != "gate" || part.group != st.group {
@@ -708,19 +711,21 @@ func (m *match) handleObject(p *game.Player, obj plugins.GameObject, clickType i
 	if clickType == 3 && st.damage > 0 {
 		inv := p.Inventory()
 		if !inv.Contains(hammerItem) {
-			p.SendMessage("You need a hammer to repair this.")
+			p.SendMessage("You'll need a hammer to make any repairs!")
 			return true
 		}
 		if !inv.Contains(logsItem) {
-			p.SendMessage("You need some logs to repair this.")
+			p.SendMessage("You'll need some logs to make any repairs!")
 			return true
 		}
 		inv.Delete(logsItem, 1)
+		p.PerformAnimation(3931, 0) // pest_repair
+		game.SendSoundEffect(p, 1728, 1, 0, 1)
 		st.damage--
 		m.replaceStructure(st)
 		p.Skills().AddExperiences(game.SkillCrafting, 5)
 		if act := m.players[p]; act != nil {
-			act.activity = clampActivity(act.activity + 10)
+			act.activity = clampActivity(act.activity + 8)
 		}
 		return true
 	}
@@ -771,10 +776,35 @@ func (m *match) updateOverlay(p *game.Player, force bool) {
 	}
 }
 
+// combatAchievementBonus is the extra commendation points a
+// game awards with the Easy, Medium or Hard Combat
+// Achievement rewards claimed (1, 2 or 3); a claimed tier
+// must still meet its point threshold.
+func (m *match) combatAchievementBonus(p *game.Player) int {
+	for _, tier := range []struct {
+		name  string
+		bonus int
+	}{{"Hard", 3}, {"Medium", 2}, {"Easy", 1}} {
+		req := &combatAchievementsTierRequest{Player: p, Tier: tier.name}
+		m.s.emitEvent("combat-achievements:tier", req)
+		if req.Claimed && req.CurrentThresholdMet {
+			return tier.bonus
+		}
+	}
+	return 0
+}
+
+type combatAchievementsTierRequest struct {
+	Player              *game.Player
+	Tier                string
+	Claimed             bool
+	CurrentThresholdMet bool
+}
+
 func (m *match) commendationsFor(p *game.Player, points int) int {
 	award := &MinigamePointsEvent{Player: p, Minigame: "pest-control", Points: points}
 	m.s.emitEvent("minigame:points", award)
-	return award.Points
+	return award.Points + m.combatAchievementBonus(p)
 }
 
 func (m *match) finish(won bool, reason string) {

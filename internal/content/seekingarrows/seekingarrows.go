@@ -1,6 +1,7 @@
 // Package seekingarrows is the Go port of the SeekingArrows plugin
 // (server/plugins/items/SeekingArrows.plugin.js): seeking dragon
-// arrows raise successful bow hits to at least three damage, and
+// arrows (every seeking arrow, bronze to dragon and broad)
+// raise successful bow hits to at least three damage, and
 // special minima do not stack.
 //
 // The port is faithful: same plugin name, description, and members
@@ -57,6 +58,43 @@ import (
 // handler tests by identity.
 const SeekingDragonArrowItemID = 33595
 
+// seekingArrows maps each seeking arrow's item id to the
+// canonical ammunition item id it fires as (RangedData's
+// variants: the bronze-to-rune, amethyst and broad seeking
+// arrows fire as their normal counterparts, so the shot is
+// told apart by the ammo slot's item, not the ammunition).
+var seekingArrows = map[int]int{
+	33553:                    882,   // seeking bronze -> bronze arrow
+	33559:                    884,   // seeking iron
+	33565:                    886,   // seeking steel
+	33571:                    888,   // seeking mithril
+	33577:                    890,   // seeking adamant
+	33583:                    892,   // seeking rune
+	33589:                    21326, // seeking amethyst
+	SeekingDragonArrowItemID: SeekingDragonArrowItemID,
+	33601:                    4160, // seeking broad arrows -> broad arrow
+}
+
+// seekingShot reports whether the shot fired a seeking
+// arrow: the resolved ammunition is the seeking dragon
+// arrow, or the ammo slot holds a seeking arrow whose
+// normal counterpart is the resolved ammunition (a seeking
+// arrow merely worn with darts, a crystal bow or a blowpipe
+// resolves to other ammunition and gets nothing).
+func seekingShot(player *game.Player, ammunition *game.AmmunitionData) bool {
+	if ammunition == nil {
+		return false
+	}
+	if ammunition.ItemID == SeekingDragonArrowItemID {
+		return true
+	}
+	if player == nil || player.Equipment() == nil {
+		return false
+	}
+	canonical, ok := seekingArrows[player.Equipment().ItemAt(game.AmmunitionSlot).ID()]
+	return ok && canonical == ammunition.ItemID
+}
+
 // seekingMinimum raises a successful bow hit with seeking dragon
 // arrows to at least three damage (seekingMinimum,
 // SeekingArrows.plugin.js:4-11), in the TS guard order:
@@ -86,8 +124,7 @@ func seekingMinimum(event *plugins.CombatHitDamageEvent) {
 	if combat.IsSpecialActivated() {
 		return
 	}
-	ammunition := combat.Ammunition()
-	if ammunition == nil || ammunition.ItemID != SeekingDragonArrowItemID {
+	if !seekingShot(player, combat.Ammunition()) {
 		return
 	}
 	damage, ok := event.Damage.(*game.HitDamage)
@@ -103,7 +140,7 @@ func seekingMinimum(event *plugins.CombatHitDamageEvent) {
 // 17-20). No dependsOn, no config declarations.
 var Plugin = plugins.Plugin{
 	Name:        "SeekingArrows",
-	Description: "Makes successful bow hits with seeking dragon arrows deal at least three damage.",
+	Description: "Makes successful bow hits with seeking arrows deal at least three damage.",
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		api.OnCombatHitDamage(seekingMinimum)

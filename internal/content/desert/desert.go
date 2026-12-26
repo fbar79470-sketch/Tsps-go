@@ -209,7 +209,7 @@ func (s *shared) finishCut(player *game.Player, cactus plugins.GameObject, dryID
 		return
 	}
 	doses := dosesOf(player.Inventory().ItemAt(slot).ID())
-	player.Inventory().SetItem(slot, game.NewItem(waterskins[doses+1], 1))
+	player.Inventory().SetItem(slot, game.NewItemWithMeta(waterskins[doses+1], 1, player.Inventory().Get(slot).Meta()))
 	player.Inventory().RefreshItems()
 	game.SendSoundEffect(player, fillSound, 1, 0, 1)
 	spam(player, "You top up your skin with water from the cactus.")
@@ -296,8 +296,12 @@ func (s *shared) pourIntoSkin(e *plugins.PluginItemOnItemEvent) {
 	if filled > len(waterskins)-1 {
 		filled = len(waterskins) - 1
 	}
-	e.Player.Inventory().SetItem(skinSlot, game.NewItem(waterskins[filled], 1))
-	e.Player.Inventory().SetItem(containerSlot, game.NewItem(pour.empty, 1))
+	// Each keeps its own meta, so a preset skin or
+	// container stays preset.
+	skinMeta := e.Player.Inventory().Get(skinSlot).Meta()
+	containerMeta := e.Player.Inventory().Get(containerSlot).Meta()
+	e.Player.Inventory().SetItem(skinSlot, game.NewItemWithMeta(waterskins[filled], 1, skinMeta))
+	e.Player.Inventory().SetItem(containerSlot, game.NewItemWithMeta(pour.empty, 1, containerMeta))
 	e.Player.Inventory().RefreshItems()
 	game.SendSoundEffect(e.Player, fillSound, 1, 0, 1)
 	e.Player.SendMessage("You fill the waterskin.")

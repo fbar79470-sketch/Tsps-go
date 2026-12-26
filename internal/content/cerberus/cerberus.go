@@ -44,7 +44,7 @@ import (
 type Tables struct {
 	Attacking, Sitting, Resetting    int
 	SoulRanged, SoulMagic, SoulMelee int
-	Winch, Portcullis                int
+	Winch, Portcullis, Flames        int
 	Caves                            []int
 	SeqStand, SeqSit                 int
 	SeqMagic, SeqRanged, SeqMelee    int
@@ -118,6 +118,7 @@ func LoadFromCache(defs *cache.CacheDefinitions) (*Tables, error) {
 		npc("cerberus_spectre_melee", &tables.SoulMelee),
 		locID("hellhound_winch", &tables.Winch),
 		locID("hellhound_iron_gate_active", &tables.Portcullis),
+		locID("hellhound_firewall", &tables.Flames),
 		seq("cerberus_idle_to_stand", &tables.SeqStand),
 		seq("cerberus_stand_to_sit", &tables.SeqSit),
 		seq("cerberus_fire_breath", &tables.SeqMagic),
@@ -176,6 +177,8 @@ type state struct {
 	removeFn func(npc *game.NPC)
 	// laterFn overrides the task-manager delay in tests.
 	laterFn func(ticks int, action func())
+	// objectsFn overrides the object registry in tests.
+	objectsFn func() plugins.ObjectManagerAPI
 
 	arenas []*arena
 	fights map[*game.NPC]*fight
@@ -207,7 +210,7 @@ func SetTables(tables *Tables) {
 func (s *state) plugin() plugins.Plugin {
 	return plugins.Plugin{
 		Name:        "Cerberus",
-		Description: "Cerberus in her lair: the winches, arenas and exits, the triple attack with souls and lava, and the kill.",
+		Description: "Cerberus in her lair: the winches, arenas, fire wall and exits, the triple attack with souls and lava, and the kill.",
 		Members:     true,
 		Register:    s.register,
 	}
@@ -237,6 +240,9 @@ func (s *state) register(api *plugins.Api) {
 	})
 	api.OnObjectInteractionNamed("Portcullis", map[string]plugins.ObjectInteractionHandler{
 		"Exit": s.leaveArena,
+	})
+	api.OnObjectInteractionNamed("Flames", map[string]plugins.ObjectInteractionHandler{
+		"Pass": s.passFireWall, "Quick Pass": s.passFireWall,
 	})
 	api.OnObjectInteractionNamed("Cave", map[string]plugins.ObjectInteractionHandler{
 		"Crawl": s.leaveLair,

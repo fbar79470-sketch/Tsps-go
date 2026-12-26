@@ -22,7 +22,8 @@ const (
 	tutorFullLevel     = 78
 	tutorFadeBackTicks = 2
 	tutorName          = "Chartin' Charles McAtless"
-	itemCaptainsLog    = 31985
+	itemCaptainsLog    = 31985 // sailing_log_initial
+	itemCaptainsLogNew = 31986 // sailing_log
 )
 
 // His transcript's training branch: the condition steps
@@ -64,7 +65,7 @@ func (s *shared) registerChartTutor() {
 // charted. Without the captain's log nothing is paid,
 // and he gives his nothing-owed answer (Tutor claimable).
 func (s *shared) tutorClaimable(p *game.Player) (owed bool, ready []*chartSea, full bool, xp float64) {
-	if !p.Inventory().Contains(itemCaptainsLog) || !s.chartData() {
+	if !(p.Inventory().Contains(itemCaptainsLog) || p.Inventory().Contains(itemCaptainsLogNew)) || !s.chartData() {
 		return false, nil, false, 0
 	}
 	level := sailingLevel(p)

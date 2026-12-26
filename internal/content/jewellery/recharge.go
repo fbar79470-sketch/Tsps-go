@@ -153,6 +153,13 @@ func (s *shared) rechargeAtFountain(event *plugins.ItemOnObjectEvent) {
 	player := event.Player
 	used := rechargeableEntry(player, event.ItemID, site)
 	if used == nil {
+		if site == "totem" {
+			// Any other item on the totem: the touch line now,
+			// the sound two ticks later.
+			event.Handled = true
+			player.SendTypedMessage(105, "You touch the item against the totem pole... but nothing interesting happens.", "")
+			s.later(2, func() { game.SendSoundEffect(player, 2238, 1, 0, 1) })
+		}
 		return
 	}
 	if !s.rechargeFits(player, used.piece, site) {
@@ -162,6 +169,8 @@ func (s *shared) rechargeAtFountain(event *plugins.ItemOnObjectEvent) {
 	}
 	event.Handled = true
 	eternal, changed, totemDiary := false, false, false
+	var lastKey string
+	var lastID int
 	for _, c := range containersOf(player) {
 		for slot, item := range c.Items() {
 			entry := rechargeableEntry(player, item.ID(), site)
@@ -197,6 +206,8 @@ func (s *shared) rechargeAtFountain(event *plugins.ItemOnObjectEvent) {
 				c.SetItem(slot, game.NewItem(chargedID, item.Amount()))
 			}
 			changed = true
+			lastKey = entry.piece.key
+			lastID = c.Items()[slot].ID()
 			if site == "totem" && (entry.piece.key == "skills" || entry.piece.key == "combat") {
 				totemDiary = true
 			}
@@ -204,7 +215,11 @@ func (s *shared) rechargeAtFountain(event *plugins.ItemOnObjectEvent) {
 		c.RefreshItems()
 	}
 	if !changed {
-		player.SendMessage("Nothing interesting happens.")
+		if site == "totem" {
+			player.SendMessage("You don't have any jewellery that the totem can recharge.")
+		} else {
+			player.SendMessage("Nothing interesting happens.")
+		}
 		return
 	}
 	if totemDiary {
@@ -216,10 +231,49 @@ func (s *shared) rechargeAtFountain(event *plugins.ItemOnObjectEvent) {
 	case eternal:
 		player.SendMessage("The power of the fountain is transferred into an amulet of eternal glory. It will now have unlimited charges.")
 	case site == "totem":
-		player.SendMessage("The totem pole recharges your jewellery.")
+		s.totemBox(player, lastKey, lastID)
 	default:
 		player.SendMessage("You feel a power emanating from the fountain as it recharges your jewellery.")
 	}
+}
+
+// later runs action ticks ticks from now (now, with no task
+// manager in tests).
+func (s *shared) later(ticks int, action func()) {
+	if s.api != nil {
+		if tm := s.api.GetTaskManager(); tm != nil {
+			tm.Schedule(game.NewTask(ticks, func(int64) bool {
+				action()
+				return true
+			}))
+			return
+		}
+	}
+	action()
+}
+
+var totemText = map[string]string{
+	"combat": "You feel a power emanating from the totem pole as it recharges your bracelet. You can now rub the bracelet to teleport and wear it to get information while on a Slayer assignment.",
+	"skills": "You feel a power emanating from the totem pole as it recharges your necklace. You can now rub the necklace to teleport and wear it to get more caskets while big net Fishing.",
+}
+
+// totemBox: on arrival the touch line and anim 827 (the
+// jewellery is charged that tick); two ticks later an item
+// box shows the last piece charged.
+func (s *shared) totemBox(player *game.Player, lastKey string, lastID int) {
+	player.SendTypedMessage(105, "You touch the jewellery against the totem pole...", "")
+	player.PerformAnimation(827, 0)
+	text := totemText[lastKey]
+	if text == "" {
+		return
+	}
+	s.later(2, func() {
+		if manager := player.GetDialogueManager(); manager != nil {
+			manager.StartDialogues(game.NewDialogueChainBuilder().
+				Add(game.NewItemStatementDialogue(0, lastID, text)).
+				Add(game.NewEndDialogue(1)))
+		}
+	})
 }
 
 // ---- Recharge Dragonstone ----

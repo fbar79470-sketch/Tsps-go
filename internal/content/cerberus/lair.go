@@ -25,6 +25,7 @@ type arena struct {
 	area     *game.Area
 	cerberus *game.NPC
 	fight    *fight
+	fireWall []*game.GameObject
 }
 
 func newArena(s *state, def arenaDef) *arena {
@@ -65,6 +66,7 @@ func (a *arena) wake() {
 		npc.SetNpcTransformationID(t.Attacking)
 		npc.PerformAnimation(t.SeqStand, 0)
 	})
+	a.state.placeFireWall(a)
 	a.fight = a.state.beginFight(a, npc)
 }
 
@@ -76,6 +78,7 @@ func (a *arena) reset() {
 	if f != nil {
 		f.stop()
 	}
+	a.state.clearFireWall(a)
 	npc := a.cerberus
 	if npc == nil || npc.Dying || npc.CurrentHitpoints() <= 0 {
 		return
@@ -103,6 +106,7 @@ func (a *arena) postLeave(actor game.AreaActor, logout bool) {
 			a.fight = nil
 		}
 		a.cerberus = nil
+		a.state.clearFireWall(a)
 		return
 	}
 	player := actor.AsPlayer()

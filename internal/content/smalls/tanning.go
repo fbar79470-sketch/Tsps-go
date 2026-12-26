@@ -29,6 +29,10 @@ var sbottPrices = []int{2, 5, 25, 45, 45, 45, 45, 45}
 
 const tanningGroup = 324
 
+// tanningCloseButton is the IF1 close component; 91 is
+// its hover layer (upstream Tanning.plugin.js).
+const tanningCloseButton = (tanningGroup << 16) | 90
+
 type tanContext struct {
 	npc    *game.NPC
 	tanner string
@@ -161,7 +165,7 @@ func (s *shared) tanningClick(e *plugins.InterfaceActionClickEvent) bool {
 	if ctx == nil {
 		return false
 	}
-	if e.ButtonID == (tanningGroup<<16)|91 {
+	if e.ButtonID == tanningCloseButton {
 		delete(s.tanning, p)
 		sendInterfaceRemoval(p)
 		return true
@@ -213,7 +217,7 @@ var TanningPlugin = plugins.Plugin{
 			map[string]plugins.NpcInteractionHandler{"Trade": instance.tradeWithTanner})
 		api.OnNpcInteraction("Eodan",
 			map[string]plugins.NpcInteractionHandler{"Tan-hides": instance.tradeWithTanner})
-		buttons := []int{(tanningGroup << 16) | 91}
+		buttons := []int{tanningCloseButton}
 		for i := 0; i < 32; i++ {
 			buttons = append(buttons, (tanningGroup<<16)|(124+i))
 		}

@@ -58,6 +58,9 @@ type entChopSession struct {
 	axe  *Axe
 	next int64
 	from game.Location
+	// chanceMultiplier scales the cut chance for the session
+	// (the Wilderness Ent's diary bonus, read at the click).
+	chanceMultiplier float64
 }
 
 // entTransform is one pending trunk transform (the later()
@@ -317,12 +320,29 @@ func (e *entTrunk) chopTrunk(event *plugins.NpcInteractionEvent) bool {
 	player.SendMessage(Ents.Messages.Swing)
 	player.PerformAnimation(axe.AnimationID, 0)
 	e.startSession(player, &entChopSession{
-		npc:  event.NPC,
-		axe:  axe,
-		next: e.cycle + int64(Ents.ChopTicks),
-		from: player.Location(),
+		npc:              event.NPC,
+		axe:              axe,
+		next:             e.cycle + int64(Ents.ChopTicks),
+		from:             player.Location(),
+		chanceMultiplier: e.diaryChanceMultiplier(player, trunk.ent),
 	})
 	return true
+}
+
+// diaryChanceMultiplier is the Wilderness Ent's cut-chance
+// bonus with the medium Wilderness Diary complete (x1.15);
+// the guild Ent has none (EntTrunk.Woodcutting.js:
+// diaryChanceMultiplier).
+func (e *entTrunk) diaryChanceMultiplier(player *game.Player, ent EntNPC) float64 {
+	if ent.Where != "Wilderness" {
+		return 1
+	}
+	req := &DiaryCompleteRequest{Player: player, Diary: "wilderness", Tier: "medium"}
+	e.w.emitEvent(diaryCompleteEventName, req)
+	if req.Complete {
+		return 1.15
+	}
+	return 1
 }
 
 // giveLogs pays one successful trunk chop
@@ -417,7 +437,15 @@ func (e *entTrunk) tick() {
 		session.next = e.cycle + int64(Ents.ChopTicks)
 		player.PerformAnimation(session.axe.AnimationID, 0)
 		level := woodcuttingLevel(player)
-		if e.w.randFloat() >= calculateCutChance(level, entCutChanceTree, session.axe) {
+		multiplier := session.chanceMultiplier
+		if multiplier == 0 {
+			multiplier = 1
+		}
+		chance := calculateCutChance(level, entCutChanceTree, session.axe) * multiplier
+		if chance > 1 {
+			chance = 1
+		}
+		if e.w.randFloat() >= chance {
 			continue
 		}
 		if !e.giveLogs(player, trunk, session.axe) {

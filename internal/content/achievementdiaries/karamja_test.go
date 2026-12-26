@@ -92,6 +92,11 @@ func TestKaramjaTriggers(t *testing.T) {
 				s.karamjaFerriedArrived(map[string]any{"player": p,
 					"route": "musa-point-port-sarim"})
 			}, "travel-to-port-sarim-via-the-dock-east-of-musa-p"},
+		{"pandemonium ferry", game.Location{X: 3029, Y: 3217, Z: 0},
+			func(s *state, p *game.Player) {
+				s.karamjaFerriedArrived(map[string]any{"player": p,
+					"route": "pandemonium-port-sarim"})
+			}, "travel-to-port-sarim-via-the-dock-east-of-musa-p"},
 		{"glider", game.Location{X: 2971, Y: 2968, Z: 0},
 			func(s *state, p *game.Player) {
 				s.karamjaGlided(map[string]any{"player": p, "destination": 1})

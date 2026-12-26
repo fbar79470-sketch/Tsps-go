@@ -637,7 +637,9 @@ func (c *motherlodeCtx) mineVein(event *plugins.ObjectInteractionEvent) bool {
 	pickaxe := c.bestPickaxe(p)
 	p.SendMessage("You swing your pick at the rock.")
 	p.PerformAnimation(mlWallAnimation(pickaxe), 0)
-	c.miners[p] = &mlMiner{vein: vein, nextRollIn: c.rollTicks(p, pickaxe), nextAnimationIn: mlAnimTicks}
+	// The first roll is Mining's fixed delay, whatever the
+	// pickaxe; later rolls follow the pickaxe (rollTicks).
+	c.miners[p] = &mlMiner{vein: vein, nextRollIn: mining.FirstRollDelayTicks, nextAnimationIn: mlAnimTicks}
 	return true
 }
 

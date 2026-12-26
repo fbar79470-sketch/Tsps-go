@@ -88,11 +88,50 @@ func homeReset(p *game.Player) {
 	p.PerformGraphic(-1, 0, 0)
 }
 
+// runningHomeCast is one player's cast in flight. One
+// cast runs per player: casting again mid-cast starts
+// the cast over (the previous cast stops, nothing of it
+// plays after), and once the cast has locked a new one
+// is refused and the teleport goes ahead.
+type runningHomeCast struct {
+	committed bool // locked and not yet landed
+	stopped   bool
+}
+
+var runningHomeCasts = map[*game.Player]*runningHomeCast{}
+
+// beginHomeCast claims the player's cast slot: it stops
+// an uncommitted previous cast, and refuses (nil) when
+// the previous cast is committed.
+func beginHomeCast(p *game.Player) *runningHomeCast {
+	if previous := runningHomeCasts[p]; previous != nil && !previous.stopped {
+		if previous.committed {
+			return nil
+		}
+		previous.stopped = true
+	}
+	cast := &runningHomeCast{}
+	runningHomeCasts[p] = cast
+	return cast
+}
+
+// endHomeCast releases the slot when cast still holds it.
+func endHomeCast(p *game.Player, cast *runningHomeCast) {
+	cast.stopped = true
+	if runningHomeCasts[p] == cast {
+		delete(runningHomeCasts, p)
+	}
+}
+
 // startHomeTeleport plays the cast toward destination;
 // onArrival runs on landing. A moving player never starts.
 func startHomeTeleport(p *game.Player, destination game.Location, onArrival func()) {
 	if queue := p.MovementQueue(); queue != nil && queue.Size() > 0 {
 		sendVarbit(p, busyVarbit, 0)
+		return
+	}
+	running := beginHomeCast(p)
+	if running == nil {
 		return
 	}
 	cast := chosenHomeCast(p)
@@ -103,6 +142,9 @@ func startHomeTeleport(p *game.Player, destination game.Location, onArrival func
 	locked := false
 	var step func()
 	step = func() {
+		if running.stopped {
+			return
+		}
 		tick++
 		if !p.IsRegistered() || p.Skills() == nil ||
 			p.Skills().CurrentLevel(game.SkillHitpoints) <= 0 {
@@ -113,6 +155,7 @@ func startHomeTeleport(p *game.Player, destination game.Location, onArrival func
 				}
 				sendVarbit(p, busyVarbit, 0)
 			}
+			endHomeCast(p, running)
 			return
 		}
 		if !locked && tick > 0 &&
@@ -120,6 +163,7 @@ func startHomeTeleport(p *game.Player, destination game.Location, onArrival func
 				(p.MovementQueue() != nil && p.MovementQueue().Size() > 0) ||
 				game.InCombat(&p.Mobile)) {
 			homeReset(p)
+			endHomeCast(p, running)
 			return
 		}
 		if castStep, ok := cast.steps[tick]; ok {
@@ -136,6 +180,7 @@ func startHomeTeleport(p *game.Player, destination game.Location, onArrival func
 		}
 		if tick == cast.lockTick {
 			locked = true
+			running.committed = true
 			sendVarbit(p, busyVarbit, 1)
 			if queue := p.MovementQueue(); queue != nil {
 				queue.SetBlockMovement(true)
@@ -144,6 +189,7 @@ func startHomeTeleport(p *game.Player, destination game.Location, onArrival func
 			p.SetTeleporting(true)
 		}
 		if tick == cast.landTick {
+			running.committed = false
 			sendVarbit(p, busyVarbit, 0)
 			p.SetTeleporting(false)
 			if queue := p.MovementQueue(); queue != nil {
@@ -162,6 +208,7 @@ func startHomeTeleport(p *game.Player, destination game.Location, onArrival func
 		}
 		if tick == cast.landTick+1 {
 			p.PerformAnimation(resetAnimation, 0)
+			endHomeCast(p, running)
 			return
 		}
 		shared.later(1, step)

@@ -553,11 +553,27 @@ func (s *state) applyFood(player *game.Player, food *foodRow, event *FoodEatenEv
 	}
 	if healed > 0 && line != "" {
 		after = append(after, line)
+	} else if healed <= 0 && food.FullHealthMessage != "" {
+		// A food whose heal line carries its taste says the
+		// taste alone when it heals nothing.
+		after = append(after, food.FullHealthMessage)
 	}
 	if food.AfterMessage != "" {
 		after = append(after, food.AfterMessage)
 	}
 	return after
+}
+
+// isLastBite reports whether bite is the food's last.
+func isLastBite(food *foodRow, bite int) bool {
+	count := len(food.Bites)
+	if count == 0 {
+		count = food.BiteCount
+	}
+	if count == 0 {
+		count = 1
+	}
+	return bite+1 >= count
 }
 
 // eatMessage is the bite's eat line (Food.plugin.js:
@@ -629,27 +645,46 @@ func (s *state) eat(event *plugins.PluginItemActionEvent) {
 	meta := slotItem.Meta()
 	inventory.DeleteAtSlot(event.Slot, 1, false)
 	// What is left keeps the eaten item's meta: a preset
-	// pie leaves a preset half.
+	// pie leaves a preset half. A leavesInFreeSlot drink's
+	// vessel goes to the first free slot once the drink is
+	// gone, earlier than its own slot when one is free.
 	if next := s.leftover(food, bite); next >= 0 {
-		inventory.SetItem(event.Slot, game.NewItemWithMeta(next, 1, meta))
+		slot := event.Slot
+		if food.LeavesInFreeSlot && isLastBite(food, bite) {
+			for i := 0; i < event.Slot; i++ {
+				if item := inventory.Get(i); item.ID() < 0 || item.Amount() <= 0 {
+					slot = i
+					break
+				}
+			}
+		}
+		inventory.SetItem(slot, game.NewItemWithMeta(next, 1, meta))
 	}
 	inventory.RefreshItems()
 
 	hitpointsBefore := player.Skills().CurrentLevel(game.SkillHitpoints)
 	foodEvent := &FoodEatenEvent{Player: player, ItemID: event.ItemID, HitpointsBefore: hitpointsBefore, Meta: meta}
 	after := s.applyFood(player, food, foodEvent)
-	// A food with `say` sends its eat line as a spam
-	// message and is spoken overhead on the same tick.
+	// The eat line and the lines after it are spam
+	// messages, so the game filter hides them; a food
+	// marked messageType "game" (Araxyte venom sac, Bottle
+	// of wine) keeps them as game messages. A food with
+	// `say` is also spoken overhead on the same tick.
+	send := func(line string) { spam(player, line) }
+	if food.MessageType == "game" {
+		send = player.SendMessage
+	}
+	send(message)
 	if food.Say != "" {
-		spam(player, message)
 		player.ForceChat(food.Say)
-	} else {
-		player.SendMessage(message)
 	}
 	for _, line := range after {
-		player.SendMessage(line)
+		send(line)
 	}
-	countBite(player)
+	// The Halloween candies leave the eaten counter alone.
+	if food.CountsEaten == nil || *food.CountsEaten {
+		countBite(player)
+	}
 	foodEvent.Heal = player.Skills().CurrentLevel(game.SkillHitpoints) - hitpointsBefore
 	if food.Special != "anglerfish" && len(food.Outcomes) == 0 {
 		// Restores: what the food restores (the heal form's

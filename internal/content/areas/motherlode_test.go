@@ -165,8 +165,11 @@ func TestMotherlodeVeinMiningAndDepletion(t *testing.T) {
 	if gained := p.Skills().Experience(game.SkillMining) - xpBefore; gained != 60 {
 		t.Fatalf("mining XP gained = %d, want 60", gained)
 	}
-	if vein.depletesAt != c.now+38 {
-		t.Fatalf("depletesAt = %d, want %d (lower lifespan min)", vein.depletesAt, c.now+38)
+	// The first roll lands on Mining's fixed 2-tick delay, so
+	// the lifespan clock starts a tick earlier than the old
+	// pickaxe-paced first roll.
+	if vein.depletesAt != c.now+37 {
+		t.Fatalf("depletesAt = %d, want %d (lower lifespan min)", vein.depletesAt, c.now+37)
 	}
 	found := map[string]bool{}
 	for _, name := range *emitted {

@@ -77,6 +77,16 @@ type QuestItemEvent struct {
 	Allowed   *bool
 }
 
+// LootingBagOwnedEvent is the payload of
+// "looting-bag:owned" ({ player, owned } upstream): the
+// looting-bag content answers whether the player already
+// owns one. No Go listener answers yet, so the roller
+// also checks the backpack and banks directly.
+type LootingBagOwnedEvent struct {
+	Player *game.Player
+	Owned  bool
+}
+
 // KillChanceEvent is the payload of "npc-drops:chance"
 // (NpcDrops.plugin.js:693-697): the killer, the killed NPC
 // and its content id, the kill's source name (the NPC's

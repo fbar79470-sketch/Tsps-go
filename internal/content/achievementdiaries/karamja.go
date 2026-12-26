@@ -344,7 +344,7 @@ func (s *state) karamjaTaiBwoFavour(payload any) {
 func (s *state) karamjaFerriedArrived(payload any) {
 	player := payloadPlayer(payload)
 	route, _ := payloadString(payload, "Route")
-	if player != nil && route == "musa-point-port-sarim" {
+	if player != nil && (route == "musa-point-port-sarim" || route == "pandemonium-port-sarim") {
 		s.completeDiaryTask(player, karamjaDiary, "travel-to-port-sarim-via-the-dock-east-of-musa-p")
 	}
 }

@@ -606,6 +606,11 @@ func LoadFromCache(defs *cache.CacheDefinitions) (*Tables, error) {
 		if box, ok := areaBoxes[area.ID]; ok {
 			area.Boxes = box.Boxes
 		}
+		if area.ID == 6 {
+			// Taverley Dungeon's second box upstream; the
+			// generated table still transcribes the old JSON.
+			area.Boxes = append(append([][4]int{}, area.Boxes...), [4]int{1224, 1225, 1384, 1334})
+		}
 		t.Areas[area.Row] = area
 		t.AreaByID[area.ID] = area
 	}

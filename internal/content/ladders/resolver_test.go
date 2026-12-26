@@ -381,7 +381,7 @@ func TestFootprintTurned(t *testing.T) {
 }
 
 func TestDeclaredPairCount(t *testing.T) {
-	if n := DeclaredPairCount(); n != 7 {
-		t.Errorf("DeclaredPairCount() = %d, want 7", n)
+	if n := DeclaredPairCount(); n != 14 {
+		t.Errorf("DeclaredPairCount() = %d, want 14", n)
 	}
 }

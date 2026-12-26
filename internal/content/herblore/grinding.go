@@ -95,9 +95,29 @@ func (h *herblore) grindOne(player *game.Player, grind *GrindRow, requested, too
 		}
 	}
 	product := game.NewItem(grind.ProductID, made)
-	freesSlot := !stack || used == held
-	if inv.GetAddableAmount(product) < made &&
-		!(freesSlot && inv.GetAmount(grind.ProductID) == 0 && made <= maxItemAmount) {
+	// Room for the product once the ground items leave: each
+	// non-stacking item ground frees its slot, a stack frees
+	// one only when it is used up; a stacking product with no
+	// stack held can take a whole new stack in a freed slot
+	// (Grinding.Herblore.js: grindOne).
+	freedSlots := used
+	if stack {
+		freedSlots = 0
+		if used == held {
+			freedSlots = 1
+		}
+	}
+	var room int
+	if stackableOf(player, grind.ProductID) {
+		if inv.GetAmount(grind.ProductID) > 0 || freedSlots == 0 {
+			room = inv.GetAddableAmount(product)
+		} else {
+			room = maxItemAmount
+		}
+	} else {
+		room = inv.GetAddableAmount(product) + freedSlots
+	}
+	if room < made {
 		inv.Full()
 		return false
 	}

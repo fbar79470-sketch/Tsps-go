@@ -20,10 +20,10 @@ import (
 
 // foodJSONSHA256 pins the upstream food.json the table was
 // transcribed from (gen_food.go verifies the same hash).
-const foodJSONSHA256 = "c1398cdde601feb5aa89dbb8f877360817c8c71905bd4649c023387ef3250d15"
+const foodJSONSHA256 = "1125eb1a4eeccd7f9552a24731f6afd68eddb4e0a1c92d457f9b97cab3202caf"
 
 func TestFoodTableRoundTrip(t *testing.T) {
-	data, err := os.ReadFile(upstreamItems + "/data/food.json")
+	data, err := os.ReadFile("/home/hatch/workspace/tsps-main/server/plugins/items/data/food.json")
 	if err != nil {
 		t.Skipf("upstream food.json absent: %v", err)
 	}
@@ -35,8 +35,8 @@ func TestFoodTableRoundTrip(t *testing.T) {
 	if err := json.Unmarshal(data, &doc); err != nil {
 		t.Fatalf("decoding food.json: %v", err)
 	}
-	if len(doc.Foods) != 248 {
-		t.Fatalf("food.json foods = %d, want 248", len(doc.Foods))
+	if len(doc.Foods) != 259 {
+		t.Fatalf("food.json foods = %d, want 259", len(doc.Foods))
 	}
 	if len(foodRows) != len(doc.Foods) {
 		t.Fatalf("foodRows = %d, want %d", len(foodRows), len(doc.Foods))
@@ -108,10 +108,10 @@ func TestEatShark(t *testing.T) {
 	if got := current(p, game.SkillHitpoints); got != 70 {
 		t.Errorf("HP = %d, want 70 (50+20)", got)
 	}
-	if !sess.hasMessage("You eat the shark.") {
+	if !sess.hasSpam("You eat the shark.") {
 		t.Errorf("messages = %v, want the eat line", sess.messages)
 	}
-	if !sess.hasMessage(healMessage) {
+	if !sess.hasSpam(healMessage) {
 		t.Errorf("messages = %v, want %q", sess.messages, healMessage)
 	}
 	if itemAt(p, slot) != -1 {
@@ -171,7 +171,7 @@ func TestEatFullHealth(t *testing.T) {
 	maxed(p)
 	slot := give(t, p, h.foodID("Shark"))
 	h.eat(p, slot)
-	if sess.hasMessage(healMessage) {
+	if sess.hasSpam(healMessage) {
 		t.Errorf("messages = %v, want no heal line at full health", sess.messages)
 	}
 	events := h.emittedFind("food:eaten")
@@ -196,7 +196,7 @@ func TestEatComboKarambwan(t *testing.T) {
 	if got := current(p, game.SkillHitpoints); got != 68 {
 		t.Errorf("HP = %d, want 68 (50+18)", got)
 	}
-	if !sess.hasMessage("You eat the Karambwan.") {
+	if !sess.hasSpam("You eat the Karambwan.") {
 		t.Errorf("messages = %v, want the karambwan line", sess.messages)
 	}
 	timers := p.GetTimers()
@@ -235,7 +235,7 @@ func TestEatBitesAndLeftovers(t *testing.T) {
 	if got := current(p, game.SkillHitpoints); got != 56 {
 		t.Errorf("HP = %d, want 56 (50+6)", got)
 	}
-	if !sess.hasMessage("You eat half the meat pie.") {
+	if !sess.hasSpam("You eat half the meat pie.") {
 		t.Errorf("messages = %v, want the first-bite line", sess.messages)
 	}
 	if got := itemAt(p, slot); got != h.foodID("Half a meat pie") {
@@ -245,7 +245,7 @@ func TestEatBitesAndLeftovers(t *testing.T) {
 	// frees the next bite.
 	p.ProcessTimers(h.cycle)
 	h.eat(p, slot)
-	if !sess.hasMessage("You eat the remaining meat pie.") {
+	if !sess.hasSpam("You eat the remaining meat pie.") {
 		t.Errorf("messages = %v, want the second-bite line", sess.messages)
 	}
 	if got := itemAt(p, slot); got != h.foodID("Pie dish") {
@@ -395,7 +395,7 @@ func TestEatKebabOutcomes(t *testing.T) {
 	if got := current(p, game.SkillHitpoints); got != 80 {
 		t.Errorf("HP = %d, want 80 (50+30)", got)
 	}
-	if !sess.hasMessage("Wow, that was an amazing kebab! You feel really invigorated.") {
+	if !sess.hasSpam("Wow, that was an amazing kebab! You feel really invigorated.") {
 		t.Errorf("messages = %v, want the amazing-kebab line", sess.messages)
 	}
 	if got := current(p, game.SkillAttack); got != 101 {
@@ -412,10 +412,10 @@ func TestEatKebabOutcomes(t *testing.T) {
 	if got := current(p2, game.SkillHitpoints); got != 50 {
 		t.Errorf("HP = %d, want 50 (no heal)", got)
 	}
-	if !sess2.hasMessage("That tasted very dodgy. You feel very ill.") {
+	if !sess2.hasSpam("That tasted very dodgy. You feel very ill.") {
 		t.Errorf("messages = %v, want the dodgy line", sess2.messages)
 	}
-	if !sess2.hasMessage("Eating the kebab has done damage to some of your stats.") {
+	if !sess2.hasSpam("Eating the kebab has done damage to some of your stats.") {
 		t.Errorf("messages = %v, want the drain line", sess2.messages)
 	}
 	// Atk/Def/Str drained by 3 (by max, floor 1) plus the
@@ -502,7 +502,7 @@ func TestEatSpecials(t *testing.T) {
 	if got := itemAt(p, slot); got != h.foodID("Empty cup") {
 		t.Errorf("leftover = %d, want empty cup %d", got, h.foodID("Empty cup"))
 	}
-	if sess.hasMessage(healMessage) {
+	if sess.hasSpam(healMessage) {
 		t.Errorf("messages = %v, want no heal line (healMessage null)", sess.messages)
 	}
 

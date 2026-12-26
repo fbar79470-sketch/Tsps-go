@@ -120,7 +120,7 @@ func TestPluginMetadata(t *testing.T) {
 	if Plugin.Name != "Ladders" {
 		t.Errorf("Plugin.Name = %q, want %q", Plugin.Name, "Ladders")
 	}
-	want := "Climbing for ladders, staircases, trapdoors, ropes and similar scenery, moving the player a level up or down with the climb animation."
+	want := "Climbing for ladders, staircases, trapdoors, ropes and similar scenery, moving the player a level up or down: ladders with the climb animation, staircases walked with none."
 	if Plugin.Description != want {
 		t.Errorf("Plugin.Description = %q, want %q", Plugin.Description, want)
 	}

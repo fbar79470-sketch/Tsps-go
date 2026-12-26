@@ -447,6 +447,26 @@ func (s *state) leave(p *game.Player, l *lair) {
 	})
 }
 
+// checkCount is the gate's Check-Count (only Bryophyta's
+// gate has the option): the chests opened, sent twice in
+// the same tick — a game message and the mesbox's own
+// chat line — then the mesbox. The singular wording at 1
+// was not recorded upstream; the template is kept.
+func (s *state) checkCount(event *plugins.ObjectInteractionEvent) bool {
+	l := lairForGate(event.ObjectID)
+	if l == nil || l.checkCountMsg == "" {
+		return false
+	}
+	p := event.Player
+	text := strings.Replace(l.checkCountMsg, "{count}", fmt.Sprint(chestCount(p, l)), 1)
+	p.SendMessage(text)
+	if dm := p.GetDialogueManager(); dm != nil {
+		dm.StartDialogues(game.NewDialogueChainBuilder().
+			Add(game.NewStatementDialogue(0, text)))
+	}
+	return true
+}
+
 // gateObject is the Gate Open handler (in or out).
 func (s *state) gateObject(event *plugins.ObjectInteractionEvent) bool {
 	return s.openGate(event) || s.exitLair(event)
@@ -706,7 +726,7 @@ func (s *state) plugin() plugins.Plugin {
 			}
 			api.OnPlayerLogin(s.restore)
 			api.OnObjectInteractionNamed("Gate", map[string]plugins.ObjectInteractionHandler{
-				"Open": s.gateObject, "Quick-exit": s.quickExit})
+				"Open": s.gateObject, "Check-Count": s.checkCount, "Quick-exit": s.quickExit})
 			api.OnObjectInteractionNamed("Rock Pile", map[string]plugins.ObjectInteractionHandler{
 				"Clamber": s.exitLair, "Quick-exit": s.quickExit})
 			api.OnObjectInteractionNamed("Chest", map[string]plugins.ObjectInteractionHandler{

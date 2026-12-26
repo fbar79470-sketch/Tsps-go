@@ -481,6 +481,35 @@ func (s *state) priceCheckerClick(event *plugins.InterfaceActionClickEvent, depo
 	return true
 }
 
+// inLiveCombat is CombatFactory.inLiveCombat: the player's
+// target or attacker is registered with hitpoints left (a
+// dying NPC counts until it is removed).
+func inLiveCombat(p *game.Player) bool {
+	if p == nil {
+		return false
+	}
+	combat := p.GetCombat()
+	if combat == nil {
+		return false
+	}
+	for _, other := range []*game.Mobile{combat.Target(), combat.Attacker()} {
+		if other == nil || !other.IsRegistered() {
+			continue
+		}
+		if npc := other.AsNPC(); npc != nil {
+			if npc.Dying || npc.CurrentHitpoints() > 0 {
+				return true
+			}
+			continue
+		}
+		if op := other.AsPlayer(); op != nil && op.Skills() != nil &&
+			op.Skills().CurrentLevel(game.SkillHitpoints) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // PriceCheckerPlugin is the PriceChecker entry.
 var PriceCheckerPlugin = plugins.Plugin{
 	Name:        "PriceChecker",
@@ -498,6 +527,12 @@ var PriceCheckerPlugin = plugins.Plugin{
 				p := event.Player
 				switch event.ButtonID {
 				case priceCheckerOpenButton:
+					// Live refuses while fighting something alive
+					// and opens once the fight is over.
+					if inLiveCombat(p) {
+						p.SendMessage("You cannot open the price checker screen while in combat.")
+						return true
+					}
 					if p.Busy() {
 						if sender := senderOf(p); sender != nil {
 							sender.SendInterfaceRemoval()

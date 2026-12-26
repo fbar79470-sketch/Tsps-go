@@ -238,13 +238,23 @@ func (s *state) groundManager() *game.GroundItemManager {
 // dropForPlayer is ItemOnGroundManager.registerLocation(player,
 // item, loc): an owner-only stack at loc.
 func (s *state) dropForPlayer(p *game.Player, itemID int, loc game.Location) {
+	s.dropForPlayerDespawn(p, itemID, loc, 0)
+}
+
+// dropForPlayerDespawn is dropForPlayer with the stack's own
+// despawn delay in ticks (0 keeps the default).
+func (s *state) dropForPlayerDespawn(p *game.Player, itemID int, loc game.Location, despawnTicks int) {
 	manager := s.groundManager()
 	if manager == nil || p == nil {
 		return
 	}
-	manager.Register(game.NewItemOnGround(
+	item := game.NewItemOnGround(
 		game.GroundItemSeenByPlayer, p.Username, loc, itemID, 1,
-		nil, true, -1, false, nil))
+		nil, true, -1, false, nil)
+	if despawnTicks > 0 {
+		item.SetDespawnDelay(despawnTicks)
+	}
+	manager.Register(item)
 }
 
 func (s *state) npcsNear(center game.Location, radius int) []*game.NPC {

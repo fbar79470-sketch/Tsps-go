@@ -258,6 +258,11 @@ func (o *optString) UnmarshalJSON(raw []byte) error {
 	return nil
 }
 
+var (
+	countsEatenTrue  = true
+	countsEatenFalse = false
+)
+
 // foodRow is one food.json entry.
 type foodRow struct {
 	Name         string        `json:"name"`
@@ -276,8 +281,14 @@ type foodRow struct {
 	Messages     []string      `json:"messages"`
 	HealMessage  optString     `json:"healMessage"`
 	AfterMessage string        `json:"afterMessage"`
-	Say          string        `json:"say"`
-	Refuse       string        `json:"refuse"`
+	// MessageType "game" keeps eat/after lines as game
+	// messages; otherwise they are spam (filterable).
+	MessageType       string `json:"messageType"`
+	FullHealthMessage string `json:"fullHealthMessage"`
+	LeavesInFreeSlot  bool   `json:"leavesInFreeSlot"`
+	CountsEaten       *bool  `json:"countsEaten"`
+	Say               string `json:"say"`
+	Refuse            string `json:"refuse"`
 	foodEffect
 	PoisonImmunity int           `json:"poisonImmunity"`
 	PoisonDose     int           `json:"poisonDose"`

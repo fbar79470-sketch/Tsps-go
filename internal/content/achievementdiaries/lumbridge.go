@@ -14,9 +14,8 @@ import (
 // Varrock tea, Lumbridge pickpocket/zombie/cave bug/H.A.M.
 // arrival). Fail-closed as in TS: the fairy-ring listener is
 // wired but nothing produces fairy-rings:travelled yet; the
-// lava check copies TS's dead FIRE_ALTAR object id verbatim
-// (4091; the real altar is 34764, so the task cannot complete
-// — parity, named in the phase report). Ava, train, pylon,
+// lava check uses the real fire altar (34764) in its map.
+// Ava, train, pylon,
 // canoe and Tears have no TS listener here and stay unwired.
 const (
 	lumbridgeDiary = "lumbridge"
@@ -36,7 +35,7 @@ var lumbridgeAreas = map[string]area{
 	"lumbridge":          {3200, 3263, 3200, 3263, 0},
 	"alKharidFishing":    {3250, 3288, 3128, 3160, 0},
 	"alKharidMine":       {3284, 3312, 3275, 3330, 0},
-	"fireAltar":          {3295, 3320, 3240, 3268, 0},
+	"fireAltar":          {2560, 2623, 4800, 4863, 0}, // the altar map itself, not the ruins
 	"alKharidPalace":     {3275, 3312, 3158, 3195, 0},
 	"lumbridgeKitchen":   {3204, 3222, 3208, 3225, 0},
 	"cowPen":             {3234, 3272, 3244, 3285, 0},
@@ -115,8 +114,8 @@ func (s *state) lumbridgeRunecrafted(payload any) {
 		}
 	}
 	objectID, _ := payloadInt(payload, "ObjectID")
-	// FIRE_ALTAR 4091 is TS's dead check, copied verbatim.
-	if runeID == 4699 && objectID == 4091 && inside(player.Location(), lumbridgeAreas["fireAltar"]) {
+	// The real fire altar loc (34764) inside its own map.
+	if runeID == 4699 && objectID == 34764 && inside(player.Location(), lumbridgeAreas["fireAltar"]) {
 		s.completeLumbridge(player, "craft-some-lava-runes-at-the-fire-altar-in-al-kh")
 	}
 	if runeID == 564 && amount >= 56 { // cosmic rune

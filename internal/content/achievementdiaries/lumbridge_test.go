@@ -157,11 +157,18 @@ func TestLumbridgeFailClosed(t *testing.T) {
 	s := testState(t)
 	wireEmit(s)
 	p := lumbridgePlayer(game.Location{X: 3222, Y: 3218, Z: 0})
-	// Lava at the real altar id: TS's dead 4091 check means no task.
+	// Lava at the real altar id but outside its map: no task;
+	// at the altar (2584,4837) it completes.
 	s.lumbridgeRunecrafted(map[string]any{"player": p, "runeId": 4699, "rolls": 1,
 		"amountPerEssence": 1, "runeAmount": 1, "objectId": 34764, "essenceIds": []int{7936}})
 	if s.hasTask(p, "lumbridge", "craft-some-lava-runes-at-the-fire-altar-in-al-kh") {
-		t.Fatal("lava task completed at real altar (TS dead check not copied)")
+		t.Fatal("lava task completed outside the fire altar map")
+	}
+	altar := lumbridgePlayer(game.Location{X: 2584, Y: 4837, Z: 0})
+	s.lumbridgeRunecrafted(map[string]any{"player": altar, "runeId": 4699, "rolls": 1,
+		"amountPerEssence": 1, "runeAmount": 1, "objectId": 34764, "essenceIds": []int{7936}})
+	if !s.hasTask(altar, "lumbridge", "craft-some-lava-runes-at-the-fire-altar-in-al-kh") {
+		t.Fatal("lava task not completed at the fire altar")
 	}
 	// Wrong area: anchovies in Lumbridge.
 	s.lumbridgeFished(map[string]any{"player": p, "itemId": 321})

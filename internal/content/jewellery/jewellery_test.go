@@ -30,18 +30,18 @@ func (f *fakeSession) IsChatboxInterface(groupID int) bool {
 }
 func (f *fakeSession) WithChatboxOwner(_ any, present func()) { present() }
 
-func (f *fakeSession) SendPacket([]byte)                        {}
-func (f *fakeSession) SendVarbit(id, v int)                     { f.varbits[id] = v }
-func (f *fakeSession) GetVarbit(id int) int                     { return f.varbits[id] }
-func (f *fakeSession) SendRunEnergy(int, bool, int, int)        {}
-func (f *fakeSession) SendDestination(int, int)                 {}
-func (f *fakeSession) SendVarp(int, int)                        {}
-func (f *fakeSession) FlushTick(int64) error                    { return nil }
-func (f *fakeSession) Close(int, string)                        {}
-func (f *fakeSession) IsOpen() bool                             { return true }
-func (f *fakeSession) SendGameMessage(m string)                 { f.messages = append(f.messages, m) }
-func (f *fakeSession) SendTypedGameMessage(int, string, string) {}
-func (f *fakeSession) SendSoundEffect(int, int, int, int)       {}
+func (f *fakeSession) SendPacket([]byte)                       {}
+func (f *fakeSession) SendVarbit(id, v int)                    { f.varbits[id] = v }
+func (f *fakeSession) GetVarbit(id int) int                    { return f.varbits[id] }
+func (f *fakeSession) SendRunEnergy(int, bool, int, int)       {}
+func (f *fakeSession) SendDestination(int, int)                {}
+func (f *fakeSession) SendVarp(int, int)                       {}
+func (f *fakeSession) FlushTick(int64) error                   { return nil }
+func (f *fakeSession) Close(int, string)                       {}
+func (f *fakeSession) IsOpen() bool                            { return true }
+func (f *fakeSession) SendGameMessage(m string)                { f.messages = append(f.messages, m) }
+func (f *fakeSession) SendTypedGameMessage(_ int, m, _ string) { f.messages = append(f.messages, m) }
+func (f *fakeSession) SendSoundEffect(int, int, int, int)      {}
 func (f *fakeSession) has(substr string) bool {
 	for _, m := range f.messages {
 		if strings.Contains(m, substr) {
@@ -246,25 +246,23 @@ func TestBurningConfirmAndSlayerCheck(t *testing.T) {
 	if p.Location() != loc(3200, 3200, 0) || !p.Inventory().Contains(21166) {
 		t.Fatal("declined burning teleport moved or spent")
 	}
-	// Slayer ring Check sub-op.
+	// Slayer ring: Rub's submenu rows are actions (Contact
+	// Master first), Teleport's are destinations; a bare
+	// Teleport offers the destination list.
 	p.Inventory().Adds(11866, 1)
 	ev := &plugins.PluginItemActionEvent{
 		Player: p, InterfaceID: 3214, ItemID: 11866, SubOpID: 1, Option: "Rub",
 	}
 	if !h.hub.EmitItemAction(ev) {
-		t.Fatal("check not claimed")
+		t.Fatal("rub action row not claimed")
 	}
-	if !s.has("Your Slayer ring has 8 charges left.") {
-		t.Fatalf("messages = %v", s.messages)
+	if s.has("Your Slayer ring has 8 charges left.") {
+		t.Fatalf("Rub row 1 read as Check: %v", s.messages)
 	}
-	found := false
-	for _, e := range h.events {
-		if e == "slayer:check" {
-			found = true
-		}
-	}
-	if !found {
-		t.Fatal("slayer:check not emitted")
+	h.action(p, 11866, "Teleport")
+	_, options, ok = h.registry.GetPending(p)
+	if !ok || len(options) == 0 || options[0] != "Slayer Tower" {
+		t.Fatalf("teleport list ok=%v options=%v", ok, options)
 	}
 }
 
@@ -340,7 +338,7 @@ func TestRechargeFountainsAndTotem(t *testing.T) {
 	if !p.Inventory().Contains(11105) {
 		t.Fatal("skills not recharged to 4 at totem")
 	}
-	if !s.has("The totem pole recharges your jewellery.") {
+	if !s.has("You touch the jewellery against the totem pole...") {
 		t.Fatalf("messages = %v", s.messages)
 	}
 	found := false

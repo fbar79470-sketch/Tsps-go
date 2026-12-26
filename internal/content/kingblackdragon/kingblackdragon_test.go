@@ -305,36 +305,70 @@ func TestFinishedSelection(t *testing.T) {
 	}
 }
 
-// TestLadderAndLever: ladder emits echo-boss:entry then
-// ladders:climbDown to the lair with the diary task on
-// arrival; a handled echo entry suppresses the climb.
+// TestLadderAndLever: the Lava Maze ladder climbs down
+// to the spider room (no echo ask, no diary), the spider
+// room's ladder climbs back up, its lever asks
+// echo-boss:entry then teleports into the lair with the
+// pull/landed lines and the diary task on arrival, and
+// the lair lever teleports back beside the entrance
+// lever. A handled echo entry suppresses the teleport.
 func TestLadderAndLever(t *testing.T) {
-	p, _ := testPlayer("climber", game.Location{X: 3017, Y: 3849})
+	p, sess := testPlayer("climber", game.Location{X: 3017, Y: 3849})
 	var events []string
-	var climb *ladders.ClimbEvent
+	var climbs []*ladders.ClimbEvent
+	var teleports []game.Location
 	s := testState()
 	s.emit = func(name string, payload any) {
 		events = append(events, name)
 		if ev, ok := payload.(*ladders.ClimbEvent); ok {
-			climb = ev
+			climbs = append(climbs, ev)
 		}
 	}
-	if !s.climbDownToLair(&plugins.ObjectInteractionEvent{Player: p, ObjectID: ladderDownObjectID}) {
-		t.Fatal("ladder click not handled")
+	s.teleportFn = func(player *game.Player, destination game.Location, onArrival func()) {
+		teleports = append(teleports, destination)
+		if onArrival != nil {
+			onArrival()
+		}
 	}
-	if len(events) != 2 || events[0] != "echo-boss:entry" || events[1] != "ladders:climbDown" {
-		t.Fatalf("events = %v", events)
+	if !s.climbDownToSpiderRoom(&plugins.ObjectInteractionEvent{Player: p, ObjectID: ladderDownObjectID}) {
+		t.Fatal("ladder-down click not handled")
 	}
-	if climb == nil || climb.Destination == nil || *climb.Destination != lairLocation {
-		t.Fatalf("climb destination = %+v, want %v", climb, lairLocation)
+	if !s.climbUpToLavaMaze(&plugins.ObjectInteractionEvent{Player: p, ObjectID: ladderUpObjectID}) {
+		t.Fatal("ladder-up click not handled")
 	}
-	climb.OnArrival()
-	if len(events) != 3 || events[2] != "diary:task" {
-		t.Fatalf("events after arrival = %v", events)
+	if len(events) != 2 || events[0] != "ladders:climbDown" || events[1] != "ladders:climbUp" {
+		t.Fatalf("ladder events = %v", events)
+	}
+	if len(climbs) != 2 || *climbs[0].Destination != spiderRoomLadderLanding ||
+		*climbs[1].Destination != lavaMazeLadderLanding {
+		t.Fatalf("climb destinations = %+v", climbs)
 	}
 
-	// Handled echo entry: no climb.
-	events = nil
+	if !s.pullEntranceLever(&plugins.ObjectInteractionEvent{Player: p, ObjectID: entranceLeverObjectID}) {
+		t.Fatal("entrance lever click not handled")
+	}
+	if len(events) != 4 || events[2] != "echo-boss:entry" || events[3] != "diary:task" {
+		t.Fatalf("entrance lever events = %v", events)
+	}
+	if len(teleports) != 1 || teleports[0] != lairLocation {
+		t.Fatalf("teleports = %v, want the lair", teleports)
+	}
+	if len(sess.typed) != 2 || sess.typed[0] != pullMessage || sess.typed[1] != intoLairMessage {
+		t.Fatalf("lever lines = %v", sess.typed)
+	}
+
+	if !s.pullLairLever(&plugins.ObjectInteractionEvent{Player: p, ObjectID: lairLeverObjectID}) {
+		t.Fatal("lair lever click not handled")
+	}
+	if len(teleports) != 2 || teleports[1] != spiderRoomLeverLanding {
+		t.Fatalf("teleports = %v, want back beside the entrance lever", teleports)
+	}
+	if len(sess.typed) != 3 || sess.typed[2] != pullMessage {
+		t.Fatalf("lair lever lines = %v, want the pull line only", sess.typed)
+	}
+
+	// Handled echo entry: no teleport.
+	events, teleports = nil, nil
 	s.emit = func(name string, payload any) {
 		events = append(events, name)
 		if entry, ok := payload.(*EchoEntryEvent); ok {
@@ -344,9 +378,9 @@ func TestLadderAndLever(t *testing.T) {
 			entry.Handled = true
 		}
 	}
-	s.climbDownToLair(&plugins.ObjectInteractionEvent{Player: p, ObjectID: ladderDownObjectID})
-	if len(events) != 1 {
-		t.Errorf("handled entry events = %v, want echo only", events)
+	s.pullEntranceLever(&plugins.ObjectInteractionEvent{Player: p, ObjectID: entranceLeverObjectID})
+	if len(events) != 1 || len(teleports) != 0 {
+		t.Errorf("handled entry events = %v teleports = %v, want echo only", events, teleports)
 	}
 }
 

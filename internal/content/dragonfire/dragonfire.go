@@ -270,13 +270,45 @@ func writeState(player *game.Player, st *state) {
 	})
 }
 
-// NormalizeState is normalizeState: the current protection
-// state, or nil. Every reader expires a finished state
-// here, and the expiry notice goes with it, so a dragon
-// attack on the expiry tick still tells the player exactly
-// once. With no live state, a running fire timer rebuilds
-// one from the persisted tier (a plain antifire when no
-// tier was saved).
+// peekState is upstream readState: the current protection
+// state read without side effects. A finished state reads
+// as nil but is left for the player's tick (NormalizeState
+// via Process) to clear with its expiry notice, so a dragon
+// attack or a death handler on the expiry tick sends
+// nothing and the player is still told exactly once. With
+// no state, a running fire timer reads as the persisted
+// tier (a plain antifire when no tier was saved), without
+// rebuilding the state here.
+func peekState(player *game.Player) *state {
+	if player == nil {
+		return nil
+	}
+	if st := readState(player); st != nil {
+		if st.endsAt > 0 && now() >= st.endsAt {
+			return nil
+		}
+		return st
+	}
+	timer := player.GetCombat().FireImmunityTimer()
+	if timer == nil || timer.Finished() || timer.SecondsRemaining() <= 0 {
+		return nil
+	}
+	st := &state{tier: TierAntifire, label: "antifire potion"}
+	if saved, ok := player.GetAttribute(AttrTier).(map[string]any); ok {
+		if tier, ok := attrInt(saved["tier"]); ok {
+			st.tier = int(tier)
+		}
+		if label, ok := saved["label"].(string); ok && label != "" {
+			st.label = label
+		}
+	}
+	return st
+}
+
+// NormalizeState is normalizeState, the player's tick: it
+// expires a finished state with its notice, or rebuilds
+// the state from a running fire timer (a relog), and
+// returns what is left. Readers use peekState instead.
 func NormalizeState(player *game.Player) *state {
 	if player == nil {
 		return nil
@@ -403,7 +435,7 @@ func Tier(player *game.Player) int {
 // antifire potion the player has active, ignoring anything
 // else that protects them.
 func PotionTier(player *game.Player) int {
-	if st := NormalizeState(player); st != nil {
+	if st := peekState(player); st != nil {
 		return st.tier
 	}
 	return TierNone

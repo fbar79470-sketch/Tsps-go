@@ -383,19 +383,19 @@ func TestStructuresGateAndRepair(t *testing.T) {
 	}
 	gate.damage = 1
 	m.players[p].activity = 50
-	if !m.handleObject(p, gate.object, 3) || !sess.has("You need a hammer") {
+	if !m.handleObject(p, gate.object, 3) || !sess.has("You'll need a hammer to make any repairs!") {
 		t.Fatalf("repair hammer gate: %v", sess.messages)
 	}
 	p.Inventory().Adds(hammerItem, 1)
-	if !m.handleObject(p, gate.object, 3) || !sess.has("You need some logs") {
+	if !m.handleObject(p, gate.object, 3) || !sess.has("You'll need some logs to make any repairs!") {
 		t.Fatalf("repair logs gate: %v", sess.messages)
 	}
 	p.Inventory().Adds(logsItem, 1)
 	if !m.handleObject(p, gate.object, 3) || gate.damage != 0 {
 		t.Fatal("repair failed")
 	}
-	if m.players[p].activity != 60 {
-		t.Fatalf("repair activity = %d, want 60", m.players[p].activity)
+	if m.players[p].activity != 58 {
+		t.Fatalf("repair activity = %d, want 58 (+8)", m.players[p].activity)
 	}
 }
 

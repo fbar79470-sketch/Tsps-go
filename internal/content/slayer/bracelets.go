@@ -49,9 +49,19 @@ const (
 // the player claimed a Combat Achievement tier's rewards.
 // No Go producer exists yet; unanswered stays unclaimed.
 type CombatAchievementsTierEvent struct {
-	Player  *game.Player
-	Tier    string
-	Claimed bool
+	Player              *game.Player
+	Tier                string
+	Claimed             bool
+	CurrentThresholdMet bool
+}
+
+// combatAchievementClaimed reports whether the player claimed
+// a tier's Combat Achievement rewards and still holds its
+// points (Tasks.Slayer.js: combatAchievementClaimed).
+func (s *shared) combatAchievementClaimed(p *game.Player, tier string) bool {
+	req := &CombatAchievementsTierEvent{Player: p, Tier: tier}
+	s.ask("combat-achievements:tier", req)
+	return req.Claimed && req.CurrentThresholdMet
 }
 
 // braceletCharges returns the player's shared charges for a
@@ -132,9 +142,7 @@ func (s *shared) spendBraceletCharge(p *game.Player, attribute string, isBracele
 	if remaining > 0 {
 		return fmt.Sprintf("It has %d charge%s left.", remaining, pluralSuffix(remaining))
 	}
-	reward := &CombatAchievementsTierEvent{Player: p, Tier: "Elite"}
-	s.ask("combat-achievements:tier", reward)
-	if reward.Claimed && s.float() < braceletRegenerationChance {
+	if s.combatAchievementClaimed(p, "Elite") && s.float() < braceletRegenerationChance {
 		return "It then regenerates itself to full charge!"
 	}
 	if p.Equipment() != nil {

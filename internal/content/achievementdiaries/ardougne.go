@@ -457,7 +457,7 @@ func (s *state) ardougneTeleportArrival(payload any) {
 				"cast-the-ardougne-teleport-spell")
 		}
 	case "watchtower teleport":
-		if at.Z == 2 && ardougneNear(at, 2549, 3112, 2) &&
+		if at.Z == 2 && ardougneNear(at, 2933, 4712, 2) &&
 			s.ardougneQuest(player, "watchtower", false) {
 			s.completeDiaryTask(player, ardougneDiary,
 				"teleport-to-the-watchtower")
@@ -513,10 +513,10 @@ func (s *state) ardougneYanilleGrapple(payload any) {
 	crossings := []struct{ object, start, landing game.Location }{
 		{game.Location{X: 2556, Y: 3074, Z: 0},
 			game.Location{X: 2556, Y: 3075, Z: 0},
-			game.Location{X: 2556, Y: 3074, Z: 1}},
+			game.Location{X: 2556, Y: 3073, Z: 1}},
 		{game.Location{X: 2556, Y: 3073, Z: 0},
 			game.Location{X: 2556, Y: 3072, Z: 0},
-			game.Location{X: 2556, Y: 3073, Z: 1}},
+			game.Location{X: 2556, Y: 3074, Z: 1}},
 	}
 	for _, crossing := range crossings {
 		if at == crossing.object && start == crossing.start &&

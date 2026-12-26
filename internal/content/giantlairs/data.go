@@ -34,6 +34,7 @@ type lair struct {
 	chestStir, attacking string
 	needKey, spill       string
 	countMsg             string
+	checkCountMsg        string // gate Check-Count; empty = no such option
 	table                *npcdrops.Table
 }
 
@@ -151,17 +152,18 @@ var lairs = []*lair{
 		chestClosed: 56378, chestOpen: 56379,
 		chestTile: loc(3229, 9934), chestType: 10, chestFace: 1,
 		loot: loc(3228, 9934), countVarp: 1733, attackOnEntry: true,
-		warning:     "<col=7f0000>Warning!</col> You're about to enter an instanced area. Anything left on the ground when you leave will be lost. Would you like to continue?",
-		enter:       prompt{"Are you sure you wish to open it?", "Yes, let's go!", "I don't think I'm quite ready yet."},
-		leave:       prompt{"Are you sure you want to leave Bryophyta's Lair?", "Exit the lair.", "Stay."},
-		locked:      "It's locked!",
-		unlockedMsg: "Your key fits the gate, causing it to swing open.",
-		chestStir:   "You hear the leaves stir...",
-		attacking:   "You can't loot the chest whilst Bryophyta is still attacking you!",
-		needKey:     "You need a Mossy key to open this chest.",
-		spill:       "The loot spills out as you open the chest.",
-		countMsg:    "Your Bryophyta chests opened count is: <col=ff0000>{count}</col>.",
-		table:       bryophytaTable,
+		warning:       "<col=7f0000>Warning!</col> You're about to enter an instanced area. Anything left on the ground when you leave will be lost. Would you like to continue?",
+		enter:         prompt{"Are you sure you wish to open it?", "Yes, let's go!", "I don't think I'm quite ready yet."},
+		leave:         prompt{"Are you sure you want to leave Bryophyta's Lair?", "Exit the lair.", "Stay."},
+		locked:        "It's locked!",
+		unlockedMsg:   "Your key fits the gate, causing it to swing open.",
+		chestStir:     "You hear the leaves stir...",
+		attacking:     "You can't loot the chest whilst Bryophyta is still attacking you!",
+		needKey:       "You need a Mossy key to open this chest.",
+		spill:         "The loot spills out as you open the chest.",
+		countMsg:      "Your Bryophyta chests opened count is: <col=ff0000>{count}</col>.",
+		checkCountMsg: "You have opened Bryophyta's chest a total of {count} times.",
+		table:         bryophytaTable,
 	},
 }
 

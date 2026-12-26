@@ -130,7 +130,7 @@ func TestPluginIdentity(t *testing.T) {
 	if Plugin.Name != "SeekingArrows" {
 		t.Errorf("Name = %q, want SeekingArrows", Plugin.Name)
 	}
-	want := "Makes successful bow hits with seeking dragon arrows deal at least three damage."
+	want := "Makes successful bow hits with seeking arrows deal at least three damage."
 	if Plugin.Description != want {
 		t.Errorf("Description = %q, want %q", Plugin.Description, want)
 	}

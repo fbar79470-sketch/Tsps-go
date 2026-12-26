@@ -20,6 +20,7 @@ type doorData struct {
 	id       int
 	tile     game.Location
 	outside  game.Location
+	landing  game.Location // altar Teleport landing, one tile beyond outside
 	inside   game.Location
 	openID   int
 	openType int
@@ -142,7 +143,7 @@ var factions = []*faction{
 		protectionNames: []string{"Ancient mace", "Bandos godsword", "Bandos crozier", "Book of War", "Bandos kiteshield", "Bandos d'hide shield", "Bandos full helm", "Bandos coif", "Bandos mitre", "Bandos halo", "Bandos cloak", "Bandos chestplate", "Bandos platebody", "Bandos d'hide body", "Bandos robe top", "Bandos tassets", "Bandos platelegs", "Bandos chaps", "Bandos plateskirt", "Bandos robe legs", "Bandos bracers", "Bandos d'hide boots", "Bandos boots", "Guardian boots", "Echo boots", "War blessing", "Bandos stole"},
 		protectionIDs:   nil,
 		essenceVarbit:   3975, killsVarp: 1504,
-		door:     doorData{id: 26503, tile: game.Location{X: 2863, Y: 5354, Z: 2}, outside: game.Location{X: 2862, Y: 5354, Z: 2}, inside: game.Location{X: 2864, Y: 5354, Z: 2}, openID: 26506, openType: 10, openFace: 0, wallID: 26507, wallType: 0, wallFace: 1},
+		door:     doorData{id: 26503, tile: game.Location{X: 2863, Y: 5354, Z: 2}, outside: game.Location{X: 2862, Y: 5354, Z: 2}, landing: game.Location{X: 2861, Y: 5354, Z: 2}, inside: game.Location{X: 2864, Y: 5354, Z: 2}, openID: 26506, openType: 10, openFace: 0, wallID: 26507, wallType: 0, wallFace: 1},
 		altar:    26366,
 		room:     box{minX: 2864, maxX: 2877, minY: 5351, maxY: 5373, z: 2},
 		instance: instanceData{chunkX: 352, chunkY: 663, width: 13, height: 9},
@@ -153,7 +154,7 @@ var factions = []*faction{
 		protectionNames: []string{"Armadyl godsword", "Armadyl crossbow", "Armadyl crozier", "Craw's bow", "Webweaver bow", "Book of Law", "Armadyl kiteshield", "Armadyl d'hide shield", "Armadyl helmet", "Armadyl coif", "Armadyl full helm", "Armadyl mitre", "Armadyl halo", "Armadyl cloak", "Armadyl chestplate", "Armadyl platebody", "Armadyl d'hide body", "Armadyl robe top", "Armadyl chainskirt", "Armadyl platelegs", "Armadyl chaps", "Armadyl plateskirt", "Armadyl robe legs", "Armadyl bracers", "Armadyl d'hide boots", "Honourable blessing", "Armadyl pendant", "Armadyl stole"},
 		protectionIDs:   nil,
 		essenceVarbit:   3973, killsVarp: 1503,
-		door:     doorData{id: 26502, tile: game.Location{X: 2839, Y: 5295, Z: 2}, outside: game.Location{X: 2839, Y: 5294, Z: 2}, inside: game.Location{X: 2839, Y: 5296, Z: 2}, openID: 26506, openType: 10, openFace: 3, wallID: 26507, wallType: 0, wallFace: 0},
+		door:     doorData{id: 26502, tile: game.Location{X: 2839, Y: 5295, Z: 2}, outside: game.Location{X: 2839, Y: 5294, Z: 2}, landing: game.Location{X: 2839, Y: 5293, Z: 2}, inside: game.Location{X: 2839, Y: 5296, Z: 2}, openID: 26506, openType: 10, openFace: 3, wallID: 26507, wallType: 0, wallFace: 0},
 		altar:    26365,
 		room:     box{minX: 2821, maxX: 2843, minY: 5296, maxY: 5309, z: 2},
 		instance: instanceData{chunkX: 348, chunkY: 658, width: 13, height: 9},
@@ -164,7 +165,7 @@ var factions = []*faction{
 		protectionNames: []string{"Saradomin godsword", "Saradomin sword", "Staff of Light", "Saradomin's blessed sword", "Saradomin staff", "Saradomin crozier", "Saradomin mjolnir", "Hallowed hammer", "Holy Scythe of Vitur", "Holy ghrazi rapier", "Holy sanguinesti staff", "Sunspear", "Holy book", "Saradomin kiteshield", "Saradomin d'hide shield", "Hallowed focus", "Rondache", "Saradomin coif", "Saradomin mitre", "Saradomin full helm", "Saradomin halo", "Saradomin max hood", "Imbued Saradomin max hood", "Justiciar faceguard", "Saradomin cape", "Saradomin cloak", "Saradomin max cape", "Imbued Saradomin cape", "Imbued Saradomin max cape", "Saradomin robe top", "Saradomin d'hide body", "Monk's robe top", "Saradomin platebody", "Justiciar chestguard", "Saradomin robe legs", "Saradomin chaps", "Monk's robe", "Saradomin platelegs", "Saradomin plateskirt", "Justiciar legguards", "Holy wraps", "Saradomin bracers", "Saradomin d'hide boots", "Holy sandals", "Holy moleys", "Devout boots", "Holy blessing", "Hallowed grapple", "Holy symbol", "Saradomin stole", "Hallowed symbol", "Hallowed ring", "Ring of endurance"},
 		protectionIDs:   []int{23332, 8488, 8738},
 		essenceVarbit:   3972, killsVarp: 1505,
-		door:     doorData{id: 26504, tile: game.Location{X: 2908, Y: 5265, Z: 0}, outside: game.Location{X: 2909, Y: 5265, Z: 0}, inside: game.Location{X: 2907, Y: 5265, Z: 0}, openID: 26506, openType: 10, openFace: 2, wallID: 26507, wallType: 0, wallFace: 3},
+		door:     doorData{id: 26504, tile: game.Location{X: 2908, Y: 5265, Z: 0}, outside: game.Location{X: 2909, Y: 5265, Z: 0}, landing: game.Location{X: 2910, Y: 5265, Z: 0}, inside: game.Location{X: 2907, Y: 5265, Z: 0}, openID: 26506, openType: 10, openFace: 2, wallID: 26507, wallType: 0, wallFace: 3},
 		altar:    26364,
 		room:     box{minX: 2885, maxX: 2907, minY: 5256, maxY: 5277, z: 0},
 		instance: instanceData{chunkX: 356, chunkY: 655, width: 13, height: 9},
@@ -175,7 +176,7 @@ var factions = []*faction{
 		protectionNames: []string{"Zamorak godsword", "Zamorakian spear", "Zamorakian hasta", "Zamorak staff", "Zamorak crozier", "Zamorak mjolnir", "Staff of the Dead", "Staff of Light", "Staff of Balance", "Toxic Staff of the Dead", "Dragon hunter lance", "Thammaron's sceptre (a)", "Thammaron's sceptre", "Accursed sceptre (a)", "Accursed sceptre", "Viggora's chainmace", "Ursine chainmace", "Inquisitor's mace", "Unholy book", "Zamorak kiteshield", "Zamorak d'hide shield", "Zamorak coif", "Zamorak mitre", "Elder chaos hood", "Zamorak full helm", "Zamorak halo", "Zamorak max hood", "Imbued Zamorak max hood", "Inquisitor's great helm", "Oathplate helm", "Dagon'hai hat", "Elite black full helm", "Dark squall hood", "Zamorak cape", "Zamorak cloak", "Zamorak max cape", "Imbued Zamorak cape", "Imbued Zamorak max cape", "Zamorak robe top", "Zamorak monk top", "Elder chaos top", "Zamorak d'hide body", "Zamorak platebody", "Inquisitor's hauberk", "Oathplate chest", "Dagon'hai robe top", "Elite black platebody", "Dark squall robe top", "Zamorak robe legs", "Zamorak monk bottom", "Elder chaos robe", "Zamorak chaps", "Zamorak platelegs", "Zamorak plateskirt", "Inquisitor's plateskirt", "Oathplate legs", "Dagon'hai robe bottom", "Elite black platelegs", "Dark squall robe bottom", "Zamorak bracers", "Zamorak d'hide boots", "Unholy blessing", "Unholy symbol", "Zamorak stole"},
 		protectionIDs:   []int{23334, 8494, 8744},
 		essenceVarbit:   3976, killsVarp: 1506,
-		door:     doorData{id: 26505, tile: game.Location{X: 2925, Y: 5332, Z: 2}, outside: game.Location{X: 2925, Y: 5333, Z: 2}, inside: game.Location{X: 2925, Y: 5331, Z: 2}, openID: 26506, openType: 10, openFace: 1, wallID: 26507, wallType: 0, wallFace: 2},
+		door:     doorData{id: 26505, tile: game.Location{X: 2925, Y: 5332, Z: 2}, outside: game.Location{X: 2925, Y: 5333, Z: 2}, landing: game.Location{X: 2925, Y: 5334, Z: 2}, inside: game.Location{X: 2925, Y: 5331, Z: 2}, openID: 26506, openType: 10, openFace: 1, wallID: 26507, wallType: 0, wallFace: 2},
 		altar:    26363,
 		room:     box{minX: 2916, maxX: 2941, minY: 5317, maxY: 5331, z: 2},
 		instance: instanceData{chunkX: 360, chunkY: 661, width: 13, height: 9},

@@ -338,7 +338,24 @@ func (s *state) chamberNpcDied(event *plugins.NpcDeathEvent) {
 	})
 }
 
-// prayAltar is the altar's first click.
+// The altars' recorded lines (Common.ALTAR_TEXTS): the
+// recharge and in-combat lines are spam, the cooldown
+// line a game message. One cooldown for every altar.
+const (
+	altarRechargedText  = "You recharge your Prayer."
+	altarInCombatText   = "You cannot pray at the altar while in combat."
+	altarTeleportedText = "You are teleported to a place of relative safety."
+	// The altar Teleport's cast, land and done ticks.
+	altarTeleportLandTick = 5
+	altarTeleportDoneTick = 6
+	altarTeleportAnim     = 714 // human_castteleport
+	altarTeleportGraphic  = 111 // teleport_casting, height 92
+	altarTeleportSound    = 200
+)
+
+// prayAltar is the altar's first click: Prayer restored,
+// plus one point per item of the god worn. Refused in
+// combat or while the shared cooldown runs.
 func (s *state) prayAltar(event *plugins.ObjectInteractionEvent) bool {
 	player := event.Player
 	f := factionForAltar(event.ObjectID)
@@ -346,7 +363,7 @@ func (s *state) prayAltar(event *plugins.ObjectInteractionEvent) bool {
 		return false
 	}
 	if game.InCombat(&player.Mobile) {
-		player.SendMessage("You need to be out of combat to use this altar.")
+		player.SendTypedMessage(spamChatType, altarInCombatText, "")
 		return true
 	}
 	now := s.nowMs()
@@ -354,9 +371,9 @@ func (s *state) prayAltar(event *plugins.ObjectInteractionEvent) bool {
 	if remaining := altarCooldownMs - (now - last); last > 0 && remaining > 0 {
 		minutes := (remaining + 59999) / 60000
 		if minutes == 1 {
-			player.SendMessage("You need to wait 1 more minute before you can use this altar again.")
+			player.SendMessage("The gods blessed you recently. They will ignore your prayers for another minute.")
 		} else {
-			player.SendMessage(fmt.Sprintf("You need to wait %d more minutes before you can use this altar again.", minutes))
+			player.SendMessage(fmt.Sprintf("The gods blessed you recently. They will ignore your prayers for another %d minutes.", minutes))
 		}
 		return true
 	}
@@ -369,28 +386,72 @@ func (s *state) prayAltar(event *plugins.ObjectInteractionEvent) bool {
 	}
 	game.ResetPrayerDrain(player)
 	player.SetAttribute(altarAttribute, now)
-	player.SendMessage("You recharge your Prayer points.")
+	player.SendTypedMessage(spamChatType, altarRechargedText, "")
 	return true
 }
 
-// teleportAltar is the altar's second click: out, even in
-// combat.
+// teleportAltar is the altar's second click: out past the
+// chamber's door (one tile beyond its outer tile), even
+// in combat, a private chamber ended behind them, on the
+// recorded ticks — cast animation/graphic/sound now, the
+// landing at tick 5, the message at tick 6. The fade
+// overlay/minimap steps have no seam here and are not
+// sent (named deviation). A second click mid-cast
+// changes nothing.
 func (s *state) teleportAltar(event *plugins.ObjectInteractionEvent) bool {
 	player := event.Player
 	f := factionForAltar(event.ObjectID)
 	if f == nil {
 		return false
 	}
+	if s.altarTeleporting == nil {
+		s.altarTeleporting = map[*game.Player]bool{}
+	}
+	if s.altarTeleporting[player] {
+		return true
+	}
+	s.altarTeleporting[player] = true
 	if queue := player.MovementQueue(); queue != nil {
 		queue.Reset(true)
+		queue.SetBlockMovement(true)
 	}
+	player.SetTeleporting(true)
 	if combat := player.GetCombat(); combat != nil {
 		combat.Reset()
 	}
-	if inst := s.instances[player]; inst != nil && !inst.ended {
-		inst.end(false)
+	player.PerformAnimation(altarTeleportAnim, 0)
+	player.PerformGraphic(altarTeleportGraphic, 92, 0)
+	areaSound(&player.Mobile, altarTeleportSound)
+	landing := f.door.landing
+	alive := func() bool {
+		return player.IsRegistered() && skillLevel(player, game.SkillHitpoints) > 0
 	}
-	game.MovePlayerTo(player, f.door.outside)
+	landed := false
+	s.later(player, altarTeleportLandTick, func() {
+		if !alive() {
+			return
+		}
+		if inst := s.instances[player]; inst != nil && !inst.ended {
+			inst.end(false)
+		}
+		game.MovePlayerTo(player, landing)
+		landed = true
+		player.PerformAnimation(game.ResetAnimationID, 0)
+	})
+	s.later(player, altarTeleportDoneTick, func() {
+		delete(s.altarTeleporting, player)
+		player.SetTeleporting(false)
+		// A player who died mid-cast stays locked by the
+		// death; the respawn unblocks them.
+		if skillLevel(player, game.SkillHitpoints) > 0 {
+			if queue := player.MovementQueue(); queue != nil {
+				queue.SetBlockMovement(false)
+			}
+		}
+		if landed && player.IsRegistered() {
+			player.SendMessage(altarTeleportedText)
+		}
+	})
 	return true
 }
 

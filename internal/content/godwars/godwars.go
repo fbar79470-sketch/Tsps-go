@@ -66,6 +66,9 @@ type state struct {
 	// lastBoulderMove is the wilderness boulder's per-player
 	// last-move cycle (one move a tick).
 	lastBoulderMove map[*game.Player]int64
+	// altarTeleporting is players between an altar
+	// Teleport's cast and its end (one at a time).
+	altarTeleporting map[*game.Player]bool
 }
 
 func newState() *state {
@@ -73,11 +76,12 @@ func newState() *state {
 		randInt: func(min, max int) int {
 			return min + rand.IntN(max-min+1)
 		},
-		nowMs:           func() int64 { return time.Now().UnixMilli() },
-		occupants:       map[string]map[*game.Player]bool{},
-		instances:       map[*game.Player]*chamberInstance{},
-		chamberNPCs:     map[*game.NPC]*chamberMark{},
-		lastBoulderMove: map[*game.Player]int64{},
+		nowMs:            func() int64 { return time.Now().UnixMilli() },
+		occupants:        map[string]map[*game.Player]bool{},
+		instances:        map[*game.Player]*chamberInstance{},
+		chamberNPCs:      map[*game.NPC]*chamberMark{},
+		lastBoulderMove:  map[*game.Player]int64{},
+		altarTeleporting: map[*game.Player]bool{},
 	}
 }
 

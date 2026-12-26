@@ -238,7 +238,7 @@ func (s *shared) placeBase(p *game.Player, k *kind, centre game.Location) {
 	s.addPart(c)
 	runOff(p, sw)
 	s.startFiringTask(c)
-	s.later(setupTicks[1], func() { s.nextPart(c) })
+	s.scheduleNextPart(c)
 }
 
 // addPart adds the next part from the owner's inventory
@@ -273,7 +273,7 @@ func (s *shared) nextPart(c *cannon) {
 	}
 	s.addPart(c)
 	if c.stage < 4 {
-		s.later(setupTicks[c.stage], func() { s.nextPart(c) })
+		s.scheduleNextPart(c)
 		return
 	}
 	// "dwarf-cannon:set-up" { player }: the last part
@@ -282,4 +282,43 @@ func (s *shared) nextPart(c *cannon) {
 		s.emit("dwarf-cannon:set-up", map[string]any{"player": p})
 	}
 	s.later(1, func() { s.loadFromInventory(c, s.capacity(p)) })
+}
+
+// scheduleNextPart brings the next part SETUP_TICKS[stage]
+// ticks from now, unless one is already on its way.
+func (s *shared) scheduleNextPart(c *cannon) {
+	if c.partPending {
+		return
+	}
+	c.partPending = true
+	s.later(setupTicks[c.stage], func() {
+		c.partPending = false
+		s.nextPart(c)
+	})
+}
+
+// resumeAction: a part used on the owner's unfinished cannon
+// (base, stand or barrels standing after the setup stopped)
+// carries the setup on: the next part comes
+// SETUP_TICKS[stage] ticks after the use, then the rest as in
+// a whole setup. Any part of that cannon's kind does; uses
+// while a part is already on its way change nothing. A part
+// of the other kind falls through.
+func (s *shared) resumeAction(event *plugins.ItemOnObjectEvent) bool {
+	if event == nil || event.Player == nil {
+		return false
+	}
+	c := s.cannonOf(event.Player)
+	if c == nil {
+		return false
+	}
+	// The clicked loc must be this cannon's own unfinished loc.
+	if event.Object == nil || event.Object.Location() != c.sw {
+		return false
+	}
+	if c.stage >= 4 || kindOfPart(event.ItemID) != c.kind {
+		return false
+	}
+	s.scheduleNextPart(c)
+	return true
 }

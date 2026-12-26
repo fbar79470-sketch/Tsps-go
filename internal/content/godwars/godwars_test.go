@@ -385,7 +385,7 @@ func TestAltar(t *testing.T) {
 	}
 	now += 60_000
 	s.prayAltar(event)
-	if !sess.hasMessage("wait 9 more minutes") {
+	if !sess.hasMessage("ignore your prayers for another 9 minutes") {
 		t.Fatalf("cooldown: %v", sess.messages)
 	}
 	now += 9 * 60_000
@@ -393,9 +393,21 @@ func TestAltar(t *testing.T) {
 	if !sess.hasMessage("recharge your Prayer") {
 		t.Fatal("cooldown over")
 	}
+	// Teleport: lands one tile beyond the door's outer
+	// tile at tick 5, message at tick 6; a second click
+	// mid-cast changes nothing.
+	p.SetRegistered(true)
 	s.teleportAltar(event)
-	if p.Location() != bandos.door.outside {
-		t.Fatalf("teleport out %v", p.Location())
+	s.teleportAltar(event)
+	for i := 0; i < altarTeleportLandTick; i++ {
+		s.tasks.Process(int64(i + 1))
+	}
+	if p.Location() != bandos.door.landing {
+		t.Fatalf("teleport landing %v, want %v", p.Location(), bandos.door.landing)
+	}
+	s.tasks.Process(altarTeleportDoneTick)
+	if !sess.hasMessage("place of relative safety") {
+		t.Fatalf("teleport message: %v", sess.messages)
 	}
 }
 

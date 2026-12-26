@@ -37,7 +37,10 @@ const (
 var countWords = []string{"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"}
 
 type destination struct {
-	label         string
+	label string
+	// menu is the Rub menu's text where the game words it
+	// differently from the label (ring of dueling).
+	menu          string
 	aliases       []string
 	tile          game.Location
 	tileKind      string // "", "corporeal", "farming", "respawn"
@@ -73,7 +76,13 @@ type piece struct {
 	confirmWilderness bool
 	teleportOptions   []string // default ["Rub"]
 	subOps            []string
-	destinations      []destination
+	// actionRows are a Rub submenu's action rows (slayer
+	// ring: Contact Master, Partner, Open Log); its Teleport
+	// submenu rows are the destinations.
+	actionRows []string
+	// nowhereMenu is the Rub menu's nowhere row text.
+	nowhereMenu  string
+	destinations []destination
 	// nextOverride maps a charged id to the id one charge leaves
 	// (ring of wealth variants whose next id is not charges-1's).
 	nextOverride map[int]int
@@ -139,11 +148,12 @@ var pieces = []*piece{
 		rubMessage:        "You rub the ring...",
 		emptyMessage:      "Your ring hasn't got any charges left.",
 		lastChargeMessage: "Your ring of dueling crumbles to dust.",
+		nowhereMenu:       "Nowhere.",
 		destinations: []destination{
-			{label: "Emir's Arena", aliases: []string{"Duel Arena", "PvP Arena"}, tile: loc(3315, 3235, 0)},
-			{label: "Castle Wars", tile: loc(2440, 3090, 0)},
-			{label: "Ferox Enclave", tile: loc(3151, 3636, 0)},
-			{label: "Fortis Colosseum", tile: loc(1793, 3107, 0), colosseumRank: "Hero",
+			{label: "Emir's Arena", menu: "Emir's Arena.", aliases: []string{"Duel Arena", "PvP Arena"}, tile: loc(3315, 3235, 0)},
+			{label: "Castle Wars", menu: "Castle Wars Arena.", tile: loc(2440, 3090, 0)},
+			{label: "Ferox Enclave", menu: "Ferox Enclave.", tile: loc(3151, 3636, 0)},
+			{label: "Fortis Colosseum", menu: "Fortis Colosseum.", tile: loc(1793, 3107, 0), colosseumRank: "Hero",
 				lockedMessage: "This destination is unlocked by reaching <col=ff0000>Hero</col> status in the Fortis<br>Colosseum."},
 		},
 	},
@@ -229,14 +239,17 @@ var pieces = []*piece{
 		rubMessage:        "You rub the ring...",
 		emptyMessage:      "Your ring hasn't got any charges left.",
 		lastChargeMessage: "Your Slayer ring has worn out.",
-		teleportOptions:   []string{"Rub", "Teleport"},
-		subOps:            []string{"check", "teleport", "master", "partner", "log"},
+		// Rub's submenu rows are actions; Teleport's are the
+		// destinations. A bare Teleport click offers the list.
+		teleportOptions: []string{"Teleport"},
+		actionRows:      []string{"master", "partner", "log"},
 		destinations: []destination{
 			{label: "Slayer Tower", tile: loc(3429, 3538, 0), questKey: "priest_in_peril"},
-			{label: "Fremennik Slayer Dungeon", tile: loc(2807, 10002, 0)},
+			{label: "Fremennik Slayer Dungeon", aliases: []string{"Fremennik Dungeon"}, tile: loc(2807, 10002, 0)},
 			{label: "Tarn's Lair", tile: loc(3185, 4601, 0), questKey: "haunted_mine"},
-			{label: "Stronghold Slayer Cave", tile: loc(2431, 3424, 0)},
+			{label: "Stronghold Slayer Cave", aliases: []string{"Stronghold"}, tile: loc(2431, 3424, 0)},
 			{label: "Dark Beasts", tile: loc(2027, 4637, 0), questKey: "mournings_end_part_ii"},
+			{label: "Wyrmscraig Cavern", tile: loc(2581, 8633, 0), questKey: "fallen_from_grace"},
 		},
 	},
 	{
@@ -600,6 +613,10 @@ func (s *shared) confirmAndTeleport(player *game.Player, itemID int, dest *desti
 // promptDestinations shows the destination list, paging with
 // "More..." when it does not fit five options.
 func (s *shared) promptDestinations(player *game.Player, itemID int, dests []destination, includeNowhere bool) {
+	s.promptDestinationsFor(player, itemID, nil, dests, includeNowhere)
+}
+
+func (s *shared) promptDestinationsFor(player *game.Player, itemID int, piece *piece, dests []destination, includeNowhere bool) {
 	if s.api == nil {
 		return
 	}
@@ -610,19 +627,27 @@ func (s *shared) promptDestinations(player *game.Player, itemID int, dests []des
 	var options []option
 	for i := range dests {
 		dest := &dests[i]
-		options = append(options, option{dest.label, func() {
+		label := dest.label
+		if dest.menu != "" {
+			label = dest.menu
+		}
+		options = append(options, option{label, func() {
 			s.confirmAndTeleport(player, itemID, dest)
 		}})
 	}
 	if includeNowhere {
-		options = append(options, option{"Nowhere", func() {}})
+		nowhere := "Nowhere"
+		if piece != nil && piece.nowhereMenu != "" {
+			nowhere = piece.nowhereMenu
+		}
+		options = append(options, option{nowhere, func() {}})
 	}
 	page := options
 	if len(options) > promptPageSize {
 		rest := dests[promptPageSize-1:]
 		page = append(append([]option{}, options[:promptPageSize-1]...),
 			option{"More...", func() {
-				s.promptDestinations(player, itemID, rest, includeNowhere)
+				s.promptDestinationsFor(player, itemID, piece, rest, includeNowhere)
 			}})
 	}
 	pairs := make([]any, 0, len(page)*2)
@@ -651,7 +676,7 @@ func (s *shared) rub(player *game.Player, itemID int) {
 		s.confirmAndTeleport(player, itemID, &dests[0])
 		return
 	}
-	s.promptDestinations(player, itemID, dests, len(dests) < promptPageSize)
+	s.promptDestinationsFor(player, itemID, e.piece, dests, len(dests) < promptPageSize)
 }
 
 func normalise(text string) string {
@@ -765,6 +790,13 @@ func (s *shared) handleAction(event *plugins.PluginItemActionEvent) {
 		return
 	}
 
+	if event.SubOpID > 0 && len(p.actionRows) > 0 && normalise(event.Option) == "rub" {
+		if event.SubOpID-1 < len(p.actionRows) {
+			event.Handled = true
+			s.subOp(player, itemID, e, p.actionRows[event.SubOpID-1])
+		}
+		return
+	}
 	if event.SubOpID > 0 && len(p.subOps) > 0 {
 		if event.SubOpID-1 < len(p.subOps) {
 			event.Handled = true

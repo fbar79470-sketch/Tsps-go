@@ -196,7 +196,9 @@ type cannon struct {
 	gone      bool
 	object    *game.GameObject
 	setupTime int64
-	sent      map[string]int
+	// partPending: a next-part task is already on its way.
+	partPending bool
+	sent        map[string]int
 }
 
 func (c *cannon) balls() int { return c.steel + c.granite }
@@ -285,6 +287,12 @@ var Plugin = plugins.Plugin{
 // (Setup, Ammo, Decay, Nulodion, Ornament, firing XP).
 func (s *shared) register(api *plugins.Api) {
 	// Setup
+	for _, part := range []string{"Cannon base", "Cannon stand", "Cannon barrels", "Cannon furnace"} {
+		for _, loc := range []string{"Cannon base", "Cannon stand", "Cannon barrels"} {
+			api.OnItemOnObjectNamed(part, loc, s.resumeAction, nil)
+			api.OnItemOnObjectNamed(part+" (or)", loc, s.resumeAction, nil)
+		}
+	}
 	api.OnItemActionNamed("Cannon base",
 		map[string]plugins.ItemActionHandler{"Set-up": s.setUpAction}, nil)
 	api.OnItemActionNamed("Cannon base (or)",

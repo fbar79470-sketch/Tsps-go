@@ -298,3 +298,29 @@ func TestTablesShape(t *testing.T) {
 		}
 	}
 }
+
+// TestGateCheckCount: Bryophyta's gate Check-Count sends
+// the chest total; Obor's gate has no such option.
+func TestGateCheckCount(t *testing.T) {
+	s, _ := testState()
+	p, fs := testPlayer("a", loc(3174, 9900))
+	p.SetAttribute(chestsAttr("bryophyta"), 3)
+	ev := &plugins.ObjectInteractionEvent{Player: p, ObjectID: 32534, Location: loc(3175, 9900)}
+	if !s.checkCount(ev) {
+		t.Fatal("check-count not claimed")
+	}
+	want := "You have opened Bryophyta's chest a total of 3 times."
+	found := false
+	for _, m := range fs.messages {
+		if m == want {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("messages = %v, want %q", fs.messages, want)
+	}
+	obor := &plugins.ObjectInteractionEvent{Player: p, ObjectID: 29486, Location: loc(3095, 9833)}
+	if s.checkCount(obor) {
+		t.Fatal("Obor gate claimed check-count")
+	}
+}

@@ -200,16 +200,36 @@ func (s *shared) findTarget(c *cannon, direction int) *game.NPC {
 	return nearest
 }
 
+// poweredStaffCharged reports whether method is a powered
+// staff with a charge to cast with: one with no charges
+// casts nothing, so it counts as any other staff (Melee).
+func poweredStaffCharged(method game.CombatMethod, owner *game.Player) bool {
+	ps, ok := method.(interface{ PoweredStaff() bool })
+	if !ok || !ps.PoweredStaff() {
+		return false
+	}
+	if charged, ok := method.(interface {
+		PoweredStaffCharged(*game.Player) bool
+	}); ok && !charged.PoweredStaffCharged(owner) {
+		return false
+	}
+	return true
+}
+
 // accuracyStyle picks the style the owner's accuracy
 // rolls as (Wiki): a ranged weapon rolls Ranged; a
-// powered staff rolls whichever of Ranged and Melee is
-// higher; anything else Melee. Defence is Ranged
-// "heavy" either way.
+// charged powered staff rolls whichever of Ranged and
+// Melee is higher; anything else Melee. Defence is
+// Ranged "heavy" either way.
 func accuracyStyle(method game.CombatMethod, rangedRoll, meleeRoll int) game.CombatType {
+	return accuracyStyleFor(method, nil, rangedRoll, meleeRoll)
+}
+
+func accuracyStyleFor(method game.CombatMethod, owner *game.Player, rangedRoll, meleeRoll int) game.CombatType {
 	if method != nil && method.Type() == game.CombatTypeRanged {
 		return game.CombatTypeRanged
 	}
-	if ps, ok := method.(interface{ PoweredStaff() bool }); ok && ps.PoweredStaff() {
+	if poweredStaffCharged(method, owner) {
 		if rangedRoll > meleeRoll {
 			return game.CombatTypeRanged
 		}
@@ -223,12 +243,12 @@ func (s *shared) accurate(owner *game.Player, npc *game.NPC) bool {
 	style := game.CombatTypeMelee
 	if method != nil && method.Type() == game.CombatTypeRanged {
 		style = game.CombatTypeRanged
-	} else if ps, ok := method.(interface{ PoweredStaff() bool }); ok && ps.PoweredStaff() {
+	} else if poweredStaffCharged(method, owner) {
 		ranged := game.SpecialRollsMobiles(&owner.Mobile, &npc.Mobile,
 			game.CombatTypeRanged, game.CombatTypeRanged, "heavy")
 		melee := game.SpecialRollsMobiles(&owner.Mobile, &npc.Mobile,
 			game.CombatTypeMelee, game.CombatTypeRanged, "heavy")
-		style = accuracyStyle(method, ranged.Attack, melee.Attack)
+		style = accuracyStyleFor(method, owner, ranged.Attack, melee.Attack)
 	}
 	if s.rollAccuracy != nil {
 		return s.rollAccuracy(owner, npc, style)

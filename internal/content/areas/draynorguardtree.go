@@ -23,7 +23,14 @@ const (
 	guardRobberyLine  = "Someone smashed the wall when they were robbing the bank."
 )
 
-var guardBowlTile = game.Location{X: 3084, Y: 3245, Z: 0}
+// guardBowlTiles are the recorded tiles the empty bowl lands
+// on beside the tree, one at random; it is owner-only and
+// despawns after 75 ticks, never turning public.
+var guardBowlTiles = []game.Location{
+	{X: 3084, Y: 3245, Z: 0}, {X: 3083, Y: 3244, Z: 0}, {X: 3083, Y: 3246, Z: 0},
+}
+
+const guardBowlDespawnTicks = 75
 
 var guardChopLines = []string{
 	"Ooooch!",
@@ -154,7 +161,11 @@ func (s *state) guardDropBowl(p *game.Player) {
 		return
 	}
 	p.SendMessage("The guard drops the empty bowl out of the tree!")
-	s.dropForPlayer(p, s.resolveIDs().bowl, guardBowlTile)
+	tile := guardBowlTiles[0]
+	if s.rand != nil {
+		tile = guardBowlTiles[int(s.rand()*float64(len(guardBowlTiles)))%len(guardBowlTiles)]
+	}
+	s.dropForPlayerDespawn(p, s.resolveIDs().bowl, tile, guardBowlDespawnTicks)
 	game.SendSound(p, game.SoundDropItem)
 }
 

@@ -289,6 +289,11 @@ func (s *state) crawlThroughCrack(event *plugins.ObjectInteractionEvent) bool {
 	}
 	agility.HoldAgilityCrossing(player, s.cycle()+crackClose)
 	alive := func() bool { return player.IsRegistered() }
+	// Dead mid-crawl: the death task owns the animation and
+	// the movement block until the respawn.
+	living := func() bool {
+		return alive() && skillLevel(player, game.SkillHitpoints) > 0
+	}
 	s.later(player, crackFade, func() {
 		if !alive() || sender == nil {
 			return
@@ -304,18 +309,18 @@ func (s *state) crawlThroughCrack(event *plugins.ObjectInteractionEvent) bool {
 		})
 	})
 	s.later(player, crackCrawl, func() {
-		if alive() {
+		if living() {
 			player.PerformAnimation(crawlAnim, 0)
 		}
 	})
 	s.later(player, crackMove, func() {
-		if !alive() {
+		if !living() {
 			return
 		}
 		if queue := player.MovementQueue(); queue != nil {
 			queue.SetBlockMovement(false)
 		}
-		if skillLevel(player, game.SkillHitpoints) <= 0 || !besideCrack(player, route) {
+		if !besideCrack(player, route) {
 			return
 		}
 		game.MovePlayerTo(player, route.to)

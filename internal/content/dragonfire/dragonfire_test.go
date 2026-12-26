@@ -276,9 +276,21 @@ func TestProtectionLifecycle(t *testing.T) {
 	if got := sess.countMessage("<col=7f007f>Your antifire potion is about to expire.</col>"); got != 1 {
 		t.Errorf("warnings = %d, want 1", got)
 	}
-	// Expiry clears with its line.
+	// A read on the expiry tick (a dragon attack) sees no
+	// protection but sends nothing and clears nothing; the
+	// player's tick then expires it with its line, once.
 	*nowMs += 18000
+	if got := PotionTier(p); got != TierNone {
+		t.Errorf("PotionTier at expiry = %d, want %d", got, TierNone)
+	}
+	if sess.hasMessage("<col=7f007f>Your antifire potion has expired.</col>") {
+		t.Error("expiry read sent the expiry line")
+	}
 	Process(p)
+	Process(p)
+	if got := sess.countMessage("<col=7f007f>Your antifire potion has expired.</col>"); got != 1 {
+		t.Errorf("expiry lines = %d, want 1", got)
+	}
 	if !sess.hasMessage("<col=7f007f>Your antifire potion has expired.</col>") {
 		t.Errorf("messages = %v, want the expiry line", sess.messages)
 	}
@@ -301,8 +313,12 @@ func TestProtectionLifecycle(t *testing.T) {
 	SetProtection(p3, TierSuperAntifire, 180, "super antifire potion")
 	p3.SetAttribute(AttrState, nil)
 	if got := PotionTier(p3); got != TierSuperAntifire {
-		t.Errorf("rebuilt PotionTier = %d, want %d", got, TierSuperAntifire)
+		t.Errorf("peeked PotionTier = %d, want %d", got, TierSuperAntifire)
 	}
+	if readState(p3) != nil {
+		t.Error("peek rebuilt the state; only the tick may")
+	}
+	Process(p3)
 	st := readState(p3)
 	if st == nil || st.label != "super antifire potion" {
 		t.Errorf("rebuilt state = %+v, want the saved label", st)
