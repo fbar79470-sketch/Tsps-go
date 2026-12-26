@@ -513,6 +513,7 @@ func buildServer(opts Options) (*Server, error) {
 	installPestControlWiring(hub, world, adapter.itemDefinitions)
 	// PlayerBots seams (see playerbotswiring.go).
 	installPlayerBotsWiring(hub, world, adapter.itemDefinitions, defs, logger)
+	installCastleWarsBotItemDefinitions(adapter.itemDefinitions)
 	adapter.plugins = hub
 	adapter.varbitDefs = defs
 	adapter.store = store

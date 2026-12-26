@@ -21,6 +21,18 @@ func SetFoodChecker(fn func(p *game.Player, itemID int) bool) {
 	shared.isFood = fn
 }
 
+// SetBotSeams installs the Castle Wars bot seams
+// (coordinator wiring, the playerbots precedent): spawn
+// creates a sessionless IsBot player at loc, despawn
+// removes one from the world, players lists the world.
+// A nil spawn is fail-closed: no bots seed or populate.
+func SetBotSeams(spawn func(username string, loc game.Location) *game.Player,
+	despawn func(p *game.Player), players func() []*game.Player) {
+	shared.botSpawn = spawn
+	shared.botDespawn = despawn
+	shared.botPlayers = players
+}
+
 func (s *state) plugin() plugins.Plugin {
 	return plugins.Plugin{
 		Name:        "CastleWars",
@@ -69,5 +81,8 @@ func (s *state) register(api *plugins.Api) {
 	}
 	if s.registerSupplies != nil {
 		s.registerSupplies(api)
+	}
+	if s.registerBots != nil {
+		s.registerBots(api)
 	}
 }

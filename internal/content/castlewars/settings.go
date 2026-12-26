@@ -245,11 +245,14 @@ func (s *state) joinPractice(ctx settingsContext) {
 		return
 	}
 	s.prepareWaitingForm(ctx.player, ctx.portalGod)
-	if s.joinWaitingRoom(ctx.player, ctx.requestedTeam) {
+	if s.joinWaitingRoomSeed(ctx.player, ctx.requestedTeam, false) {
 		sup := s.sup()
 		sup.mu.Lock()
 		sup.practice = true
 		sup.mu.Unlock()
+		// Bots fill both teams around the human (slice 3);
+		// a nil spawn seam leaves the practice player-only.
+		s.populateBots(s.teamOf(ctx.player), settings)
 	}
 }
 

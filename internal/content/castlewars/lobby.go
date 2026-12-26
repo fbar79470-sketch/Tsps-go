@@ -62,6 +62,13 @@ func refuseEntry(p *game.Player, reason string) {
 // balance) and moves them into that team's waiting room.
 // Returns false when refused/full/already running.
 func (s *state) joinWaitingRoom(p *game.Player, requested team) bool {
+	return s.joinWaitingRoomSeed(p, requested, true)
+}
+
+// joinWaitingRoomSeed is joinWaitingRoom; seed=false is the
+// practice join, which populates its own bots instead of
+// the dev seed.
+func (s *state) joinWaitingRoomSeed(p *game.Player, requested team, seed bool) bool {
 	if p == nil {
 		return false
 	}
@@ -94,6 +101,9 @@ func (s *state) joinWaitingRoom(p *game.Player, requested team) bool {
 	// smartMove, so this teleports (the godwars precedent).
 	game.MovePlayerTo(p, teams[chosen].waitingRoom)
 	s.enterArea(p, s.waitingAreas[chosen])
+	if seed {
+		s.maybeSeedBots(p, chosen)
+	}
 	return true
 }
 
@@ -102,6 +112,7 @@ func (s *state) joinWaitingRoom(p *game.Player, requested team) bool {
 func (s *state) leaveWaitingRoom(p *game.Player) {
 	s.cleanupPlayer(p, true)
 	s.triggerCountdownCheck()
+	s.releaseBotsIfNoHumans()
 }
 
 // triggerCountdownCheck asks worker B to begin/cancel the start
@@ -465,4 +476,5 @@ func (s *state) playerGone(p *game.Player) {
 	} else {
 		s.triggerCountdownCheck()
 	}
+	s.releaseBotsIfNoHumans()
 }

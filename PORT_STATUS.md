@@ -11903,3 +11903,33 @@ catapult digit models no sender, barricades don't block
 movement/projectiles, shove/ammo-permission emitters
 absent, practice bots slice 3, none live/phone-verified
 (server down).
+
+Phase 151 (2026-12-25, `PHASE151_PLAN.md`) — Castle Wars
+bots slice 3 (Tyler queued): 10 roles (attacker/flag/
+guard/doorman/side-doorman/archer/mage/catapult +
+practice scorer/defender) with upstream selector
+priorities, transcribed route tables + runner (walk/
+climb/barrier/stones/door, stuck timeout), flag cycle/
+escort/guard return/doorman close+relock/battlements/
+catapult cluster fire/bandage stock+heal, practice
+tools driven. Seeding: seedBots dev config (3 bots),
+Lanthus practice Join populates role mix 12/6/5/1/1/2/2/1
+per teamSize/opponent settings (CWBotS/Z names), 15s
+bot countdown, waiting-room gear/wander, no-humans
+release, endcw owner command. Loadout: transcribed
+role gear + tier stat bands, exact practice sets;
+upstream generated PvP preset parity absent (named
+gap). Wiring: SetBotSeams spawn/despawn/players +
+item definitions threaded. Data transcribed, no
+verbatim imports. Content 329/685 unchanged, quests
+120/193 (stopped). Phase 137 partial untouched.
+Build/vet/gofmt + CGO-free arm64 clean; race clean
+castlewars. Full suite as actually ran (Phase 137
+partial tests present): 110 packages ok, 7,200
+top-level + 1,538 subtests pass, 1 known flake
+TestDisconnectSavesMovedPosition re-verified targeted
+x3 (~/workspace/phase151-tests.log). Gaps: preset
+parity, flag back folds into out, supply stocking
+direct in respawn, canEngage LOS fails open unwired,
+roster admin deploy unported, none live/phone-verified
+(server down).

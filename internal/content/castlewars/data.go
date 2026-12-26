@@ -419,6 +419,17 @@ type state struct {
 	// supplies holds the slice 2 supplies/meta units'
 	// mutable state (supplies_data.go).
 	supplies *suppliesState
+
+	// Slice 3 bots (bots.go): live bot states by player, the
+	// dev-seed username serial, and the spawn/despawn/players
+	// seams (SetBotSeams; nil spawn is fail-closed, no bots).
+	bots       map[*game.Player]*botState
+	botSerial  int
+	botSpawn   func(username string, loc game.Location) *game.Player
+	botDespawn func(p *game.Player)
+	botPlayers func() []*game.Player
+
+	registerBots func(api *plugins.Api) // slice 3 A: bot hooks/command
 }
 
 func newState() *state {
@@ -428,6 +439,7 @@ func newState() *state {
 		startedAt:     map[*game.Player]int64{},
 		transitioning: map[*game.Player]bool{},
 		supplies:      newSuppliesState(),
+		bots:          map[*game.Player]*botState{},
 	}
 	s.resetTeamVars()
 	return s

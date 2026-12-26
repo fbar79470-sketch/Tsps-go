@@ -393,6 +393,27 @@ func installPluginWorldSeams(hub *plugins.Hub, world *game.World) {
 	upstreamdelta.SetBatch8BOnlinePlayers(func() []*game.Player {
 		return world.Players().All()
 	})
+	// Castle Wars bots (Phase 151 slice 3): sessionless IsBot
+	// factory, despawn and world player list, the
+	// playerbotswiring precedent. Bots spawn only for the
+	// seedBots dev config or a Lanthus practice join.
+	castlewars.SetBotSeams(func(username string, loc game.Location) *game.Player {
+		bot := game.NewPlayer(username, loc)
+		bot.IsBot = true
+		bot.DisplayName = username
+		if castleWarsBotItemDefs != nil {
+			bot.SetItemDefinitions(castleWarsBotItemDefs)
+		}
+		if hub != nil {
+			bot.EmitCustomEvent = hub.EmitCustomEvent
+		}
+		world.QueueAddPlayer(bot)
+		return bot
+	}, func(p *game.Player) {
+		if p != nil && p.IsRegistered() {
+			world.QueueRemovePlayer(p.GetIndex())
+		}
+	}, world.Players().All)
 	hub.SetCycleSource(world.ProcessCycle)
 	hub.SetActiveRegionSnapshotSource(world.ActiveRegionSnapshot)
 	world.Hooks.OnActiveRegionsUpdated = func(snapshot game.ActiveRegionSnapshot) {
@@ -405,4 +426,13 @@ func installPluginWorldSeams(hub *plugins.Hub, world *game.World) {
 		_ = cycle // See above: the event carries no cycle.
 		hub.EmitPlayerProcess(&plugins.PlayerProcessEvent{Player: p})
 	}
+}
+
+// castleWarsBotItemDefs is threaded in by server.go once the
+// adapter's item definition source exists (installPluginWorldSeams
+// runs before it); the spawn closure above reads it per bot.
+var castleWarsBotItemDefs game.ItemDefinitionSource
+
+func installCastleWarsBotItemDefinitions(itemDefs game.ItemDefinitionSource) {
+	castleWarsBotItemDefs = itemDefs
 }

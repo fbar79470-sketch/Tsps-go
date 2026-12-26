@@ -148,12 +148,18 @@ func (s *state) isPlaying(p *game.Player) bool {
 // it on waiting-room join/leave; the tick also drives it.
 func (s *state) countdownCheck() {
 	counts := s.queueCounts()
+	botsQueued := s.queuedBots()
 	s.mu.Lock()
 	changed := false
 	switch {
 	case s.phase == phaseIdle && counts[teamSaradomin] > 0 && counts[teamZamorak] > 0:
 		s.phase = phaseCountdown
+		// Bots queued: the short bot countdown (Game
+		// beginStartCountdown).
 		s.ticksLeft = startCountdownTicks
+		if botsQueued {
+			s.ticksLeft = botStartCountdownSeconds * 5 / 3
+		}
 		changed = true
 	case s.phase == phaseCountdown && (counts[teamSaradomin] == 0 || counts[teamZamorak] == 0):
 		s.phase = phaseIdle
@@ -184,6 +190,21 @@ func (s *state) startMatch() {
 	for p, t := range s.waiting {
 		entries = append(entries, entry{p, t})
 		counts[t]++
+	}
+	// A bot that missed the waiting room would squat the
+	// lobby for the whole match; bring it in (Game startGame).
+	for p, st := range s.bots {
+		if st == nil || st.team == teamNone {
+			continue
+		}
+		if _, queued := s.waiting[p]; queued {
+			continue
+		}
+		if s.inGame[p] != nil {
+			continue
+		}
+		entries = append(entries, entry{p, st.team})
+		counts[st.team]++
 	}
 	if counts[teamSaradomin] == 0 || counts[teamZamorak] == 0 {
 		s.phase = phaseIdle
@@ -268,6 +289,9 @@ func (s *state) endMatch() {
 		cwClearHint(e.p)
 		s.cleanupPlayer(e.p, true)
 	}
+	// Bots log out at match end, including any that missed
+	// the start and sat in a waiting room (Game endGame).
+	s.removeAllBots()
 	s.cwResetFlags()
 	s.mu.Lock()
 	s.scores = [3]int{}
@@ -369,6 +393,9 @@ func (s *state) leaveGame(p *game.Player, msg string) {
 // spawn idle eject, own-flag castle return, flag hints and
 // the timer varp.
 func (s *state) tick(cycle int64) {
+	// Bots first: waiting prep / role tick, and the
+	// no-humans release (which may end a bot-only match).
+	s.tickBots()
 	s.mu.Lock()
 	phase := s.phase
 	s.mu.Unlock()
@@ -536,7 +563,12 @@ func (s *state) cwLoginInside(p *game.Player) {
 // the match/queue on logout or disconnect; the area leave
 // hook's own cleanup is idempotent with this.
 func (s *state) cwLogout(p *game.Player) {
-	if p == nil || s.teamOf(p) == teamNone {
+	if p == nil {
+		return
+	}
+	s.forgetBot(p)
+	if s.teamOf(p) == teamNone {
+		s.releaseBotsIfNoHumans()
 		return
 	}
 	s.dropCarriedFlag(p)
@@ -545,6 +577,7 @@ func (s *state) cwLogout(p *game.Player) {
 	s.cleanupPlayer(p, true)
 	s.countdownCheck()
 	s.checkTeamsRemain()
+	s.releaseBotsIfNoHumans()
 }
 
 // cwPlayerDeath is the safe death: flag drops, banner is
