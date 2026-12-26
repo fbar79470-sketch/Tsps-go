@@ -11783,3 +11783,31 @@ verified. Remaining delta: 3 systems (GroupIronman
 2,447, GroupStorage 996, DeadmanMode 178), 5 new
 quests, 269 changed triage, engine/protocol
 selective; Castle Wars after upstream.
+
+Phase 146 (2026-12-25, `PHASE146_PLAN.md`) — WorldAdmin
+LostCity save import (Tyler ordered, before Castle
+Wars): Players tab form (file, username prefilled from
+filename, fresh local password, overwrite checkbox) +
+POST /api/players/import-lostcity (token + origin;
+existing save without overwrite 409, online player
+409). Converter internal/persist/lostcity.go parses
+the binary .sav (magic 0x2004, version <=7, CRC32
+trailer, fail-closed bounds/caps; v<5 inventories
+rejected, no size in file): skills identity-mapped
+0-17 + Runecraft 20 (18/19 placeholders dropped),
+position/run energy/appearance mapped, inv 93/worn
+94/bank 95 (+size fallback, other containers dropped
+with warnings), varps/playtime/chat modes preserved
+raw under lostcity:* attributes (quest mapping not
+invented), item ids as-is. File carries no
+credentials: fresh password hashed, rights/donator
+reset. Content 325/685, quests 120/193 unchanged.
+Phase 137 partial + Castle Wars plan untouched.
+Build/vet/gofmt + CGO-free arm64 clean; race clean
+persist + worldadmin. Full suite as actually ran in
+this tree (Phase 137 partial tests present): 110
+packages, 7,050 top-level + 1,537 subtests pass, 0
+fail (~/workspace/phase146-tests.log). Named gaps:
+quest-progress varps unmapped, 2004 item/identkit ids
+untranslated, friends/ignores not in .sav, none
+live/phone-verified (server down).

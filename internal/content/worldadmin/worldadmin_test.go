@@ -42,6 +42,7 @@ type fixture struct {
 	kicked    []string
 	liveXP    []float64
 	rightsSet map[string]int
+	imported  []string
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -124,6 +125,16 @@ func newFixture(t *testing.T) *fixture {
 				return nil, fmt.Errorf("unknown action")
 			}
 			return map[string]any{"ok": true, "action": body["action"]}, nil
+		},
+		ImportLostCity: func(username, password string, data []byte, overwrite bool) (any, int, error) {
+			f.imported = append(f.imported, username)
+			if playerKey(username) == "alice" && !overwrite {
+				return nil, 409, fmt.Errorf("a save for %s already exists", username)
+			}
+			if len(data) < 2 || data[0] != 0x20 || data[1] != 0x04 {
+				return nil, 400, fmt.Errorf("lostcity: invalid save file (bad magic)")
+			}
+			return map[string]any{"imported": true, "summary": map[string]any{"username": username}}, 201, nil
 		},
 		Punishment:  f.punish,
 		JSONSaves:   true,
@@ -666,5 +677,39 @@ func TestBotsRoutes(t *testing.T) {
 	rec = f.request(t, "POST", "/api/bots/action", `{"action":"bogus"}`, "application/json", true)
 	if rec.Code != 400 {
 		t.Fatalf("bogus bots action = %d, want 400", rec.Code)
+	}
+}
+
+func TestImportLostCityRoute(t *testing.T) {
+	f := newFixture(t)
+	// base64 of the 0x2004 magic + padding.
+	body := `{"username":"Newguy","password":"fresh","dataBase64":"IAR0ZXN0"}`
+	if rec := f.request(t, "POST", "/api/players/import-lostcity", body, "application/json", false); rec.Code != 401 {
+		t.Errorf("no token import = %d, want 401", rec.Code)
+	}
+	rec := f.request(t, "POST", "/api/players/import-lostcity", body, "application/json", true)
+	if rec.Code != 201 || decode(t, rec)["imported"] != true {
+		t.Fatalf("import = %d %s", rec.Code, rec.Body.String())
+	}
+	// Existing save without overwrite conflicts; with it, imports.
+	conflict := `{"username":"Alice","password":"fresh","dataBase64":"IAR0ZXN0"}`
+	if rec := f.request(t, "POST", "/api/players/import-lostcity", conflict, "application/json", true); rec.Code != 409 {
+		t.Errorf("existing import = %d, want 409", rec.Code)
+	}
+	overwrite := `{"username":"Alice","password":"fresh","overwrite":true,"dataBase64":"IAR0ZXN0"}`
+	if rec := f.request(t, "POST", "/api/players/import-lostcity", overwrite, "application/json", true); rec.Code != 201 {
+		t.Errorf("overwrite import = %d, want 201", rec.Code)
+	}
+	// Validation: bad name, missing password, bad base64, bad magic.
+	for name, bad := range map[string]string{
+		"bad name":     `{"username":"../evil","password":"fresh","dataBase64":"IAR0ZXN0"}`,
+		"no password":  `{"username":"Newguy","dataBase64":"IAR0ZXN0"}`,
+		"bad base64":   `{"username":"Newguy","password":"fresh","dataBase64":"!!!"}`,
+		"bad magic":    `{"username":"Newguy","password":"fresh","dataBase64":"aGVsbG8="}`,
+		"missing file": `{"username":"Newguy","password":"fresh"}`,
+	} {
+		if rec := f.request(t, "POST", "/api/players/import-lostcity", bad, "application/json", true); rec.Code != 400 {
+			t.Errorf("%s = %d, want 400", name, rec.Code)
+		}
 	}
 }

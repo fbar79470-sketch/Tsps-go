@@ -110,6 +110,11 @@ type Seams struct {
 	// BotsAction applies one bot panel action
 	// (spawn/despawn/behaviour/ai) and returns new status.
 	BotsAction func(body map[string]any) (any, error)
+	// ImportLostCity converts a LostCity .sav upload and stores it
+	// as username's save with a fresh local password (Phase 146).
+	// status is the HTTP status to use when err != nil (400 bad
+	// file, 409 exists/online); nil hides the import form's route.
+	ImportLostCity func(username, password string, data []byte, overwrite bool) (result any, status int, err error)
 	// DownloadRelease fetches a plugin release; nil uses GitHub.
 	DownloadRelease func(packageID, version string) (pluginRelease, error)
 	Logger          *log.Logger

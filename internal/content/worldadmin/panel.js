@@ -190,6 +190,49 @@ async function renderPlayers() {
     table.append(row);
   }
   box.append(table);
+
+  // LostCity save import (Phase 146): the .sav carries no
+  // username/password/rights, so the form collects a username
+  // (prefilled from the filename) and a fresh local password.
+  box.append(el("h3", "Import LostCity save (.sav)"));
+  const lcFile = el("input"); lcFile.type = "file"; lcFile.accept = ".sav,application/octet-stream";
+  const lcName = el("input"); lcName.type = "text"; lcName.placeholder = "username";
+  const lcPassword = el("input"); lcPassword.type = "password";
+  lcPassword.placeholder = "fresh local password";
+  const lcOverwrite = el("input"); lcOverwrite.type = "checkbox";
+  const lcStatus = el("pre");
+  lcFile.onchange = () => {
+    const file = lcFile.files[0];
+    if (file && !lcName.value) lcName.value = file.name.replace(/\.sav$/i, "");
+  };
+  const lcImport = el("button", "Import");
+  lcImport.onclick = async () => {
+    try {
+      const file = lcFile.files[0];
+      if (!file) throw new Error("Select a LostCity .sav file.");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      }
+      const result = await postJSON("/api/players/import-lostcity", {
+        username: lcName.value.trim(),
+        password: lcPassword.value,
+        overwrite: lcOverwrite.checked,
+        dataBase64: btoa(binary),
+      });
+      lcStatus.textContent = "Imported " + result.summary.username +
+        " (total level " + result.summary.totalLevel + ", bank items " +
+        result.summary.bankItems + ").\n" +
+        (result.warnings || []).map((w) => "Warning: " + w).join("\n");
+      lcPassword.value = "";
+      renderPlayers().then(() => box.append(lcStatus));
+    } catch (err) { lcStatus.textContent = String(err.message || err); }
+  };
+  const lcRow = el("div");
+  lcRow.append(lcFile, lcName, lcPassword,
+    el("label", " overwrite existing save "), lcOverwrite, lcImport);
+  box.append(lcRow, lcStatus);
 }
 
 async function renderBots() {

@@ -3,6 +3,7 @@ package worldadmin
 import (
 	"bytes"
 	_ "embed"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -251,6 +252,44 @@ func (h *handler) route(w http.ResponseWriter, r *http.Request) error {
 		return h.catalogAction(w)
 	case "/api/players", "/api/players/save", "/api/players/action":
 		return h.playerRoutes(w, r)
+	case "/api/players/import-lostcity":
+		if r.Method != http.MethodPost {
+			return methodNotAllowed()
+		}
+		if !originAllowed(r) {
+			return &httpError{403, "Cross-origin request refused"}
+		}
+		if h.seams.ImportLostCity == nil {
+			return &httpError{404, "LostCity import is not wired"}
+		}
+		body, err := readJSON(r)
+		if err != nil {
+			return err
+		}
+		username, _ := body["username"].(string)
+		if !usernamePattern.MatchString(username) {
+			return &httpError{400, "Invalid player name."}
+		}
+		password, _ := body["password"].(string)
+		if password == "" || len(password) > 64 {
+			return &httpError{400, "Set a fresh local password (1-64 characters); the LostCity file carries none."}
+		}
+		encoded, _ := body["dataBase64"].(string)
+		data, err := base64.StdEncoding.DecodeString(encoded)
+		if err != nil || len(data) == 0 {
+			return &httpError{400, "Select a LostCity .sav file."}
+		}
+		overwrite, _ := body["overwrite"].(bool)
+		result, status, err := h.seams.ImportLostCity(username, password, data, overwrite)
+		if err != nil {
+			if status < 400 || status > 599 {
+				status = 400
+			}
+			return &httpError{status, err.Error()}
+		}
+		h.logger.Printf("[world-admin] LostCity save imported for %s (overwrite=%v)", username, overwrite)
+		sendJSON(w, 201, result)
+		return nil
 	case "/api/bots":
 		if r.Method != http.MethodGet {
 			return methodNotAllowed()

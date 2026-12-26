@@ -10,6 +10,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"log"
 	"path/filepath"
 
@@ -128,6 +129,26 @@ func installWorldAdminSeams(hub *plugins.Hub, world *game.World, adapter *worldA
 				return true, err
 			}
 			return true, nil
+		},
+		ImportLostCity: func(username, password string, data []byte, overwrite bool) (any, int, error) {
+			online := false
+			adapter.tickTasks.run(func() { online = findLive(username) != nil })
+			if online {
+				return nil, 409, fmt.Errorf("%s is online; kick them before importing over their save", username)
+			}
+			if saves.Exists(username, persist.ProfileMain) && !overwrite {
+				return nil, 409, fmt.Errorf("a save for %s already exists; tick overwrite to replace it", username)
+			}
+			imp, err := persist.ConvertLostCitySave(data, username, password)
+			if err != nil {
+				return nil, 400, err
+			}
+			if err := saves.Save(imp.Save, "lostcity-import"); err != nil {
+				return nil, 500, err
+			}
+			return map[string]any{
+				"imported": true, "summary": imp.Summary, "warnings": imp.Warnings,
+			}, 201, nil
 		},
 		BotsStatus: func() any {
 			var status any
