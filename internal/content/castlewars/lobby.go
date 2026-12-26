@@ -199,7 +199,7 @@ func (s *state) toggleCombatExperience(e *plugins.NpcInteractionEvent) bool {
 		return true
 	}
 	s.api.SendMultiChatboxPrompt(p, verb+" combat XP during Castle Wars?",
-		"Yes", func() {
+		"Yes", plugins.PromptCallback(func(*game.Player, int, string) {
 			if (p.GetAttribute(combatXPDisabledAttr) == true) != disabled {
 				return
 			}
@@ -209,8 +209,8 @@ func (s *state) toggleCombatExperience(e *plugins.NpcInteractionEvent) bool {
 				state = "enabled"
 			}
 			p.SendMessage("Combat XP is now " + state + " during Castle Wars.")
-		},
-		"Cancel", func() {})
+		}),
+		"Cancel", plugins.PromptCallback(func(*game.Player, int, string) {}))
 	return true
 }
 

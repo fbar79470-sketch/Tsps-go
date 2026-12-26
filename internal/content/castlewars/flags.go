@@ -348,6 +348,9 @@ func (s *state) dropCarriedFlag(p *game.Player) {
 	}
 	cwClearWeaponBanner(p)
 	loc := p.Location()
+	if tile, ok := s.tunnelFlagDropTile(loc); ok {
+		loc = tile
+	}
 	if cwIsSteppingStone(loc) || (t == s.teamOf(p) && cwCatapultReturnTeam(loc) == t) {
 		s.cwRestoreFlagToBase(t)
 		return

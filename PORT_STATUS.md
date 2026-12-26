@@ -11875,3 +11875,31 @@ scoreboard/settings/god-form; slice 3 bots. Gaps:
 bracelet spend, tunnel flag-drop tiles, ground sweep,
 take-from clipping, smartMove teleport; none
 live/phone-verified (server down).
+
+Phase 149 (2026-12-25, `PHASE149_PLAN.md`) — Castle Wars
+slice 2 full (Tyler tapped roll now): mechanics
+(doors batter/break/repair + side-door pick/lock,
+tunnels mine/collapse/crush, catapults aim/fire/splash/
+break/repair, barricades place/burn/extinguish/blow-up
+cap via barricadeLimit, explosives drop, ropes,
+navigation climbs/trapdoors/barriers/stepping stones,
+reset rebuild) + supplies/meta (supply tables, pouch +
+rune bypass, brew, bandages, cloak surrender, bracelet
+charges/degrade/+20% vs carrier, Lanthus reward shop +
+plaudits, scoreboard persisted, settings, practice
+tools for slice-3 bots, god-form transformation).
+Wiring: SetDefinitions/SetMembersWorld; tunnel flag-drop
+tile consulted; slice-1 Disable-XP prompt callback bug
+fixed. Data transcribed/cache-read, no verbatim imports.
+Content 329/685 unchanged (entry counted slice 1),
+quests 120/193 (stopped). Phase 137 partial untouched.
+Build/vet/gofmt + CGO-free arm64 clean; race clean
+castlewars. Full suite as actually ran (Phase 137
+partial tests present): 110 packages ok, 7,146
+top-level + 1,537 subtests pass, 1 known flake
+TestDisconnectSavesMovedPosition re-verified targeted
+x3 (~/workspace/phase149-tests.log). Gaps: spotanim/
+catapult digit models no sender, barricades don't block
+movement/projectiles, shove/ammo-permission emitters
+absent, practice bots slice 3, none live/phone-verified
+(server down).

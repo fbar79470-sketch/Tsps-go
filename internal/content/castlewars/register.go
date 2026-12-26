@@ -46,8 +46,11 @@ func (s *state) register(api *plugins.Api) {
 	api.PersistAttribute(combatXPDisabledAttr, false)
 	s.registerAreas(api)
 	api.OnObjectInteraction(s.onObject)
-	// Lanthus: Disable-XP now; Trade (reward shop) is slice 2.
+	// Lanthus: Talk-to opens the practice settings, Trade
+	// the reward shop, Disable-XP the combat XP toggle.
 	api.OnNpcInteraction("Lanthus", map[string]plugins.NpcInteractionHandler{
+		"Talk-to":    s.openSettingsFromLanthus,
+		"Trade":      s.openRewardShop,
 		"Disable-XP": s.toggleCombatExperience,
 	})
 	// Login-inside, logout/disconnect cleanup and team-colour
@@ -60,5 +63,11 @@ func (s *state) register(api *plugins.Api) {
 	}
 	if s.registerFlags != nil {
 		s.registerFlags(api)
+	}
+	if s.registerMechanics != nil {
+		s.registerMechanics(api)
+	}
+	if s.registerSupplies != nil {
+		s.registerSupplies(api)
 	}
 }

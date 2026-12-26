@@ -309,11 +309,22 @@ func (s *state) rewardPlayer(p *game.Player, part *participant, scores [3]int, e
 		p.SendMessage("You don't have enough inventory space for your Castle Wars rewards.")
 		return
 	}
+	plaudits := &castleWarsRewardPlauditsEvent{Player: p, Amount: tickets, Allow: true}
+	if !p.IsPlayerBot() {
+		s.emitEvent("castlewars:reward-plaudits", plaudits)
+	}
+	if !plaudits.Allow {
+		p.SendMessage("You cannot hold any more Castle Wars plaudits.")
+		return
+	}
 	before := inv.GetAmount(itemCastleWarsTicket)
 	inv.Adds(itemCastleWarsTicket, tickets)
 	delivered := inv.GetAmount(itemCastleWarsTicket) - before
 	if delivered <= 0 {
 		return
+	}
+	if plaudits.Commit != nil {
+		plaudits.Commit(delivered)
 	}
 	plural := "s"
 	if delivered == 1 {

@@ -261,6 +261,8 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// Karamja + Brimhaven Dungeon (Phase 108): cache
 	// definitions for Saniboch / varbit / loc id resolution.
 	castlewars.SetFoodChecker(consumables.IsFoodItem)
+	castlewars.SetDefinitions(defs)
+	castlewars.SetMembersWorld(worldDef.MembersWorld)
 	karamja.SetDefinitions(defs)
 	// Areas batch 1 (Phase 120): cache definitions for Drew /
 	// grinder / guard-tree / rock-slide gameval resolution.

@@ -409,10 +409,16 @@ type state struct {
 	// init. Nil hooks are no-ops (lobby still joins/queues).
 	registerGame      func(api *plugins.Api)           // B: match lifecycle hooks
 	registerFlags     func(api *plugins.Api)           // B: flag object/death hooks
+	registerMechanics func(api *plugins.Api)           // slice 2 A: castle mechanics hooks
+	registerSupplies  func(api *plugins.Api)           // slice 2 B: supplies/meta hooks
 	onCountdownCheck  func()                           // B: begin/cancel start countdown
 	onDropCarriedFlag func(p *game.Player)             // B: drop flag before item cleanup
 	onCheckTeams      func()                           // B: end game if a side emptied
 	onLeaveGame       func(p *game.Player, msg string) // B: game exit portal
+
+	// supplies holds the slice 2 supplies/meta units'
+	// mutable state (supplies_data.go).
+	supplies *suppliesState
 }
 
 func newState() *state {
@@ -421,6 +427,7 @@ func newState() *state {
 		inGame:        map[*game.Player]*participant{},
 		startedAt:     map[*game.Player]int64{},
 		transitioning: map[*game.Player]bool{},
+		supplies:      newSuppliesState(),
 	}
 	s.resetTeamVars()
 	return s
