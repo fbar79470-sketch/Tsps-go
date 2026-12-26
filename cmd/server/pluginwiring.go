@@ -20,12 +20,13 @@ import (
 	_ "tsps-go/internal/content/bank"
 	_ "tsps-go/internal/content/barrows"
 	_ "tsps-go/internal/content/boltenchanting"
+	"tsps-go/internal/content/castlewars"
 	_ "tsps-go/internal/content/cerberus"
 	_ "tsps-go/internal/content/charterships"
 	"tsps-go/internal/content/collectionlog"
 	"tsps-go/internal/content/combatachievements"
 	_ "tsps-go/internal/content/construction"
-	_ "tsps-go/internal/content/consumables"
+	"tsps-go/internal/content/consumables"
 	_ "tsps-go/internal/content/cooking"
 	_ "tsps-go/internal/content/crafting"
 	_ "tsps-go/internal/content/craftingspells"
@@ -259,6 +260,7 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	installSkillCapesTables(defs)
 	// Karamja + Brimhaven Dungeon (Phase 108): cache
 	// definitions for Saniboch / varbit / loc id resolution.
+	castlewars.SetFoodChecker(consumables.IsFoodItem)
 	karamja.SetDefinitions(defs)
 	// Areas batch 1 (Phase 120): cache definitions for Drew /
 	// grinder / guard-tree / rock-slide gameval resolution.

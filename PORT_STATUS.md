@@ -11844,3 +11844,34 @@ x3 (~/workspace/phase147-tests.log). New-entry
 upstream delta done. Remaining: 5 new quests
 (stopped), 269 changed-entry triage, engine/
 protocol selective sync; Castle Wars next.
+
+Phase 148 (2026-12-25, `PHASE148_PLAN.md`) — Castle Wars
+slice 1 (Tyler queued; upstream new entries done):
+internal/content/castlewars (data/lobby/register/game/
+flags) — lobby portals Sara/Zam/Guthix balance, entry
+refusals (cape/food via consumables.IsFoodItem seam/
+team-full/running), waiting rooms + exit portals, team
+colours, waiting/status overlays; 120s countdown (cancel
+if side empties), 20-min game, rewards 15-min minimum
+tickets 3/2/1/1/2, lobby return + cleanup; multi, no
+friendly fire/teleport, safe death respawn, login-inside
+to lobby, spawn idle eject; flags take/score/return/
+dropped pickup/drop on death-leave-unequip/stepping-
+stone/hint arrow/take-from hold. Emits castlewars:*
++ minigame:points fail-closed. Wiring: plugin import +
+SetFoodChecker; plugin-list members +1 (329 active).
+Data transcribed/cache-read, no verbatim imports.
+Content 328 -> 329/685, quests 120/193 unchanged
+(stopped). Phase 137 partial untouched. Build/vet/
+gofmt + CGO-free arm64 clean; race clean castlewars.
+Full suite as actually ran in this tree (Phase 137
+partial tests present): 110 packages ok, 7,113
+top-level + 1,537 subtests pass, 1 known flake
+TestDisconnectSavesMovedPosition re-verified targeted
+x3 (~/workspace/phase148-tests.log). Slice 2 next:
+doors/tunnels/catapults/barricades/explosives/ropes/
+navigation/supplies/bandages/bracelet/cloaks/shop/
+scoreboard/settings/god-form; slice 3 bots. Gaps:
+bracelet spend, tunnel flag-drop tiles, ground sweep,
+take-from clipping, smartMove teleport; none
+live/phone-verified (server down).

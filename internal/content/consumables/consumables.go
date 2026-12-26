@@ -205,6 +205,12 @@ func init() {
 	plugins.Register(PotionsPlugin)
 }
 
+// IsFoodItem reports whether an item id is food
+// (Food.plugin.js isFoodItem), for Castle Wars entry.
+func IsFoodItem(player *game.Player, itemID int) bool {
+	return shared.IsFoodItem(player, itemID)
+}
+
 // SetTables installs the cache tables on the registered
 // plugins. cmd/server calls it before hub Load.
 func SetTables(tables *Tables) {
