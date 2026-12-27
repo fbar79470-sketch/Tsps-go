@@ -119,10 +119,10 @@ func (r *lostCityReader) varint() (int, error) {
 			return 0, err
 		}
 		if b&0x80 == 0 {
-			return result | b, nil
+			return int(int32(result | b)), nil
 		}
 		result = (result | (b & 0x7f)) << 7
-		if result > math.MaxInt32 {
+		if result > math.MaxUint32 {
 			return 0, fmt.Errorf("lostcity: varint out of range")
 		}
 	}
