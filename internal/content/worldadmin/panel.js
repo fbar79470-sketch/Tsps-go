@@ -195,7 +195,10 @@ async function renderPlayers() {
   // username/password/rights, so the form collects a username
   // (prefilled from the filename) and a fresh local password.
   box.append(el("h3", "Import LostCity save (.sav)"));
-  const lcFile = el("input"); lcFile.type = "file"; lcFile.accept = ".sav,application/octet-stream";
+  const lcFile = el("input"); lcFile.type = "file";
+  const lcChoose = el("button", "Choose .sav file");
+  const lcChosen = el("span", " no file chosen ");
+  lcChoose.onclick = () => lcFile.click();
   const lcName = el("input"); lcName.type = "text"; lcName.placeholder = "username";
   const lcPassword = el("input"); lcPassword.type = "password";
   lcPassword.placeholder = "fresh local password";
@@ -203,6 +206,7 @@ async function renderPlayers() {
   const lcStatus = el("pre");
   lcFile.onchange = () => {
     const file = lcFile.files[0];
+    lcChosen.textContent = file ? " " + file.name + " " : " no file chosen ";
     if (file && !lcName.value) lcName.value = file.name.replace(/\.sav$/i, "");
   };
   const lcImport = el("button", "Import");
@@ -230,7 +234,7 @@ async function renderPlayers() {
     } catch (err) { lcStatus.textContent = String(err.message || err); }
   };
   const lcRow = el("div");
-  lcRow.append(lcFile, lcName, lcPassword,
+  lcRow.append(lcChoose, lcChosen, lcFile, lcName, lcPassword,
     el("label", " overwrite existing save "), lcOverwrite, lcImport);
   box.append(lcRow, lcStatus);
 }
