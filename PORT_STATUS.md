@@ -11933,3 +11933,21 @@ parity, flag back folds into out, supply stocking
 direct in respawn, canEngage LOS fails open unwired,
 roster admin deploy unported, none live/phone-verified
 (server down).
+
+Phase 152 (2026-12-27, `PHASE152_PLAN.md`) — More quests
+(Tyler resumed quests): finished the parked Phase 137 batch —
+A Ruff Situation, Elemental Workshop II, Spirits of the Elid,
+Scrambled!, Zogre Flesh Eaters, Grim Tales, Throne of
+Miscellania, Ethically Acquired Antiquities, Making Friends
+with My Arm, Making History, wired in quests.go with worker
+tests. Data transcribed/cache-read, no verbatim imports.
+Content 329/685 unchanged, quests 120 -> 130/193.
+Build/vet/gofmt + CGO-free arm64 clean; race clean quests.
+ONE full suite as actually ran: 110 packages ok, 7,200
+top-level + 1,538 subtests pass, sole failure known flake
+TestDisconnectSavesMovedPosition re-verified targeted x3
+(~/workspace/phase152-tests.log). Gaps: A Ruff Situation
+post-quest Puppies submodule unported; EW II pipe interface
+server-side approximation; Throne Managing Miscellania system
+absent; Zogre cutscene not played; none live/phone-verified
+(server down).

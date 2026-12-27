@@ -209,6 +209,7 @@ func TestTrollStrongholdQuest(t *testing.T) {
 	}
 
 	// Free both prisoners; the doors swing and relock.
+	objectsBefore := len(h.objects)
 	godricDoor := game.NewGameObject(tsCellDoorGodricObj,
 		game.Location{X: 2832, Y: 10085, Z: 0}, 0, 1, nil)
 	if !q.unlockCellDoor(&plugins.ObjectInteractionEvent{
@@ -220,12 +221,12 @@ func TestTrollStrongholdQuest(t *testing.T) {
 		!sess.hasMessage("You unlock the cell and free Godric.") {
 		t.Fatal("Godric not freed")
 	}
-	if len(h.objects) != 1 || h.objects[0].ID() != 3768 ||
-		h.objects[0].Location().X != 2831 {
+	if len(h.objects) != objectsBefore+1 || h.objects[objectsBefore].ID() != 3768 ||
+		h.objects[objectsBefore].Location().X != 2831 {
 		t.Fatalf("open leaf = %+v", h.objects)
 	}
 	h.processTicks(2)
-	if len(h.objects) != 2 || h.objects[1].ID() != tsCellDoorGodricObj {
+	if len(h.objects) != objectsBefore+2 || h.objects[objectsBefore+1].ID() != tsCellDoorGodricObj {
 		t.Fatalf("relocked leaf = %+v", h.objects)
 	}
 	eadgarDoor := game.NewGameObject(tsCellDoorEadgarObj,

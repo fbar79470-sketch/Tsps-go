@@ -351,8 +351,8 @@ func TestGoblinFittingOrangeEndToEnd(t *testing.T) {
 	if fitting.grubfoot == nil || fitting.grubfoot.ID != 9010 {
 		t.Fatalf("grubfoot = %+v, want brown look 9010", fitting.grubfoot)
 	}
-	if len(h.objects) != 3 {
-		t.Fatalf("scene locs registered = %d, want 3", len(h.objects))
+	if len(h.objects) != 5 {
+		t.Fatalf("scene locs registered = %d, want 5 (3 goblin + 2 phase-137 quest scene locs)", len(h.objects))
 	}
 	if got := session.GetVarbit(9301); got != 3 {
 		t.Fatalf("fov_clamp varbit = %d, want 3", got)
