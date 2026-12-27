@@ -11951,3 +11951,21 @@ post-quest Puppies submodule unported; EW II pipe interface
 server-side approximation; Throne Managing Miscellania system
 absent; Zogre cutscene not played; none live/phone-verified
 (server down).
+
+Phase 153 (2026-12-27, `PHASE153_PLAN.md`) — More quests batch:
+Family Pest, The Frozen Door, Prying Times, Current Affairs,
+Tower of Life, The Slug Menace, A Soul's Bane, Animal Magnetism,
+The Writing's on the Wall, Shades of Mort'ton, wired in quests.go
+(Family Pest before Family Crest, Shield of Arrav still last)
+with worker tests. Data transcribed/cache-read, no verbatim
+imports. Content 329/685 unchanged, quests 130 -> 140/193
+(registered 128 -> 138). Build/vet/gofmt + CGO-free arm64 clean;
+race clean quests + cmd/server. ONE full suite as actually ran:
+111 packages ok, 7,217 top-level + 1,538 subtests pass, 0 fail
+(~/workspace/phase153-tests.log). Gaps: Family Pest transcript
+page missing from Go dialogue data (data refresh is a verbatim
+import, Tyler's call) so its dialogue fails closed; Pandemonium
+unported gates Prying Times/Current Affairs starts; Nex seams
+fail-closed for Frozen Door; Shades pyre minigame absent so
+stages 75/80 unreachable via pyres; none live/phone-verified
+(server down).
