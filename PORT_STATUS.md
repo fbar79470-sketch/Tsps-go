@@ -12065,3 +12065,27 @@ route table not imported (route landings fail closed); Fallen
 From Grace lock UIs absent (unlock on click); Fremennik Isles
 stump-shield producer absent; none live/phone-verified
 (server down).
+
+Phase 166 (2026-12-27, `PHASE166_PLAN.md`) — Final quests
+batch part 1: census found 20 upstream quests remain (193
+denominator predates newer upstream quests; CowbellAmulet is
+an item module), split smallest 10 now / 10 next. Crab Quest,
+Land of the Goblins, Perilous Moons, Legends' Quest, Beneath
+Cursed Sands, Monkey Madness II, Secrets of the North, Cabin
+Fever, The Fremennik Exiles, Lunar Diplomacy, wired in
+quests.go (Shield of Arrav still last) with worker tests.
+Data transcribed/cache-read, no verbatim imports beyond
+approved data refresh. Content 329/685 unchanged, quests
+180 -> 190/193 (registered 178 -> 188). Build/vet/gofmt +
+CGO-free arm64 clean; race clean quests. ONE full suite as
+actually ran (first attempt SIGTERM-interrupted, void, rerun
+serialized): 117 packages ok, 7,512 top-level + 1,553
+subtests pass, 0 fail (~/workspace/phase166-tests.log).
+Gaps: private instances/cutscene choreography approximated
+or transcript-only with anti-softlock fallbacks; MM2 Glough
+instance/specials unported; Perilous Moons camp scenery
+absent; Cabin Fever static ships; none live/phone-verified
+(server down). Remaining 10: A Kingdom Divided, Dragon
+Slayer II, The Final Dawn, Shadow of the Storm, Temple of
+the Eye, Recipe for Disaster, Sins of the Father, Song of
+the Elves, The Blood Moon Rises, Desert Treasure II.
