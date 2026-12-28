@@ -251,23 +251,49 @@ func WriteHeartbeat(dir string, id, players int, now time.Time) error {
 	return os.Rename(tmp, path)
 }
 
+// HeartbeatRecord is one world's population report, from the
+// shared-dir registry or the central save service (Phase 179).
+type HeartbeatRecord struct {
+	ID        int
+	Players   int
+	UpdatedAt int64 // unix ms
+}
+
 // Statuses reads heartbeats for every configured world. A missing
 // or stale heartbeat means offline with 0 players. dir may be ""
 // (no registry: every world offline/unknown population 0).
 func (c *Config) Statuses(dir string, now time.Time) []Status {
-	out := make([]Status, 0, len(c.Worlds))
-	for _, w := range c.Worlds {
-		st := Status{World: w}
-		if dir != "" {
+	var records []HeartbeatRecord
+	if dir != "" {
+		for _, w := range c.Worlds {
 			if data, err := os.ReadFile(heartbeatPath(dir, w.ID)); err == nil {
 				var hb heartbeat
 				if json.Unmarshal(data, &hb) == nil {
-					st.UpdatedAt = hb.UpdatedAt
-					if now.UnixMilli()-hb.UpdatedAt <= HeartbeatTTL.Milliseconds() {
-						st.Online = true
-						st.Players = hb.Players
-					}
+					records = append(records, HeartbeatRecord{
+						ID: w.ID, Players: hb.Players, UpdatedAt: hb.UpdatedAt,
+					})
 				}
+			}
+		}
+	}
+	return c.StatusesWith(records, now)
+}
+
+// StatusesWith builds statuses from heartbeat records (the save
+// service path). A missing or stale record means offline.
+func (c *Config) StatusesWith(records []HeartbeatRecord, now time.Time) []Status {
+	byID := map[int]HeartbeatRecord{}
+	for _, rec := range records {
+		byID[rec.ID] = rec
+	}
+	out := make([]Status, 0, len(c.Worlds))
+	for _, w := range c.Worlds {
+		st := Status{World: w}
+		if rec, ok := byID[w.ID]; ok {
+			st.UpdatedAt = rec.UpdatedAt
+			if now.UnixMilli()-rec.UpdatedAt <= HeartbeatTTL.Milliseconds() {
+				st.Online = true
+				st.Players = rec.Players
 			}
 		}
 		out = append(out, st)
@@ -286,6 +312,11 @@ func Populations(statuses []Status) map[int]int {
 
 // WorldsJSON renders /api/worlds.
 func (c *Config) WorldsJSON(dir string, now time.Time) []byte {
-	data, _ := json.Marshal(map[string]any{"worlds": c.Statuses(dir, now)})
+	return c.WorldsJSONWith(c.Statuses(dir, now))
+}
+
+// WorldsJSONWith renders /api/worlds from built statuses.
+func (c *Config) WorldsJSONWith(statuses []Status) []byte {
+	data, _ := json.Marshal(map[string]any{"worlds": statuses})
 	return data
 }

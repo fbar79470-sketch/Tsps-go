@@ -86,6 +86,10 @@ type Accounts struct {
 	// lock and reload first; reads reload when the file changed.
 	shared bool
 	stamp  fileStamp
+	// remote (Phase 179): the registry document lives in the
+	// central save service; see document.go. Mutually exclusive
+	// with shared. path is then only a label, never written.
+	remote *remoteDocument
 }
 
 // EnableShared turns on cross-process coordination for a registry
@@ -97,9 +101,50 @@ func (a *Accounts) EnableShared() {
 	a.stamp = stampOf(a.path)
 }
 
+// EnableRemote binds the registry to a save-service document
+// (Phase 179): the stored document, when present, replaces the
+// locally loaded state; when absent, local state must be empty or
+// boot fails closed (see errRemoteAbsentLocalPresent). Structural
+// writes then fetch-then-CAS and reads reload on version change;
+// the local file is never written again.
+func (a *Accounts) EnableRemote(store DocumentStore, name string) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.shared {
+		return errors.New("persist: accounts registry is already shared-file; cannot also enable remote")
+	}
+	remote := newRemoteDocument(store, name)
+	body, found, _, err := remote.fetch(true)
+	if err != nil {
+		return fmt.Errorf("persist: loading accounts document from save service: %w", err)
+	}
+	if found {
+		fresh, err := parseAccounts(body, name)
+		if err != nil {
+			return err
+		}
+		a.entries = fresh.entries
+		a.deleted = fresh.deleted
+		a.reindex()
+		a.dirty = false
+	} else if len(a.entries) > 0 || len(a.deleted) > 0 {
+		return errRemoteAbsentLocalPresent(name)
+	}
+	a.remote = remote
+	return nil
+}
+
 // lockSharedLocked acquires the cross-process lock when shared;
-// caller holds a.mu. The returned release is always callable.
+// caller holds a.mu. The returned release is always callable. In
+// remote mode it force-reloads the document instead (the CAS in
+// saveLocked is the lock).
 func (a *Accounts) lockSharedLocked() (func(), error) {
+	if a.remote != nil {
+		if err := a.reloadLocked(); err != nil {
+			return func() {}, err
+		}
+		return func() {}, nil
+	}
 	if !a.shared {
 		return func() {}, nil
 	}
@@ -120,6 +165,10 @@ func (a *Accounts) lockSharedLocked() (func(), error) {
 // disk. Reload errors keep the in-memory state (a torn read is
 // impossible: writes are temp+rename).
 func (a *Accounts) maybeReloadLocked() {
+	if a.remote != nil {
+		_ = a.reloadRemoteLocked(false)
+		return
+	}
 	if !a.shared {
 		return
 	}
@@ -128,13 +177,50 @@ func (a *Accounts) maybeReloadLocked() {
 	}
 }
 
-// reloadLocked re-reads the registry file, preserving in-memory
-// last-played times that are newer than disk (dirty merge).
+// reloadRemoteLocked fetches the document (throttled unless force)
+// and applies it when it changed.
+func (a *Accounts) reloadRemoteLocked(force bool) error {
+	body, found, changed, err := a.remote.fetch(force)
+	if err != nil {
+		return fmt.Errorf("persist: reloading accounts document: %w", err)
+	}
+	if !changed {
+		return nil
+	}
+	if !found {
+		a.applyFreshLocked(&Accounts{
+			entries: map[string]*AccountEntry{},
+			deleted: map[string]DeletedName{},
+		})
+		return nil
+	}
+	fresh, err := parseAccounts(body, a.remote.name)
+	if err != nil {
+		return err
+	}
+	a.applyFreshLocked(fresh)
+	return nil
+}
+
+// reloadLocked re-reads the registry file (or, in remote mode,
+// force-fetches the document), preserving in-memory last-played
+// times that are newer than the stored state (dirty merge).
 func (a *Accounts) reloadLocked() error {
+	if a.remote != nil {
+		return a.reloadRemoteLocked(true)
+	}
 	fresh, err := LoadAccounts(a.path)
 	if err != nil {
 		return err
 	}
+	a.applyFreshLocked(fresh)
+	a.stamp = stampOf(a.path)
+	return nil
+}
+
+// applyFreshLocked replaces the registry state with fresh's,
+// carrying over newer in-memory last-played times as dirty.
+func (a *Accounts) applyFreshLocked(fresh *Accounts) {
 	dirty := false
 	for account, entry := range a.entries {
 		freshEntry, ok := fresh.entries[account]
@@ -155,8 +241,6 @@ func (a *Accounts) reloadLocked() error {
 	a.deleted = fresh.deleted
 	a.reindex()
 	a.dirty = dirty
-	a.stamp = stampOf(a.path)
-	return nil
 }
 
 // accountsFile is the on-disk shape of accounts.json.
@@ -176,19 +260,32 @@ type accountsFile struct {
 // keys sorted); TS writes Map insertion order. The content is identical;
 // only key order differs.
 func LoadAccounts(path string) (*Accounts, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return &Accounts{
+				path:    path,
+				entries: map[string]*AccountEntry{},
+				owners:  map[string]string{},
+				deleted: map[string]DeletedName{},
+			}, nil
+		}
+		return nil, unreadableAccounts(path, err)
+	}
+	return parseAccounts(data, path)
+}
+
+// parseAccounts parses an accounts.json-shaped document (the file,
+// or the save-service document body, which is the same shape).
+// label names the source in errors.
+func parseAccounts(data []byte, label string) (*Accounts, error) {
 	a := &Accounts{
-		path:    path,
+		path:    label,
 		entries: map[string]*AccountEntry{},
 		owners:  map[string]string{},
 		deleted: map[string]DeletedName{},
 	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return a, nil
-		}
-		return nil, unreadableAccounts(path, err)
-	}
+	path := label
 	// Decode via a raw map first so a present-but-not-object "deleted"
 	// can be rejected exactly as TS rejects it (Accounts.ts:84-87),
 	// including an explicit null.
@@ -233,6 +330,13 @@ func LoadAccounts(path string) (*Accounts, error) {
 	return a, nil
 }
 
+// ValidateAccountsDocument reports whether data parses as an
+// accounts registry document (import tooling / save service).
+func ValidateAccountsDocument(data []byte) error {
+	_, err := parseAccounts(data, "accounts")
+	return err
+}
+
 func unreadableAccounts(file string, cause error) error {
 	return fmt.Errorf("[accounts] %s could not be read (%v). It records which characters each account owns, the alts' passwords (through their primary) and deleted names. Every login is refused until it is repaired or restored from the backup taken together with the saves database: %w", file, cause, cause)
 }
@@ -266,10 +370,7 @@ func (a *Accounts) Save() error {
 
 func (a *Accounts) saveLocked() error {
 	target := a.path
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return fmt.Errorf("[accounts] writing %s: %w", target, err)
-	}
-	// Ensure non-nil maps so the file always has both objects, as TS
+	// Ensure non-nil maps so the document always has both objects, as TS
 	// writes {accounts: ..., deleted: ...} unconditionally.
 	accounts := a.entries
 	if accounts == nil {
@@ -281,6 +382,16 @@ func (a *Accounts) saveLocked() error {
 	}
 	data, err := json.MarshalIndent(accountsFile{Accounts: accounts, Deleted: deleted}, "", "  ")
 	if err != nil {
+		return fmt.Errorf("[accounts] writing %s: %w", target, err)
+	}
+	if a.remote != nil {
+		if err := a.remote.save(data); err != nil {
+			return fmt.Errorf("[accounts] writing save-service document: %w", err)
+		}
+		a.dirty = false
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return fmt.Errorf("[accounts] writing %s: %w", target, err)
 	}
 	temporary := target + ".tmp"
@@ -302,7 +413,7 @@ func (a *Accounts) saveLocked() error {
 func (a *Accounts) Flush() error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if !a.shared && !a.dirty {
+	if !a.shared && a.remote == nil && !a.dirty {
 		return nil
 	}
 	release, err := a.lockSharedLocked()

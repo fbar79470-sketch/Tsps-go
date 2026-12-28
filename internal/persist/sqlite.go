@@ -318,7 +318,13 @@ func (s *SQLiteStore) Delete(username string, profile Profile) error {
 	if !profile.Valid() {
 		return fmt.Errorf("persist: unknown profile %q", string(profile))
 	}
-	key := StorageKey(username, profile)
+	return s.DeleteRawSave(StorageKey(username, profile))
+}
+
+// DeleteRawSave deletes by storage key directly (save service:
+// the key arrives already derived). Same history semantics as
+// Delete.
+func (s *SQLiteStore) DeleteRawSave(key string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	tx, err := s.db.Begin()
@@ -533,4 +539,83 @@ func gunzip(gz []byte) ([]byte, error) {
 	}
 	defer r.Close()
 	return io.ReadAll(r)
+}
+
+// RawSave returns the stored JSON for a storage key verbatim
+// (save service read path; no normalization).
+func (s *SQLiteStore) RawSave(key string) ([]byte, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var saveJSON string
+	err := s.db.QueryRow("SELECT save_json FROM player_saves WHERE username = ?", key).Scan(&saveJSON)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, fmt.Errorf("persist: reading save for %q: %w", key, err)
+	}
+	return []byte(saveJSON), true, nil
+}
+
+// PutRawSave upserts stored-form save JSON under a storage key,
+// recording history with reason, in one transaction (save service
+// write path and import). The bytes must parse as a PlayerSave,
+// but container/skill sizes are NOT re-validated: import preserves
+// existing saves verbatim, including any hand-edited ones the
+// write path would refuse to produce. Load-time normalization
+// still applies on every read.
+func (s *SQLiteStore) PutRawSave(key string, data []byte, reason string) error {
+	var probe PlayerSave
+	if err := json.Unmarshal(data, &probe); err != nil {
+		return fmt.Errorf("persist: save for %q does not parse: %w", key, err)
+	}
+	savedAt := time.Now().UTC().Format(isoMillis)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	tx, err := s.db.Begin()
+	if err != nil {
+		return fmt.Errorf("persist: saving %q: %w", key, err)
+	}
+	if _, err := tx.Exec(`
+		INSERT INTO player_saves (username, save_json, updated_at)
+		VALUES (?, ?, ?)
+		ON CONFLICT(username) DO UPDATE SET
+		  save_json = excluded.save_json,
+		  updated_at = excluded.updated_at
+	`, key, string(data), savedAt); err != nil {
+		_ = tx.Rollback()
+		return fmt.Errorf("persist: saving %q: %w", key, err)
+	}
+	if err := recordHistory(tx, key, data, reason, savedAt); err != nil {
+		_ = tx.Rollback()
+		return fmt.Errorf("persist: recording history for %q: %w", key, err)
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("persist: saving %q: %w", key, err)
+	}
+	return nil
+}
+
+// SaveKeys lists every storage key, sorted (save service list /
+// import existence checks).
+func (s *SQLiteStore) SaveKeys() ([]string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rows, err := s.db.Query("SELECT username FROM player_saves ORDER BY username")
+	if err != nil {
+		return nil, fmt.Errorf("persist: listing save keys: %w", err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var key string
+		if err := rows.Scan(&key); err != nil {
+			return nil, fmt.Errorf("persist: listing save keys: %w", err)
+		}
+		out = append(out, key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("persist: listing save keys: %w", err)
+	}
+	return out, nil
 }

@@ -55,6 +55,8 @@ type DisplayNames struct {
 	// shared (Phase 175): cross-process lock + reload, as Accounts.
 	shared bool
 	stamp  fileStamp
+	// remote (Phase 179): save-service document; see document.go.
+	remote *remoteDocument
 }
 
 // EnableShared turns on cross-process coordination (see Accounts).
@@ -65,7 +67,38 @@ func (d *DisplayNames) EnableShared() {
 	d.stamp = stampOf(d.path)
 }
 
+// EnableRemote binds the registry to a save-service document
+// (Phase 179), with the same fail-closed absent-document guard as
+// Accounts.EnableRemote. The local file is never written again.
+func (d *DisplayNames) EnableRemote(store DocumentStore, name string) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.shared {
+		return errors.New("persist: display-names registry is already shared-file; cannot also enable remote")
+	}
+	remote := newRemoteDocument(store, name)
+	body, found, _, err := remote.fetch(true)
+	if err != nil {
+		return fmt.Errorf("persist: loading display-names document from save service: %w", err)
+	}
+	if found {
+		fresh, err := parseDisplayNames(body, name)
+		if err != nil {
+			return err
+		}
+		d.entries = fresh.entries
+		d.reindex()
+	} else if len(d.entries) > 0 {
+		return errRemoteAbsentLocalPresent(name)
+	}
+	d.remote = remote
+	return nil
+}
+
 func (d *DisplayNames) reloadLocked() error {
+	if d.remote != nil {
+		return d.reloadRemoteLocked(true)
+	}
 	fresh, err := LoadDisplayNames(d.path)
 	if err != nil {
 		return err
@@ -76,7 +109,35 @@ func (d *DisplayNames) reloadLocked() error {
 	return nil
 }
 
+// reloadRemoteLocked fetches the document (throttled unless force)
+// and applies it when it changed.
+func (d *DisplayNames) reloadRemoteLocked(force bool) error {
+	body, found, changed, err := d.remote.fetch(force)
+	if err != nil {
+		return fmt.Errorf("persist: reloading display-names document: %w", err)
+	}
+	if !changed {
+		return nil
+	}
+	if !found {
+		d.entries = map[string]*DisplayNameEntry{}
+		d.reindex()
+		return nil
+	}
+	fresh, err := parseDisplayNames(body, d.remote.name)
+	if err != nil {
+		return err
+	}
+	d.entries = fresh.entries
+	d.reindex()
+	return nil
+}
+
 func (d *DisplayNames) maybeReloadLocked() {
+	if d.remote != nil {
+		_ = d.reloadRemoteLocked(false)
+		return
+	}
 	if d.shared && stampOf(d.path) != d.stamp {
 		_ = d.reloadLocked()
 	}
@@ -97,17 +158,27 @@ type displayNamesFile struct {
 // rethrows non-ENOENT errors, and a file that can't be read keeps
 // throwing so save() can't replace it.
 func LoadDisplayNames(path string) (*DisplayNames, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return &DisplayNames{
+				path:    path,
+				entries: map[string]*DisplayNameEntry{},
+				owners:  map[string]displayNameOwner{},
+			}, nil
+		}
+		return nil, fmt.Errorf("[display-names] %s could not be read: %w", path, err)
+	}
+	return parseDisplayNames(data, path)
+}
+
+// parseDisplayNames parses a display-names.json-shaped document
+// (the file, or the save-service document body).
+func parseDisplayNames(data []byte, path string) (*DisplayNames, error) {
 	d := &DisplayNames{
 		path:    path,
 		entries: map[string]*DisplayNameEntry{},
 		owners:  map[string]displayNameOwner{},
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return d, nil
-		}
-		return nil, fmt.Errorf("[display-names] %s could not be read: %w", path, err)
 	}
 	var file displayNamesFile
 	if err := json.Unmarshal(data, &file); err != nil {
@@ -124,6 +195,13 @@ func LoadDisplayNames(path string) (*DisplayNames, error) {
 	}
 	d.reindex()
 	return d, nil
+}
+
+// ValidateDisplayNamesDocument reports whether data parses as a
+// display-names registry document (import tooling / save service).
+func ValidateDisplayNamesDocument(data []byte) error {
+	_, err := parseDisplayNames(data, "display-names")
+	return err
 }
 
 // Path returns the file this registry loads from and saves to.
@@ -151,15 +229,21 @@ func (d *DisplayNames) reindex() {
 // (DisplayNames.ts:67-72). No fsync, matching TS.
 func (d *DisplayNames) saveLocked() error {
 	target := d.path
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return fmt.Errorf("[display-names] writing %s: %w", target, err)
-	}
 	accounts := d.entries
 	if accounts == nil {
 		accounts = map[string]*DisplayNameEntry{}
 	}
 	data, err := json.MarshalIndent(displayNamesFile{Accounts: accounts}, "", "  ")
 	if err != nil {
+		return fmt.Errorf("[display-names] writing %s: %w", target, err)
+	}
+	if d.remote != nil {
+		if err := d.remote.save(data); err != nil {
+			return fmt.Errorf("[display-names] writing save-service document: %w", err)
+		}
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return fmt.Errorf("[display-names] writing %s: %w", target, err)
 	}
 	temporary := target + ".tmp"
@@ -297,7 +381,11 @@ func (d *DisplayNames) NameAvailable(name, accountKey string, now time.Time, log
 func (d *DisplayNames) Set(username, name string, now time.Time, holdMs int64) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if d.shared {
+	if d.remote != nil {
+		if err := d.reloadLocked(); err != nil {
+			return err
+		}
+	} else if d.shared {
 		release, err := acquireFileLock(d.path)
 		if err != nil {
 			return err

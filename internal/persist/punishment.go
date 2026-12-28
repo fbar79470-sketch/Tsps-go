@@ -1,9 +1,12 @@
 package persist
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 )
@@ -48,6 +51,59 @@ type Punishment struct {
 	// process changed the files (appends are already safe).
 	shared bool
 	stamps map[string]fileStamp
+	// remote (Phase 179): save-service document; see document.go.
+	// The four lists travel as one JSON document
+	// (punishmentsDocument); entries are verbatim, as in the files.
+	remote *remoteDocument
+}
+
+// punishmentsDocument is the save-service shape of the four lists.
+type punishmentsDocument struct {
+	Bans    []string `json:"bans"`
+	IPBans  []string `json:"ipBans"`
+	IPMutes []string `json:"ipMutes"`
+	Mutes   []string `json:"mutes"`
+}
+
+// MarshalPunishmentsDocument renders the four lists as the
+// save-service document body (sorted, verbatim entries).
+func MarshalPunishmentsDocument(bans, ipBans, ipMutes, mutes []string) []byte {
+	sorted := func(in []string) []string {
+		out := append([]string{}, in...)
+		sort.Strings(out)
+		return out
+	}
+	data, _ := json.MarshalIndent(punishmentsDocument{
+		Bans: sorted(bans), IPBans: sorted(ipBans),
+		IPMutes: sorted(ipMutes), Mutes: sorted(mutes),
+	}, "", "  ")
+	return data
+}
+
+// ValidatePunishmentsDocument reports whether data parses as a
+// punishments document (import tooling / save service).
+func ValidatePunishmentsDocument(data []byte) error {
+	var doc punishmentsDocument
+	if err := json.Unmarshal(data, &doc); err != nil {
+		return fmt.Errorf("[punishments] document could not be read: %w", err)
+	}
+	return nil
+}
+
+func setOf(entries []string) map[string]struct{} {
+	set := make(map[string]struct{}, len(entries))
+	for _, e := range entries {
+		set[e] = struct{}{}
+	}
+	return set
+}
+
+func entriesOf(set map[string]struct{}) []string {
+	out := make([]string, 0, len(set))
+	for e := range set {
+		out = append(out, e)
+	}
+	return out
 }
 
 // EnableShared turns on cross-process reload (see Accounts).
@@ -56,6 +112,86 @@ func (p *Punishment) EnableShared() {
 	defer p.mu.Unlock()
 	p.shared = true
 	p.stamps = p.currentStampsLocked()
+}
+
+// EnableRemote binds the lists to a save-service document
+// (Phase 179), with the same fail-closed absent-document guard as
+// Accounts.EnableRemote (the trailing-newline empty entry the file
+// parser produces does not count as local state). The list files
+// are never written again.
+func (p *Punishment) EnableRemote(store DocumentStore, name string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.shared {
+		return errors.New("persist: punishment lists are already shared-file; cannot also enable remote")
+	}
+	remote := newRemoteDocument(store, name)
+	body, found, _, err := remote.fetch(true)
+	if err != nil {
+		return fmt.Errorf("persist: loading punishments document from save service: %w", err)
+	}
+	if found {
+		if err := p.applyDocumentLocked(body); err != nil {
+			return err
+		}
+	} else {
+		for _, set := range []map[string]struct{}{p.accountsBanned, p.accountsMuted, p.ipsBanned, p.ipsMuted} {
+			for entry := range set {
+				if entry != "" {
+					return errRemoteAbsentLocalPresent(name)
+				}
+			}
+		}
+	}
+	p.remote = remote
+	return nil
+}
+
+// applyDocumentLocked replaces the four lists from a document body.
+func (p *Punishment) applyDocumentLocked(body []byte) error {
+	var doc punishmentsDocument
+	if err := json.Unmarshal(body, &doc); err != nil {
+		return fmt.Errorf("[punishments] document could not be read: %w", err)
+	}
+	p.accountsBanned = setOf(doc.Bans)
+	p.ipsBanned = setOf(doc.IPBans)
+	p.ipsMuted = setOf(doc.IPMutes)
+	p.accountsMuted = setOf(doc.Mutes)
+	return nil
+}
+
+// documentLocked renders the current lists, with one list's set
+// replaced (the pending mutation), as a document body.
+func (p *Punishment) documentLocked(replaceFile string, replaceSet map[string]struct{}) []byte {
+	get := func(file string, set map[string]struct{}) []string {
+		if file == replaceFile {
+			return entriesOf(replaceSet)
+		}
+		return entriesOf(set)
+	}
+	return MarshalPunishmentsDocument(
+		get(bansFile, p.accountsBanned), get(ipBansFile, p.ipsBanned),
+		get(ipMutesFile, p.ipsMuted), get(mutesFile, p.accountsMuted))
+}
+
+// reloadRemoteLocked fetches the document (throttled unless force)
+// and applies it when it changed.
+func (p *Punishment) reloadRemoteLocked(force bool) error {
+	body, found, changed, err := p.remote.fetch(force)
+	if err != nil {
+		return fmt.Errorf("persist: reloading punishments document: %w", err)
+	}
+	if !changed {
+		return nil
+	}
+	if !found {
+		p.accountsBanned = map[string]struct{}{}
+		p.accountsMuted = map[string]struct{}{}
+		p.ipsBanned = map[string]struct{}{}
+		p.ipsMuted = map[string]struct{}{}
+		return nil
+	}
+	return p.applyDocumentLocked(body)
 }
 
 func (p *Punishment) currentStampsLocked() map[string]fileStamp {
@@ -67,6 +203,10 @@ func (p *Punishment) currentStampsLocked() map[string]fileStamp {
 }
 
 func (p *Punishment) maybeReloadLocked() {
+	if p.remote != nil {
+		_ = p.reloadRemoteLocked(false)
+		return
+	}
 	if !p.shared {
 		return
 	}
@@ -157,6 +297,14 @@ func (p *Punishment) Flush() error { return nil }
 // reloadIPBans/reloadIPMutes). On a read error the previous lists are
 // kept and the error is returned.
 func (p *Punishment) Reload() error {
+	p.mu.Lock()
+	remote := p.remote
+	p.mu.Unlock()
+	if remote != nil {
+		p.mu.Lock()
+		defer p.mu.Unlock()
+		return p.reloadRemoteLocked(true)
+	}
 	fresh, err := LoadPunishment(p.dir)
 	if err != nil {
 		return err
@@ -177,6 +325,13 @@ func (p *Punishment) ReloadIPBans() error { return p.reloadOne(ipBansFile, &p.ip
 func (p *Punishment) ReloadIPMutes() error { return p.reloadOne(ipMutesFile, &p.ipsMuted) }
 
 func (p *Punishment) reloadOne(file string, dst *map[string]struct{}) error {
+	p.mu.Lock()
+	remote := p.remote
+	p.mu.Unlock()
+	if remote != nil {
+		// The document is whole-registry: reload all four lists.
+		return p.Reload()
+	}
 	set := map[string]struct{}{}
 	if err := loadPunishmentList(filepath.Join(p.dir, file), set); err != nil {
 		return err
@@ -324,6 +479,9 @@ func (p *Punishment) removeName(file, player string) error {
 func (p *Punishment) addRaw(file, entry string) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.remote != nil {
+		return p.mutateRemoteLocked(file, entry, true)
+	}
 	set := p.setFor(file)
 	if _, ok := set[entry]; ok {
 		return nil
@@ -349,6 +507,9 @@ func (p *Punishment) addRaw(file, entry string) error {
 func (p *Punishment) removeRaw(file, entry string) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.remote != nil {
+		return p.mutateRemoteLocked(file, entry, false)
+	}
 	set := p.setFor(file)
 	path := filepath.Join(p.dir, file)
 	data, err := os.ReadFile(path)
@@ -367,5 +528,41 @@ func (p *Punishment) removeRaw(file, entry string) error {
 		return fmt.Errorf("[punishments] writing %s: %w", file, err)
 	}
 	delete(set, entry)
+	return nil
+}
+
+// mutateRemoteLocked adds or removes one entry in remote mode:
+// force-fetch the newest document, mutate a copy of the one list,
+// CAS the whole document back, then swap the copy in. A conflict
+// changes nothing and returns ErrDocumentConflict (wrapped).
+func (p *Punishment) mutateRemoteLocked(file, entry string, add bool) error {
+	if err := p.reloadRemoteLocked(true); err != nil {
+		return err
+	}
+	next := setOf(entriesOf(p.setFor(file)))
+	if add {
+		if _, ok := next[entry]; ok {
+			return nil
+		}
+		next[entry] = struct{}{}
+	} else {
+		if _, ok := next[entry]; !ok {
+			return nil
+		}
+		delete(next, entry)
+	}
+	if err := p.remote.save(p.documentLocked(file, next)); err != nil {
+		return fmt.Errorf("[punishments] writing save-service document: %w", err)
+	}
+	switch file {
+	case bansFile:
+		p.accountsBanned = next
+	case mutesFile:
+		p.accountsMuted = next
+	case ipBansFile:
+		p.ipsBanned = next
+	default:
+		p.ipsMuted = next
+	}
 	return nil
 }

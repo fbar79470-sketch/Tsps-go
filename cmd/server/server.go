@@ -97,6 +97,14 @@ type Options struct {
 	WorldID     int
 	WorldsFile  string
 	SharedSaves string
+	// SaveServerURL/SaveServerToken are Phase 179 central saves:
+	// the save service base URL and bearer token (env fallbacks
+	// SAVE_SERVER_URL/SAVE_SERVER_TOKEN). When set, accounts,
+	// characters, display names, punishments, leases and
+	// heartbeats all go through the service and SaveBackend is
+	// overridden. Mutually exclusive with SharedSaves.
+	SaveServerURL   string
+	SaveServerToken string
 }
 
 // Server wires the ported packages into a runnable game server: world
@@ -280,12 +288,31 @@ func buildServer(opts Options) (*Server, error) {
 		punishment.EnableShared()
 		logger.Printf("[multiworld] shared saves at %s (world %d)", mw.sharedDir, mw.self.ID)
 	}
+	if mw.saveClient != nil {
+		// Central saves (Phase 179): registries bind to service
+		// documents. EnableRemote fails closed when the service
+		// has no document yet but local state exists (import
+		// first), so a fresh service never shadows real saves.
+		if err := accounts.EnableRemote(mw.saveClient, "accounts"); err != nil {
+			return nil, err
+		}
+		if err := displayNames.EnableRemote(mw.saveClient, "display-names"); err != nil {
+			return nil, err
+		}
+		if err := punishment.EnableRemote(mw.saveClient, "punishments"); err != nil {
+			return nil, err
+		}
+		logger.Printf("[save-server] central saves at %s (world %d)", mw.saveClient.Base(), mw.self.ID)
+	}
 
 	var saves persist.SaveStore
-	switch opts.SaveBackend {
-	case "", "json":
+	switch {
+	case mw.saveClient != nil:
+		// Central saves override --save-backend.
+		saves = mw.saveClient.SaveStore()
+	case opts.SaveBackend == "" || opts.SaveBackend == "json":
 		saves = persist.NewJSONFileStore(env.LegacySaveDir)
-	case "sqlite":
+	case opts.SaveBackend == "sqlite":
 		// The SQLite backend's path comes from the environment
 		// (PLAYER_SAVE_DATABASE_PATH, default
 		// data/saves/players.sqlite) via config.Env — the same
@@ -297,7 +324,7 @@ func buildServer(opts Options) (*Server, error) {
 			return nil, fmt.Errorf("opening SQLite save database: %w", err)
 		}
 		saves = sqliteStore
-	case "memory":
+	case opts.SaveBackend == "memory":
 		saves = persist.NewMemoryStore()
 	default:
 		return nil, fmt.Errorf("unknown save backend %q (want json, memory, or sqlite)", opts.SaveBackend)

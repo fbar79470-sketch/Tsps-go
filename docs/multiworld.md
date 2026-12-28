@@ -67,3 +67,79 @@ server (or any world): `http://<host>:43595/gateway/jav_config.ws`.
 
 Not yet: cross-world chat/friends/PM, in-game world hopping,
 shared Grand Exchange (per-world today).
+
+## Central saves over HTTP (Phase 179)
+
+Worlds on different machines share one save service instead of a
+shared directory: accounts, characters, display names,
+punishments, account leases and population heartbeats all live in
+one SQLite database behind an authenticated HTTP API, in the same
+binary. `--shared-saves` and `--save-server-url` are alternatives;
+pick one per world. Without either, single-world behavior is
+unchanged.
+
+```sh
+# save service (one machine; the DB file is also a valid
+# players.sqlite). Token via env — flags show in ps.
+export SAVE_SERVER_TOKEN='pick-a-long-random-token'
+./server --save-server --save-server-addr :49610 \
+  --save-server-db /srv/tsps/central-saves.sqlite
+
+# migrate existing shared-dir (or data/saves) saves into it.
+# Source is not modified; re-running skips what already landed
+# (--import-overwrite replaces). Do this before first world boot:
+# a world refuses to start empty over local saves the service
+# does not have yet.
+./server --import-saves /srv/tsps-shared \
+  --save-server-url http://saves.example:49610
+
+# world 1 (machine A) and world 2 (machine B)
+SAVE_SERVER_TOKEN=... ./server --worlds worlds.json --world-id 1 \
+  --save-server-url http://saves.example:49610 \
+  --port 43596 --gateway=go
+SAVE_SERVER_TOKEN=... ./server --worlds worlds.json --world-id 2 \
+  --save-server-url http://saves.example:49610 \
+  --port 43596 --gateway=go
+
+# optional login/worldlist server reading populations from it
+SAVE_SERVER_TOKEN=... ./server --login-server --worlds worlds.json \
+  --save-server-url http://saves.example:49610 --port 43595
+```
+
+Env equivalents: `SAVE_SERVER_URL`, `SAVE_SERVER_TOKEN` (worlds,
+login server, import, and the service itself).
+
+Auth and transport:
+
+- Every API route needs `Authorization: Bearer <token>`
+  (constant-time compare); only `/healthz` is open and it reveals
+  nothing. The service refuses to start without a token unless
+  `--save-server-insecure-loopback` is passed AND the bind is
+  loopback (dev only).
+- Plain HTTP by default: run it on a trusted LAN, Tailscale, or
+  behind a TLS reverse proxy. Built-in TLS:
+  `--save-server-tls-cert cert.pem --save-server-tls-key key.pem`,
+  then worlds use an `https://` URL. Character saves contain
+  password hashes — do not expose plain HTTP to untrusted
+  networks.
+- Worlds fail closed at boot when the service is unreachable or
+  the token is wrong. Mid-run, logins fail closed through the
+  lease/character paths; registry reads keep last-known state
+  (≤1s staleness by design, longer only during an outage).
+
+Semantics, matching the shared directory:
+
+- Characters: per-key rows in SQLite (WAL), same history table
+  and retention as `--save-backend sqlite`. Saves are synchronous
+  HTTP from the tick goroutine (autosave ≤10/tick, 5s timeout) —
+  fine on LAN/Tailscale, not a high-latency WAN link.
+- Accounts/display names/punishments: whole-registry documents
+  with compare-and-swap versions. Structural writes fetch newest
+  first; a simultaneous write from another world makes one fail
+  with a conflict (retry succeeds) — never a lost update.
+- Leases: acquire/heartbeat/release through the service, 45s TTL;
+  same account on another world gets "already logged in"; a
+  crashed world frees its accounts after the TTL.
+- Population: worlds heartbeat to the service every 10s;
+  worldlist/`/api/worlds` read it (stale >30s = offline), on
+  worlds and on the login server alike.

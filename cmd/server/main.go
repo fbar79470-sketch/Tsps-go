@@ -29,8 +29,34 @@ func run() error {
 	worldsFile := flag.String("worlds", "", "multiworld: worlds.json registry file (or WORLDS_FILE env)")
 	sharedSaves := flag.String("shared-saves", "", "multiworld: shared saves directory for all worlds (or SHARED_SAVES_DIR env)")
 	loginServer := flag.Bool("login-server", false, "run only the login/worldlist server (jav_config, worldlist, /api/worlds) from --worlds; no game world")
+	saveServer := flag.Bool("save-server", false, "run only the central save service (SQLite over HTTP, Phase 179); no game world")
+	saveServerAddr := flag.String("save-server-addr", ":49610", "save service listen address (--save-server mode)")
+	saveServerDB := flag.String("save-server-db", "central-saves.sqlite", "save service SQLite database path (--save-server mode)")
+	saveServerToken := flag.String("save-server-token", "", "save service bearer token (or SAVE_SERVER_TOKEN env; prefer env, flags show in ps)")
+	saveServerInsecure := flag.Bool("save-server-insecure-loopback", false, "allow --save-server without a token on a loopback bind only (dev; never expose)")
+	saveServerTLSCert := flag.String("save-server-tls-cert", "", "save service TLS certificate file (with --save-server-tls-key)")
+	saveServerTLSKey := flag.String("save-server-tls-key", "", "save service TLS key file (with --save-server-tls-cert)")
+	saveServerURL := flag.String("save-server-url", "", "central save service base URL for this world/login server (or SAVE_SERVER_URL env); alternative to --shared-saves")
+	importSaves := flag.String("import-saves", "", "migrate a shared-saves (or data/saves) directory into the save service named by --save-server-url, then exit; source untouched")
+	importOverwrite := flag.Bool("import-overwrite", false, "with --import-saves, replace entries already in the service (default: skip them)")
 	gateway := flag.String("gateway", "", "RuneLite gateway: go (in-binary), java (launch the Java sidecar), or none (default: go when GATEWAY_PORT is set, otherwise none; GATEWAY_PORT chooses the port, default 43594)")
 	flag.Parse()
+
+	// Save-service and import modes need no data root; their
+	// paths resolve against the working directory as given.
+	if *saveServer {
+		return runSaveServer(saveServerConfig{
+			addr:             *saveServerAddr,
+			dbPath:           *saveServerDB,
+			token:            *saveServerToken,
+			insecureLoopback: *saveServerInsecure,
+			tlsCert:          *saveServerTLSCert,
+			tlsKey:           *saveServerTLSKey,
+		}, log.Default())
+	}
+	if *importSaves != "" {
+		return runImportSaves(*importSaves, *saveServerURL, *saveServerToken, *importOverwrite, log.Default())
+	}
 
 	if err := os.Chdir(*root); err != nil {
 		return fmt.Errorf("changing to data root %s: %w", *root, err)
@@ -45,18 +71,20 @@ func run() error {
 				revision = rev
 			}
 		}
-		return runLoginServer(*worldsFile, *sharedSaves, *portFlag, revision, log.Default())
+		return runLoginServer(*worldsFile, *sharedSaves, *saveServerURL, *saveServerToken, *portFlag, revision, log.Default())
 	}
 
 	srv, err := buildServer(Options{
-		NoCache:     *noCache,
-		TickRateMs:  *tickMs,
-		SaveBackend: *saveBackend,
-		Port:        *portFlag,
-		Gateway:     *gateway,
-		WorldID:     *worldID,
-		WorldsFile:  *worldsFile,
-		SharedSaves: *sharedSaves,
+		NoCache:         *noCache,
+		TickRateMs:      *tickMs,
+		SaveBackend:     *saveBackend,
+		Port:            *portFlag,
+		Gateway:         *gateway,
+		WorldID:         *worldID,
+		WorldsFile:      *worldsFile,
+		SharedSaves:     *sharedSaves,
+		SaveServerURL:   *saveServerURL,
+		SaveServerToken: *saveServerToken,
 	})
 	if err != nil {
 		return err

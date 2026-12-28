@@ -8,10 +8,12 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"tsps-go/internal/config"
 	"tsps-go/internal/multiworld"
+	"tsps-go/internal/savesvc"
 )
 
 // Phase 175 multiworld wiring. All of it is opt-in: without
@@ -19,12 +21,27 @@ import (
 // single-world server it always was.
 
 // multiworldConfig is the resolved multiworld setup for one process.
+// accountLeases is the lease contract both backends satisfy:
+// shared-dir files (Phase 175) or the save service (Phase 179).
+type accountLeases interface {
+	Acquire(account string) (release func(), ok bool, err error)
+}
+
 type multiworldConfig struct {
 	worlds        *multiworld.Config // nil = single world
 	self          multiworld.World   // valid when worlds != nil
 	sharedDir     string             // "" = per-process saves
-	leases        *multiworld.LeaseStore
+	leases        accountLeases
 	heartbeatStop chan struct{}
+	// saveClient is the Phase 179 central save service client,
+	// nil when saves are local/shared-dir. Mutually exclusive
+	// with sharedDir.
+	saveClient *savesvc.Client
+	logger     *log.Logger
+
+	statusMu     sync.Mutex
+	statusCache  []multiworld.Status
+	statusCached time.Time
 }
 
 // resolveMultiworld reads flags/env: --world-id/WORLD_ID,
@@ -68,16 +85,31 @@ func resolveMultiworld(opts Options) (*multiworldConfig, error) {
 		// world for leases/heartbeats/logs.
 		mw.self = multiworld.World{ID: worldID}
 	}
+	logger := opts.Log
+	if logger == nil {
+		logger = log.Default()
+	}
+	mw.logger = logger
+	client, err := resolveSaveClient(opts.SaveServerURL, opts.SaveServerToken, logger)
+	if err != nil {
+		return nil, err
+	}
+	if client != nil && mw.sharedDir != "" {
+		return nil, fmt.Errorf("multiworld: --shared-saves and --save-server-url are alternatives; pick one central-saves backend")
+	}
+	mw.saveClient = client
+	id := mw.self.ID
+	if id == 0 {
+		id = 1
+	}
 	if mw.sharedDir != "" {
 		abs, err := filepath.Abs(mw.sharedDir)
 		if err == nil {
 			mw.sharedDir = abs
 		}
-		id := mw.self.ID
-		if id == 0 {
-			id = 1
-		}
 		mw.leases = multiworld.NewLeaseStore(mw.sharedDir, id)
+	} else if client != nil {
+		mw.leases = client.Leases(id)
 	}
 	return mw, nil
 }
@@ -118,26 +150,62 @@ func (mw *multiworldConfig) resolver(revision int) func(string) (string, []byte,
 			return "text/plain; charset=iso-8859-1",
 				[]byte(multiworld.JavConfig(mw.self, revision, "", 0)), true
 		case "/gateway/worldlist.ws":
-			statuses := mw.worlds.Statuses(mw.sharedDir, time.Now())
 			return "application/octet-stream",
-				mw.worlds.WorldListBinary(multiworld.Populations(statuses)), true
+				mw.worlds.WorldListBinary(multiworld.Populations(mw.statuses())), true
 		case "/api/worlds":
-			return "application/json", mw.worlds.WorldsJSON(mw.sharedDir, time.Now()), true
+			return "application/json", mw.worlds.WorldsJSONWith(mw.statuses()), true
 		}
 		return "", nil, false
 	}
 }
 
-// startHeartbeat publishes population to the shared dir every 10s.
+// statuses answers world statuses from the save service when
+// configured (cached 5s; a fetch error answers offline rather
+// than stalling the worldlist), else from shared-dir heartbeats.
+func (mw *multiworldConfig) statuses() []multiworld.Status {
+	if mw.saveClient == nil {
+		return mw.worlds.Statuses(mw.sharedDir, time.Now())
+	}
+	mw.statusMu.Lock()
+	defer mw.statusMu.Unlock()
+	if mw.statusCache != nil && time.Since(mw.statusCached) < 5*time.Second {
+		return mw.statusCache
+	}
+	heartbeats, err := mw.saveClient.Heartbeats()
+	if err != nil {
+		if mw.logger != nil {
+			mw.logger.Printf("[save-server] heartbeats: %v", err)
+		}
+		return mw.worlds.StatusesWith(nil, time.Now())
+	}
+	records := make([]multiworld.HeartbeatRecord, 0, len(heartbeats))
+	for _, hb := range heartbeats {
+		records = append(records, multiworld.HeartbeatRecord{
+			ID: hb.WorldID, Players: hb.Players, UpdatedAt: hb.UpdatedAt,
+		})
+	}
+	mw.statusCache = mw.worlds.StatusesWith(records, time.Now())
+	mw.statusCached = time.Now()
+	return mw.statusCache
+}
+
+// startHeartbeat publishes population every 10s: to the save
+// service when configured, else to the shared dir.
 func (mw *multiworldConfig) startHeartbeat(players func() int, logger *log.Logger) {
-	if mw.sharedDir == "" || mw.self.ID == 0 {
+	if (mw.sharedDir == "" && mw.saveClient == nil) || mw.self.ID == 0 {
 		return
 	}
 	mw.heartbeatStop = make(chan struct{})
 	stop := mw.heartbeatStop
 	go func() {
 		write := func() {
-			if err := multiworld.WriteHeartbeat(mw.sharedDir, mw.self.ID, players(), time.Now()); err != nil {
+			var err error
+			if mw.saveClient != nil {
+				err = mw.saveClient.PutHeartbeat(mw.self.ID, players())
+			} else {
+				err = multiworld.WriteHeartbeat(mw.sharedDir, mw.self.ID, players(), time.Now())
+			}
+			if err != nil {
 				logger.Printf("[multiworld] heartbeat: %v", err)
 			}
 		}
@@ -172,7 +240,7 @@ func (a *worldAdapter) onlineCount() int {
 // runLoginServer is --login-server mode: only jav_config,
 // worldlist, /api/worlds and /healthz, from worlds.json +
 // heartbeats. No game world, no cache, no saves.
-func runLoginServer(worldsFile, sharedDir string, port, revision int, logger *log.Logger) error {
+func runLoginServer(worldsFile, sharedDir, saveServerURL, saveServerToken string, port, revision int, logger *log.Logger) error {
 	if worldsFile == "" {
 		worldsFile = os.Getenv("WORLDS_FILE")
 	}
@@ -189,9 +257,16 @@ func runLoginServer(worldsFile, sharedDir string, port, revision int, logger *lo
 	if port == 0 {
 		port = 43595
 	}
+	client, err := resolveSaveClient(saveServerURL, saveServerToken, logger)
+	if err != nil {
+		return err
+	}
+	if client != nil && sharedDir != "" {
+		return fmt.Errorf("--login-server: --shared-saves and --save-server-url are alternatives; pick one")
+	}
 	// jav_config on the login server names the first world as the
 	// default (param=12); the client picks from the worldlist.
-	mw := &multiworldConfig{worlds: cfg, self: cfg.Worlds[0], sharedDir: sharedDir}
+	mw := &multiworldConfig{worlds: cfg, self: cfg.Worlds[0], sharedDir: sharedDir, saveClient: client, logger: logger}
 	resolve := mw.resolver(revision)
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Access-Control-Allow-Origin", "*")

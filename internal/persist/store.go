@@ -255,6 +255,37 @@ func (s *JSONFileStore) Delete(username string, profile Profile) error {
 	return nil
 }
 
+// EncodeSave validates save exactly as the JSON/SQLite stores do
+// on write and renders its stored JSON form. The remote save
+// store (Phase 179) sends these bytes to the save service, which
+// stores them verbatim.
+func EncodeSave(save *PlayerSave) ([]byte, error) {
+	if save == nil {
+		return nil, errors.New("persist: cannot save a nil PlayerSave")
+	}
+	if save.DisplayName == "" {
+		return nil, errors.New("persist: cannot save a PlayerSave with an empty displayName")
+	}
+	if !save.EffectiveProfile().Valid() {
+		return nil, fmt.Errorf("persist: unknown profile %q", string(save.EffectiveProfile()))
+	}
+	if err := validateSaveForWrite(save); err != nil {
+		return nil, err
+	}
+	return marshalSaveJSON(save)
+}
+
+// DecodeSave parses stored save JSON and applies the same
+// load-time normalization as the file/SQLite stores.
+func DecodeSave(data []byte, profile Profile) (*PlayerSave, error) {
+	var save PlayerSave
+	if err := json.Unmarshal(data, &save); err != nil {
+		return nil, err
+	}
+	normalizeLoadedSave(&save, profile)
+	return &save, nil
+}
+
 // marshalSaveJSON renders a save as TS does: JSON.stringify(save,
 // replacer, 2) — two-space indent, no HTML escaping (TS does not escape
 // <, >, &), no trailing newline.
