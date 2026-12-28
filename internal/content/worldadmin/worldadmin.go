@@ -119,6 +119,12 @@ type Seams struct {
 	// (tick timing, NPC/task counts, gateway sessions); nil
 	// leaves those fields zero and the tab runtime-only.
 	Monitor func() MonitorInfo
+	// NewsList/NewsAdd/NewsDelete back the News tab (Phase 176):
+	// posts live in the website news store (data/news) and appear
+	// on the public homepage. Nil hides the routes (404).
+	NewsList   func() (any, error)
+	NewsAdd    func(title, body, author string) (any, error)
+	NewsDelete func(id string) error
 	// DownloadRelease fetches a plugin release; nil uses GitHub.
 	DownloadRelease func(packageID, version string) (pluginRelease, error)
 	Logger          *log.Logger

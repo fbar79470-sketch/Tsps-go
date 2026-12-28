@@ -24,7 +24,7 @@ function el(tag, text) {
   return node;
 }
 function show(tab) {
-  for (const id of ["dashboard", "monitor", "config", "players", "bots", "plugins"]) {
+  for (const id of ["dashboard", "monitor", "config", "players", "bots", "news", "plugins"]) {
     $(id).hidden = id !== tab;
   }
   if (tab !== "monitor") stopMonitor();
@@ -514,6 +514,40 @@ function renderPlugins() {
   box.append(pkg, ver, install, status);
 }
 
+// --- News tab (Phase 176): posts appear on the public website. ---
+async function renderNews() {
+  const box = $("news");
+  box.replaceChildren(el("h2", "Website news"));
+  const title = document.createElement("input"); title.placeholder = "Title"; title.maxLength = 200;
+  const author = document.createElement("input"); author.placeholder = "Author (optional)";
+  const body = document.createElement("textarea"); body.placeholder = "Post body"; body.rows = 6;
+  const status = el("p");
+  const add = el("button", "Post news");
+  add.onclick = async () => {
+    try {
+      await postJSON("/api/news", { title: title.value, body: body.value, author: author.value });
+      renderNews();
+    } catch (err) { status.textContent = err.message; }
+  };
+  box.append(title, author, body, add, status);
+  let data;
+  try { data = await api("/api/news"); } catch (err) { status.textContent = err.message; return; }
+  for (const post of data.posts || []) {
+    const row = el("div");
+    row.append(el("strong", post.title), document.createTextNode(" — " + new Date(post.createdAt).toLocaleString() + " "));
+    if (!String(post.id).startsWith("md:")) {
+      const del = el("button", "Delete");
+      del.onclick = async () => {
+        try { await api("/api/news?id=" + encodeURIComponent(post.id), { method: "DELETE" }); renderNews(); }
+        catch (err) { status.textContent = err.message; }
+      };
+      row.append(del);
+    }
+    row.append(el("p", post.body));
+    box.append(row);
+  }
+}
+
 $("login-btn").onclick = () => {
   const token = $("token").value.trim();
   if (token) location.href = "/?token=" + encodeURIComponent(token);
@@ -524,6 +558,7 @@ for (const button of document.querySelectorAll("#tabs button")) {
     if (button.dataset.tab === "monitor") startMonitor();
     if (button.dataset.tab === "players") renderPlayers();
     if (button.dataset.tab === "bots") renderBots();
+    if (button.dataset.tab === "news") renderNews();
   };
 }
 // If the cookie is already set, catalog loads and the login form goes away.

@@ -80,6 +80,8 @@ Environment variables (process env only, no `.env` layering):
 | `WORLD_ADMIN_PORT` | 49600 | WorldAdmin panel port |
 | `WORLD_ADMIN_BIND` | loopback | Panel bind (non-loopback needs a strong `WORLD_ADMIN_TOKEN`) |
 | `WORLD_ADMIN_TOKEN` | generated to `data/definitions/world-admin.token` | Panel auth token |
+| `WEBSITE_PORT` | 8080 | Public website port (homepage/news/highscores/account) |
+| `WEBSITE_BIND` | `127.0.0.1` | Website bind (`0.0.0.0` to expose; `WEBSITE=off` disables) |
 | `PLAYER_SAVE_DATABASE_PATH` | `data/saves/players.sqlite` | SQLite save DB |
 | `LEGACY_PLAYER_SAVE_DIRECTORY` | — | JSON save directory |
 | `TSPS_ACCOUNTS_FILE` / `TSPS_DISPLAY_NAMES_FILE` | — | Account/display-name stores |

@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 
 	"tsps-go/internal/content/playerbots"
+	"tsps-go/internal/content/website"
 	"tsps-go/internal/content/worldadmin"
 	"tsps-go/internal/game"
 	"tsps-go/internal/persist"
@@ -194,6 +195,15 @@ func installWorldAdminSeams(hub *plugins.Hub, world *game.World, adapter *worldA
 				}
 			})
 			return info
+		},
+		NewsList: func() (any, error) {
+			return website.News().List()
+		},
+		NewsAdd: func(title, body, author string) (any, error) {
+			return website.News().Add(title, body, author)
+		},
+		NewsDelete: func(id string) error {
+			return website.News().Delete(id)
 		},
 		Punishment:  punishment,
 		JSONSaves:   jsonSaves,

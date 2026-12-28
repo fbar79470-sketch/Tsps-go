@@ -1,0 +1,43 @@
+package main
+
+// Website wiring (Phase 176): installs the public website seams.
+// Highscores/account reads go straight to the save store (the same
+// files the game writes on autosave/logout); password change is
+// refused while online by the website handler via IsOnline, so the
+// carried save cannot overwrite the new hash on logout.
+
+import (
+	"log"
+	"path/filepath"
+
+	"tsps-go/internal/config"
+	"tsps-go/internal/content/website"
+	"tsps-go/internal/persist"
+)
+
+func installWebsiteSeams(worldDef *config.World, adapter *worldAdapter, saves persist.SaveStore, logger *log.Logger) {
+	website.SetSeams(website.Seams{
+		WorldName:     worldDef.Name,
+		NewsDir:       filepath.Join("data", "news"),
+		PlayersOnline: adapter.onlineCount,
+		ListSaves: func() ([]*persist.PlayerSave, error) {
+			lister, ok := saves.(interface {
+				List(persist.Profile) ([]*persist.PlayerSave, error)
+			})
+			if !ok {
+				return nil, nil
+			}
+			return lister.List(persist.ProfileMain)
+		},
+		LoadSave: func(username string) (*persist.PlayerSave, error) {
+			return saves.Load(username, persist.ProfileMain)
+		},
+		SaveSave: func(save *persist.PlayerSave, reason string) error {
+			return saves.Save(save, reason)
+		},
+		IsOnline: func(username string) bool {
+			return adapter.isOnline(pendingKey(username))
+		},
+		Logger: logger,
+	})
+}

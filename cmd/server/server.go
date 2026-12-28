@@ -42,6 +42,7 @@ import (
 	"tsps-go/internal/content/sawmill"
 	"tsps-go/internal/content/toxicblowpipe"
 	"tsps-go/internal/content/warriorsguild"
+	"tsps-go/internal/content/website"
 	"tsps-go/internal/content/worldadmin"
 	"tsps-go/internal/definition"
 	"tsps-go/internal/game"
@@ -132,6 +133,9 @@ type Server struct {
 	// adminListener is the Phase 76 WorldAdmin HTTP listener
 	// (port 49600 default), set by Start and closed by Stop.
 	adminListener *worldadmin.Listener
+	// websiteListener is the Phase 176 public website HTTP
+	// listener (port 8080 default), set by Start, closed by Stop.
+	websiteListener *website.Listener
 	// gatewayCfg is the resolved --gateway/GATEWAY_PORT decision
 	// (Phase 173), set by buildServer.
 	gatewayCfg gatewayConfig
@@ -831,6 +835,7 @@ func buildServer(opts Options) (*Server, error) {
 
 	installAgentMcpSeams(world, adapter, loginDeps, tickRateMs, revision, groundItems, store, defs, prompts, shops, replacements, regions)
 	installWorldAdminSeams(hub, world, adapter, coordinator, saves, punishment, tickRateMs, logger)
+	installWebsiteSeams(worldDef, adapter, saves, logger)
 
 	s := &Server{
 		env:        env,
@@ -945,6 +950,11 @@ func (s *Server) Start() {
 	} else {
 		s.adminListener = listener
 	}
+	if listener, err := website.StartIfEnabled(s.logger); err != nil {
+		s.logger.Printf("[website] failed to start: %v", err)
+	} else {
+		s.websiteListener = listener
+	}
 	switch s.gatewayCfg.mode {
 	case gatewayGo:
 		if listener, err := s.startGoGateway(s.gatewayCfg.port); err != nil {
@@ -1000,6 +1010,10 @@ func (s *Server) Stop() {
 	if s.adminListener != nil {
 		_ = s.adminListener.Close()
 		s.adminListener = nil
+	}
+	if s.websiteListener != nil {
+		_ = s.websiteListener.Close()
+		s.websiteListener = nil
 	}
 	if s.gatewayListener != nil {
 		_ = s.gatewayListener.Close()
