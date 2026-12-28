@@ -198,6 +198,7 @@ type trainState struct {
 	targetAt int64
 	targetHP int
 	restock  bool
+	real     bool // Phase 178 goal bot: real levels, no rolls
 }
 
 // assignTrain sets up a combat_training bot: style, levels,
@@ -217,32 +218,64 @@ func (s *state) assignTrain(b *bot, site *Site) {
 	s.gearTrainBot(b)
 }
 
+// assignTrainReal is assignTrain for goal bots (Phase 178):
+// style follows the bot's strongest combat skill, gear tier
+// follows its real level, no fake level rolls.
+func (s *state) assignTrainReal(b *bot, site *Site) {
+	sm := b.player.Skills()
+	style, level := "melee", sm.MaxLevel(game.SkillAttack)
+	if sm.MaxLevel(game.SkillStrength) > level {
+		level = sm.MaxLevel(game.SkillStrength)
+	}
+	if v := sm.MaxLevel(game.SkillRanged); v > level {
+		style, level = "ranged", v
+	}
+	if v := sm.MaxLevel(game.SkillMagic); v > level {
+		style, level = "magic", v
+	}
+	b.train = &trainState{site: site, style: style, level: level, real: true,
+		skips: map[string]int64{},
+		until: s.tick + int64((300+int(s.rand()*420))*2)}
+	b.work = nil
+	s.gearTrainBot(b)
+}
+
 // gearTrainBot (re)applies levels, gear, food, ammo/spell.
 func (s *state) gearTrainBot(b *bot) {
 	t := b.train
 	sm := b.player.Skills()
-	hp := t.level + 10
-	if hp > 99 {
-		hp = 99
+	if t.real {
+		sm.SetCurrentLevel(game.SkillHitpoints, sm.MaxLevel(game.SkillHitpoints), true)
+	} else {
+		hp := t.level + 10
+		if hp > 99 {
+			hp = 99
+		}
+		sm.SetLevel(game.SkillHitpoints, hp)
+		sm.SetCurrentLevel(game.SkillHitpoints, hp, true)
+		sm.SetLevel(game.SkillAgility, 99)
 	}
-	sm.SetLevel(game.SkillHitpoints, hp)
-	sm.SetCurrentLevel(game.SkillHitpoints, hp, true)
-	sm.SetLevel(game.SkillAgility, 99)
 	var tiers []gearTier
 	switch t.style {
 	case "ranged":
 		tiers = rangedGearTiers
-		sm.SetLevel(game.SkillRanged, t.level)
-		sm.SetLevel(game.SkillDefence, t.level/2+1)
+		if !t.real {
+			sm.SetLevel(game.SkillRanged, t.level)
+			sm.SetLevel(game.SkillDefence, t.level/2+1)
+		}
 	case "magic":
 		tiers = magicGearTiers
-		sm.SetLevel(game.SkillMagic, t.level)
-		sm.SetLevel(game.SkillDefence, t.level/2+1)
+		if !t.real {
+			sm.SetLevel(game.SkillMagic, t.level)
+			sm.SetLevel(game.SkillDefence, t.level/2+1)
+		}
 	default:
 		tiers = meleeGearTiers
-		sm.SetLevel(game.SkillAttack, t.level)
-		sm.SetLevel(game.SkillStrength, t.level)
-		sm.SetLevel(game.SkillDefence, t.level)
+		if !t.real {
+			sm.SetLevel(game.SkillAttack, t.level)
+			sm.SetLevel(game.SkillStrength, t.level)
+			sm.SetLevel(game.SkillDefence, t.level)
+		}
 	}
 	tier := gearTierFor(tiers, t.level)
 	if tier != nil {
@@ -277,6 +310,12 @@ func (s *state) stepTrain(b *bot) bool {
 		return false
 	}
 	if s.tick >= t.until {
+		if b.goal {
+			s.releaseTrainClaim(b)
+			b.train = nil
+			b.nextPlan = s.tick
+			return true
+		}
 		// Duration over: rotate into a skilling mode when the
 		// site has one, else re-roll training (activity switch).
 		s.releaseTrainClaim(b)

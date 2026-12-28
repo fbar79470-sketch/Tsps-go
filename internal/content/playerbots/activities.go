@@ -287,6 +287,16 @@ func nearestBank(loc game.Location) game.Location {
 // the activity gate (site levels analogue), agility 99
 // (SiteSpawner), tools granted (ensureItem).
 func (s *state) assignWork(b *bot, site *Site, mode string) {
+	s.assignWorkMode(b, site, mode, false)
+}
+
+// assignWorkReal is assignWork for goal bots (Phase 178):
+// the bot trains at its real level, no fake level roll.
+func (s *state) assignWorkReal(b *bot, site *Site, mode string) {
+	s.assignWorkMode(b, site, mode, true)
+}
+
+func (s *state) assignWorkMode(b *bot, site *Site, mode string, real bool) {
 	if b.work == nil {
 		b.work = &botWork{site: site, skips: map[string]int64{}}
 	}
@@ -301,7 +311,9 @@ func (s *state) assignWork(b *bot, site *Site, mode string) {
 		sort.Strings(w.modes)
 	}
 	level := 1 + int(s.rand()*19) // novice band
-	if a := PickActivity(mode, 99); a != nil && s.rand() < 0.5 {
+	if real {
+		level = b.player.Skills().MaxLevel(modeSkill[mode])
+	} else if a := PickActivity(mode, 99); a != nil && s.rand() < 0.5 {
 		level = a.Level + int(s.rand()*10)
 	}
 	act := PickActivity(mode, level)
@@ -313,8 +325,10 @@ func (s *state) assignWork(b *bot, site *Site, mode string) {
 	w.claimKey = ""
 	if act != nil {
 		sm := b.player.Skills()
-		sm.SetLevel(act.Skill, level)
-		sm.SetLevel(game.SkillAgility, 99)
+		if !real {
+			sm.SetLevel(act.Skill, level)
+			sm.SetLevel(game.SkillAgility, 99)
+		}
 		for _, id := range act.ToolIDs {
 			if !b.player.Inventory().Contains(id) {
 				b.player.Inventory().Adds(id, 1)

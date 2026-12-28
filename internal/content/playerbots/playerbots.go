@@ -25,8 +25,10 @@
 // pool (opt-in). Slice 5 (runtime.go): commands,
 // diagnostics, death loot, LOD/budget, stress bots, plus
 // the OpenAI-compatible provider (free tiers via env).
-// Named gaps: bot player-save persistence, chatbox
-// broadcast (overhead ForceChat only).
+// Phase 178 (goals.go): opt-in goal bots with persistent
+// per-skill XP, routine library, LLM/scripted planner.
+// Named gaps: full bot player-save persistence (inventory/
+// bank/quests), chatbox broadcast (overhead ForceChat only).
 package playerbots
 
 import (
@@ -72,6 +74,11 @@ type Config struct {
 	GiftPerTrade           int
 	GiftPerPlayerPerDay    int
 	Providers              []ProviderEntry
+	// Phase 178 goals/planner (off by default).
+	GoalsEnabled    bool
+	GoalPlanMinutes int // planner interval, floor 5
+	GoalMaxBots     int // cap on goal-driven bots
+	GoalMaxLevel    int // routine target cap
 }
 
 // ProviderEntry is one configured model backend.
@@ -104,6 +111,9 @@ func DefaultConfig() Config {
 		CheckInMaxMinutes:   15,
 		GiftPerTrade:        10000,
 		GiftPerPlayerPerDay: 25000,
+		GoalPlanMinutes:     20,
+		GoalMaxBots:         3,
+		GoalMaxLevel:        99,
 		Providers: []ProviderEntry{
 			{Provider: "anthropic", Model: "claude-haiku-4-5"},
 			{Provider: "ollama", Model: "llama3.1"},
@@ -188,6 +198,20 @@ func ReadConfig(raw any) Config {
 		}
 		if v, ok := num(limits["timeoutSeconds"]); ok {
 			cfg.TimeoutSeconds = int(v)
+		}
+	}
+	if goals, ok := m["goals"].(map[string]any); ok {
+		if v, ok := goals["enabled"].(bool); ok {
+			cfg.GoalsEnabled = v
+		}
+		if v, ok := num(goals["planMinutes"]); ok && v >= 5 {
+			cfg.GoalPlanMinutes = int(v)
+		}
+		if v, ok := num(goals["maxBots"]); ok && v >= 0 {
+			cfg.GoalMaxBots = int(v)
+		}
+		if v, ok := num(goals["maxLevel"]); ok && v >= 2 && v <= 99 {
+			cfg.GoalMaxLevel = int(v)
 		}
 	}
 	if provs, ok := m["providers"].([]any); ok {
@@ -548,6 +572,11 @@ type bot struct {
 	nextEmote int64
 	lastStep  int64
 
+	// Phase 178 goal/planner state.
+	goal     bool
+	nextPlan int64
+	planning bool
+
 	// Slice 3 mind state (AI bots only; entry nil = scripted).
 	entry       *rosterEntry
 	chat        []chatLine
@@ -640,7 +669,7 @@ func (s *state) plugin() plugins.Plugin {
 			"PlayerBots:ai": {
 				Type: "json", Label: "AI bots",
 				DefaultText: "AI bots off (3 bots when enabled)", HasDefaultText: true,
-				Help: "Settings for bots that chat through an AI model, merged over the shipped defaults, e.g. { \"enabled\": true, \"count\": 3, \"places\": [\"lumbridge\"] }. Also takes names, disclose, providers and gifts; API keys come from the server environment, never here (ANTHROPIC_API_KEY, OLLAMA_URL, or BOT_LLM_BASE_URL/BOT_LLM_MODEL/BOT_LLM_API_KEY for OpenAI-compatible free tiers like Groq/Gemini/OpenRouter).",
+				Help: "Settings for bots that chat through an AI model. Add \"goals\":{\"enabled\":true} for goal bots that persist XP and plan their own leveling (planMinutes/maxBots/maxLevel caps). merged over the shipped defaults, e.g. { \"enabled\": true, \"count\": 3, \"places\": [\"lumbridge\"] }. Also takes names, disclose, providers and gifts; API keys come from the server environment, never here (ANTHROPIC_API_KEY, OLLAMA_URL, or BOT_LLM_BASE_URL/BOT_LLM_MODEL/BOT_LLM_API_KEY for OpenAI-compatible free tiers like Groq/Gemini/OpenRouter).",
 			},
 			"PlayerBots:sites": {
 				Type: "json", Label: "Bot site overrides",
@@ -807,6 +836,7 @@ func (s *state) tickBrain() {
 	if n > 0 {
 		s.stepCursor = (s.stepCursor + steps) % n
 	}
+	s.goalTick(cfg)
 	if s.tick%4 == 0 {
 		s.saveRoster()
 	}
@@ -834,7 +864,11 @@ func (s *state) spawnNext(cfg Config) {
 	p.SetAttribute(AIBotAttribute, true)
 	b := &bot{player: p, place: place, idleTill: s.tick + 4, entry: entry,
 		nextCheckIn: s.now().Add(s.checkInDelay(cfg))}
-	if s.sitesConfig().Activities {
+	restoreProgress(b, entry.Progress)
+	if cfg.GoalsEnabled && s.goalBotCount() < cfg.GoalMaxBots {
+		b.goal = true
+		b.nextPlan = s.tick // plan on next brain tick
+	} else if s.sitesConfig().Activities {
 		modes := []string{"woodcutting", "mining", "fishing"}
 		site := &Site{ID: place.ID, Enabled: true, X: place.X, Y: place.Y,
 			SwitchMinutes: [2]int{15, 25},
@@ -1053,6 +1087,9 @@ func (s *state) situation(b *bot, ask string) string {
 		doing = b.work.activity.ID
 	}
 	lines = append(lines, "Doing: "+doing+".")
+	if b.goal && b.entry != nil && b.entry.Progress != nil && b.entry.Progress.Goal != "" {
+		lines = append(lines, "Your long-term goal: "+b.entry.Progress.Goal+".")
+	}
 	var inv []string
 	counts := map[string]int{}
 	for _, it := range b.player.Inventory().GetValidItems() {
@@ -1239,8 +1276,14 @@ func (s *state) aibotsCommand(event *game.CommandEvent) bool {
 			provider = b.provider.Name() + "/" + b.provider.Model()
 		}
 		loc := b.player.Location()
-		event.Player.SendMessage(fmt.Sprintf("%s at %s (%d,%d), provider %s",
-			b.player.Username, b.place.Name, loc.X, loc.Y, provider))
+		extra := ""
+		if b.goal && b.entry != nil && b.entry.Progress != nil {
+			extra = fmt.Sprintf(", goal routine %s -> %s %d (total %d)",
+				b.entry.Progress.Routine, b.entry.Progress.TargetSkill,
+				b.entry.Progress.TargetLevel, b.player.Skills().TotalLevel())
+		}
+		event.Player.SendMessage(fmt.Sprintf("%s at %s (%d,%d), provider %s%s",
+			b.player.Username, b.place.Name, loc.X, loc.Y, provider, extra))
 	}
 	return true
 }

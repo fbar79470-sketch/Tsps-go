@@ -74,6 +74,7 @@ type rosterEntry struct {
 	Model     string          `json:"model,omitempty"`
 	Notes     []string        `json:"notes"`
 	Location  *rosterLocation `json:"location"`
+	Progress  *botProgress    `json:"progress,omitempty"`
 	CreatedAt string          `json:"createdAt"`
 }
 
