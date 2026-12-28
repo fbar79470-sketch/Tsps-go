@@ -4,3 +4,4 @@
 data/definitions/world-admin.token
 data/definitions/world.local.json
 data/imported-plugins/
+deploy/uroot/out/
