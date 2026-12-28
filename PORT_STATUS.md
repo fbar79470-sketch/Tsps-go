@@ -1,28 +1,20 @@
 # Port status
 
-Server-only Go port of TSPS (`RSPSApp/tsps`, commit `bfd81e3`, cache
-target `osrs-242_2026-11-03`). The TypeScript client is kept. The
-full upstream analysis (module inventory, protocol/login/tick
-findings) lives outside this repository; status values below mean:
+Server-only Go port of TSPS (cache target `osrs-242_2026-11-03`,
+rev 242). The TypeScript client is kept. Status values below mean:
 **DONE** (implemented, tests pass), **PARTIAL** (some behavior
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2026-11-28 (phase 53 run: Firemaking — the
-Firemaking entry plugin in full (17 plain + 5 coloured
-logs, lighting attempt task, campfire tend / check /
-convert / extend, Pyromancer outfit, the
-`firemaking:log-xp` + `firemaking:xp-multiplier`
-answerers closing the Phase 33 infernal-axe loop) +
-the `onItemOnGroundItem` hub family from Worker E's
-engine work in this phase's tree, live-verified on
-smoke53: 10 of 10 legs PASS, 65 checks, 0 failures —
-see the phase-53 paragraph. Arceuus (42 spells) is still
-NOT STARTED; the next skill is Slayer (phase 54). Quests
-are postponed per Tyler's
-2026-11-16 instruction (Doric's Quest picked but
-deferred); Tyler decided 2026-11-17: combat leftovers
-first, then adding all skills — see "Next modules".)
+Last updated: 2026-12-27 (phase 167: documentation — README
+rewritten, docs/architecture.md, docs/gateway.md, docs/running.md
+added, 164 phase plan files moved to docs/phases/). Current state:
+content 329/685 upstream entries, quests 190/193 catalogue (188
+registered, 10 newer upstream quests remain), diaries 12/12,
+areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
+built in and opt-in via GATEWAY_PORT (not yet live-verified),
+~7,500 tests, ~1.2M Go LOC. The phase-by-phase record below is
+append-only history; the newest entries are at the end.
 
 ## What was verified in this run
 
@@ -686,7 +678,7 @@ first, then adding all skills — see "Next modules".)
   test-expectation corrections; the table representation
   (`XPTenths`) is unchanged. Go truncates fractional
   Prayer XP to whole XP (4.5 → 4) — recorded here and in
-  `PHASE52_PLAN.md` §7. (2) The altar drain reset:
+  `docs/phases/PHASE52_PLAN.md` §7. (2) The altar drain reset:
   recharging must zero the drain accumulator or the
   prayer keeps draining from its pre-recharge rate —
   new exported `ResetPrayerDrain` (`combat_prayer.go`)
@@ -2051,7 +2043,7 @@ first, then adding all skills — see "Next modules".)
   standard-before variant. Live-verified on
   smoke72 (cooks 11/11, witchs 14/14, druidic
   21/21, rune 28/28, regression 11/11 — see
-  `PHASE72_PLAN.md`); content rows stay 57 of
+  `docs/phases/PHASE72_PLAN.md`); content rows stay 57 of
   577 (Quests). Residuals: gap 56.
 - Phase 72 `go test ./... -p 1 -count=1 -v`: all
   pass — 7,107 tests (5,786 top-level + 1,321
@@ -5605,7 +5597,7 @@ non-hook member count (26 of 95), and the Core count (12
 of 191) are all unchanged. The guide's dialogue entries
 are NOT in the repo's `{}` starters: with starter data
 Talk-to yields no pages (existing Phase 14 behavior); the
-entries needed are documented in PHASE23_PLAN.md and
+entries needed are documented in `docs/phases/PHASE23_PLAN.md` and
 nothing was copied.
 
 Phase 24 ported the fourth §3 content piece.
@@ -6259,7 +6251,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
 11. Pre-existing map/routing findings, NOT fixed (the
     survivors need TS/cache grounding before any fix; both
     are out of scope for phase 23): (a) the far-WALK bug
-    recorded in PHASE12_PLAN.md — a single WALK click over
+    recorded in `docs/phases/PHASE12_PLAN.md` — a single WALK click over
     64 tiles routes nowhere (the Phase 4 route finder
     searches a 128×128 map centered on the source and the
     closest-approach fallback fails for far-outside
@@ -6324,7 +6316,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     `npc-dialogues.json` "Lumbridge Guide" record (7
     variants, 14 branches) — so with starter data Talk-to
     yields no pages; the need is documented in
-    PHASE23_PLAN.md and nothing was copied from upstream.
+    `docs/phases/PHASE23_PLAN.md` and nothing was copied from upstream.
     (c) The remaining 5 upstream variants (astral-contacts,
     treasure-trails, tarnished-locket) have no selectors in
     Go; they are other content pieces' concern.
@@ -6673,7 +6665,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     probe: the player stops at (3117,3485) and combat
     cancels with "I can't reach that!") — correct game
     behavior for attacking through a wall, not a port bug;
-    see PHASE39_PLAN.md Results. The `walkprobe` mode stays
+    see `docs/phases/PHASE39_PLAN.md` Results. The `walkprobe` mode stays
     in the smoke39 driver as the pen-access diagnostic (it
     FAILs by design).
 
@@ -7047,7 +7039,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     family still missing (the listener seam exists —
     cheap follow-up, not this phase). (n) Bolt Enchanting
     still blocked on the `bolt-enchanting.json` import
-    (needs Tyler's approval; SHA-256 in PHASE45_PLAN.md
+    (needs Tyler's approval; SHA-256 in `docs/phases/PHASE45_PLAN.md`
     §2); Crafting Spells / Charge Orbs still blocked on
     Lunar + the `crafting-spells.json` import.
 
@@ -7869,7 +7861,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     hold); roofs unused (TS `buildPalette` has no roof
     step). (m) No verbatim import used: all 15 JSONs
     transcribed into Go source with line citations +
-    round-trip tests (SHA-256s in PHASE60_PLAN.md). (n)
+    round-trip tests (SHA-256s in `docs/phases/PHASE60_PLAN.md`). (n)
     No full OSRS parity claimed. No new hub family
     (69/108, `Api.On*` 73).
 44. Phase 61 residual gaps (Hunter; all documented at the
@@ -7914,7 +7906,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     `internal/content/farming/guild.go`. (i) No verbatim
     import used: all 7 JSONs transcribed into Go source
     with line citations + round-trip tests (SHA-256s in
-    PHASE61_PLAN.md). (j) No full OSRS parity claimed.
+    `docs/phases/PHASE61_PLAN.md`). (j) No full OSRS parity claimed.
     Four new hub families (onNpcRoute, onItemOnPlayer,
     onCanEquip, onCanUnequip — 73/108, `Api.On*` 77).
 45. Phase 62 residual gaps (Sailing; all documented at the
@@ -8002,7 +7994,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (checked 2026-12-05), so none were added. (n) No
     verbatim import used: all 16 JSONs transcribed into
     Go source with SHA-256 verification + round-trip
-    tests (SHA-256s in PHASE62_PLAN.md §1.3). (o) No
+    tests (SHA-256s in `docs/phases/PHASE62_PLAN.md` §1.3). (o) No
     full OSRS parity claimed. Two new hub families
     (onBeforeNpcInteraction, onCanBankItem — 75/108,
     `Api.On*` 79).
@@ -8667,7 +8659,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Emotes; CustomCharacterSummary not counted).
 
 60. Phase 76 (WorldAdmin admin panel, Tyler ordered
-    2026-12-16; PHASE76_PLAN.md): own HTTP listener
+    2026-12-16; `docs/phases/PHASE76_PLAN.md`): own HTTP listener
     (WORLD_ADMIN_PORT default 49600, WORLD_ADMIN_BIND
     only with a 24+ char WORLD_ADMIN_TOKEN, else
     loopback; generated token persisted
@@ -8718,7 +8710,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     cmd/server. Not deployed (Tyler VM down).
 
 61. Phase 77 (combat residuals, Tyler picked 2026-12-10,
-    PHASE77_PLAN.md): Quick Prayers runtime in core
+    `docs/phases/PHASE77_PLAN.md`): Quick Prayers runtime in core
     (internal/game/quickprayers.go — preset selection with
     conflict clears, setup interface 77, prayer-book/orb
     toggle, set-from-active, checkActive, bookPrayer Zeal,
@@ -8760,7 +8752,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     unit-covered incl. seeded venom + special heal).
     Not deployed (Tyler VM down).
 
-62. Phase 78 batch 0 (F2P quest seams, PHASE78_PLAN.md):
+62. Phase 78 batch 0 (F2P quest seams, `docs/phases/PHASE78_PLAN.md`):
     census of the 24 F2P quests (4 ported, 20 remaining,
     17,655 upstream LOC; Learning the Ropes registers
     inert later, Tutorial Island absent — seam S5) and
@@ -8810,7 +8802,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     not pushed (parent pushes/archives).
 
 63. Phase 78 batch 1 (seam-clean F2P quests,
-    PHASE78_PLAN.md batch B1): Sheep Shearer in full
+    `docs/phases/PHASE78_PLAN.md` batch B1): Sheep Shearer in full
     (varp 179, stages 1→21 by balls delivered, Fred
     transcript variants/conditions, shears hand-out,
     partial + final hand-ins, shearing normal/Zanaris
@@ -8852,7 +8844,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     deployed, not pushed (parent pushes/archives).
 
 64. Phase 78 batch 2 (scene-runner proof quests,
-    PHASE78_PLAN.md batch B2): Imp Catcher in full
+    `docs/phases/PHASE78_PLAN.md` batch B2): Imp Catcher in full
     (varp 160 with the pending-ritual varpValue,
     Mizgog/Grayzag variants, bead conditions, hand-in
     and spare-amulet swap, the bead ritual on the
@@ -8901,7 +8893,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (parent pushes/archives).
 
 
-65. Phase 78 batch 3 (medium F2P quests, PHASE78_PLAN.md
+65. Phase 78 batch 3 (medium F2P quests, `docs/phases/PHASE78_PLAN.md`
     batch B3): X Marks the Spot in full (varbit 8063 in
     varp 2111, Veos variants/conditions, four dig spots
     behind the spade gate, clue text 203 + map 267, orb
@@ -8950,7 +8942,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
 
 
 66. Phase 78 batch 4 (fortress/manor/ship F2P quests,
-    PHASE78_PLAN.md batch B4): Black Knights' Fortress
+    `docs/phases/PHASE78_PLAN.md` batch B4): Black Knights' Fortress
     in full (varp 130, 12-QP gate and shared-Amik
     greeting, dossier hand-out/read/explosion, guard
     and black-knight disguises, fortress passages —
@@ -9002,7 +8994,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
 
 
 67. Phase 78 batch 5 (gang/boss/cove F2P quests,
-    PHASE78_PLAN.md batch B5): Shield of Arrav in full
+    `docs/phases/PHASE78_PLAN.md` batch B5): Shield of Arrav in full
     (varp 145/varbit 13716, gang choice with the
     Phoenix/Black Arm tasks, certificate halves +
     item-on-player trade and trade eligibility, book
@@ -9042,7 +9034,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives).
 
 68. Phase 78 batch 6a (Demon Slayer,
-    PHASE78_PLAN.md batch B6a): Demon Slayer in full
+    `docs/phases/PHASE78_PLAN.md` batch B6a): Demon Slayer in full
     (varp 222/varbit 2561, Aris's reading + the Wally
     vision scene on a PrivateArea with ForceMovement,
     camera work and songs 196/195, the shuffled
@@ -9083,7 +9075,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Not deployed, not pushed (parent pushes/archives).
 
 69. Phase 78 batch 6b (Misthalin Mystery,
-    PHASE78_PLAN.md batch B6b): Misthalin Mystery in
+    `docs/phases/PHASE78_PLAN.md` batch B6b): Misthalin Mystery in
     full (varp 1535/varbit 3468, 25 stages 5-135,
     Abigale/Hewey briefing, rowboat crossings with
     fades, the owner-only manor PrivateArea with its
@@ -9133,7 +9125,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Not deployed, not pushed (parent pushes/archives).
 
 70. Phase 78 batch 6c (Dragon Slayer I,
-    PHASE78_PLAN.md batch B6c): Dragon Slayer I in
+    `docs/phases/PHASE78_PLAN.md` batch B6c): Dragon Slayer I in
     full (varp 176 with the wire-stage map, stages
     1/2/3/4/5/7/8/9/10, the 32-quest-point
     Guildmaster start with pending-start hook and
@@ -9202,7 +9194,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
 
 
 71. Phase 78 batch 6d (final; Below Ice Mountain,
-    PHASE78_PLAN.md batch B6d): Below Ice Mountain
+    `docs/phases/PHASE78_PLAN.md` batch B6d): Below Ice Mountain
     in full (varp 2951 / main varbit 12063, stages
     1/2/3/4/5, 16-quest-point Willow start, the
     three recruitments — Checkal via Atlas's
@@ -9265,7 +9257,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Not deployed, not pushed (parent pushes/
     archives).
 
-72. Phase 79 (CharterShips, PHASE79_PLAN.md): the
+72. Phase 79 (CharterShips, `docs/phases/PHASE79_PLAN.md`): the
     CharterShips plugin in full — Trader Stan/crew
     Charter opens sailing_menu + chartering_menu_side
     (op1 flags both lists, busy varbit), destinations/
@@ -9308,7 +9300,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     route covered by unit tests, not MCP-driven. Not
     deployed (VM down), not pushed (parent pushes/
     archives).
-73. Phase 80 (WarriorsGuild, PHASE80_PLAN.md): the
+73. Phase 80 (WarriorsGuild, `docs/phases/PHASE80_PLAN.md`): the
     Warriors' Guild plugin in full (Common/Tokens/
     Entrance/Animator/Dummies/Catapult/ShotPut/Kegs/
     Cyclopes/Chatter transcribed into
@@ -9385,7 +9377,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives).
 
 74. Phase 81 (Monkey Madness I + Grand Tree + Tree
-    Gnome Village, PHASE81_PLAN.md): all three quests
+    Gnome Village, `docs/phases/PHASE81_PLAN.md`): all three quests
     completable end to end (unit-tested start/
     progress/complete/reward + boss/access legs),
     transcribed into Go tables, no verbatim import.
@@ -9471,7 +9463,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     MCP-driven (no admin/teleport command for a
     fresh account). Not deployed (VM down), not
     pushed (parent pushes/archives).
-75. Phase 82 (Lost City, PHASE82_PLAN.md): quest
+75. Phase 82 (Lost City, `docs/phases/PHASE82_PLAN.md`): quest
     completable end to end (varp 147, stages 1-6,
     3 QP, 1,500 Woodcutting + 1,500 Crafting XP):
     adventurer variants + low-skill warning
@@ -9507,7 +9499,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
 
 76. Phase 83 batch 1 (Desert Treasure chain plan +
     Priest in Peril, Waterfall Quest, The Dig Site,
-    PHASE83_PLAN.md): all three quests completable
+    `docs/phases/PHASE83_PLAN.md`): all three quests completable
     end to end (unit-tested start/progress/complete/
     reward + access legs), transcribed into Go
     tables, no verbatim import. Priest in Peril
@@ -9565,7 +9557,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     not pushed (parent pushes/archives).
 
 77. Phase 83 batch 2 (Temple of Ikov, Death Plateau,
-    Troll Stronghold, PHASE83_PLAN.md order): all
+    Troll Stronghold, `docs/phases/PHASE83_PLAN.md` order): all
     three quests completable end to end (unit-tested
     start/progress/complete/reward + access/boss
     legs), tables transcribed into Go, no verbatim
@@ -9622,7 +9614,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives).
 
 78. Phase 83 batch 3, final (The Tourist Trap, Desert
-    Treasure I, PHASE83_PLAN.md order): both quests
+    Treasure I, `docs/phases/PHASE83_PLAN.md` order): both quests
     completable end to end (unit-tested start/progress/
     complete/reward + boss/access/spellbook legs),
     tables transcribed into Go, no verbatim import.
@@ -9684,7 +9676,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     down), not pushed (parent pushes/archives).
 
 79. Phase 84 (Dwarf Cannon quest + dwarf multicannon,
-    PHASE84_PLAN.md): quest completable end to end
+    `docs/phases/PHASE84_PLAN.md`): quest completable end to end
     (varp 0, stages 1-11, 1 QP, 750 Crafting XP, ammo
     mould kept): Lawgof railings (6, mask+count attrs,
     varbits 2240-2245, 50% repair, failure damage),
@@ -9740,7 +9732,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     down), not pushed (parent pushes/archives).
 
 80. Phase 85 (twelve quests in three batches,
-    PHASE85_PLAN.md): batch 1 Jungle Potion, Monk's
+    `docs/phases/PHASE85_PLAN.md`): batch 1 Jungle Potion, Monk's
     Friend, Elemental Workshop I, Gertrude's Cat,
     Fishing Contest (quests 38 -> 43); batch 2 Alfred
     Grimhand's Barcrawl, Horror from the Deep, Enter
@@ -9801,7 +9793,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Fremennik Trials as anchor.
 
 81. Phase 86 (ten quests in three batches,
-    PHASE86_PLAN.md): batch 1 In Search of the
+    `docs/phases/PHASE86_PLAN.md`): batch 1 In Search of the
     Myreque, Shilo Village, Heroes' Quest, Scorpion
     Catcher (quests 50 -> 54); batch 2 The Fremennik
     Trials (54 -> 55); batch 3 Murder Mystery, Family
@@ -9840,7 +9832,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     diaries batch 2, fairy ring arc, Duel Arena.
 
 82. Phase 87 (eight quests in three batches,
-    PHASE87_PLAN.md): batch 1 In Aid of the Myreque,
+    `docs/phases/PHASE87_PLAN.md`): batch 1 In Aid of the Myreque,
     Recruitment Drive (quests 60 -> 62); batch 2 The
     Lost Tribe, Wanted! (62 -> 64); batch 3 Witch's
     House, Holy Grail, Sea Slug, Rag and Bone Man I
@@ -9876,7 +9868,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     candidates: Rag and Bone Man II, diaries batch 2,
     fairy ring arc, Duel Arena, PlayerBots.
 
-83. Phase 88 (all UI interfaces, PHASE88_PLAN.md
+83. Phase 88 (all UI interfaces, `docs/phases/PHASE88_PLAN.md`
     census of 57 interface plugins / 10,690 lines +
     CollectionLog/CombatAchievements/AdventurePaths):
     48 interface plugins ported in four batches into
@@ -9925,7 +9917,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     re-verified). Not deployed, not pushed (parent
     pushes/archives). Next: Phase 89 SkillCapes,
     Phase 90 Grand Exchange.
-84. Phase 89 (SkillCapes, PHASE89_PLAN.md census:
+84. Phase 89 (SkillCapes, `docs/phases/PHASE89_PLAN.md` census:
     12 upstream files / 2,115 JS lines + data
     skillcapes.json transcribed, ids cache-resolved):
     internal/content/skillcapes ports all units —
@@ -9961,7 +9953,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     re-verified). Not deployed, not pushed (parent
     pushes/archives). Next: Phase 90 Grand Exchange,
     Phase 91 God Wars.
-85. Phase 90 (Grand Exchange, PHASE90_PLAN.md census:
+85. Phase 90 (Grand Exchange, `docs/phases/PHASE90_PLAN.md` census:
     GrandExchange.plugin.js 1,501 + Prices 69 + Sets 166
     lines, market data 4,539 entries and 5 price lists
     transcribed with hashes recorded, no verbatim
@@ -10000,7 +9992,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushes/archives). Next: Phase 91 God Wars.
 
 86. Phase 91 (God Wars Dungeon + WildernessGodWarsBoulder,
-    PHASE91_PLAN.md census: GodWars.plugin.js 33 +
+    `docs/phases/PHASE91_PLAN.md` census: GodWars.plugin.js 33 +
     godwars/{Common 207, Dungeon 335, Chambers 335,
     Crossings 171, Combat 170, Bandos 51, Armadyl 47,
     Saradomin 44, Zamorak 71, Keys 73, Rules 60} +
@@ -10063,7 +10055,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Wilderness diary, PlayerBots/Duel Arena/diaries/
     fairy rings per Tyler's pick.
 
-87. Phase 92 (QuestCape, PHASE92_PLAN.md census:
+87. Phase 92 (QuestCape, `docs/phases/PHASE92_PLAN.md` census:
     QuestCape.plugin.js 10 + QuestCape.QuestCape.js
     210 lines, docs/quest-cape.md, upstream test 268
     lines; ids transcribed, no verbatim import):
@@ -10108,7 +10100,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     88-92, or hold big phases until usage resets
     Dec 20, per Tyler's pick.
 
-88. Phase 93 (PestControl, PHASE93_PLAN.md census:
+88. Phase 93 (PestControl, `docs/phases/PHASE93_PLAN.md` census:
     PestControl.plugin.js 1,312 + Bots 613 + Rewards
     189 lines; ids transcribed, no verbatim import):
     internal/content/pestcontrol registers one members
@@ -10148,7 +10140,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Not deployed, not pushed (parent pushes/archives).
 
 89. Phase 94 (diaries batch 2: Varrock + Falador,
-    PHASE94_PLAN.md census: VarrockDiary 335 +
+    `docs/phases/PHASE94_PLAN.md` census: VarrockDiary 335 +
     VarrockDiaryFinish 87 + FaladorDiary 356 +
     FaladorDiaryRemainder 117 = 895 lines, plus the
     EdgevilleDungeon pipe/Vannaka fold-ins; ids/bounds
@@ -10190,7 +10182,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     0 fail (log ~/workspace/phase94-tests.log). Not
     deployed, not pushed (parent pushes/archives).
 
-90. Phase 95 (all shortcuts, PHASE95_PLAN.md census):
+90. Phase 95 (all shortcuts, `docs/phases/PHASE95_PLAN.md` census):
     Agility's 322 shortcuts (Phase 58) verified complete
     incl. grapple/barehanded, stepping stones, crevices,
     Slayer Tower/Wyrmscraig/Castle Wars stone/Motherlode
@@ -10226,7 +10218,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     also caught the pluginwiring expected-list update).
     Not deployed, not pushed (parent pushes/archives).
 
-91. Phase 96 (Sawmill, PHASE96_PLAN.md): upstream
+91. Phase 96 (Sawmill, `docs/phases/PHASE96_PLAN.md`): upstream
     Sawmill.plugin.js (187) + sawmill.json (28, transcribed,
     no verbatim import) ported as internal/content/sawmill.
     Buy-plank (both operator casings) and Talk-to's
@@ -10255,7 +10247,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     ~/workspace/phase96-tests.log). Not deployed, not pushed
     (parent pushes/archives).
 
-92. Phase 97 (Stronghold of Security full, PHASE97_PLAN.md):
+92. Phase 97 (Stronghold of Security full, `docs/phases/PHASE97_PLAN.md`):
     Doors/Rewards/Sceptre/Data/Dialogues + data JSON
     transcribed (33 questions generated to Go literals with
     source SHA-256, no verbatim import), extending the
@@ -10281,7 +10273,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     + 1,374 subtests (log ~/workspace/phase97-tests.log).
     Not deployed, not pushed (parent pushes/archives).
 
-93. Phase 98 (Pickable + Windmill, PHASE98_PLAN.md):
+93. Phase 98 (Pickable + Windmill, `docs/phases/PHASE98_PLAN.md`):
     Pickable.plugin.js (154) + pickables.json (60) transcribed:
     Wheat/Potato/Onion/Cabbage/Sweetcorn/Flax/Nettles by name +
     Pick, anim 827, item/message/sound 2581/world:picked a tick
@@ -10301,7 +10293,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     + 1,374 subtests (log ~/workspace/phase98-tests.log).
     Not deployed, not pushed (parent pushes/archives).
 
-94. Phase 99 (Guilds batch, PHASE99_PLAN.md): CooksGuild,
+94. Phase 99 (Guilds batch, `docs/phases/PHASE99_PLAN.md`): CooksGuild,
     CraftingGuild, ChampionsGuild, MiningGuild, RangingGuild
     (+ ticket-exchange data transcribed), MythsGuild and
     MythsGuildBarrier in internal/content/guilds, plus the
@@ -10324,7 +10316,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (log ~/workspace/phase99-tests.log). Not deployed, not
     pushed (parent pushes/archives).
 
-95. Phase 100 (Jewellery teleports, PHASE100_PLAN.md):
+95. Phase 100 (Jewellery teleports, `docs/phases/PHASE100_PLAN.md`):
     Jewellery.plugin.js (326) + Teleports.Jewellery.js (350) +
     Recharge.Jewellery.js (123) +
     RechargeDragonstone.Jewellery.js (105) transcribed into
@@ -10351,7 +10343,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (log ~/workspace/phase100-tests.log). Not deployed, not
     pushed (parent pushes/archives).
 
-96. Phase 101 (Barrows + BarrowsEquipment, PHASE101_PLAN.md):
+96. Phase 101 (Barrows + BarrowsEquipment, `docs/phases/PHASE101_PLAN.md`):
     Barrows.plugin.js (912) + BarrowsEquipment.plugin.js
     (392) + combat/Barrows.ts table transcribed into
     internal/content/barrows: spade dig (2-tick, looted-run
@@ -10397,7 +10389,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (log ~/workspace/phase101-tests.log). Not deployed, not
     pushed (parent pushes/archives).
 
-97. Phase 102 (Tutorial Island, PHASE102_PLAN.md):
+97. Phase 102 (Tutorial Island, `docs/phases/PHASE102_PLAN.md`):
     areas/tutorialisland (1,908 lines, 7 units) + data
     tutorial-island.json (1,388 lines, 65 steps) transcribed
     into internal/content/tutorialisland (data.go literals,
@@ -10440,7 +10432,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     restart-interrupted, rerun in full). Not deployed, not
     pushed (parent pushes/archives); not live/phone-verified.
 
-98. Phase 103 (Slayer Tower, PHASE103_PLAN.md):
+98. Phase 103 (Slayer Tower, `docs/phases/PHASE103_PLAN.md`):
     areas/SlayerTower.plugin.js (150 lines) into
     internal/content/slayertower, members. Entrance double
     door (3428,3535): either leaf swings both (closed
@@ -10469,7 +10461,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (log ~/workspace/phase103-tests.log). Not deployed, not
     pushed (parent pushes/archives); not live/phone-verified.
 
-99. Phase 104 (GiantLairs Bryophyta + Obor, PHASE104_PLAN.md):
+99. Phase 104 (GiantLairs Bryophyta + Obor, `docs/phases/PHASE104_PLAN.md`):
     bosses/GiantLairs.plugin.js + giantlairs/{Common, Lair,
     Obor, Bryophyta, CombatAchievements} (943 lines) +
     data/giant-boss-lairs.json transcribed (chest tables as
@@ -10504,7 +10496,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Not deployed, not pushed (parent pushes/archives); not
     live/phone-verified.
 
-100. Phase 105 (Magic Carpets, PHASE105_PLAN.md):
+100. Phase 105 (Magic Carpets, `docs/phases/PHASE105_PLAN.md`):
     world/MagicCarpets.plugin.js (444 lines) +
     world/data/magic-carpets.json (953 lines, SHA-256 in
     plan) transcribed into internal/content/magiccarpets,
@@ -10535,7 +10527,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     not live/phone-verified.
 
 101. Phase 106 (Waterskins + Desert Heat + Water Sources,
-    PHASE106_PLAN.md): items/Waterskins.plugin.js (155,
+    `docs/phases/PHASE106_PLAN.md`): items/Waterskins.plugin.js (155,
     members) + areas/DesertHeat.plugin.js (236, members) +
     areas/data/desert-heat.json (71, SHA-256 in plan,
     transcribed) + world/WaterSources.plugin.js (109)
@@ -10568,7 +10560,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     ~/workspace/phase106-tests.log). Not deployed, not
     pushed (parent pushes/archives); not
     live/phone-verified.
-102. Phase 107 (Shantay Pass, PHASE107_PLAN.md):
+102. Phase 107 (Shantay Pass, `docs/phases/PHASE107_PLAN.md`):
     areas/ShantayPass.plugin.js (16, no members flag) +
     areas/shantaypass/ Common (128) / Gate (216) /
     Jail (270) / Shantay (129) into
@@ -10598,7 +10590,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     not pushed (parent pushes/archives); not
     live/phone-verified.
 103. Phase 108 (Karamja + Brimhaven Dungeon,
-    PHASE108_PLAN.md): areas/Karamja.plugin.js (67, no
+    `docs/phases/PHASE108_PLAN.md`): areas/Karamja.plugin.js (67, no
     members flag) + areas/BrimhavenDungeon.plugin.js (22,
     members) with Entry (237) / Vines (172) +
     areas/data/brimhaven-dungeon.json (12, transcribed)
@@ -10632,7 +10624,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     live/phone-verified.
 
 104. Phase 109 (Treasure Trails / clue scrolls,
-    PHASE109_PLAN.md): treasuretrails/ 30 files, 4,047
+    `docs/phases/PHASE109_PLAN.md`): treasuretrails/ 30 files, 4,047
     lines into internal/content/treasuretrails, five
     plugin values (BeginnerTreasureTrails,
     CasketRewardScreen, ClueCapacity free;
@@ -10681,7 +10673,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     live/phone-verified.
 
 105. Phase 110 (Taverley Dungeon census,
-    PHASE110_PLAN.md): census correction — upstream
+    `docs/phases/PHASE110_PLAN.md`): census correction — upstream
     areas/TaverleyDungeon.plugin.js exists (219 lines);
     agility obstacles (pipe/railing/strange floor/dragon
     rocks), slayer area, spawns and entrance ladder were
@@ -10708,7 +10700,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not
     live/phone-verified.
 
-106. Phase 111 (Mage Arena I+II, PHASE111_PLAN.md): full
+106. Phase 111 (Mage Arena I+II, `docs/phases/PHASE111_PLAN.md`): full
     port of MageArena.plugin.js + magearena/ units (2,436
     upstream lines) into internal/content/magearena, one
     file per unit. Spells: 100-cast charging counters,
@@ -10751,7 +10743,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not
     live/phone-verified.
 107. Phase 112 (Lightbearer + Ring of Wealth,
-    PHASE112_PLAN.md): Lightbearer.plugin.js (54) +
+    `docs/phases/PHASE112_PLAN.md`): Lightbearer.plugin.js (54) +
     RingOfWealth.plugin.js (308) as two plugin values in
     internal/content/jewellery (wealth.go); wealth
     teleports/toggle were Phase 100. Lightbearer: special
@@ -10777,7 +10769,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     not pushed (parent pushes/archives); not
     live/phone-verified.
 
-108. Phase 113 (Smalls batch, PHASE113_PLAN.md): ten
+108. Phase 113 (Smalls batch, `docs/phases/PHASE113_PLAN.md`): ten
     upstream plugin values in internal/content/smalls —
     LightSources + OilLights + Darkness (tinderbox/oil
     lighting, candle-lantern assembly, still distil/fill,
@@ -10808,7 +10800,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     splitbark helm fee 6,000 unverified. Not deployed,
     not pushed (parent pushes/archives); not
     live/phone-verified.
-109. Phase 114 (King Black Dragon, PHASE114_PLAN.md):
+109. Phase 114 (King Black Dragon, `docs/phases/PHASE114_PLAN.md`):
     one plugin value in internal/content/kingblackdragon
     (members) — Lava Maze ladder 18987 into the lair
     (echo-boss:entry emit, ladders:climbDown to
@@ -10839,7 +10831,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     deployed, not pushed (parent pushes/archives); not
     live/phone-verified. Next in queue: Duel Arena
     (last).
-110. Phase 115 (Duel Arena, PHASE115_PLAN.md): two
+110. Phase 115 (Duel Arena, `docs/phases/PHASE115_PLAN.md`): two
     plugin values in internal/content/duelarena —
     DuelArena (dependsOn Shopkeepers) + DuelStaking
     (dependsOn DuelArena; enables the staking UI).
@@ -10869,7 +10861,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     death stand, rune-pouch spell source), builds
     Max/Med/Zerker/1 Def Pure with default load-outs
     (enum 4390 indices transcribed from
-    pvp-arena.json, SHA-256 in PHASE115_PLAN.md),
+    pvp-arena.json, SHA-256 in `docs/phases/PHASE115_PLAN.md`),
     supplies chest editor (click/drag/seek/
     spellbook), load-out sharing + copy popup,
     stash (containers/skills/spellbook/timers/
@@ -10915,7 +10907,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Combat Achievements, fairy rings, more
     quests/diaries.
 
-111. Phase 116 (Finish smalls, PHASE116_PLAN.md):
+111. Phase 116 (Finish smalls, `docs/phases/PHASE116_PLAN.md`):
     BrokenItems plugin ported (PvP-death breaking,
     deep-Wilderness mangled/lost + killer coins,
     Perdu repair/lock/unlock, inventory-then-bank
@@ -10951,7 +10943,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Edgeville Dungeon, all areas.
 
 112. Phase 117 (diaries batch 3: Desert + Karamja +
-    Wilderness + Morytania, PHASE117_PLAN.md census:
+    Wilderness + Morytania, `docs/phases/PHASE117_PLAN.md` census:
     Desert 213 + DesertFinish 70 + KaramjaDiary 243 +
     KaramjaDiaryFinish 126 + WildernessDiary 98 +
     WildernessResourceDiary 166 + WildernessTriosDiary
@@ -11003,7 +10995,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     live/phone-verified.
 113. Phase 118 (diaries remainder: Ardougne + Fremennik +
     Kandarin + Kourend & Kebos + Western Provinces +
-    Cape/NotedDrops, PHASE118_PLAN.md census: Ardougne*
+    Cape/NotedDrops, `docs/phases/PHASE118_PLAN.md` census: Ardougne*
     1,850 + Fremennik 485 + Kandarin 696 + Kourend 467 +
     Western 325 + Cape 96 + NotedDrops 128 = 4,047 lines;
     ids/bounds transcribed, no verbatim import; every
@@ -11032,7 +11024,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     Deviations: sequence resets read
     diary:task-completed; teleport:landed/poh:entered/
     equipment:changed payload gaps fail closed as named
-    in PHASE118_PLAN.md; Fremennik generals accept any
+    in `docs/phases/PHASE118_PLAN.md`; Fremennik generals accept any
     private area. Verified: build/vet/gofmt clean,
     CGO-free clean, race clean achievementdiaries, one
     full serialized suite exit 0, 100 packages, 6,550
@@ -11040,7 +11032,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     ~/workspace/phase118-tests.log). Not deployed, not
     pushed (parent pushes/archives); not
     live/phone-verified.
-114. Phase 119 (Edgeville Dungeon, PHASE119_PLAN.md census:
+114. Phase 119 (Edgeville Dungeon, `docs/phases/PHASE119_PLAN.md` census:
     EdgevilleDungeon 17 + BrassKeyDoor 84 + Common 25 +
     Diary 37 + data 26 = 189 lines; data transcribed, no
     verbatim import): internal/content/edgevilledungeon —
@@ -11063,7 +11055,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not
     live/phone-verified.
 
-115. Phase 120 (Areas batch 1, PHASE120_PLAN.md census of
+115. Phase 120 (Areas batch 1, `docs/phases/PHASE120_PLAN.md` census of
     all 53 areas plugins: 19 ported before + Stronghold,
     Wilderness partial canAttack-only): new
     internal/content/areas, nine plugin values —
@@ -11088,7 +11080,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not
     live/phone-verified.
 
-116. Phase 121 (Areas batch 2, PHASE121_PLAN.md): eleven
+116. Phase 121 (Areas batch 2, `docs/phases/PHASE121_PLAN.md`): eleven
     more areas plugins in internal/content/areas —
     ForthosDungeon grubby gate (57 Thieving), KalphiteCave
     multi + Buggie off-task refusal, Rellekka tunnel,
@@ -11113,7 +11105,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not
     live/phone-verified.
 
-117. Phase 122 (Areas batch 3, PHASE122_PLAN.md): eight
+117. Phase 122 (Areas batch 3, `docs/phases/PHASE122_PLAN.md`): eight
     more areas plugins in internal/content/areas —
     CatacombsOfKourend statue/vines/exits/bone restore,
     ColossalWyrmAgility termites + Worm Tongue omnishop,
@@ -11137,7 +11129,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not
     live/phone-verified.
 
-118. Phase 123 (Areas batch 4, PHASE123_PLAN.md):
+118. Phase 123 (Areas batch 4, `docs/phases/PHASE123_PLAN.md`):
     RevenantCaves entrances/100k fee/crevice warning/
     exits/teleport scroll/singles-plus, WildernessObelisks
     six + house obelisk (diary-gated destination menu,
@@ -11157,7 +11149,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     deployed, not pushed (parent pushes/archives); not
     live/phone-verified.
 
-119. Phase 124 (Areas final, PHASE124_PLAN.md):
+119. Phase 124 (Areas final, `docs/phases/PHASE124_PLAN.md`):
     DeathsOffice entrances/private office/Death dialogue/
     retrieval interface/Coffer/tutorial speaking the
     upstream gravestones:* event contract fail-closed
@@ -11180,7 +11172,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not
     live/phone-verified.
 
-120. Phase 125 (PlayerBots + AI slice 1, PHASE125_PLAN.md):
+120. Phase 125 (PlayerBots + AI slice 1, `docs/phases/PHASE125_PLAN.md`):
     census 111 files / 24,509 lines, 5-slice plan. Runtime +
     AI skeleton: PlayerBots plugin + PlayerBots:ai config
     (defaults transcribed: off, count 3, places, caps
@@ -11195,7 +11187,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     trade/follow/PM, scripted sites, chatbox broadcast
     (overhead ForceChat only). Not deployed/pushed (parent
     pushes/archives); not live/phone-verified.
-121. Phase 126 (PlayerBots slice 2, PHASE126_PLAN.md):
+121. Phase 126 (PlayerBots slice 2, `docs/phases/PHASE126_PLAN.md`):
     scripted activities/skilling/navigation/sites. Tiers +
     12 skilling activities + lumbridge site transcribed;
     PlayerBots:sites config (shipped site disabled upstream,
@@ -11215,7 +11207,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (slice 3). Not deployed/pushed (parent pushes/archives);
     not live/phone-verified.
 
-122. Phase 127 (PlayerBots slice 3, PHASE127_PLAN.md):
+122. Phase 127 (PlayerBots slice 3, `docs/phases/PHASE127_PLAN.md`):
     AI depth. Persona rolled once + roster persistence
     data/saves/ai-bots.json (notes max 12x120 via remember,
     logout location restored, provider/model recorded);
@@ -11237,7 +11229,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     slice 5 runtime depth. Not deployed/pushed (parent
     pushes/archives); not live/phone-verified.
 
-123. Phase 128 (PlayerBots slice 4, PHASE128_PLAN.md):
+123. Phase 128 (PlayerBots slice 4, `docs/phases/PHASE128_PLAN.md`):
     combat training + PvP. Census ~8,100 upstream lines
     (TrainCombat/PvpController/policies/nodes/chatter) +
     data transcribed to Go literals with sha256 recorded
@@ -11267,7 +11259,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     LOD/budget (slice 5 runtime depth). Not deployed/pushed
     (parent pushes/archives); not live/phone-verified.
 124. Phase 129 (PlayerBots slice 5 + OpenAI-compatible
-    provider, PHASE129_PLAN.md): bots complete. Runtime:
+    provider, `docs/phases/PHASE129_PLAN.md`): bots complete. Runtime:
     ::bot/::bh/::botname/::botinfo/::bothotspots/::botme/
     ::botstatus commands (upstream rights), diagnostics
     snapshot lines + brain-tick avg/p95/max ring, death
@@ -11292,7 +11284,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     broadcast. Not deployed/pushed (parent pushes/
     archives); not live/phone-verified.
 
-125. Phase 130 (Combat Achievements slice 1, PHASE130_PLAN.md):
+125. Phase 130 (Combat Achievements slice 1, `docs/phases/PHASE130_PLAN.md`):
     foundation + wiring. Cache-read data (enums 3981-3986/
     3967/3968/3970/3980/3987, struct params): 655 tasks, six
     tiers, thresholds 41/169/436/1100/1965/2697 verified
@@ -11314,7 +11306,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     units land with their bosses. Not deployed/pushed
     (parent pushes/archives); not live/phone-verified.
 
-126. Phase 131 (Combat Achievements slice 2, PHASE131_PLAN.md):
+126. Phase 131 (Combat Achievements slice 2, `docs/phases/PHASE131_PLAN.md`):
     Rewards + Fights/DerivedRules + tasks units, closing the
     entry. Ghommal/Laidee claim dialogue (variant/conditions/
     hand-over claim, lamp + hilt + Master lucky penny),
@@ -11335,7 +11327,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     (Nex etc.); not deployed/pushed (parent pushes/
     archives); not live/phone-verified.
 
-127. Phase 132 (more quests batch, PHASE132_PLAN.md):
+127. Phase 132 (more quests batch, `docs/phases/PHASE132_PLAN.md`):
     Ten quests ported in three parallel slices: Client of
     Kourend, The Queen of Thieves, The Tale of the
     Righteous, The Depths of Despair (Kourend house chain),
@@ -11354,7 +11346,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     pushed (parent pushes/archives); not live/phone-
     verified.
 
-128. Phase 133 (more quests batch 2, PHASE133_PLAN.md):
+128. Phase 133 (more quests batch 2, `docs/phases/PHASE133_PLAN.md`):
     Ten quests ported in three parallel slices: Bear Your
     Soul, Skippy and the Mogres, Rag and Bone Man II, Vale
     Totems, Troll Romance, Devious Minds, In Search of
@@ -11371,7 +11363,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     not deployed/pushed (parent pushes/archives); not
     live/phone-verified.
 
-129. Phase 134 (more quests batch 3, PHASE134_PLAN.md):
+129. Phase 134 (more quests batch 3, `docs/phases/PHASE134_PLAN.md`):
     Ten quests ported: Curse of the Empty Lord, His
     Faithful Servants, The Golem, Daddy's Home, The
     Forsaken Tower, Hand in the Sand, Creature of
@@ -11390,7 +11382,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     not deployed/pushed (parent pushes/archives); not
     live/phone-verified.
 
-130. Phase 135 (more quests batch 4, PHASE135_PLAN.md):
+130. Phase 135 (more quests batch 4, `docs/phases/PHASE135_PLAN.md`):
     Ten quests ported: The Eyes of Glouphrie, Shadows of
     Custodia, Between a Rock..., Fairytale I - Growing
     Pains, Enlightened Journey, Children of the Sun,
@@ -11413,7 +11405,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
     unported quests fail closed; not deployed/pushed
     (parent pushes/archives); not live/phone-verified.
 
-131. Phase 136 (more quests batch 5, PHASE136_PLAN.md):
+131. Phase 136 (more quests batch 5, `docs/phases/PHASE136_PLAN.md`):
     Ten quests ported: A Night at the Theatre, At First
     Light, Ribbiting Tale, Meat and Greet, Tai Bwo Wannai
     Trio, My Arm's Big Adventure, Fairytale II - Cure a
@@ -11449,18 +11441,18 @@ pick is Tyler's. Verification counts are unchanged from phase 24
    phase 22), item 3 (LumbridgeGuide, phase 23), and item 4
    (SeekingArrows, phase 24) are DONE, and the first skill
    is ported (Woodcutting, phases 32–33 — see
-   `PHASE32_PLAN.md` and `PHASE33_PLAN.md`; core loop plus
+   `docs/phases/PHASE32_PLAN.md` and `docs/phases/PHASE33_PLAN.md`; core loop plus
    all sub-units except the Guild, which needs Tyler's
    `woodcutting-guild.json` import approval), and the
    second skill is ported (Fletching, phase 34 — see
-   `PHASE34_PLAN.md`; full skill including the CreationMenu
+   `docs/phases/PHASE34_PLAN.md`; full skill including the CreationMenu
    seam, live-verified), and the third skill is ported
-   (Fishing, phase 35 — see `PHASE35_PLAN.md`; core loop +
+   (Fishing, phase 35 — see `docs/phases/PHASE35_PLAN.md`; core loop +
    8 of 10 sub-units with the onNpcInteraction seam,
    live-verified in 4 modes; MinnowPlatform, the Gita
    exchange, and the Guild door deferred), and the fourth
    skill is ported (Cooking, phase 36 — see
-   `PHASE36_PLAN.md`; full skill — Cookers, Recipes, Wine,
+   `docs/phases/PHASE36_PLAN.md`; full skill — Cookers, Recipes, Wine,
    Churn, SacredEel, LeapingFish, Gnome — live-verified on
    fire/range/wine legs; the `cooking:raw-xp` answerer
    unblocks Phase 35's infernal-harpoon cook at the unit
@@ -11483,13 +11475,13 @@ pick is Tyler's. Verification counts are unchanged from phase 24
    kept-items/loss pipeline + five death hub families, all
    live-verified). Phase 29 landed the fourth and last
    finish-combat slice (combat presentation — see
-   `PHASE29_PLAN.md`): the NpcAnimationScanner port,
+   `docs/phases/PHASE29_PLAN.md`): the NpcAnimationScanner port,
    attack/block/death animations + spot animations at the
    combat call sites, `StartCast` live, ranged launch
    graphics populated, and sound pickers at the call
    sites — all live-verified. Combat is finished as a
    planned engine slice. Phase 30 landed the first
-   combat-leftovers slice (see `PHASE30_PLAN.md`):
+   combat-leftovers slice (see `docs/phases/PHASE30_PLAN.md`):
    WeaponProfiles profile layers, dark-bow second-hit
    delay, exact projectile heights, NPC-with-spell casts
    (engine path open; no producer sets an NPC's cast
@@ -11534,9 +11526,9 @@ pick is Tyler's. Verification counts are unchanged from phase 24
    BarbarianPyres) and re-confirmed it the same day after a
    conflicting Fletching widget tap — Fletching is NOT
    confirmed as queued next. Phase 32 (2026-11-21,
-   `PHASE32_PLAN.md`) ported the Woodcutting core chopping
+   `docs/phases/PHASE32_PLAN.md`) ported the Woodcutting core chopping
    loop live-verified, and Phase 33 (2026-11-21,
-   `PHASE33_PLAN.md`) finished the skill — all sub-units
+   `docs/phases/PHASE33_PLAN.md`) finished the skill — all sub-units
    except the Guild (EntTrunk, ThickVines, Shrine,
    ClueNests, CrystalAxe, InfernalAxe), with the
    `onNpcClick` + `onItemOnItem` hub families and the NPC
@@ -11561,7 +11553,7 @@ pick is Tyler's. Verification counts are unchanged from phase 24
 3. HTTP extras (`ContentApi`, `/regions` — `GatewayTarget`
    DONE in phase 37), then WebRTC (needs a Go stack + relay port) if required.
 
-Phase 138 (2026-12-24, `PHASE138_PLAN.md`) — Smalls batch:
+Phase 138 (2026-12-24, `docs/phases/PHASE138_PLAN.md`) — Smalls batch:
 Collection Log (cache-read tabs/categories, 125 categories /
 1,738 items rev-242, obtain/count/slots/open answered,
 npc-drops + reward-shop hooks, interface 621/908),
@@ -11579,7 +11571,7 @@ boots infusion unported (separate entry), echo-boss:entry
 no consumer, Tears drink XP tenth truncates, eagle
 boulder re-clip startup-only, none live/phone-verified.
 
-Phase 139 (2026-12-24, `PHASE139_UPSTREAM_PLAN.md`) — Upstream
+Phase 139 (2026-12-24, `docs/phases/PHASE139_UPSTREAM_PLAN.md`) — Upstream
 delta batch 1 (Tyler: upstream before Castle Wars; census
 ~/workspace/upstream-delta-census-2026-12-24.md, denominator
 577 -> 685): 21 new entries in internal/content/upstreamdelta —
@@ -11596,7 +11588,7 @@ Remaining delta: ~88 new entries, 5 new quests, 269 changed
 entries triage, engine/protocol selective sync; Castle Wars
 after upstream batches.
 
-Phase 140 (2026-12-24, `PHASE140_PLAN.md`) — Upstream
+Phase 140 (2026-12-24, `docs/phases/PHASE140_PLAN.md`) — Upstream
 delta batch 2: 20 smallest remaining new entries (mode
 systems + admin editors skipped) in
 internal/content/upstreamdelta batch2_a/b/c — RottenPotato,
@@ -11623,7 +11615,7 @@ live/phone-verified. Remaining delta: ~68 new entries,
 5 new quests, 269 changed triage, engine/protocol
 selective; Castle Wars after upstream batches.
 
-Phase 141 (2026-12-24, `PHASE141_PLAN.md`) — Upstream
+Phase 141 (2026-12-24, `docs/phases/PHASE141_PLAN.md`) — Upstream
 delta batch 3: 20 next smallest new entries (mode systems,
 admin editors, KnightWaves, GroupStorage,
 AccountManagement, LeechfinFishing skipped) in
@@ -11651,7 +11643,7 @@ live/phone-verified. Remaining delta: ~48 new entries,
 5 new quests, 269 changed triage, engine/protocol
 selective; Castle Wars after upstream batches.
 
-Phase 142 (2026-12-24, `PHASE142_PLAN.md`) — Upstream
+Phase 142 (2026-12-24, `docs/phases/PHASE142_PLAN.md`) — Upstream
 delta batch 4: 20 next smallest new entries (mode systems,
 admin editors, KnightWaves, GroupStorage,
 AccountManagement, LeechfinFishing skipped) in
@@ -11681,7 +11673,7 @@ live/phone-verified. Remaining delta: ~28 new entries,
 5 new quests, 269 changed triage, engine/protocol
 selective; Castle Wars after upstream batches.
 
-Phase 143 (2026-12-24, `PHASE143_PLAN.md`) — Upstream
+Phase 143 (2026-12-24, `docs/phases/PHASE143_PLAN.md`) — Upstream
 delta batch 5: 14 next smallest remaining new entries
 (mode systems, admin editors, KnightWaves, GroupStorage,
 AccountManagement, LeechfinFishing skipped) in
@@ -11713,7 +11705,7 @@ systems/editors), 5 new quests, 269 changed triage,
 engine/protocol selective; Castle Wars after upstream
 batches.
 
-Phase 144 (2026-12-24, `PHASE144_PLAN.md`) — Upstream
+Phase 144 (2026-12-24, `docs/phases/PHASE144_PLAN.md`) — Upstream
 delta batch 6: last 4 small new entries in
 internal/content/upstreamdelta batch6_a/b — ShiloFurnace
 (coffer fee/menu, elite Karamja free), NpcChatter
@@ -11744,7 +11736,7 @@ editors x3), 5 new quests, 269 changed triage,
 engine/protocol selective; Castle Wars after upstream
 batches.
 
-Phase 145 (2026-12-25, `PHASE145_PLAN.md`) — Upstream
+Phase 145 (2026-12-25, `docs/phases/PHASE145_PLAN.md`) — Upstream
 remaining systems batch (Tyler: keep going with
 upstream): 7 of the 10 skipped entries in
 internal/content/upstreamdelta batch7_a/b/c —
@@ -11784,7 +11776,7 @@ verified. Remaining delta: 3 systems (GroupIronman
 quests, 269 changed triage, engine/protocol
 selective; Castle Wars after upstream.
 
-Phase 146 (2026-12-25, `PHASE146_PLAN.md`) — WorldAdmin
+Phase 146 (2026-12-25, `docs/phases/PHASE146_PLAN.md`) — WorldAdmin
 LostCity save import (Tyler ordered, before Castle
 Wars): Players tab form (file, username prefilled from
 filename, fresh local password, overwrite checkbox) +
@@ -11812,7 +11804,7 @@ quest-progress varps unmapped, 2004 item/identkit ids
 untranslated, friends/ignores not in .sav, none
 live/phone-verified (server down).
 
-Phase 147 (2026-12-25, `PHASE147_PLAN.md`) — Upstream
+Phase 147 (2026-12-25, `docs/phases/PHASE147_PLAN.md`) — Upstream
 remaining systems (Tyler: keep going with upstream;
 Castle Wars after): last 3 of the 10 skipped entries
 in internal/content/upstreamdelta batch8_a/b/c —
@@ -11845,7 +11837,7 @@ upstream delta done. Remaining: 5 new quests
 (stopped), 269 changed-entry triage, engine/
 protocol selective sync; Castle Wars next.
 
-Phase 148 (2026-12-25, `PHASE148_PLAN.md`) — Castle Wars
+Phase 148 (2026-12-25, `docs/phases/PHASE148_PLAN.md`) — Castle Wars
 slice 1 (Tyler queued; upstream new entries done):
 internal/content/castlewars (data/lobby/register/game/
 flags) — lobby portals Sara/Zam/Guthix balance, entry
@@ -11876,7 +11868,7 @@ bracelet spend, tunnel flag-drop tiles, ground sweep,
 take-from clipping, smartMove teleport; none
 live/phone-verified (server down).
 
-Phase 149 (2026-12-25, `PHASE149_PLAN.md`) — Castle Wars
+Phase 149 (2026-12-25, `docs/phases/PHASE149_PLAN.md`) — Castle Wars
 slice 2 full (Tyler tapped roll now): mechanics
 (doors batter/break/repair + side-door pick/lock,
 tunnels mine/collapse/crush, catapults aim/fire/splash/
@@ -11904,7 +11896,7 @@ movement/projectiles, shove/ammo-permission emitters
 absent, practice bots slice 3, none live/phone-verified
 (server down).
 
-Phase 151 (2026-12-25, `PHASE151_PLAN.md`) — Castle Wars
+Phase 151 (2026-12-25, `docs/phases/PHASE151_PLAN.md`) — Castle Wars
 bots slice 3 (Tyler queued): 10 roles (attacker/flag/
 guard/doorman/side-doorman/archer/mage/catapult +
 practice scorer/defender) with upstream selector
@@ -11934,7 +11926,7 @@ direct in respawn, canEngage LOS fails open unwired,
 roster admin deploy unported, none live/phone-verified
 (server down).
 
-Phase 152 (2026-12-27, `PHASE152_PLAN.md`) — More quests
+Phase 152 (2026-12-27, `docs/phases/PHASE152_PLAN.md`) — More quests
 (Tyler resumed quests): finished the parked Phase 137 batch —
 A Ruff Situation, Elemental Workshop II, Spirits of the Elid,
 Scrambled!, Zogre Flesh Eaters, Grim Tales, Throne of
@@ -11952,7 +11944,7 @@ server-side approximation; Throne Managing Miscellania system
 absent; Zogre cutscene not played; none live/phone-verified
 (server down).
 
-Phase 153 (2026-12-27, `PHASE153_PLAN.md`) — More quests batch:
+Phase 153 (2026-12-27, `docs/phases/PHASE153_PLAN.md`) — More quests batch:
 Family Pest, The Frozen Door, Prying Times, Current Affairs,
 Tower of Life, The Slug Menace, A Soul's Bane, Animal Magnetism,
 The Writing's on the Wall, Shades of Mort'ton, wired in quests.go
@@ -11970,7 +11962,7 @@ fail-closed for Frozen Door; Shades pyre minigame absent so
 stages 75/80 unreachable via pyres; none live/phone-verified
 (server down).
 
-Phase 160 (2026-12-27, `PHASE160_PLAN.md`) — Go gateway G6
+Phase 160 (2026-12-27, `docs/phases/PHASE160_PLAN.md`) — Go gateway G6
 HTTP extras (finish gateway G0-G6): /api/custom-items,
 custom-models[/<id>], item-alchemy, league-content
 (plain-world {league:null,datasets:[]}), multi-combat
@@ -11990,7 +11982,7 @@ dev-only unported, LoginBroker deferred per survey;
 none live/phone-verified (server down, gateway opt-in
 GATEWAY_PORT, Java sidecar stays working path).
 
-Phase 161 (2026-12-27, `PHASE161_PLAN.md`) — More quests
+Phase 161 (2026-12-27, `docs/phases/PHASE161_PLAN.md`) — More quests
 batch: Twilight's Promise, Death to the Dorgeshuun, Royal
 Trouble, Icthlarin's Little Helper, Enakhra's Lament, Garden
 of Tranquillity, Cold War, Watchtower, Pandemonium, The Feud,
@@ -12008,7 +12000,7 @@ Enakhra spell puzzles resolve on magic hit (no spell-on-NPC
 hook); Cold War no transmog; Icthlarin pyramid/traps not
 simulated; none live/phone-verified (server down).
 
-Phase 163 (2026-12-27, `PHASE163_PLAN.md`) — More quests
+Phase 163 (2026-12-27, `docs/phases/PHASE163_PLAN.md`) — More quests
 batch: Darkness of Hallowvale, Hopespear's Will, Mudfoot's
 Big Adventure, Roving Elves, Mourning's End Part II, The
 Heart of Darkness, Regicide, Curse of Arrav, Contact!,
@@ -12027,7 +12019,7 @@ fail-closed; ME2 light-mirror not simulated; Regicide
 Underground Pass unported; Curse of Arrav two anti-softlock
 deviations; none live/phone-verified (server down).
 
-Phase 164 (2026-12-27, `PHASE164_PLAN.md`) — More quests
+Phase 164 (2026-12-27, `docs/phases/PHASE164_PLAN.md`) — More quests
 batch: A Tail of Two Cats, The Red Reef, Swan Song,
 Ratcatchers, King's Ransom, Mourning's End Part I,
 Troubled Tortugans, Another Slice of H.A.M., Defender of
@@ -12048,7 +12040,7 @@ fails closed); Forgettable Tale Giant Dwarf prerequisite
 unregistered (start refuses); none live/phone-verified
 (server down).
 
-Phase 165 (2026-12-27, `PHASE165_PLAN.md`) — More quests
+Phase 165 (2026-12-27, `docs/phases/PHASE165_PLAN.md`) — More quests
 batch: While Guthix Sleeps, The Great Brain Robbery, Fallen
 From Grace, Underground Pass, A Taste of Hope, The Fremennik
 Isles, One Small Favour, The Path of Glouphrie, Death on the
@@ -12066,7 +12058,7 @@ From Grace lock UIs absent (unlock on click); Fremennik Isles
 stump-shield producer absent; none live/phone-verified
 (server down).
 
-Phase 166 (2026-12-27, `PHASE166_PLAN.md`) — Final quests
+Phase 166 (2026-12-27, `docs/phases/PHASE166_PLAN.md`) — Final quests
 batch part 1: census found 20 upstream quests remain (193
 denominator predates newer upstream quests; CowbellAmulet is
 an item module), split smallest 10 now / 10 next. Crab Quest,
@@ -12089,3 +12081,14 @@ absent; Cabin Fever static ships; none live/phone-verified
 Slayer II, The Final Dawn, Shadow of the Storm, Temple of
 the Eye, Recipe for Disaster, Sins of the Father, Song of
 the Elves, The Blood Moon Rises, Desert Treasure II.
+
+Phase 167 (2026-12-27) — Documentation: README rewritten to current
+state (content 329/685, quests 190/193, gateway opt-in, ~1.2M LOC);
+docs/architecture.md, docs/gateway.md, docs/running.md added;
+PORT_STATUS header refreshed; 164 tracked PHASE*_PLAN.md files moved
+to docs/phases/ via git mv with references updated in PORT_STATUS.md
+and CONTENT_MIGRATION_PLAN.md (Go source comments still name plan
+files by basename). GATEWAY_SURVEY.md and untracked PHASE139_PLAN.md
+left in place. Build/vet clean. ONE full suite as actually ran:
+117 packages ok, 7,512 top-level + 1,553 subtests pass, 0 fail
+(~/workspace/phase167-tests.log).

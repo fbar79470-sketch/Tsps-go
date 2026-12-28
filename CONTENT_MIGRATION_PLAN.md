@@ -77,7 +77,7 @@ member names (lines 999–1559), of which 108 are distinct `on*` hook
 registrations; `PluginCoreApi` has 191 distinct member names (lines
 1560–1771); `PluginManager` defines 87
 `public static emit*` methods. The Go hub deliberately does NOT mirror
-this surface; it exposes only what exists in Go (see `PHASE10_PLAN.md`).
+this surface; it exposes only what exists in Go (see `docs/phases/PHASE10_PLAN.md`).
 
 Naming conventions observed (upstream `server/AGENTS.md` rules 3, 4,
 12, 14, 15, confirmed by inspection):
@@ -361,7 +361,7 @@ system in its row exists in Go.
    Fletching widget tap. Tyler then picked Fletching as the
    second skill on 2026-11-20, answering the parent's
    explicit "which skill next?" question — no conflicting
-   signal that time. Phase 32 (2026-11-21, `PHASE32_PLAN.md`)
+   signal that time. Phase 32 (2026-11-21, `docs/phases/PHASE32_PLAN.md`)
    ported the Woodcutting core chopping loop, live-verified
    end to end (bronze axe, real tree, 2 logs, 50 XP, tree
    depleting and respawning, `woodcutting:logs-chopped` ==
@@ -373,7 +373,7 @@ system in its row exists in Go.
    built as a seam (54 of 108 families firable) plus the
    `ObjectManagerAPI.Get` seam for map originals. No data
    file was imported in phase 32. Phase 33 (2026-11-21,
-   `PHASE33_PLAN.md`) finished Woodcutting: all six
+   `docs/phases/PHASE33_PLAN.md`) finished Woodcutting: all six
    sub-units except the Guild — EntTrunk, ThickVines,
    Shrine, ClueNests, CrystalAxe, InfernalAxe — with the
    `onNpcClick` + `onItemOnItem` hub families and the NPC
@@ -389,7 +389,7 @@ system in its row exists in Go.
    approval to import `woodcutting-guild.json`, asked
    2026-11-20, awaiting his answer); the `item:operated`
    emit and `subOption` fill-in; the SkillLevelUp emitter.
-   Phase 34 (2026-11-21, `PHASE34_PLAN.md`) ported Fletching,
+   Phase 34 (2026-11-21, `docs/phases/PHASE34_PLAN.md`) ported Fletching,
    the second skill, members-only, live-verified end to end
    (knife on logs → CreationMenu script 2046 → 150 arrow
    shafts, 50 XP; bow string on unstrung shortbow →
@@ -406,7 +406,7 @@ system in its row exists in Go.
    load-proven against the real cache, temporary test
    deleted); no data file was imported in the phase itself.
    Hub unchanged (56 of 108 families firable). Phase 35
-   (2026-11-21, `PHASE35_PLAN.md`) ported Fishing, the
+   (2026-11-21, `docs/phases/PHASE35_PLAN.md`) ported Fishing, the
    third skill, F2P, live-verified end to end in 4 modes
    (net → shrimp, 10 XP; bait rod → sardine, bait 20→19,
    20 XP; fly rod → trout, feathers consumed, 50 XP; full
@@ -426,7 +426,7 @@ system in its row exists in Go.
    an NPC-relocation seam), the AnglerOutfit Gita exchange
    (needs `onItemOnNpc`, still table-only), and the Guild
    door (needs ObstacleRunner / ForceMovement). Phase 36
-   (2026-11-21, `PHASE36_PLAN.md`) ported Cooking, the
+   (2026-11-21, `docs/phases/PHASE36_PLAN.md`) ported Cooking, the
    fourth skill, F2P, live-verified end to end in 3 modes
    (fire → shrimps, 30 XP, burns observed; range → shrimps,
    sardines untouched; wine → jug of wine, 200 XP per good
@@ -910,7 +910,7 @@ coordinator must approve; or (b) a one-method `SendVarp` addition to
 but a sender method, not an engine system. If the coordinator
 rejects both, NO real plugin qualifies strictly, and the hub must be
 proven with a minimal test-only content package instead (per
-`PHASE10_PLAN.md` §3). Do not force a fit by inventing a packet path.
+`docs/phases/PHASE10_PLAN.md` §3). Do not force a fit by inventing a packet path.
 
 Observable effect for the live smoke test: a VARP_LARGE frame
 (opcode 41, id 3078, value = current epoch minute) on the wire at
