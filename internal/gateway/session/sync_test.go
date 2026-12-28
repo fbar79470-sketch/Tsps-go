@@ -68,18 +68,24 @@ func TestEncodeRebuildLogin(t *testing.T) {
 		t.Fatalf("name %q, want REBUILD_NORMAL_V2", msg.Name)
 	}
 	if len(msg.Payload) != 4614 {
-		t.Fatalf("payload %d bytes, want 4614 (6 header + 4608 GPI init)", len(msg.Payload))
+		t.Fatalf("payload %d bytes, want 4614 (4608 GPI init + 6 header)", len(msg.Payload))
 	}
 	header, err := EncodeRebuildNormalV2(403, 402, MainWorldArea)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(msg.Payload[:6], header.Payload) {
-		t.Fatalf("header %x, want %x", msg.Payload[:6], header.Payload)
+	// Regression (live RuneLite disconnect ~0.8 s after login,
+	// twice): the GPI init block comes FIRST and the six-byte
+	// rebuild header last, as rsprot's RebuildLoginV2 encoder
+	// writes it (byte-compared against the Kotlin gateway).
+	// Header-first made the client read a scene at zone 0,0 and
+	// close the connection.
+	if !bytes.Equal(msg.Payload[4608:], header.Payload) {
+		t.Fatalf("trailing header %x, want %x", msg.Payload[4608:], header.Payload)
 	}
 	// Decode the GPI init block: 30-bit local coord, then an 18-bit
 	// zero low-res position per other index.
-	bits := &testBits{data: msg.Payload[6:]}
+	bits := &testBits{data: msg.Payload[:4608]}
 	coord := bits.read(30)
 	if level, x, z := int(coord>>28), int(coord>>14)&0x3fff, int(coord)&0x3fff; level != 2 || x != 3222 || z != 3218 {
 		t.Fatalf("local coord level %d tile %d,%d, want 2, 3222,3218", level, x, z)

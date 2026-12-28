@@ -85,8 +85,14 @@ func EncodeRebuildNormalV2(zoneX, zoneZ, worldArea int) (Message, error) {
 // REBUILD_NORMAL_V2 packet (there is no REBUILD_LOGIN row in the
 // rev-242 server prot table; rsprot's RebuildLoginV2 is a
 // StaticRebuildMessageV2 encoded by the REBUILD_NORMAL_V2 encoder)
-// with the 4608-byte GPI (global player info) init block appended,
-// 4614 payload bytes in all. The init block bit-packs the local
+// with the 4608-byte GPI (global player info) init block PREPENDED
+// and the six-byte rebuild header last, 4614 payload bytes in all:
+// the client reads the GPI init block first, then the static
+// rebuild header. (Header-first was the live disconnect: the
+// client took the header+zeros as the GPI block, the trailing
+// zeros as a scene at zone 0,0, and closed ~0.8 s after login;
+// byte-compared against the Kotlin gateway, whose payload is this
+// payload rotated by six bytes.) The init block bit-packs the local
 // player's 30-bit coord (plane 2 bits, x 14, z 14) followed by an
 // 18-bit low-resolution position (plane 2, region x 8, region z 8,
 // region = tile>>13) for every other index 1..2047 in order,
@@ -99,7 +105,7 @@ func EncodeRebuildLogin(zoneX, zoneZ, worldArea int, self SelfAvatar) (Message, 
 	if err := self.validate(); err != nil {
 		return Message{}, err
 	}
-	payload, err := staticRebuildHeader(zoneX, zoneZ, worldArea)
+	header, err := staticRebuildHeader(zoneX, zoneZ, worldArea)
 	if err != nil {
 		return Message{}, err
 	}
@@ -111,7 +117,7 @@ func EncodeRebuildLogin(zoneX, zoneZ, worldArea int, self SelfAvatar) (Message, 
 		}
 		bits.WriteBits(0, 18)
 	}
-	payload = append(payload, bits.Bytes()...)
+	payload := append(bits.Bytes(), header...)
 	return Message{Name: "REBUILD_NORMAL_V2", Payload: payload}, nil
 }
 
