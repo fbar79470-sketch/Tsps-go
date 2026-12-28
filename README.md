@@ -22,7 +22,7 @@ Playable core complete; content porting ongoing.
 | Skills | 23/23 classic skills |
 | Combat | PvE complete (melee/ranged/magic formulas, 4 spellbooks, autocast, 30 prayers, specials, poison/venom, skulls, death item-loss, NPC drops, Slayer gate, dragonfire) |
 | Content entries | 329/685 upstream plugin entries |
-| Quests | 190/193 catalogue (188 registered; 10 newer upstream quests remain) |
+| Quests | 195/193 catalogue (193 registered; 5 newer upstream quests remain, denominator stale) |
 | Achievement diaries | 12/12 |
 | Areas | 53/53 |
 | Combat Achievements | 655 tasks |

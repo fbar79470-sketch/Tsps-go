@@ -6,14 +6,13 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2026-12-27 (phase 167: documentation — README
-rewritten, docs/architecture.md, docs/gateway.md, docs/running.md
-added, 164 phase plan files moved to docs/phases/). Current state:
-content 329/685 upstream entries, quests 190/193 catalogue (188
-registered, 10 newer upstream quests remain), diaries 12/12,
+Last updated: 2026-12-27 (phase 169: 5 more quests). Current
+state: content 329/685 upstream entries, quests 195/193 catalogue
+(193 registered, 5 newer upstream quests remain; denominator
+stale), diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
 built in and opt-in via GATEWAY_PORT (not yet live-verified),
-~7,500 tests, ~1.2M Go LOC. The phase-by-phase record below is
+~7,548 tests, ~1.2M Go LOC. The phase-by-phase record below is
 append-only history; the newest entries are at the end.
 
 ## What was verified in this run
@@ -12092,3 +12091,22 @@ files by basename). GATEWAY_SURVEY.md and untracked PHASE139_PLAN.md
 left in place. Build/vet clean. ONE full suite as actually ran:
 117 packages ok, 7,512 top-level + 1,553 subtests pass, 0 fail
 (~/workspace/phase167-tests.log).
+
+Phase 169 (2026-12-27) — Finish quests batch 1 of final 10: A
+Kingdom Divided, Dragon Slayer II, The Final Dawn, Shadow of
+the Storm (registered before The Golem, as upstream), Temple
+of the Eye, wired in quests.go (Shield of Arrav still last)
+with worker tests. Data transcribed/cache-read, no verbatim
+imports beyond approved data refresh. Content 329/685
+unchanged, quests 190 -> 195/193 (registered 188 -> 193;
+denominator stale). Build/vet/gofmt + CGO-free arm64 clean;
+race clean quests. ONE full suite as actually ran: 118
+packages ok, 7,548 top-level + 1,553 subtests pass, 0 fail
+(~/workspace/phase169-tests.log). Gaps: instances/cutscenes
+approximated with anti-softlock fallbacks; Temple of the Eye
+template-squares JSON not imported (real squares, owner-only
+NPCs); Shadow tome pages summary text (JSON not imported);
+Final Dawn chest lockpick fail-open; DS2 XP gated on
+experience option; none live/phone-verified (server down).
+Remaining 5: Recipe for Disaster, Sins of the Father, Song
+of the Elves, The Blood Moon Rises, Desert Treasure II.
