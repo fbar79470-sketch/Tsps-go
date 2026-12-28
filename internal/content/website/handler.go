@@ -34,6 +34,10 @@ type handler struct {
 	// loginFails rate-limits password guessing: key ip|username,
 	// value failure timestamps inside the window.
 	loginFails map[string][]time.Time
+	// playDir is the resolved browser-client build dir ("" =
+	// none), resolved once on first /play request.
+	playDir         string
+	playDirResolved bool
 }
 
 // NewHandler builds the website HTTP handler from seams.
@@ -59,6 +63,10 @@ func (h *handler) worldName() string {
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	if r.URL.Path == "/play" || strings.HasPrefix(r.URL.Path, "/play/") {
+		h.play(w, r)
+		return
+	}
 	switch r.URL.Path {
 	case "/":
 		h.home(w, r)
@@ -181,7 +189,7 @@ func (h *handler) home(w http.ResponseWriter, r *http.Request) {
 		entries = entries[:10]
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, `<section class="hero"><h2>Welcome to %s</h2><p class="online">%d player(s) online</p></section>`,
+	fmt.Fprintf(&b, `<section class="hero"><h2>Welcome to %s</h2><p class="online">%d player(s) online</p><p><a href="/play/"><button type="button">Play now</button></a></p></section>`,
 		template.HTMLEscapeString(h.worldName()), online)
 	b.WriteString(`<section><h3>Latest news</h3>`)
 	if len(posts) == 0 {
@@ -564,7 +572,7 @@ button{background:#8a6d2f;color:#17100a;border:0;border-radius:4px;padding:11px 
 footer{text-align:center;color:#b8a67f;padding:18px;font-size:14px}
 </style></head><body>
 <header><h1>{{.World}}</h1>
-<nav class="main"><a href="/">Home</a><a href="/news">News</a><a href="/highscores">Highscores</a>{{if .User}}<a href="/account">Account ({{.User}})</a><a href="/logout">Log out</a>{{else}}<a href="/login">Log in</a>{{end}}</nav>
+<nav class="main"><a href="/">Home</a><a href="/play/">Play</a><a href="/news">News</a><a href="/highscores">Highscores</a>{{if .User}}<a href="/account">Account ({{.User}})</a><a href="/logout">Log out</a>{{else}}<a href="/login">Log in</a>{{end}}</nav>
 </header><main>{{.Body}}</main>
 <footer>{{.World}} — fan-made private server. Not affiliated with Jagex.</footer>
 </body></html>`))

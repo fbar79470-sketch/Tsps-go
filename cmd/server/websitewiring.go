@@ -15,9 +15,20 @@ import (
 	"tsps-go/internal/persist"
 )
 
-func installWebsiteSeams(worldDef *config.World, adapter *worldAdapter, saves persist.SaveStore, logger *log.Logger) {
+func installWebsiteSeams(worldDef *config.World, adapter *worldAdapter, saves persist.SaveStore, gamePort int, mw *multiworldConfig, logger *log.Logger) {
+	var worlds []website.PlayWorld
+	if mw != nil && mw.worlds != nil {
+		for _, w := range mw.worlds.Worlds {
+			worlds = append(worlds, website.PlayWorld{
+				Name: w.Name, Host: w.Host, GamePort: w.GamePort,
+				Members: w.Members, Activity: w.Activity,
+			})
+		}
+	}
 	website.SetSeams(website.Seams{
 		WorldName:     worldDef.Name,
+		GamePort:      gamePort,
+		Worlds:        worlds,
 		NewsDir:       filepath.Join("data", "news"),
 		PlayersOnline: adapter.onlineCount,
 		ListSaves: func() ([]*persist.PlayerSave, error) {

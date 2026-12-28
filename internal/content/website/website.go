@@ -8,6 +8,9 @@
 // Configuration (env): WEBSITE_PORT (default 8080),
 // WEBSITE_BIND (default 127.0.0.1; set 0.0.0.0 to expose),
 // WEBSITE=off disables. BROWSER_HOST=1 disables, like WorldAdmin.
+// Phase 181: /play serves the built TS browser client from
+// WEBSITE_PLAY_DIR (auto-detected otherwise) and the game cache
+// from WEBSITE_CACHE_DIR (default caches).
 package website
 
 import (
@@ -54,6 +57,19 @@ type Seams struct {
 	// save would overwrite it on logout.
 	IsOnline func(username string) bool
 	Logger   *log.Logger
+	// PlayDir is the built browser-client directory served at
+	// /play (Phase 181). Empty = WEBSITE_PLAY_DIR env, then
+	// auto-detect; no build = setup page at /play/.
+	PlayDir string
+	// CacheDir is the game cache directory served at
+	// /play/caches. Empty = WEBSITE_CACHE_DIR env, then "caches".
+	CacheDir string
+	// GamePort is this world's WebSocket port, named in the
+	// generated /play/servers.json. Zero = 43594.
+	GamePort int
+	// Worlds is the multiworld registry for world select; empty
+	// = single world (WorldName + GamePort).
+	Worlds []PlayWorld
 }
 
 var (

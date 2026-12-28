@@ -82,6 +82,8 @@ Environment variables (process env only, no `.env` layering):
 | `WORLD_ADMIN_TOKEN` | generated to `data/definitions/world-admin.token` | Panel auth token |
 | `WEBSITE_PORT` | 8080 | Public website port (homepage/news/highscores/account) |
 | `WEBSITE_BIND` | `127.0.0.1` | Website bind (`0.0.0.0` to expose; `WEBSITE=off` disables) |
+| `WEBSITE_PLAY_DIR` | auto-detect | Built browser client served at `/play/` |
+| `WEBSITE_CACHE_DIR` | `caches` | Game cache served at `/play/caches/` |
 | `PLAYER_SAVE_DATABASE_PATH` | `data/saves/players.sqlite` | SQLite save DB |
 | `LEGACY_PLAYER_SAVE_DIRECTORY` | — | JSON save directory |
 | `TSPS_ACCOUNTS_FILE` / `TSPS_DISPLAY_NAMES_FILE` | — | Account/display-name stores |
@@ -91,6 +93,21 @@ Environment variables (process env only, no `.env` layering):
 | `DEV_USERNAME` | — | Developer username |
 | `BROWSER_HOST` | — | Missing cache is fatal when set |
 | `WORLD_ID` / `WORLDS_FILE` / `SHARED_SAVES_DIR` | — | Multiworld (see multiworld.md) |
+
+## Browser client (/play)
+
+The website serves the TS browser client at `/play/` (Phase 181).
+Build it once from the TS checkout — `cd client && yarn build`
+(the build's homepage is already `/play`) — then either place the
+build at `client/build` next to the server or start with
+`WEBSITE_PLAY_DIR=/path/to/client/build`. Open
+`http://<host>:8080/play/`; world select comes from a generated
+`/play/servers.json` (multiworld registry, else this world) naming
+the real game WebSocket port, and the cache loads same-origin from
+`/play/caches/` (`WEBSITE_CACHE_DIR`, default `caches`). No build
+configured: `/play/` shows these setup steps. Behind HTTPS, the
+game WebSocket also needs TLS (wss) via your proxy — the game port
+itself is plain ws.
 
 ## Deploy notes
 
