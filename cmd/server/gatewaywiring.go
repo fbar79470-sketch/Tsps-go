@@ -34,20 +34,12 @@ var gatewayStats struct {
 	logins   atomic.Int64 // total successful logins
 }
 
-// startGatewayIfEnabled starts the Go gateway TCP listener (G1 JS5 +
-// G2 login, demuxed on first byte) when GATEWAY_PORT is set.
-// Unset/0 = disabled: Java sidecar stays working path.
-func (s *Server) startGatewayIfEnabled() (net.Listener, error) {
-	raw := os.Getenv("GATEWAY_PORT")
-	if raw == "" {
-		return nil, nil
-	}
-	port, err := strconv.Atoi(raw)
-	if err != nil || port <= 0 || port > 65535 {
-		return nil, fmt.Errorf("invalid GATEWAY_PORT %q", raw)
-	}
+// startGoGateway starts the in-binary Go gateway TCP listener (G1
+// JS5 + G2 login, demuxed on first byte) on port. Mode/port
+// resolution lives in gatewayarg.go (Phase 173).
+func (s *Server) startGoGateway(port int) (net.Listener, error) {
 	if s.loaded == nil {
-		return nil, fmt.Errorf("GATEWAY_PORT set but no cache loaded (no-cache mode)")
+		return nil, fmt.Errorf("Go gateway needs a loaded cache (no-cache mode); use --gateway=java or --gateway=none")
 	}
 	keyPath := os.Getenv("GATEWAY_RSA_KEY")
 	if keyPath == "" {

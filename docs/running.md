@@ -40,7 +40,8 @@ go run ./cmd/server --root /srv/tsps --port 43594
 
 Flags: `--root DIR`, `--port N` (0 = `WEBSOCKET_PORT`, then 43594),
 `--tick MS` (0 = 600), `--save-backend json|memory|sqlite`,
-`--no-cache`.
+`--gateway go|java|none` (RuneLite gateway; unset = Go gateway iff
+`GATEWAY_PORT` is set), `--no-cache`.
 
 Shutdown is graceful on SIGINT/SIGTERM/SIGHUP: HTTP stops, the tick
 engine stops, online players are saved, account state is flushed.
@@ -70,9 +71,10 @@ Environment variables (process env only, no `.env` layering):
 |---|---|---|
 | `WEBSOCKET_PORT` | 43594 | Game WebSocket/HTTP port |
 | `PUBLIC_HOST` | `127.0.0.1` | Host advertised to clients |
-| `GATEWAY_PORT` | unset (off) | RuneLite gateway TCP port |
-| `GATEWAY_BIND_HOST` | `127.0.0.1` | Gateway bind address |
-| `GATEWAY_RSA_KEY` | `keys/rsa.txt` | Gateway RSA key file |
+| `GATEWAY_PORT` | unset (off); 43594 with `--gateway` | RuneLite gateway TCP port |
+| `GATEWAY_BIND_HOST` | `127.0.0.1` (Go), `0.0.0.0` (Java) | Gateway bind address |
+| `GATEWAY_RSA_KEY` | `keys/rsa.txt` | Go gateway RSA key file |
+| `GATEWAY_BIN` / `GATEWAY_JAR` / `GATEWAY_ROOT` | searched (see gateway.md) | Java sidecar location for `--gateway=java` |
 | `WORLD_ADMIN_PORT` | 49600 | WorldAdmin panel port |
 | `WORLD_ADMIN_BIND` | loopback | Panel bind (non-loopback needs a strong `WORLD_ADMIN_TOKEN`) |
 | `WORLD_ADMIN_TOKEN` | generated to `data/definitions/world-admin.token` | Panel auth token |

@@ -85,6 +85,10 @@ type Options struct {
 	// jav_config's worldlist URL names, so it is resolved in
 	// buildServer before the gateway target is constructed.
 	Port int
+	// Gateway is the --gateway flag value: "go" (in-binary gateway),
+	// "java" (launch the Java sidecar), "none", or "" for the legacy
+	// GATEWAY_PORT-only behavior. See gatewayarg.go (Phase 173).
+	Gateway string
 }
 
 // Server wires the ported packages into a runnable game server: world
@@ -121,9 +125,15 @@ type Server struct {
 	// adminListener is the Phase 76 WorldAdmin HTTP listener
 	// (port 49600 default), set by Start and closed by Stop.
 	adminListener *worldadmin.Listener
+	// gatewayCfg is the resolved --gateway/GATEWAY_PORT decision
+	// (Phase 173), set by buildServer.
+	gatewayCfg gatewayConfig
 	// gatewayListener is the Phase 154 Go gateway JS5 TCP
-	// listener, set by Start when GATEWAY_PORT is set.
+	// listener, set by Start in --gateway=go mode.
 	gatewayListener net.Listener
+	// gatewayJava is the Java sidecar child process, set by Start
+	// in --gateway=java mode and stopped by Stop.
+	gatewayJava *javaGatewayProcess
 	// gatewayHuffman encodes gateway chat from the cache table.
 	gatewayHuffman func(string) ([]byte, error)
 	// gatewayHuffmanDecode decodes client chat (G5 up).
@@ -148,6 +158,17 @@ func buildServer(opts Options) (*Server, error) {
 	addTimeout := opts.AddTimeout
 	if addTimeout <= 0 {
 		addTimeout = 3 * time.Second
+	}
+	gatewayCfg, err := resolveGatewayConfig(opts.Gateway)
+	if err != nil {
+		return nil, err
+	}
+	if gatewayCfg.mode == gatewayJava {
+		// Fail fast with a clear error if the sidecar is missing,
+		// before any cache download or world load.
+		if _, err := findJavaGateway(); err != nil {
+			return nil, err
+		}
 	}
 
 	env := config.LoadEnv()
@@ -796,6 +817,7 @@ func buildServer(opts Options) (*Server, error) {
 		tickRateMs: tickRateMs,
 		logger:     logger,
 		plugins:    hub,
+		gatewayCfg: gatewayCfg,
 	}
 	s.engine = game.NewEngine(tickRateMs, func(cycle int64) {
 		world.Process()
@@ -888,10 +910,19 @@ func (s *Server) Start() {
 	} else {
 		s.adminListener = listener
 	}
-	if listener, err := s.startGatewayIfEnabled(); err != nil {
-		s.logger.Printf("[gateway] failed to start: %v", err)
-	} else {
-		s.gatewayListener = listener
+	switch s.gatewayCfg.mode {
+	case gatewayGo:
+		if listener, err := s.startGoGateway(s.gatewayCfg.port); err != nil {
+			s.logger.Printf("[gateway] failed to start: %v", err)
+		} else {
+			s.gatewayListener = listener
+		}
+	case gatewayJava:
+		if proc, err := s.startJavaGateway(s.gatewayCfg); err != nil {
+			s.logger.Printf("[gateway] failed to start: %v", err)
+		} else {
+			s.gatewayJava = proc
+		}
 	}
 }
 
@@ -932,6 +963,10 @@ func (s *Server) Stop() {
 	if s.gatewayListener != nil {
 		_ = s.gatewayListener.Close()
 		s.gatewayListener = nil
+	}
+	if s.gatewayJava != nil {
+		s.gatewayJava.stop()
+		s.gatewayJava = nil
 	}
 	var snapshots []*persist.PlayerSave
 	if s.adapter != nil && s.adapter.saves != nil {

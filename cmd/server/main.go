@@ -25,6 +25,7 @@ func run() error {
 	noCache := flag.Bool("no-cache", false, "skip the OpenRS2 cache download; read the revision from target.txt only (boot and login work, definition-backed features do not)")
 	tickMs := flag.Int("tick", 0, "tick rate in milliseconds (0 = 600)")
 	saveBackend := flag.String("save-backend", "json", "character-save backend: json, memory, or sqlite")
+	gateway := flag.String("gateway", "", "RuneLite gateway: go (in-binary), java (launch the Java sidecar), or none (default: go when GATEWAY_PORT is set, otherwise none; GATEWAY_PORT chooses the port, default 43594)")
 	flag.Parse()
 
 	if err := os.Chdir(*root); err != nil {
@@ -36,6 +37,7 @@ func run() error {
 		TickRateMs:  *tickMs,
 		SaveBackend: *saveBackend,
 		Port:        *portFlag,
+		Gateway:     *gateway,
 	})
 	if err != nil {
 		return err

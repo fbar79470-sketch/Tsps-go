@@ -26,7 +26,7 @@ Playable core complete; content porting ongoing.
 | Achievement diaries | 12/12 |
 | Areas | 53/53 |
 | Combat Achievements | 655 tasks |
-| RuneLite gateway | Built in, opt-in via `GATEWAY_PORT` (see [docs/gateway.md](docs/gateway.md)); not yet live-verified |
+| RuneLite gateway | Built in, opt-in via `--gateway=go` (or `--gateway=java` for the Java sidecar; see [docs/gateway.md](docs/gateway.md)); login retest pending |
 | Tests | ~7,500 top-level + ~1,550 subtests |
 | Size | ~1.2M lines of Go (~880k source, ~323k tests), ~2,460 files |
 

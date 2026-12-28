@@ -6,9 +6,11 @@ no JVM. It replaces the earlier Kotlin/Java sidecar
 (`runelite-gateway` in upstream TSPS, ~14k LOC), which remains the
 known-working path until the Go gateway is live-verified.
 
-Status: complete (phases 154–160, G0–G6) but **not yet
-live/phone-verified**. Opt-in only; unset `GATEWAY_PORT` and nothing
-changes.
+Status: complete (phases 154–160, G0–G6); login disconnect fixed
+after first live test, retest pending. Opt-in only: pick it with
+`--gateway=go`, the Java sidecar with `--gateway=java`, or neither
+with `--gateway=none` (phase 173). With no flag, the old behavior
+holds: `GATEWAY_PORT` set enables the Go gateway, unset disables it.
 
 ## How it works
 
@@ -41,9 +43,12 @@ RuneLite ──TCP 43594──▶ gateway (in server binary)
 
 ## Configuration
 
-| Env | Meaning |
+| Setting | Meaning |
 |---|---|
-| `GATEWAY_PORT` | TCP port for JS5+login+game (e.g. 43594). Unset = gateway disabled. Requires a loaded cache (not `--no-cache`). |
+| `--gateway=go\|java\|none` | Which gateway to run. `go` = in-binary, `java` = launch the Kotlin sidecar as a child process (stopped with the server), `none` = off even if `GATEWAY_PORT` is set. Unset = legacy: Go gateway iff `GATEWAY_PORT` is set. |
+| `GATEWAY_PORT` | TCP port for JS5+login+game. Default 43594 when `--gateway` is given. The Go gateway requires a loaded cache (not `--no-cache`). |
+| `GATEWAY_BIN` / `GATEWAY_JAR` | Java sidecar location for `--gateway=java`: launcher executable or jar (`java -jar`, `JAVA_BIN` overrides the java binary). Default search: `~/gateway/tsps-gateway/bin/tsps-gateway`, `./tsps-gateway/bin/tsps-gateway`, `./gateway/tsps-gateway/bin/tsps-gateway`, `./runelite-gateway.jar`, `~/gateway/runelite-gateway.jar`. Missing sidecar is a startup error naming what was searched. |
+| `GATEWAY_ROOT` | Working directory for the Java sidecar (default: the folder holding `server/` + `tsps-gateway/`). |
 | `GATEWAY_BIND_HOST` | Bind address, default `127.0.0.1`. Set `0.0.0.0` to accept LAN clients. |
 | `GATEWAY_RSA_KEY` | RSA key file path, default `keys/rsa.txt`. A 1024-bit key is generated on first start; the modulus is logged at startup. |
 | `WEBSOCKET_PORT` | Game server port the gateway bridges to (e.g. 43596 when the gateway owns 43594). |
@@ -54,8 +59,10 @@ shifted; note the browser client is broken while ports are swapped):
 
 ```sh
 WEBSOCKET_PORT=43596 PUBLIC_HOST=192.168.1.10 \
-GATEWAY_PORT=43594 GATEWAY_BIND_HOST=0.0.0.0 \
-./server
+GATEWAY_BIND_HOST=0.0.0.0 \
+./server --gateway=go
+# or the Java sidecar instead:
+./server --gateway=java
 ```
 
 ## Client setup (runelite-android-rsps)
