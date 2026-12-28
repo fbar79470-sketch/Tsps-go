@@ -325,8 +325,8 @@ func assertValidDrops(t *testing.T, drops []Drop, allowed map[int][][2]int) {
 
 func TestLoadRealFiles(t *testing.T) {
 	tables, shared := loadRealData(t)
-	if len(tables) != 1106 {
-		t.Errorf("tables = %d, want 1106", len(tables))
+	if len(tables) != 1137 {
+		t.Errorf("tables = %d, want 1137", len(tables))
 	}
 	if len(shared) != 13 {
 		t.Errorf("shared tables = %d, want 13", len(shared))
@@ -500,68 +500,22 @@ func TestCowAllAlwaysNoMainRoll(t *testing.T) {
 }
 
 func TestManSeparateRollAndHerb(t *testing.T) {
+	// Phase 162 upstream refresh: man's main entries are empty
+	// upstream (bones/herb/energy-potion rows gone); only gated
+	// tertiary remains, so plain kills drop nothing.
 	tables, shared := loadRealData(t)
 	table := tables["man"]
+	if len(table.Entries) != 0 {
+		t.Fatalf("man table has %d main entries, want 0", len(table.Entries))
+	}
 	r, _ := seededRoller(shared, 17)
-	allowed := reachableRanges(table, shared)
-	herbIDs := map[int]bool{}
-	for _, e := range shared["herb"].Entries {
-		herbIDs[e.ItemID] = true
-	}
-	mainIDs := map[int]bool{}
-	for _, e := range table.Entries {
-		if !e.Always && e.ItemID > 0 {
-			mainIDs[e.ItemID] = true
-		}
-	}
-	const kills = 5000
-	potions := 0
-	herbs := 0
-	both := 0
-	for k := 0; k < kills; k++ {
+	for k := 0; k < 500; k++ {
 		drops := r.RollTable(table, KillContext{NPCName: "Man"})
-		assertValidDrops(t, drops, allowed)
-		if countItem(drops, 526) != 1 {
-			t.Fatalf("kill %d: Bones count = %d, want 1: %+v", k, countItem(drops, 526), drops)
-		}
-		gotPotion := hasItem(drops, 3010)
-		gotMain := false
 		for _, d := range drops {
-			if mainIDs[d.ItemID] {
-				gotMain = true
-			}
-			if herbIDs[d.ItemID] {
-				herbs++
-			}
-			if d.ItemID == 877 && (d.Amount < 2 || d.Amount > 12) {
-				t.Fatalf("kill %d: Bronze bolts amount %d outside [2,12]", k, d.Amount)
+			if d.ItemID == 2832 || d.ItemID == 11941 {
+				t.Fatalf("kill %d: gated tertiary dropped: %+v", k, d)
 			}
 		}
-		if gotPotion {
-			potions++
-		}
-		// Separate roll fires independently of the main roll: a
-		// kill can carry both the potion and a main drop.
-		if gotPotion && gotMain {
-			both++
-		}
-		if hasItem(drops, 2832) {
-			t.Fatalf("kill %d: Key (medium) dropped without a quest verdict", k)
-		}
-		if hasItem(drops, 11941) {
-			t.Fatalf("kill %d: Looting bag dropped outside the Wilderness", k)
-		}
-	}
-	// Energy potion(3) at 1/8: expect ~625 over 5000 kills.
-	if potions < 500 || potions > 750 {
-		t.Errorf("Energy potion(3) count = %d, want 500..750", potions)
-	}
-	// Herb subtable at 23/128: expect ~900 herb drops.
-	if herbs < 500 {
-		t.Errorf("herb drops = %d, want > 500", herbs)
-	}
-	if both == 0 {
-		t.Errorf("no kill carried both the separate-roll potion and a main drop over %d kills", kills)
 	}
 }
 

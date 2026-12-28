@@ -10,7 +10,7 @@ import (
 
 // TestShippedZoneTableTranscription pins the shipped zone
 // table (Phase 73): the TS world.json zones transcribed in
-// full — 308 zones, 270 of them multi-combat. Before this,
+// full — 309 zones, 271 of them multi-combat. Before this,
 // only the 17 pvp zones shipped, so multi-combat (and with
 // it barrage spread) was unreachable outside the Wilderness
 // caves. The hash pins the canonical zones JSON so any
@@ -20,15 +20,15 @@ func TestShippedZoneTableTranscription(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadWorld: %v", err)
 	}
-	if len(w.Zones) != 308 {
-		t.Fatalf("zones = %d, want 308", len(w.Zones))
+	if len(w.Zones) != 309 {
+		t.Fatalf("zones = %d, want 309", len(w.Zones))
 	}
 	boundaries := w.ZoneBoundaries()
-	if got := len(boundaries["multi-combat"]); got != 270 {
-		t.Fatalf("multi-combat boundaries = %d, want 270", got)
+	if got := len(boundaries["multi-combat"]); got != 271 {
+		t.Fatalf("multi-combat boundaries = %d, want 271", got)
 	}
-	if got := len(boundaries["pvp"]); got != 17 {
-		t.Fatalf("pvp boundaries = %d, want 17", got)
+	if got := len(boundaries["pvp"]); got != 18 {
+		t.Fatalf("pvp boundaries = %d, want 18", got)
 	}
 	if got := len(boundaries["duel"]); got != 3 {
 		t.Fatalf("duel boundaries = %d, want 3", got)
@@ -83,7 +83,7 @@ func TestShippedZoneTableTranscription(t *testing.T) {
 
 // shippedZonesSHA256 pins the canonical JSON of the shipped
 // zones array (Phase 73 transcription of the TS table).
-const shippedZonesSHA256 = "79b3dd6f110bbe42700717b9eababc8eda366a0c44d6c3f7c83a3870759b9464"
+const shippedZonesSHA256 = "1723232370f0721c351468c744936bd08bf0fc59a70628ecaae1ca95d0818bd5"
 
 func TestZoneBoundariesSeededTags(t *testing.T) {
 	w := &World{}

@@ -20,7 +20,7 @@ import (
 // demon flag for Arceuus demonbane/Ward, Slayer levels, and
 // the ferocious barbarian spirit 5566's combat stats).
 
-const monstersCompleteSHA256 = "369d4f99adfa0a1760b282f7efff98678ed542626cff6330e43161c964fd996a"
+const monstersCompleteSHA256 = "407c1ea40294f90abe40738773c65a6fcbd975a02e2356b9b993adca843d0cff"
 
 // TestMonstersCompleteImportHash pins the imported asset to
 // the exact bytes Tyler approved. A future re-import needs a
@@ -34,8 +34,8 @@ func TestMonstersCompleteImportHash(t *testing.T) {
 	if got := hex.EncodeToString(sum[:]); got != monstersCompleteSHA256 {
 		t.Fatalf("monsters-complete.json SHA-256 = %s, want approved %s", got, monstersCompleteSHA256)
 	}
-	if len(raw) != 4126441 {
-		t.Fatalf("monsters-complete.json size = %d, want 4126441", len(raw))
+	if len(raw) != 4187897 {
+		t.Fatalf("monsters-complete.json size = %d, want 4187897", len(raw))
 	}
 }
 
@@ -63,12 +63,12 @@ func loadRealDefinitions(t *testing.T) (*Store, *logCapture) {
 }
 
 // TestMonstersCompleteAppliedRealCache: every one of the
-// dump's 3,889 entries name-matches the rev-242 cache, so the
+// dump's 3,947 entries name-matches the rev-242 cache, so the
 // application loop applies all of them and drops none.
 func TestMonstersCompleteAppliedRealCache(t *testing.T) {
 	_, logs := loadRealDefinitions(t)
-	if !logs.contains("configured stats applied=3889, mismatched=0") {
-		t.Fatalf("want applied=3889, mismatched=0; logs:\n%s", logs.joined())
+	if !logs.contains("configured stats applied=3947, mismatched=0") {
+		t.Fatalf("want applied=3947, mismatched=0; logs:\n%s", logs.joined())
 	}
 	if logs.contains("monsters-complete.json missing") {
 		t.Fatal("the imported file must not read as missing")
@@ -90,15 +90,15 @@ func TestMonstersCompleteDemonFlag(t *testing.T) {
 	if def := store.NPC(3036); def.IsDemon() {
 		t.Fatalf("goblin 3036: IsDemon = true, want false")
 	}
-	// 199 of the dump's entries carry the demon attribute.
+	// 204 of the dump's entries carry the demon attribute.
 	demons := 0
 	for id := range dumpEntries(t) {
 		if store.NPC(id).IsDemon() {
 			demons++
 		}
 	}
-	if demons != 199 {
-		t.Fatalf("demon-flagged definitions = %d, want 199", demons)
+	if demons != 204 {
+		t.Fatalf("demon-flagged definitions = %d, want 204", demons)
 	}
 }
 
@@ -145,8 +145,8 @@ func TestMonstersCompleteSlayerLevels(t *testing.T) {
 			t.Fatalf("NPC(%d) %q SlayerLevel = %d, want dump %d", id, entry.Name, got, *entry.SlayerLevel)
 		}
 	}
-	if rows != 317 {
-		t.Fatalf("dump level>1 slayer rows = %d, want 317 (the levels.go set)", rows)
+	if rows != 315 {
+		t.Fatalf("dump level>1 slayer rows = %d, want 315 (refreshed dump, Phase 162)", rows)
 	}
 }
 
@@ -169,8 +169,8 @@ func TestMonstersCompleteCombatStats(t *testing.T) {
 			magic++
 		}
 	}
-	if ranged != 321 || magic != 228 {
-		t.Fatalf("ranged=%d magic=%d, want 321/228", ranged, magic)
+	if ranged != 327 || magic != 229 {
+		t.Fatalf("ranged=%d magic=%d, want 327/229", ranged, magic)
 	}
 }
 

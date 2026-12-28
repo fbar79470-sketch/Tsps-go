@@ -266,21 +266,19 @@ func TestLoadNpcDropsRealFiles(t *testing.T) {
 		t.Fatalf("Load real definitions: %v", err)
 	}
 	stats := store.NpcDropStats()
-	// Counts computed over the shipped files (see the test's
-	// comments): the plan's "3,086 NPCs after overrides" is wrong
-	// — 3,086 dump NPCs, minus Ent 7234 removed, plus 108 new
-	// addNpcs ids = 3,193 records, of which 3,190 resolve to a
-	// table (Vorkath 8058/8060 and Amoxliatl 13686 have none).
+	// Counts computed over the shipped files after the Phase 162
+	// upstream refresh: 3,232 NPC records, 3,229 resolving to a
+	// table; overrides remove 5 and add none new.
 	want := NpcDropStats{
-		Tables: 1106, NPCs: 3193, NPCsWithTables: 3190, SharedTables: 13, SeedTables: 1,
-		BossNPCs: 3, Entries: 14737, Tertiary: 1592, UnusableSubtableRows: 0,
+		Tables: 1137, NPCs: 3232, NPCsWithTables: 3229, SharedTables: 13, SeedTables: 1,
+		BossNPCs: 3, Entries: 15669, Tertiary: 1628, UnusableSubtableRows: 1,
 		UnresolvedItems: 2, SlayerKeysStripped: 27, AssumedQuantityRows: 12,
-		SkippedEntries: 0, SkippedTables: 0, SkippedNPCs: 0, RemovedNPCs: 1, AddedNPCs: 108,
+		SkippedEntries: 0, SkippedTables: 0, SkippedNPCs: 0, RemovedNPCs: 5, AddedNPCs: 0,
 	}
 	if stats != want {
 		t.Fatalf("stats = %+v\nwant %+v", stats, want)
 	}
-	if !logs.contains("[npc-drops] Loaded 1106 tables for 3193 NPCs") {
+	if !logs.contains("[npc-drops] Loaded 1137 tables for 3232 NPCs") {
 		t.Fatalf("logs = %q", logs.joined())
 	}
 
@@ -324,20 +322,10 @@ func TestLoadNpcDropsRealFiles(t *testing.T) {
 	if len(man) != 1 || man[0].ID != "man" {
 		t.Fatalf("man tables = %v", tableIDs(man))
 	}
-	var herb, energy *NpcDropEntry
-	for i := range man[0].Entries {
-		if man[0].Entries[i].SharedTable == "herb" {
-			herb = &man[0].Entries[i]
-		}
-		if man[0].Entries[i].ItemID == 3010 {
-			energy = &man[0].Entries[i]
-		}
-	}
-	if herb == nil || herb.Weight != 23 || herb.OutOf != 128 {
-		t.Fatalf("man herb entry = %+v", herb)
-	}
-	if energy == nil || !energy.SeparateRoll || energy.Weight != 1 || energy.OutOf != 8 {
-		t.Fatalf("man energy potion = %+v", energy)
+	// Phase 162 upstream refresh: man's main entries are empty
+	// upstream (herb/energy rows gone); tertiary remains.
+	if len(man[0].Entries) != 0 || len(man[0].Tertiary) == 0 {
+		t.Fatalf("man entries=%d tertiary=%d", len(man[0].Entries), len(man[0].Tertiary))
 	}
 
 	// Rat 2854: the empty main table — no crash, no main drops.

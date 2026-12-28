@@ -146,8 +146,9 @@
         "rarity_raw": "8/128"
       },
       {
-        "shared_table": "talisman",
+        "location_talisman": true,
         "name": "Talisman",
+        "quantity_raw": "1",
         "rarity_raw": "3/128"
       },
       {
@@ -1058,7 +1059,7 @@
       },
       {
         "item_id": 1289,
-        "name": "Rune sword",
+        "name": "Rune shortsword",
         "quantity_raw": "1",
         "rarity_raw": "5/128"
       },

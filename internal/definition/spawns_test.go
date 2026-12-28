@@ -193,10 +193,10 @@ func TestNpcSpawnShippedFile(t *testing.T) {
 		t.Fatalf("Load: %v", err)
 	}
 	spawns := store.NPCSpawns()
-	if len(spawns) != 30827 {
-		t.Fatalf("shipped spawns = %d, want 30827 (logs: %s)", len(spawns), logs.joined())
+	if len(spawns) != 30841 {
+		t.Fatalf("shipped spawns = %d, want 30841 (logs: %s)", len(spawns), logs.joined())
 	}
-	if !logs.contains("candidates=30828, invalid=1, unsupported=0, failures=0") {
+	if !logs.contains("candidates=30842, invalid=1, unsupported=0, failures=0") {
 		t.Fatalf("loader counts missing from logs: %s", logs.joined())
 	}
 	for _, sp := range spawns {

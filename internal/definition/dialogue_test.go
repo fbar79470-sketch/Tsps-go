@@ -564,8 +564,8 @@ func TestDialogueFilesValid(t *testing.T) {
 	// The verbatim upstream imports (Tyler-approved 2026-11-21,
 	// SHA-256 f50b9906… dialogues, 0e66e4c4… index) hold 3,374
 	// speaker records and 7,438 NPC ids in the index.
-	if len(data.Records) != 3374 || len(data.Index) != 7438 {
-		t.Fatalf("dialogue catalogue = %d records, %d index ids, want 3374 and 7438",
+	if len(data.Records) != 3375 || len(data.Index) != 7438 {
+		t.Fatalf("dialogue catalogue = %d records, %d index ids, want 3375 and 7438",
 			len(data.Records), len(data.Index))
 	}
 	if data.Record("'Beedy-eye' Jones") == nil {
