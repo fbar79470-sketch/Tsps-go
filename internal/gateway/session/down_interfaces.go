@@ -36,11 +36,13 @@ package session
 //     every varbit and lets internal varp ids through, which the
 //     real client disconnects on (see down_vars.go).
 //   - DownHooks.Enums: cache enum lookup for the 161-root component
-//     remap. Nil means no remap, so gameframe mounts addressed on
-//     root 161 reach a fixed/modern root unredirected.
-//   - DownHooks.Exists: cache interface-component existence. Nil
-//     lets component updates through unchecked; Kotlin drops ones
-//     aimed at components the client does not have.
+//     remap (LoadEnumTypes). Nil means no remap, so gameframe
+//     mounts addressed on root 161 reach a fixed/modern root
+//     unredirected.
+//   - DownHooks.Exists: cache interface-component existence
+//     (LoadInterfaceComponents). Nil lets component updates
+//     through unchecked; TSPS's flat widget ids (5857 at login)
+//     make the real client throw and disconnect.
 //   - DownHooks.StockMarket: Grand Exchange offer varps
 //     (7900-7955 in Kotlin's Items.kt StockMarket). Nil sends them
 //     as ordinary varps (or drops them past the varp count).

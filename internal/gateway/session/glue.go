@@ -72,6 +72,18 @@ func NewSelfSessionWithHuffman(hs bridge.Handshake, huffman func(string) ([]byte
 // 7990-7999 against a 6246-varp cache. Production wiring must
 // supply real var types.
 func NewSelfSessionWithVars(hs bridge.Handshake, huffman func(string) ([]byte, error), vars VarTypes) *SelfSession {
+	return NewSelfSessionWithCache(hs, huffman, vars, nil, nil)
+}
+
+// NewSelfSessionWithCache is NewSelfSessionWithVars with the cache
+// interface-component list and enum definitions wired in (see
+// LoadInterfaceComponents / LoadEnumTypes). Nil exists lets
+// component updates aimed at components the client does not have
+// through unchecked — TSPS's flat widget ids (5857 at login) make
+// the real client throw and drop the connection once the scene
+// loads. Nil enums leave gameframe mounts addressed on root 161
+// unredirected on other roots. Production wiring must supply both.
+func NewSelfSessionWithCache(hs bridge.Handshake, huffman func(string) ([]byte, error), vars VarTypes, exists func(uid int) bool, enums func(enumID, key int) (int, bool)) *SelfSession {
 	m := NewEntityMirror(int(hs.Index), hs.Name, nil)
 	_ = m.SeedIdentity(int(hs.Index), hs.Name, hs.Admin, hs.Members, hs.ChatIcons)
 	if hs.Appearance != nil {
@@ -87,6 +99,8 @@ func NewSelfSessionWithVars(hs bridge.Handshake, huffman func(string) ([]byte, e
 		downSync:   NewDownSync(DownSyncOptions{Huffman: huffman}),
 		interfaces: NewDownInterfaces(DownHooks{
 			Vars:        vars,
+			Enums:       enums,
+			Exists:      exists,
 			Inventories: items.ScriptInventories,
 			StockMarket: func(varp int, value int32) ([]Message, bool) {
 				msg, ok := stock.SetVarp(varp, int(value))

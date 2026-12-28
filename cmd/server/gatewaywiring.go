@@ -26,6 +26,15 @@ import (
 // Nil only if the load failed, which startGoGateway logs.
 var gatewayVarTypes gwsession.VarTypes
 
+// gatewayInterfaceComponents / gatewayEnumTypes are the cache
+// interface-component list and enum definitions loaded at gateway
+// start, shared by every session. Nil only if a load failed, which
+// startGoGateway logs.
+var (
+	gatewayInterfaceComponents *gwsession.InterfaceComponents
+	gatewayEnumTypes           *gwsession.EnumTypes
+)
+
 // gatewayStats counts live gateway connections for the WorldAdmin
 // Monitor tab (Phase 171). Process-wide atomics: the counters
 // describe the process, and the admin seams are installed before
@@ -76,6 +85,21 @@ func (s *Server) startGoGateway(port int) (net.Listener, error) {
 	} else {
 		gatewayVarTypes = vars
 		s.logger.Printf("[gateway] var types loaded: %d varps, %d varbits", vars.Count, len(vars.Varbits))
+	}
+	if components, err := gwsession.LoadInterfaceComponents(s.loaded.store); err != nil {
+		// Without the component list, updates aimed at flat
+		// widget ids the client does not have (5857 at login)
+		// reach it unchecked and it drops the connection.
+		s.logger.Printf("[gateway] interface components: %v (missing-component updates leak — client will disconnect)", err)
+	} else {
+		gatewayInterfaceComponents = components
+		s.logger.Printf("[gateway] interface components loaded: %d interfaces", components.Interfaces)
+	}
+	if enums, err := gwsession.LoadEnumTypes(s.loaded.store); err != nil {
+		s.logger.Printf("[gateway] enum types: %v (gameframe mounts unredirected)", err)
+	} else {
+		gatewayEnumTypes = enums
+		s.logger.Printf("[gateway] enum types loaded")
 	}
 	js5Srv := js5.NewServer(js5.NewCacheProvider(s.loaded.store))
 	js5Srv.Revision = int32(s.revision)
@@ -182,7 +206,8 @@ func (s *Server) gatewayLogin(client *bridge.Client, resp *login.Responder, bloc
 	}
 	gatewayStats.logins.Add(1)
 	s.logger.Printf("[gateway] login ok %s index %d (G3 session)", block.Username, hs.Index)
-	self := gwsession.NewSelfSessionWithVars(hs, s.gatewayHuffman, gatewayVarTypes)
+	self := gwsession.NewSelfSessionWithCache(hs, s.gatewayHuffman, gatewayVarTypes,
+		gatewayInterfaceComponents.Exists, gatewayEnumTypes.Lookup)
 	self.SetUpSender(func(packet []byte) {
 		_ = session.Send(context.Background(), packet)
 	}, s.gatewayHuffmanDecode)
