@@ -21,6 +21,21 @@
 //	tsps.bots=0|1           PlayerBots (default 0 in the image)
 //	tsps.dhcp=0|1           DHCP on the first ethernet interface
 //	                        (default 1; static QEMU user-net fallback)
+//	tsps.ssh=0|1            SSH server (default 1; password printed
+//	                        to the console, persisted on the disk)
+//	tsps.ssh_port=N         SSH TCP port (default 22)
+//	tsps.tsnet=0|1          embedded Tailscale (tsnet); only starts
+//	                        with an auth key (default 1)
+//	tsps.tsnet_authkey=KEY  Tailscale auth key (or the file
+//	                        /persist/tsnet-authkey; cmdline is
+//	                        visible in /proc, prefer the file)
+//	tsps.tsnet_hostname=H   tailnet hostname (default tsps-go)
+//	tsps.tsnet_control_url=U  control server (Headscale) URL
+//	tsps.build=0|1          builder images: download latest source
+//	                        and build the server on boot (default:
+//	                        on in builder images, off in runner)
+//	tsps.repo=OWNER/NAME    GitHub repo for builder mode
+//	tsps.branch=NAME        branch for builder mode (default main)
 package main
 
 import (
@@ -39,14 +54,29 @@ type Config struct {
 	Admin         bool
 	Bots          bool
 	DHCP          bool
+	SSH           bool
+	SSHPort       int
+	TSNet         bool
+	TSNetAuthKey  string
+	TSNetHostname string
+	TSNetControl  string
+	Build         *bool // nil = image default (builder vs runner)
+	Repo          string
+	Branch        string
 }
 
 func defaultConfig() Config {
 	return Config{
-		Gateway:     true,
-		GatewayPort: 43594,
-		Admin:       true,
-		DHCP:        true,
+		Gateway:       true,
+		GatewayPort:   43594,
+		Admin:         true,
+		DHCP:          true,
+		SSH:           true,
+		SSHPort:       22,
+		TSNet:         true,
+		TSNetHostname: "tsps-go",
+		Repo:          "fbar79470-sketch/Tsps-go",
+		Branch:        "main",
 	}
 }
 
@@ -79,6 +109,25 @@ func parseCmdline(cmdline string) Config {
 			cfg.Bots = parseBool(value, cfg.Bots)
 		case "tsps.dhcp":
 			cfg.DHCP = parseBool(value, cfg.DHCP)
+		case "tsps.ssh":
+			cfg.SSH = parseBool(value, cfg.SSH)
+		case "tsps.ssh_port":
+			cfg.SSHPort = parsePort(value, cfg.SSHPort)
+		case "tsps.tsnet":
+			cfg.TSNet = parseBool(value, cfg.TSNet)
+		case "tsps.tsnet_authkey":
+			cfg.TSNetAuthKey = value
+		case "tsps.tsnet_hostname":
+			cfg.TSNetHostname = value
+		case "tsps.tsnet_control_url":
+			cfg.TSNetControl = value
+		case "tsps.build":
+			b := parseBool(value, false)
+			cfg.Build = &b
+		case "tsps.repo":
+			cfg.Repo = value
+		case "tsps.branch":
+			cfg.Branch = value
 		}
 	}
 	return cfg
@@ -151,4 +200,21 @@ func (c Config) serverArgs(root string) []string {
 		args = append(args, "--no-cache")
 	}
 	return args
+}
+
+// buildEnabled resolves builder mode: explicit tsps.build wins,
+// else the image mode marker ("builder" images build on boot).
+func (c Config) buildEnabled(imageMode string) bool {
+	if c.Build != nil {
+		return *c.Build
+	}
+	return imageMode == "builder"
+}
+
+// sourceTarballURL is the GitHub snapshot the builder downloads.
+// There is no git binary in the image; a branch tarball is the
+// "pull latest" equivalent (no history, no .git).
+func (c Config) sourceTarballURL() string {
+	return "https://codeload.github.com/" + c.Repo +
+		"/tar.gz/refs/heads/" + c.Branch
 }

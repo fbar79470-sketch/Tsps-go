@@ -60,8 +60,29 @@ func run() error {
 		adminToken = loadOrCreateToken(persisted)
 	}
 
-	printBanner(cfg, publicHost, adminToken, persisted)
-	return supervise(cfg, publicHost, adminToken)
+	sshPassword := ""
+	if cfg.SSH {
+		sshPassword = loadOrCreateSecret(persisted, "ssh-password")
+		startRemote(cfg, persisted, sshPassword)
+	}
+
+	bin := serverBin
+	mode := imageMode()
+	if cfg.buildEnabled(mode) {
+		workRoot := "/root/builder"
+		if persisted {
+			workRoot = filepath.Join(persistRoot, "builder")
+		}
+		_ = os.MkdirAll(workRoot, 0o755)
+		if built, err := buildLatest(cfg, workRoot); err != nil {
+			log.Printf("WARNING: builder failed (%v); falling back to prebuilt %s", err, serverBin)
+		} else {
+			bin = built
+		}
+	}
+
+	printBanner(cfg, publicHost, adminToken, persisted, sshPassword, mode, bin)
+	return supervise(cfg, publicHost, adminToken, bin)
 }
 
 // ensureBaseMounts covers kernels/setups where u-root's init has not
@@ -277,9 +298,110 @@ func generateToken() string {
 	return hex.EncodeToString(buf)
 }
 
-func printBanner(cfg Config, publicHost, adminToken string, persisted bool) {
+// imageMode reads the marker build.sh baked in ("runner" or
+// "builder"); missing marker means runner.
+func imageMode() string {
+	body, err := os.ReadFile("/etc/tsps-mode")
+	if err != nil {
+		return "runner"
+	}
+	if mode := strings.TrimSpace(string(body)); mode != "" {
+		return mode
+	}
+	return "runner"
+}
+
+// loadOrCreateSecret is loadOrCreateToken for other console-printed
+// secrets (the SSH password): persisted on the state disk when
+// there is one.
+func loadOrCreateSecret(persisted bool, name string) string {
+	if persisted {
+		path := filepath.Join(persistRoot, name)
+		if body, err := os.ReadFile(path); err == nil {
+			if secret := strings.TrimSpace(string(body)); len(secret) >= 16 {
+				return secret
+			}
+		}
+		secret := generateToken()
+		if err := os.WriteFile(path, []byte(secret+"\n"), 0o600); err != nil {
+			log.Printf("saving %s: %v", name, err)
+		}
+		return secret
+	}
+	return generateToken()
+}
+
+// startRemote launches /bin/tsps-remote (SSH server + optional
+// tsnet) in the background, restarting it if it exits. SSH is how
+// the operator gets a shell on a headless image; tsnet additionally
+// puts SSH and the game ports on the tailnet (NAT traversal)
+// when an auth key is configured via tsps.tsnet_authkey or
+// /persist/tsnet-authkey.
+func startRemote(cfg Config, persisted bool, sshPassword string) {
+	if _, err := os.Stat("/bin/tsps-remote"); err != nil {
+		log.Printf("WARNING: /bin/tsps-remote missing; SSH/tsnet unavailable")
+		return
+	}
+	authKey := ""
+	if cfg.TSNet {
+		authKey = cfg.TSNetAuthKey
+		if authKey == "" && persisted {
+			if body, err := os.ReadFile(filepath.Join(persistRoot, "tsnet-authkey")); err == nil {
+				authKey = strings.TrimSpace(string(body))
+			}
+		}
+		if authKey == "" {
+			log.Printf("tsnet: no auth key (tsps.tsnet_authkey or /persist/tsnet-authkey); tailnet disabled, LAN SSH only")
+		}
+	}
+	env := []string{
+		"PATH=/bbin:/bin",
+		"HOME=/root",
+		"TSPS_SSH_PORT=" + fmt.Sprint(cfg.SSHPort),
+		"TSPS_SSH_PASSWORD=" + sshPassword,
+	}
+	proxyPorts := []string{fmt.Sprint(cfg.websocketPort())}
+	if cfg.Gateway {
+		proxyPorts = append([]string{fmt.Sprint(cfg.GatewayPort)}, proxyPorts...)
+	}
+	if cfg.Admin {
+		proxyPorts = append(proxyPorts, "49600")
+	}
+	env = append(env, "TSPS_PROXY_PORTS="+strings.Join(proxyPorts, ","))
+	if persisted {
+		env = append(env,
+			"TSPS_AUTHORIZED_KEYS="+filepath.Join(persistRoot, "authorized_keys"),
+			"TSPS_HOST_KEY_FILE="+filepath.Join(persistRoot, "ssh-host-key"),
+			"TSPS_TSNET_DIR="+filepath.Join(persistRoot, "tsnet"),
+		)
+	}
+	if authKey != "" {
+		env = append(env,
+			"TSPS_TSNET_AUTHKEY="+authKey,
+			"TSPS_TSNET_HOSTNAME="+cfg.TSNetHostname,
+		)
+		if cfg.TSNetControl != "" {
+			env = append(env, "TSPS_TSNET_CONTROL_URL="+cfg.TSNetControl)
+		}
+	}
+	go func() {
+		for {
+			cmd := exec.Command("/bin/tsps-remote")
+			cmd.Env = env
+			cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+			if err := cmd.Run(); err != nil {
+				log.Printf("tsps-remote exited: %v; restarting in 5s", err)
+			} else {
+				log.Printf("tsps-remote exited cleanly; restarting in 5s")
+			}
+			time.Sleep(5 * time.Second)
+		}
+	}()
+}
+
+func printBanner(cfg Config, publicHost, adminToken string, persisted bool, sshPassword, mode, bin string) {
 	fmt.Println("============================================================")
-	fmt.Println("tsps-go (u-root image)")
+	fmt.Printf("tsps-go (u-root %s image, server %s)\n", mode, bin)
 	fmt.Printf("  game WebSocket/HTTP : %s:%d\n", publicHost, cfg.websocketPort())
 	if cfg.Gateway {
 		fmt.Printf("  RuneLite gateway    : %s:%d (JS5+login+game)\n", publicHost, cfg.GatewayPort)
@@ -288,6 +410,13 @@ func printBanner(cfg Config, publicHost, adminToken string, persisted bool) {
 	}
 	if cfg.Admin && adminToken != "" {
 		fmt.Printf("  WorldAdmin          : http://%s:49600/?token=%s\n", publicHost, adminToken)
+	}
+	if cfg.SSH && sshPassword != "" {
+		fmt.Printf("  SSH                 : ssh -p %d root@%s (password %s)\n", cfg.SSHPort, publicHost, sshPassword)
+		fmt.Println("                        (or a key in /persist/authorized_keys)")
+	}
+	if cfg.TSNet {
+		fmt.Printf("  tsnet               : hostname %s when an auth key is configured\n", cfg.TSNetHostname)
 	}
 	if persisted {
 		fmt.Println("  state               : persistent disk at /persist")
@@ -304,17 +433,17 @@ func printBanner(cfg Config, publicHost, adminToken string, persisted bool) {
 // short backoff. SIGINT/SIGTERM are forwarded for a graceful
 // shutdown (saves flushed), then uinit exits and u-root drops to a
 // shell on the console.
-func supervise(cfg Config, publicHost, adminToken string) error {
+func supervise(cfg Config, publicHost, adminToken, bin string) error {
 	signals := make(chan os.Signal, 2)
 	signal.Notify(signals, syscall.SIGINT, syscall.SIGTERM)
 
 	for attempt := 1; ; attempt++ {
-		cmd := exec.Command(serverBin, cfg.serverArgs(serverRoot)...)
+		cmd := exec.Command(bin, cfg.serverArgs(serverRoot)...)
 		cmd.Dir = serverRoot
 		cmd.Env = cfg.serverEnv(publicHost, adminToken)
 		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 		if err := cmd.Start(); err != nil {
-			return fmt.Errorf("starting %s: %w", serverBin, err)
+			return fmt.Errorf("starting %s: %w", bin, err)
 		}
 		log.Printf("server started (pid %d, attempt %d)", cmd.Process.Pid, attempt)
 

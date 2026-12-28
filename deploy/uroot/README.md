@@ -9,22 +9,41 @@ brings up networking and starts `/bin/server --root /tsps`,
 restarting it if it crashes. Ctrl-C on the console shuts the server
 down gracefully (saves flushed) and drops to a `gosh` shell.
 
-The image contains:
+Two image flavours:
+
+- **runner** (default): prebuilt server baked in, boots straight
+  into the game.
+- **builder**: runner plus a Go toolchain tarball. On boot the
+  supervisor extracts the toolchain, downloads the latest source
+  snapshot from GitHub (branch tarball — there is no git binary in
+  the image), builds the server in-VM, syncs its definitions, and
+  runs the fresh binary. If the download or build fails (offline),
+  it falls back to the prebuilt server. Source, Go caches, and the
+  extracted toolchain live on the persist disk when there is one,
+  so rebuilds are incremental. Expect a much larger image
+  (toolchain ~65 MiB compressed) and a slow first boot.
+
+Both images contain:
 
 - the tsps-go server binary (static, CGO-free), cross-compiled for
   the target arch — the gateway is in the same binary, enabled by
   the supervisor via `GATEWAY_PORT`
+- `/bin/tsps-remote`: SSH server plus embedded Tailscale (tsnet).
+  SSH listens on port 22 (password printed to the console and
+  persisted on the state disk, or keys from
+  `/persist/authorized_keys`). With a Tailscale auth key
+  (`tsps.tsnet_authkey=` or `/persist/tsnet-authkey`) the node
+  joins the tailnet as `tsps-go` and SSH + gateway + game +
+  WorldAdmin are reachable over the tailnet — NAT traversal with
+  no port forwards. tsnet state persists in `/persist/tsnet`.
+  `tsps-remote` is a separate Go module (`remote/`) so the
+  tailscale dependency tree stays out of tsps-go's `go.mod`.
 - `/tsps/target.txt` and `/tsps/data/definitions/` (the operator's
   `world-admin.token` / `world.local.json` are never baked in)
 - a CA bundle so the first start can download the rev-242 cache
   from OpenRS2 over TLS
 - a minimal u-root command set (`init`, `gosh`, `ip`, `dhclient`,
   `ls`, `cat`, `ps`, `dmesg`, ...)
-
-Building tsps-go happens on the host (`build.sh` compiles the server
-from this repo, then packs it). The image does not carry a Go
-toolchain or the source tree, so it cannot rebuild itself in-VM;
-that would add hundreds of MB and is a separate exercise.
 
 ## Build
 
@@ -33,11 +52,15 @@ Requires Go >= 1.25, `git`, and network access on first build
 `out/u-root-src/`; u-root itself stays out of tsps-go's `go.mod`).
 
 ```sh
-deploy/uroot/build.sh amd64   # or: arm64
+deploy/uroot/build.sh amd64           # runner, or: arm64
+deploy/uroot/build.sh amd64 builder   # builder flavour
 ```
 
-Output: `deploy/uroot/out/initramfs-tsps-<arch>.cpio.gz`
-(gitignored, like everything under `out/`).
+Output: `deploy/uroot/out/initramfs-tsps-<arch>.cpio.gz` (runner)
+or `initramfs-tsps-builder-<arch>.cpio.gz` (builder), gitignored
+like everything under `out/`. Builder mode downloads the Go
+toolchain for the target arch from dl.google.com (sha256-checked,
+cached in `out/`).
 
 The initramfs is not a complete OS image by itself: it still needs
 a Linux kernel to boot it (any recent kernel with initramfs and a
@@ -74,6 +97,7 @@ network and no disk. Two ways out:
 
 ```sh
 deploy/uroot/run-qemu.sh amd64
+MODE=builder deploy/uroot/run-qemu.sh amd64
 # arm64: KERNEL=/path/to/Image deploy/uroot/run-qemu.sh arm64
 ```
 
@@ -87,6 +111,7 @@ QEMU user networking with host forwards:
 | 43594 | 43594 | RuneLite gateway (JS5 + login + game) |
 | 43596 | 43596 | Game WebSocket/HTTP (`jav_config`, browser client) |
 | 49600 | 49600 | WorldAdmin panel |
+| 2222 | 22 | SSH (password on the console) |
 
 Host-side ports can be moved with `GATEWAY_HOST_PORT`,
 `GAME_HOST_PORT`, and `ADMIN_HOST_PORT` when they are taken.
@@ -148,6 +173,15 @@ bootloader's command line:
 | `tsps.persist=DEV\|none` | auto-detect | State disk, or RAM-only |
 | `tsps.admin=0\|1` | 1 | WorldAdmin on `0.0.0.0:49600` (token auth) |
 | `tsps.bots=0\|1` | 0 | PlayerBots (off in the image by default) |
+| `tsps.ssh=0\|1` | 1 | SSH server on port 22 (console-printed password) |
+| `tsps.ssh_port=N` | 22 | SSH TCP port |
+| `tsps.tsnet=0\|1` | 1 | Embedded Tailscale; needs an auth key |
+| `tsps.tsnet_authkey=KEY` | — | Tailscale auth key (prefer `/persist/tsnet-authkey`; cmdline is world-readable in `/proc`) |
+| `tsps.tsnet_hostname=H` | `tsps-go` | Tailnet hostname |
+| `tsps.tsnet_control_url=U` | — | Control server URL (Headscale) |
+| `tsps.build=0\|1` | builder images only | Download latest source + build on boot |
+| `tsps.repo=OWNER/NAME` | `fbar79470-sketch/Tsps-go` | Builder source repo |
+| `tsps.branch=NAME` | `main` | Builder source branch |
 | `tsps.dhcp=0\|1` | 1 | DHCP; falls back to QEMU user-net static `10.0.2.15/24` |
 
 Networking notes: DHCP runs on the first `e*` interface. If DHCP
@@ -167,8 +201,9 @@ and stored on the persist disk. Use `tsps.admin=0` to disable it.
   u-root, pack the initramfs
 - `run-qemu.sh` — boot in QEMU with forwards + optional persist disk
 - `uinit/` — the `/bin/tsps-init` supervisor (network, persist
-  mount, token, server restart loop); its command-line parsing is
-  unit-tested with the rest of the repo
+  mount, token, builder mode, server restart loop); its
+  command-line parsing is unit-tested with the rest of the repo
+- `remote/` — `/bin/tsps-remote` (SSH + tsnet), separate Go module
 - `out/` — build output (gitignored): binaries, u-root clone, images
 
 ## Verification
@@ -196,3 +231,26 @@ Not verified: cache download from inside the guest (needs normal
 guest egress), a RuneLite login against the image, arm64 boot, and
 DHCP success. Boot-to-listening under TCG took ~4 minutes, mostly
 DHCP timeout and definition loading; KVM should be far faster.
+
+### Phase 177 (2026-12-28)
+
+Runner + builder images, amd64 + arm64, with `tsps-remote`
+(SSH + tsnet). Sizes (gz): runner amd64 50,067,422 B, arm64
+46,184,761 B; builder amd64 109,225,417 B, arm64 102,854,000 B.
+The size jump vs Phase 168 is mostly tsnet (~9 MiB gz) and, for
+builder, the Go toolchain tarball.
+
+amd64 QEMU boot-verified (TCG, 6.8.0-163-generic,
+`tsps.no_cache=1`, RAM-only): both images reached a listening
+server; `/api/world-info`, jav_config, and WorldAdmin answered
+200 through host forwards; SSH answered with its banner on the
+forwarded port. Builder image extracted the toolchain
+(`go version go1.25.1 linux/amd64` in the guest), attempted the
+GitHub source download, failed on DNS (proxy-only host egress —
+guest has no direct internet here), and fell back to the prebuilt
+server as designed.
+
+Not verified: in-guest source download + build end-to-end (needs
+guest egress), tsnet joining a real tailnet (no auth key here),
+arm64 boot, SSH login against the image (banner + unit tests
+only), cache download / gateway login (no-cache boot).

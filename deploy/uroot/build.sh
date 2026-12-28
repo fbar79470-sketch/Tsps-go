@@ -1,10 +1,16 @@
 #!/bin/sh
 # Build a u-root initramfs image that boots straight into tsps-go
-# (game server + built-in RuneLite gateway). See README.md in this
-# directory for booting, networking, and persistence.
+# (game server + built-in RuneLite gateway + SSH/tsnet). See
+# README.md in this directory for booting, networking, persistence.
+#
+# Two modes:
+#   runner   prebuilt server baked in (default)
+#   builder  runner + Go toolchain tarball; on boot tsps-init
+#            downloads the latest source from GitHub, builds the
+#            server in-VM, and runs it (prebuilt fallback offline)
 #
 # Usage:
-#   deploy/uroot/build.sh [amd64|arm64]
+#   deploy/uroot/build.sh [amd64|arm64] [runner|builder]
 #
 # Environment:
 #   GO              Go toolchain (default: go from PATH; needs >= 1.25)
@@ -17,13 +23,23 @@
 #                   image (needed with distro kernels that build
 #                   virtio/e1000/ext4 as modules; see README.md)
 #   OUT             Output directory (default: deploy/uroot/out)
+#   GO_VERSION      Builder-mode toolchain version (default 1.25.1,
+#                   downloaded from dl.google.com, sha256-checked)
 set -eu
 
 ARCH="${1:-amd64}"
+MODE="${2:-runner}"
 case "$ARCH" in
 amd64 | arm64) ;;
 *)
-	echo "usage: $0 [amd64|arm64]" >&2
+	echo "usage: $0 [amd64|arm64] [runner|builder]" >&2
+	exit 2
+	;;
+esac
+case "$MODE" in
+runner | builder) ;;
+*)
+	echo "usage: $0 [amd64|arm64] [runner|builder]" >&2
 	exit 2
 	;;
 esac
@@ -51,26 +67,42 @@ if [ -z "${GOTMPDIR:-}" ]; then
 	export GOTMPDIR
 fi
 
-echo "== building tsps-go server + tsps-init for linux/$ARCH"
+echo "== building tsps-go server + tsps-init + tsps-remote for linux/$ARCH ($MODE)"
 cd "$REPO_ROOT"
 CGO_ENABLED=0 GOOS=linux GOARCH="$ARCH" "$GO" build -trimpath -ldflags='-s -w' \
 	-o "$OUT/server-$ARCH" ./cmd/server
 CGO_ENABLED=0 GOOS=linux GOARCH="$ARCH" "$GO" build -trimpath -ldflags='-s -w' \
 	-o "$OUT/tsps-init-$ARCH" ./deploy/uroot/uinit
+# tsps-remote (SSH + tsnet) is a separate module so the tailscale
+# dependency tree stays out of tsps-go's go.mod.
+(cd "$SCRIPT_DIR/remote" && CGO_ENABLED=0 GOOS=linux GOARCH="$ARCH" \
+	GOFLAGS=-buildvcs=false "$GO" build -trimpath -ldflags='-s -w' \
+	-o "$OUT/tsps-remote-$ARCH" .)
 
 # u-root is built from a pinned source clone: the image commands are
 # named by path inside that tree, and this keeps u-root out of
 # tsps-go's own go.mod.
 UROOT_SRC="$OUT/u-root-src"
-if [ ! -d "$UROOT_SRC/.git" ]; then
-	echo "== cloning u-root $UROOT_VERSION"
-	git clone --depth 1 --branch "$UROOT_VERSION" \
-		https://github.com/u-root/u-root "$UROOT_SRC"
+if [ ! -f "$UROOT_SRC/go.mod" ]; then
+	# Tarball first (much faster than git clone through some
+	# proxies), clone as fallback.
+	echo "== fetching u-root $UROOT_VERSION"
+	rm -rf "$UROOT_SRC" "$OUT/u-root.tar.gz"
+	if curl -fsSL -o "$OUT/u-root.tar.gz" \
+		"https://codeload.github.com/u-root/u-root/tar.gz/refs/tags/$UROOT_VERSION" \
+		&& mkdir -p "$UROOT_SRC" \
+		&& tar -xzf "$OUT/u-root.tar.gz" -C "$UROOT_SRC" --strip-components=1; then
+		rm -f "$OUT/u-root.tar.gz"
+	else
+		rm -rf "$UROOT_SRC"
+		git clone --depth 1 --branch "$UROOT_VERSION" \
+			https://github.com/u-root/u-root "$UROOT_SRC"
+	fi
 fi
 UROOT_BIN="$OUT/u-root"
 if [ ! -x "$UROOT_BIN" ]; then
 	echo "== building u-root tool"
-	(cd "$UROOT_SRC" && "$GO" build -o "$UROOT_BIN" .)
+	(cd "$UROOT_SRC" && GOFLAGS=-buildvcs=false "$GO" build -o "$UROOT_BIN" .)
 fi
 
 # Files packed into the image. The server root is /tsps: target.txt
@@ -83,6 +115,9 @@ add_file() { # host-path image-path
 }
 add_file "$OUT/server-$ARCH" "bin/server"
 add_file "$OUT/tsps-init-$ARCH" "bin/tsps-init"
+add_file "$OUT/tsps-remote-$ARCH" "bin/tsps-remote"
+printf '%s\n' "$MODE" >"$OUT/tsps-mode"
+add_file "$OUT/tsps-mode" "etc/tsps-mode"
 add_file "$REPO_ROOT/target.txt" "tsps/target.txt"
 for f in "$REPO_ROOT"/data/definitions/*; do
 	base=$(basename "$f")
@@ -97,6 +132,23 @@ else
 	echo "WARNING: no CA bundle at $CA_BUNDLE; the OpenRS2 cache" >&2
 	echo "download will fail TLS verification in the image." >&2
 	echo "Set CA_BUNDLE or boot with tsps.no_cache=1." >&2
+fi
+
+# Builder mode: pack the Go toolchain as a tarball; tsps-init
+# extracts it on first boot (u-root -files packs single files, not
+# directory trees) and builds the latest server from GitHub.
+if [ "$MODE" = builder ]; then
+	GO_VERSION="${GO_VERSION:-1.25.1}"
+	GO_TARBALL="go$GO_VERSION.linux-$ARCH.tar.gz"
+	if [ ! -f "$OUT/$GO_TARBALL" ]; then
+		echo "== downloading Go $GO_VERSION toolchain for linux/$ARCH"
+		curl -fsSL -o "$OUT/$GO_TARBALL" \
+			"https://dl.google.com/go/$GO_TARBALL"
+		curl -fsSL -o "$OUT/$GO_TARBALL.sha256" \
+			"https://dl.google.com/go/$GO_TARBALL.sha256"
+		(cd "$OUT" && echo "$(cat "$GO_TARBALL.sha256")  $GO_TARBALL" | sha256sum -c -)
+	fi
+	add_file "$OUT/$GO_TARBALL" "usr/local/go.tar.gz"
 fi
 
 # Optional kernel modules for distro kernels. u-root's init loads
@@ -159,7 +211,11 @@ for cmd in $COMMANDS; do
 	fi
 done
 
-IMAGE="$OUT/initramfs-tsps-$ARCH.cpio"
+if [ "$MODE" = builder ]; then
+	IMAGE="$OUT/initramfs-tsps-builder-$ARCH.cpio"
+else
+	IMAGE="$OUT/initramfs-tsps-$ARCH.cpio"
+fi
 echo "== building initramfs $IMAGE"
 # -skip-ldd: everything packed is a static Go binary or data; never
 # pull host libraries into a cross-arch image.
@@ -175,4 +231,4 @@ echo "== building initramfs $IMAGE"
 gzip -9 -f -k "$IMAGE"
 ls -lh "$IMAGE" "$IMAGE.gz"
 echo "done: $IMAGE.gz"
-echo "boot it with: deploy/uroot/run-qemu.sh $ARCH"
+echo "boot it with: MODE=$MODE deploy/uroot/run-qemu.sh $ARCH"

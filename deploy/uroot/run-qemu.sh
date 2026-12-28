@@ -18,25 +18,32 @@
 #   APPEND       Extra kernel command line (tsps.* options, see
 #                README.md; e.g. APPEND="tsps.no_cache=1")
 #   QEMU         QEMU binary override
-#   GATEWAY_HOST_PORT / GAME_HOST_PORT / ADMIN_HOST_PORT
-#                Host-side forward ports (defaults 43594/43596/49600;
-#                override when those are taken on the host)
+#   MODE         runner (default) or builder image
+#   GATEWAY_HOST_PORT / GAME_HOST_PORT / ADMIN_HOST_PORT /
+#   SSH_HOST_PORT
+#                Host-side forward ports (defaults
+#                43594/43596/49600/2222; override when taken)
 #
 # Networking is QEMU user-mode with host forwards:
 #   host 43594 -> guest gateway (RuneLite JS5+login+game)
 #   host 43596 -> guest game WebSocket/HTTP (jav_config, browser)
 #   host 49600 -> guest WorldAdmin
+#   host 2222  -> guest SSH (password on the console)
 set -eu
 
 ARCH="${1:-amd64}"
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 OUT="${OUT:-$SCRIPT_DIR/out}"
-IMAGE="$OUT/initramfs-tsps-$ARCH.cpio.gz"
+if [ "${MODE:-runner}" = builder ]; then
+	IMAGE="$OUT/initramfs-tsps-builder-$ARCH.cpio.gz"
+else
+	IMAGE="$OUT/initramfs-tsps-$ARCH.cpio.gz"
+fi
 MEMORY="${MEMORY:-2048}"
 CPUS="${CPUS:-2}"
 
 if [ ! -f "$IMAGE" ]; then
-	echo "no image at $IMAGE; run deploy/uroot/build.sh $ARCH first" >&2
+	echo "no image at $IMAGE; run deploy/uroot/build.sh $ARCH ${MODE:-runner} first" >&2
 	exit 1
 fi
 
@@ -85,7 +92,7 @@ fi
 
 echo "booting $IMAGE"
 echo "  kernel: $KERNEL"
-echo "  forwards: gateway ${GATEWAY_HOST_PORT:-43594}, game ${GAME_HOST_PORT:-43596}, WorldAdmin ${ADMIN_HOST_PORT:-49600}"
+echo "  forwards: gateway ${GATEWAY_HOST_PORT:-43594}, game ${GAME_HOST_PORT:-43596}, WorldAdmin ${ADMIN_HOST_PORT:-49600}, ssh ${SSH_HOST_PORT:-2222}"
 # shellcheck disable=SC2086
 exec "$QEMU" $MACHINE \
 	-kernel "$KERNEL" \
@@ -93,6 +100,6 @@ exec "$QEMU" $MACHINE \
 	-append "console=$CONSOLE panic=-1 ${APPEND:-}" \
 	-m "$MEMORY" -smp "$CPUS" \
 	-nographic \
-	-netdev user,id=net0,hostfwd=tcp::${GATEWAY_HOST_PORT:-43594}-:43594,hostfwd=tcp::${GAME_HOST_PORT:-43596}-:43596,hostfwd=tcp::${ADMIN_HOST_PORT:-49600}-:49600 \
+	-netdev user,id=net0,hostfwd=tcp::${GATEWAY_HOST_PORT:-43594}-:43594,hostfwd=tcp::${GAME_HOST_PORT:-43596}-:43596,hostfwd=tcp::${ADMIN_HOST_PORT:-49600}-:49600,hostfwd=tcp::${SSH_HOST_PORT:-2222}-:22 \
 	-device virtio-net-pci,netdev=net0 \
 	$DISK

@@ -72,3 +72,28 @@ func TestServerArgs(t *testing.T) {
 		t.Errorf("args = %v, want --no-cache", got)
 	}
 }
+
+func TestParseCmdlineRemoteAndBuilder(t *testing.T) {
+	cfg := defaultConfig()
+	if !cfg.SSH || cfg.SSHPort != 22 || !cfg.TSNet || cfg.TSNetHostname != "tsps-go" {
+		t.Errorf("remote defaults = %+v", cfg)
+	}
+	if cfg.buildEnabled("runner") || !cfg.buildEnabled("builder") {
+		t.Errorf("build default should follow image mode")
+	}
+	cfg = parseCmdline("tsps.ssh=0 tsps.ssh_port=2222 tsps.tsnet=0 " +
+		"tsps.tsnet_hostname=myworld tsps.build=1 tsps.branch=dev")
+	if cfg.SSH || cfg.SSHPort != 2222 || cfg.TSNet || cfg.TSNetHostname != "myworld" {
+		t.Errorf("remote overrides = %+v", cfg)
+	}
+	if !cfg.buildEnabled("runner") {
+		t.Errorf("tsps.build=1 should build even in runner image")
+	}
+	if got := cfg.sourceTarballURL(); got !=
+		"https://codeload.github.com/fbar79470-sketch/Tsps-go/tar.gz/refs/heads/dev" {
+		t.Errorf("sourceTarballURL = %q", got)
+	}
+	if parseCmdline("tsps.build=0").buildEnabled("builder") {
+		t.Errorf("tsps.build=0 should skip builder mode")
+	}
+}
