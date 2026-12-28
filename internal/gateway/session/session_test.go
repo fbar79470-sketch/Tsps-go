@@ -338,13 +338,26 @@ func TestPreLoginBufferingAndEnterGameOrder(t *testing.T) {
 	if err := s.EnterGame(initial); err != nil {
 		t.Fatal(err)
 	}
+	// Regression (live RuneLite disconnect ~250 ms after login):
+	// EnterGame must queue, not flush. The Kotlin gateway flushes
+	// REBUILD_LOGIN only at endTick, together with IF_OPENTOP,
+	// PLAYER_INFO/NPC_INFO and SERVER_TICK_END; flushing the
+	// rebuild + pre-login interface traffic alone made the real
+	// client close the connection before the first tick.
+	if got := conn.bytes(); len(got) != 0 {
+		t.Fatalf("EnterGame flushed early: %v", got)
+	}
+	if err := s.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	want := []byte{
 		7, 0, 2, 1, 2, // REBUILD_NORMAL_V2 opcode 7 var-short
 		85, 1, 9, // buffered MESSAGE_GAME, original payload
 		31, 0, 100, // buffered UPDATE_RUNENERGY opcode 31 fixed 2
+		55, // SERVER_TICK_END, same flush as the rebuild
 	}
 	if got := conn.bytes(); !bytes.Equal(got, want) {
-		t.Fatalf("enter-game bytes = %v, want %v", got, want)
+		t.Fatalf("first-tick bytes = %v, want %v", got, want)
 	}
 	if s.PendingPreLogin() != 0 {
 		t.Fatalf("PendingPreLogin after EnterGame = %d", s.PendingPreLogin())

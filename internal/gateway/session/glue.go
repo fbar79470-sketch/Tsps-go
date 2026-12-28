@@ -7,6 +7,23 @@ import (
 	"tsps-go/internal/protocol"
 )
 
+// nameSetVarbit is the display-name-set varbit the Kotlin gateway
+// sets at login (NAME_SET_VARBIT).
+const nameSetVarbit = 8119
+
+// encodeSetPlayerOp frames SET_PLAYER_OP as rsprot's
+// SetPlayerOpEncoder does: p1Alt3(priority), p1Alt2(id), pjstr(op).
+func encodeSetPlayerOp(id int, priority bool, op string) Message {
+	pri := 0
+	if priority {
+		pri = 1
+	}
+	payload := []byte{byte(128 - pri), byte(-id)}
+	payload = append(payload, op...)
+	payload = append(payload, 0)
+	return Message{Name: "SET_PLAYER_OP", Payload: payload}
+}
+
 // SelfSession glues EntityMirror + SelfSync into Session's
 // PacketHandler/SyncEncoder seams: first PLAYER_SYNC enters the game
 // (REBUILD_LOGIN + region rebuild if login scene was a region),
@@ -176,7 +193,24 @@ func (g *SelfSession) HandlePacket(s *Session, packet protocol.Packet) error {
 				}
 				initial = append(initial, region)
 			}
+			// Kotlin enterGame order: ground items and world
+			// (loc) rebuilds for the login scene, then the
+			// player ops and name-set varbit, then the buffered
+			// pre-login traffic (appended by EnterGame).
+			initial = append(initial, g.ground.Rebuild(scene.ZoneX, scene.ZoneZ)...)
+			initial = append(initial, g.world.Rebuild(scene.ZoneX, scene.ZoneZ, scene.Kind == SceneRegion)...)
 		}
+		// The browser client adds these itself; TSPS handles op 2
+		// as trade and 3 as follow. Client trade slot is 4
+		// (PlayerOps.toClient swaps TSPS 2 <-> client 4).
+		initial = append(initial,
+			encodeSetPlayerOp(4, false, "Trade with"),
+			encodeSetPlayerOp(3, false, "Follow"),
+		)
+		// Every TSPS player has their name from login, but the
+		// chatbox shows it only once this varbit says a display
+		// name is set.
+		initial = append(initial, g.interfaces.SetVarbit(nameSetVarbit, 1)...)
 		g.sync, err = NewSelfSync(avatar)
 		if err != nil {
 			return err

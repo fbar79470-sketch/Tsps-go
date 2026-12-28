@@ -344,8 +344,15 @@ func (s *Session) Flush() error {
 // the initial messages (REBUILD_LOGIN and anything that must
 // precede the buffered traffic, as the Kotlin enterGame queues
 // REBUILD_LOGIN, player ops and the name-set varbit) are framed
-// first, then every buffered pre-login message in arrival order,
-// then flushed. A write failure closes the session.
+// first, then every buffered pre-login message in arrival order.
+// They are queued, NOT flushed: the Kotlin gateway queues them the
+// same way and flushes only at endTick, so REBUILD_LOGIN reaches
+// the client in the same write as that tick's IF_OPENTOP (sent by
+// TSPS after the first PLAYER_SYNC), PLAYER_INFO, NPC_INFO and
+// SERVER_TICK_END. Flushing here instead sent REBUILD_LOGIN plus
+// the pre-login interface traffic (IF_OPENSUB/IF_SETHIDE for a root
+// that was not open yet) on its own, and the real client closed
+// the connection ~250 ms later, before the first tick flush.
 func (s *Session) EnterGame(initial ...Message) error {
 	for _, msg := range initial {
 		if _, err := validate(msg); err != nil {
@@ -377,10 +384,8 @@ func (s *Session) EnterGame(initial ...Message) error {
 			return err
 		}
 	}
-	if err := s.ch.Flush(); err != nil {
-		s.Close()
-		return err
-	}
+	// No Flush: the first Tick flushes these together with the
+	// sync packets and SERVER_TICK_END (see above).
 	s.logf("entered game (%d initial, %d buffered pre-login messages)", len(initial), len(buffered))
 	return nil
 }
