@@ -280,6 +280,16 @@ func (rt *runtime) register(api *plugins.Api) {
 	registerCurseOfArrav(rt, api)
 	registerContact(rt, api)
 	registerDreamMentor(rt, api)
+	registerTailOfTwoCats(rt, api)
+	registerRedReef(rt, api)
+	registerSwanSong(rt, api)
+	registerRatcatchers(rt, api)
+	registerKingsRansom(rt, api)
+	registerMourningsEndPartI(rt, api)
+	registerTroubledTortugans(rt, api)
+	registerAnotherSliceOfHAM(rt, api)
+	registerDefenderOfVarrock(rt, api)
+	registerForgettableTale(rt, api)
 	rt.registerEquipmentGate(api)
 	// Shield of Arrav registers last among the
 	// Varrock-sharing quests, as upstream.

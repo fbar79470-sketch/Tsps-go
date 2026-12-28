@@ -12026,3 +12026,24 @@ may soft-lock trial 1 (no db-row seam), Amoxliatl fight
 fail-closed; ME2 light-mirror not simulated; Regicide
 Underground Pass unported; Curse of Arrav two anti-softlock
 deviations; none live/phone-verified (server down).
+
+Phase 164 (2026-12-27, `PHASE164_PLAN.md`) — More quests
+batch: A Tail of Two Cats, The Red Reef, Swan Song,
+Ratcatchers, King's Ransom, Mourning's End Part I,
+Troubled Tortugans, Another Slice of H.A.M., Defender of
+Varrock, Forgettable Tale of a Drunken Dwarf (Barcrawl
+already ported; substituted), wired in quests.go (Shield
+of Arrav still last) with worker tests. Data transcribed/
+cache-read, no verbatim imports beyond approved data
+refresh. Content 329/685 unchanged, quests 160 -> 170/193
+(registered 158 -> 168). Build/vet/gofmt + CGO-free arm64
+clean; race clean quests. ONE full suite as actually ran:
+116 packages ok, 7,487 top-level + 1,553 subtests pass,
+sole failure known flake TestDisconnectSavesMovedPosition
+re-verified targeted x3 (~/workspace/phase164-tests.log).
+Gaps: Red Reef sailing static-ship seam unanswered;
+Ratcatchers pets/King's Ransom Knight Waves fail-closed;
+HAM ancient-mace special unregistered (showdown gate
+fails closed); Forgettable Tale Giant Dwarf prerequisite
+unregistered (start refuses); none live/phone-verified
+(server down).

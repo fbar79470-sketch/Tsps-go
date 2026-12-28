@@ -679,10 +679,10 @@ func TestAnswerersTyped(t *testing.T) {
 		t.Fatalf("get-stage = %+v, want 10", stage)
 	}
 	// Unregistered quest: unanswered (fail closed at readers).
-	unknown := &game.QuestStateRequest{Player: p, Key: "kings_ransom"}
+	unknown := &game.QuestStateRequest{Player: p, Key: "song_of_the_elves"}
 	h.rt.answerIsComplete(unknown)
 	if unknown.Answered {
-		t.Fatal("kings_ransom answered; must stay unanswered")
+		t.Fatal("song_of_the_elves answered; must stay unanswered")
 	}
 	// Already answered (runecrafting's rune_mysteries): untouched.
 	pre := &game.QuestStateRequest{Player: p, Key: "dorics_quest", Answered: true, Complete: true}
