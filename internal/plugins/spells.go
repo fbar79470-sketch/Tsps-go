@@ -69,7 +69,7 @@ package plugins
 import (
 	"log"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // SpellDisabledEvent is the payload of the onSpellDisabled

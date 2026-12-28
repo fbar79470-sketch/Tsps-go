@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"strings"
 
-	"tsps-go/internal/content/agility"
-	"tsps-go/internal/content/npcdrops"
-	"tsps-go/internal/content/quests"
-	"tsps-go/internal/content/thieving"
-	"tsps-go/internal/game"
-	"tsps-go/internal/listeners"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/agility"
+	"osrs-go-server/internal/content/npcdrops"
+	"osrs-go-server/internal/content/quests"
+	"osrs-go-server/internal/content/thieving"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/listeners"
+	"osrs-go-server/internal/plugins"
 )
 
 // --- IgnoreList.plugin.js (12 lines) ---

@@ -34,7 +34,7 @@ import (
 	"errors"
 	"fmt"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // FishingIDs is the resolved id set for the Fishing

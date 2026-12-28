@@ -8,8 +8,8 @@
 package mining
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Infernal pickaxe constants (InfernalPickaxe.Mining.js:7-10).

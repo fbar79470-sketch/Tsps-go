@@ -1,8 +1,8 @@
 package construction
 
 import (
+	"osrs-go-server/internal/game"
 	"testing"
-	"tsps-go/internal/game"
 )
 
 // ---- jewellery box ----

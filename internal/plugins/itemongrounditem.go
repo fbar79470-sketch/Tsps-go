@@ -30,7 +30,7 @@
 package plugins
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // PluginItemOnGroundItemEvent is the payload of the

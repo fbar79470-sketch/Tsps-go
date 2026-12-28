@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Attribute keys (Progress.AchievementDiaries.js).

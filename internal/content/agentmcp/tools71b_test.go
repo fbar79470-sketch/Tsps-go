@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // --- Phase 71b: Load / Perf / Vision tests ---

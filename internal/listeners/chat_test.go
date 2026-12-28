@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // chatPayload builds a CHAT packet payload: the kind byte, the

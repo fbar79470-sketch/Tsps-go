@@ -3,8 +3,8 @@ package duelarena
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
 )
 
 // Tables is the cache-resolved id set (Common.DuelArena.js

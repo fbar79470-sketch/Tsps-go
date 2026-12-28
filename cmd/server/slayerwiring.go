@@ -3,11 +3,11 @@ package main
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/slayer"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/slayer"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
 )
 
 // installSlayerTables resolves the Slayer content tables

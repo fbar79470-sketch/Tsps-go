@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Batch 2/3 plugin tests (Phase 88).
@@ -49,7 +49,7 @@ func TestCommandsOpen(t *testing.T) {
 }
 
 func TestGroupingCreateLeave(t *testing.T) {
-	t.Setenv("TSPS_GROUPS_FILE", filepath.Join(t.TempDir(), "groups.json"))
+	t.Setenv("OSRS_GROUPS_FILE", filepath.Join(t.TempDir(), "groups.json"))
 	resetGroupStoreForTest()
 	hub := testHub(t)
 	p, _ := testPlayer()
@@ -167,7 +167,7 @@ func TestReportAbuseOption(t *testing.T) {
 	}
 	// Social report writes JSONL.
 	file := filepath.Join(t.TempDir(), "reports.jsonl")
-	t.Setenv("TSPS_ABUSE_REPORTS_FILE", file)
+	t.Setenv("OSRS_ABUSE_REPORTS_FILE", file)
 	hub.EmitSocialPacket(&plugins.SocialPacketEvent{Player: p, Packet: game.SocialPacket{
 		Kind: game.SocialPacketReportAbuse, Name: "badguy", RuleID: 4,
 	}})

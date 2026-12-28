@@ -26,7 +26,7 @@
 package plugins
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // NpcRouteEvent is the payload of the onNpcRoute hooks. It

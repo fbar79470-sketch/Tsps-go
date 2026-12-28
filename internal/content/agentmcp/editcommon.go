@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
 )
 
 // placement is one object placement in a build batch.

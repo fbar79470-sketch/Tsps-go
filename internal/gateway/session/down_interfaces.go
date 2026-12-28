@@ -54,7 +54,7 @@ package session
 // the coordinator should end the session on error rather than
 // continue with half-applied state).
 
-import "tsps-go/internal/protocol"
+import "osrs-go-server/internal/protocol"
 
 // DownHooks are the cache and sibling-translator dependencies of
 // DownInterfaces. Every field may be nil; see the package comment

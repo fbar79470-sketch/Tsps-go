@@ -1,8 +1,8 @@
 package main
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Command wiring: the hub's command registry plus the dispatch

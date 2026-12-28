@@ -4,10 +4,10 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // The four Tower of Ascension trials (hod/Tower.

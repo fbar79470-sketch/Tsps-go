@@ -3,8 +3,8 @@ package session
 import (
 	"testing"
 
-	"tsps-go/internal/gateway/bridge"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/gateway/bridge"
+	"osrs-go-server/internal/protocol"
 )
 
 func TestSelfSessionNoTileYet(t *testing.T) {

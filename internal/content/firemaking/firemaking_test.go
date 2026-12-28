@@ -3,7 +3,7 @@ package firemaking
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Seam-stub tests (Worker E, phase 53): the

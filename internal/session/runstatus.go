@@ -3,8 +3,8 @@ package session
 import (
 	"sort"
 
-	"tsps-go/internal/music"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/music"
+	"osrs-go-server/internal/protocol"
 )
 
 // SendRunEnergy queues the run-energy orb packet: the session side of

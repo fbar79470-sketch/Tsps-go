@@ -3,8 +3,8 @@ package duelarena
 import (
 	"math"
 
-	"tsps-go/internal/content/dragonfire"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/dragonfire"
+	"osrs-go-server/internal/game"
 )
 
 // The stash (Stash.DuelArena.js): the player's own

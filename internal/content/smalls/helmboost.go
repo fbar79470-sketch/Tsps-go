@@ -4,9 +4,9 @@ import (
 	"strings"
 	"sync"
 
-	"tsps-go/internal/content/slayer"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/slayer"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Slayer helmet recolours + task boost (Phase 116, closing

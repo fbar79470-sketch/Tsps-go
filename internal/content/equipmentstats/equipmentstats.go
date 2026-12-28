@@ -4,7 +4,7 @@
 // worn-items tab's "View equipment stats" button (387:1), with
 // the inventory beside it so gear can be compared and swapped.
 // Tyler asked for it 2026-12-16 ("Add view equipment stats")
-// while playing via RuneLite -> gateway -> tsps-go.
+// while playing via RuneLite -> gateway -> osrs-go-server.
 //
 // The screen shows attack/defence/other bonus strings, undead
 // (Salve) and Slayer target bonuses, base/actual attack speed,
@@ -31,11 +31,11 @@ import (
 	"strings"
 	"sync"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/slayer"
-	"tsps-go/internal/game"
-	"tsps-go/internal/listeners"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/slayer"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/listeners"
+	"osrs-go-server/internal/plugins"
 )
 
 const (

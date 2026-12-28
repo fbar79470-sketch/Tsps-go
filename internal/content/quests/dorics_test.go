@@ -6,9 +6,9 @@ package quests
 import (
 	"testing"
 
-	"tsps-go/internal/content/smithing"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/smithing"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 func giveMaterials(p *game.Player) {

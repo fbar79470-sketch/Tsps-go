@@ -19,9 +19,9 @@ import (
 	"strings"
 	"sync"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/session"
 )
 
 var friendRanks = []string{"Friend", "Recruit", "Corporal", "Sergeant", "Lieutenant", "Captain", "General"}

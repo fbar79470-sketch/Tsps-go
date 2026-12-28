@@ -3,8 +3,8 @@ package tearsofguthix
 import (
 	"math"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Inside the Tears of Guthix cave. Juna hands over a stone

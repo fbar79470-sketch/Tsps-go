@@ -3,8 +3,8 @@ package quests
 import (
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Bear Your Soul (BearYourSoul.Quest.js, 330 lines,

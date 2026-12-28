@@ -34,8 +34,8 @@
 package listeners
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // tradeBusy is the Player.busy() degeneration for trade

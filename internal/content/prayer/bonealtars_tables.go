@@ -16,8 +16,8 @@ import (
 	"errors"
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
 )
 
 // The transcribed bone-altars.json values, in file order.

@@ -1,7 +1,7 @@
 package definition
 
 import (
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // ObjectDefinition is the cache-backed object wrapper

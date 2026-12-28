@@ -21,7 +21,7 @@ import (
 	"regexp"
 	"sort"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // ---- constants (Mining.plugin.js) ----

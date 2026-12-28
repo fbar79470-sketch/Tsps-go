@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"testing"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // fakeObjectSource is an ObjectSource test double with fixed

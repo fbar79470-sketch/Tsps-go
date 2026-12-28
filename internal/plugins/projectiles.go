@@ -1,6 +1,6 @@
 package plugins
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // Projectile Core member: the typed Go form of
 // core.Projectile (PluginTypes.ts:1611;

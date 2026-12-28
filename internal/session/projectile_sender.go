@@ -3,8 +3,8 @@ package session
 import (
 	"math"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // Projectile sender: the session side of

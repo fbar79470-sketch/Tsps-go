@@ -50,7 +50,7 @@
 package listeners
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // GroundItems is the ground-item store surface the packet

@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 func registerEditTools(s *Server) {

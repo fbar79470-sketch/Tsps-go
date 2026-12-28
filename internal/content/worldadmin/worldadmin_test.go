@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/plugins"
 )
 
 const testToken = "test-token-1234567890abcd"
@@ -226,7 +226,7 @@ func TestAuthRejection(t *testing.T) {
 		t.Errorf("cross-origin = %d, want 403", rec.Code)
 	}
 	// Login shell + static assets load unauthenticated; no data.
-	if rec := f.request(t, "GET", "/", "", "", false); rec.Code != 200 || !strings.Contains(rec.Body.String(), "World admin") {
+	if rec := f.request(t, "GET", "/", "", "", false); rec.Code != 200 || !strings.Contains(rec.Body.String(), "osrs-go-server World Admin") {
 		t.Errorf("login shell = %d", rec.Code)
 	}
 	if rec := f.request(t, "GET", "/panel/panel.js", "", "", false); rec.Code != 200 {

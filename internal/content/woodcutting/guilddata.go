@@ -18,7 +18,7 @@
 // Shrine, and the Guild unit consume them.
 package woodcutting
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // EntNPC is one Ent spawn (woodcutting-guild.json:25-26): where
 // it stands, how many logs each success yields there, and how

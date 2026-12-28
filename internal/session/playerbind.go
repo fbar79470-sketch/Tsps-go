@@ -1,6 +1,6 @@
 package session
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // Player binding: the world adapter binds the game.Player a
 // session serves at AddPlayer time, so the login bootstrap's

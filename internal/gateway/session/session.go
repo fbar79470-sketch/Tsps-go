@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // State is the GatewaySession lifecycle state, transcribed from the

@@ -81,9 +81,9 @@ import (
 	"math/rand/v2"
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/plugins/skillactions"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/plugins/skillactions"
 )
 
 // ---- loop constants (Woodcutting.plugin.js:55-74, 125-128) ----

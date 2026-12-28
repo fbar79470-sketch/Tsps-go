@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/content/xpreward"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/xpreward"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Claiming tier rewards from Ghommal or Laidee Gnonock, and

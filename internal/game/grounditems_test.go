@@ -3,7 +3,7 @@ package game
 import (
 	"testing"
 
-	"tsps-go/internal/definition"
+	"osrs-go-server/internal/definition"
 )
 
 // recordingSender is a GroundItemSender test double recording every

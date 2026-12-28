@@ -16,10 +16,10 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/persist"
-	"tsps-go/internal/protocol"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/persist"
+	"osrs-go-server/internal/protocol"
+	"osrs-go-server/internal/session"
 )
 
 // saveRecord is one observed store write: who, why, and the owned state

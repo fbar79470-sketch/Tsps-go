@@ -1,6 +1,6 @@
 package firemaking
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // Custom-event payloads for the firemaking events this
 // plugin emits and answers (Logs.Firemaking.js). The

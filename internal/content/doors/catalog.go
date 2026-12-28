@@ -13,7 +13,7 @@ import (
 	"sort"
 	"strings"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // CatalogDefs is the cache surface buildDoorCatalog needs. It is a

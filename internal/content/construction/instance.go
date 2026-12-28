@@ -3,8 +3,8 @@ package construction
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
 )
 
 // The PlayerHouseInstance port: Instance.Construction.js

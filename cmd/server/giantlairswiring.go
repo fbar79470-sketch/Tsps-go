@@ -1,10 +1,10 @@
 package main
 
 import (
-	"tsps-go/internal/cache"
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/giantlairs"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/giantlairs"
+	"osrs-go-server/internal/game"
 )
 
 // installGiantLairsWiring installs the GiantLairs collision

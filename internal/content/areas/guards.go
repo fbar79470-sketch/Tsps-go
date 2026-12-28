@@ -3,8 +3,8 @@ package areas
 import (
 	"regexp"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Phase 121 guarded areas: KalphiteCave, WyvernCave,

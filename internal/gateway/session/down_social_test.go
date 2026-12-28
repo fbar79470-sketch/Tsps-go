@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 func handleSocial(t *testing.T, d *DownSocial, opcode byte, payload []byte) []Message {

@@ -3,8 +3,8 @@ package construction
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Bug 4 regression (found live 2026-11-30): servantMenu passed

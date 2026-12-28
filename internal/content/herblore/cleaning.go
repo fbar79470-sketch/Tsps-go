@@ -4,8 +4,8 @@ package herblore
 import (
 	"math/rand/v2"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // cleanSounds are the four herb cleaning sounds

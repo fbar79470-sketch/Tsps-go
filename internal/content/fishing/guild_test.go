@@ -3,8 +3,8 @@ package fishing
 import (
 	"testing"
 
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/game"
 )
 
 // doorToggle wraps the doors payload so the test can read

@@ -61,7 +61,7 @@ import (
 	"fmt"
 	"strings"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // TSPS FRIENDS_CHAT_ACTION action bytes: one packet for the friend,

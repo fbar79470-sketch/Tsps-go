@@ -14,7 +14,7 @@
 package crafting
 
 import (
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/plugins"
 )
 
 // ---- constants (Limestone.Crafting.js) ----

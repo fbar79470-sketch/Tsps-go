@@ -13,8 +13,8 @@ package sailing
 // when the interface closes.
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Deck.Crew.js:17-27.

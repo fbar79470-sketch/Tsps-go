@@ -36,8 +36,8 @@ import (
 	"fmt"
 	"math/rand"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
 )
 
 // ---- constants (Fishing.plugin.js:23-60) ----

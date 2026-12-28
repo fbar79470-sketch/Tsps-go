@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // skillNames indexes game.Skill* constants.

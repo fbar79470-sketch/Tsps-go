@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Spells is the Go port of Spells.Farming.js (101 lines):

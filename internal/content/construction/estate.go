@@ -3,8 +3,8 @@ package construction
 import (
 	"fmt"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // The Estate Agent: the Go port of EstateAgent.Construction.js

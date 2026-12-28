@@ -43,8 +43,8 @@
 package lumbridgeguide
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Page is the transcript page this plugin answers for

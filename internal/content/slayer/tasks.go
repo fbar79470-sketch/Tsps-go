@@ -42,9 +42,9 @@ import (
 	"fmt"
 	"strings"
 
-	"tsps-go/internal/content/npcdrops"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/npcdrops"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 const (

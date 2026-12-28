@@ -5,7 +5,7 @@
 package arceuus
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Item ids for the offering tables, resolved from the TS

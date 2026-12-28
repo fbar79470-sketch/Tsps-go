@@ -3,10 +3,10 @@ package quests
 import (
 	"strings"
 
-	"tsps-go/internal/content/woodcutting"
-	"tsps-go/internal/content/xpreward"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/woodcutting"
+	"osrs-go-server/internal/content/xpreward"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // A Night at the Theatre (members), ported from

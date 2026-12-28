@@ -15,7 +15,7 @@
 package cooking
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Event names the cooking units emit or answer.

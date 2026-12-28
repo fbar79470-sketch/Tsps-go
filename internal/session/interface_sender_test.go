@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/definition"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/protocol"
 )
 
 func TestSendInterfaceSetsIdAndMounts(t *testing.T) {

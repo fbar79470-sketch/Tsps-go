@@ -3,7 +3,7 @@ package plugins
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // World-entity interaction hub tests: registration

@@ -3,10 +3,10 @@ package interfaces
 import (
 	"strconv"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 // Omnishop (Omnishop.plugin.js, 513 lines): Jagex's shared

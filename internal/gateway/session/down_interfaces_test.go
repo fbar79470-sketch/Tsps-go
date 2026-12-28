@@ -5,7 +5,7 @@ import (
 	"encoding/binary"
 	"testing"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // Payload builders for TSPS packets (big-endian throughout).

@@ -1,6 +1,6 @@
 package agility
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // courses_gen.go — generator-extracted scalar table for the 20
 // Agility courses. Produced by /tmp/gen_courses.py from the TS

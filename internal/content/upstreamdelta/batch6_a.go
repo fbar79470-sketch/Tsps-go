@@ -80,9 +80,9 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // --- shared state (worker A batch 6; batch6a-prefixed) ---

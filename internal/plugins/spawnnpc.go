@@ -32,7 +32,7 @@
 package plugins
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 func (r *hookRegistry) setNpcSpawner(fn func(id int, loc game.Location, owner *game.Player) *game.NPC) {

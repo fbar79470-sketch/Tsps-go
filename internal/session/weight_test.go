@@ -3,7 +3,7 @@ package session
 import (
 	"testing"
 
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/persist"
 )
 
 // fakeWeights is an ItemWeightSource over a fixed id -> grams map.

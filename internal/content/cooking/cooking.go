@@ -34,9 +34,9 @@ import (
 	"fmt"
 	"math/rand/v2"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // CookerIDs are the Cookers ids the JSON does not name

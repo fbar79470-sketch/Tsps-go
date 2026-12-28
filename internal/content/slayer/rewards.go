@@ -33,10 +33,10 @@ import (
 	"fmt"
 	"strconv"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/session"
 )
 
 const (

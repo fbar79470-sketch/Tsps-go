@@ -6,9 +6,9 @@ import (
 	"log"
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 // QuestScenes tests (phase 78, seam S2): private and

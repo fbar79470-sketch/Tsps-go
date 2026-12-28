@@ -9,8 +9,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // socialAct sends packets, waits a tick, and returns

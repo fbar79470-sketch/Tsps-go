@@ -3,8 +3,8 @@ package main
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/prayerunlocks"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/prayerunlocks"
 )
 
 // installPrayerUnlocksTables resolves the PrayerUnlocks

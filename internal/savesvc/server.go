@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/persist"
 )
 
 // HTTP API (all JSON, bearer-token auth except /healthz):

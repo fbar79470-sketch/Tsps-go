@@ -7,7 +7,7 @@ package godwars
 import (
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // projectileSpec is one attack's projectile flight.

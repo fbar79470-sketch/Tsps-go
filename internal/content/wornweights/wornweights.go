@@ -36,8 +36,8 @@ package wornweights
 import (
 	"math"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // wornWeightID is WORN_WEIGHT_ID (WornWeights.plugin.js:12-17): the

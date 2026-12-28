@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // fixtureDefs is a small fake CatalogDefs for unit tests.

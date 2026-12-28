@@ -3,7 +3,7 @@ package plugins
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Spell-family tests: the registration methods, emits, gate

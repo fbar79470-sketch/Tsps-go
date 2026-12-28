@@ -3,9 +3,9 @@ package main
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/herblore"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/herblore"
 )
 
 // installHerbloreTables resolves the Herblore content tables

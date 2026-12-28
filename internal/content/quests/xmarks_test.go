@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/content/xpreward"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/xpreward"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 func xMarksVariant(x *xMarks, p *game.Player) *plugins.NpcDialogueVariantChoice {

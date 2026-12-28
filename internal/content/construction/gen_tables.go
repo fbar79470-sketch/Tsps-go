@@ -45,7 +45,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/content/construction"
+	"osrs-go-server/internal/content/construction"
 )
 
 const handMarker = "// ---- hand-transcribed literals ----\n"

@@ -58,11 +58,11 @@ import (
 	"fmt"
 	"regexp"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/interfaces"
-	"tsps-go/internal/content/npcdrops"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/interfaces"
+	"osrs-go-server/internal/content/npcdrops"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Transcribed ids (upstream ItemIdentifiers/NpcIdentifiers/

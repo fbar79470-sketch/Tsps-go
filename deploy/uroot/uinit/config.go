@@ -1,41 +1,41 @@
-// Command uinit is the tsps-go u-root image's uinit: it brings up
+// Command uinit is the osrs-go-server u-root image's uinit: it brings up
 // networking, optionally mounts a persistent disk, then supervises the
 // game server (restarting it on crash). It is built by
 // deploy/uroot/build.sh and packed into the initramfs as
-// /bin/tsps-init; it is not used outside that image.
+// /bin/osrs-init; it is not used outside that image.
 //
 // Behaviour is tuned with kernel command-line parameters, all
 // optional (see deploy/uroot/README.md):
 //
-//	tsps.gateway=0|1        RuneLite gateway on GATEWAY_PORT (default 1)
-//	tsps.gateway_port=N     gateway TCP port (default 43594)
-//	tsps.websocket_port=N   game WebSocket/HTTP port (default 43596
+//	osrs.gateway=0|1        RuneLite gateway on GATEWAY_PORT (default 1)
+//	osrs.gateway_port=N     gateway TCP port (default 43594)
+//	osrs.websocket_port=N   game WebSocket/HTTP port (default 43596
 //	                        with the gateway, else 43594)
-//	tsps.public_host=HOST   host advertised to clients (default: the
+//	osrs.public_host=HOST   host advertised to clients (default: the
 //	                        first non-loopback IPv4 after DHCP)
-//	tsps.no_cache=1         pass --no-cache to the server
-//	tsps.persist=DEV|none   ext4 disk for saves/cache/keys (default:
+//	osrs.no_cache=1         pass --no-cache to the server
+//	osrs.persist=DEV|none   ext4 disk for saves/cache/keys (default:
 //	                        first of /dev/vda, /dev/sda, /dev/nvme0n1)
-//	tsps.admin=0|1          WorldAdmin on 0.0.0.0:49600 with a token
+//	osrs.admin=0|1          WorldAdmin on 0.0.0.0:49600 with a token
 //	                        (default 1; token printed to the console)
-//	tsps.bots=0|1           PlayerBots (default 0 in the image)
-//	tsps.dhcp=0|1           DHCP on the first ethernet interface
+//	osrs.bots=0|1           PlayerBots (default 0 in the image)
+//	osrs.dhcp=0|1           DHCP on the first ethernet interface
 //	                        (default 1; static QEMU user-net fallback)
-//	tsps.ssh=0|1            SSH server (default 1; password printed
+//	osrs.ssh=0|1            SSH server (default 1; password printed
 //	                        to the console, persisted on the disk)
-//	tsps.ssh_port=N         SSH TCP port (default 22)
-//	tsps.tsnet=0|1          embedded Tailscale (tsnet); only starts
+//	osrs.ssh_port=N         SSH TCP port (default 22)
+//	osrs.tsnet=0|1          embedded Tailscale (tsnet); only starts
 //	                        with an auth key (default 1)
-//	tsps.tsnet_authkey=KEY  Tailscale auth key (or the file
+//	osrs.tsnet_authkey=KEY  Tailscale auth key (or the file
 //	                        /persist/tsnet-authkey; cmdline is
 //	                        visible in /proc, prefer the file)
-//	tsps.tsnet_hostname=H   tailnet hostname (default tsps-go)
-//	tsps.tsnet_control_url=U  control server (Headscale) URL
-//	tsps.build=0|1          builder images: download latest source
+//	osrs.tsnet_hostname=H   tailnet hostname (default osrs-go-server)
+//	osrs.tsnet_control_url=U  control server (Headscale) URL
+//	osrs.build=0|1          builder images: download latest source
 //	                        and build the server on boot (default:
 //	                        on in builder images, off in runner)
-//	tsps.repo=OWNER/NAME    GitHub repo for builder mode
-//	tsps.branch=NAME        branch for builder mode (default main)
+//	osrs.repo=OWNER/NAME    GitHub repo for builder mode
+//	osrs.branch=NAME        branch for builder mode (default main)
 package main
 
 import (
@@ -43,7 +43,7 @@ import (
 	"strings"
 )
 
-// Config is the parsed tsps.* kernel command line.
+// Config is the parsed osrs.* kernel command line.
 type Config struct {
 	Gateway       bool
 	GatewayPort   int
@@ -74,13 +74,13 @@ func defaultConfig() Config {
 		SSH:           true,
 		SSHPort:       22,
 		TSNet:         true,
-		TSNetHostname: "tsps-go",
-		Repo:          "fbar79470-sketch/Tsps-go",
+		TSNetHostname: "osrs-go-server",
+		Repo:          "fbar79470-sketch/osrs-go-server",
 		Branch:        "main",
 	}
 }
 
-// parseCmdline extracts tsps.* parameters from a kernel command line.
+// parseCmdline extracts osrs.* parameters from a kernel command line.
 // Unknown parameters (console=, uroot.*, ...) are ignored; malformed
 // values keep the default rather than failing the boot.
 func parseCmdline(cmdline string) Config {
@@ -91,42 +91,42 @@ func parseCmdline(cmdline string) Config {
 			continue
 		}
 		switch key {
-		case "tsps.gateway":
+		case "osrs.gateway":
 			cfg.Gateway = parseBool(value, cfg.Gateway)
-		case "tsps.gateway_port":
+		case "osrs.gateway_port":
 			cfg.GatewayPort = parsePort(value, cfg.GatewayPort)
-		case "tsps.websocket_port":
+		case "osrs.websocket_port":
 			cfg.WebSocketPort = parsePort(value, cfg.WebSocketPort)
-		case "tsps.public_host":
+		case "osrs.public_host":
 			cfg.PublicHost = value
-		case "tsps.no_cache":
+		case "osrs.no_cache":
 			cfg.NoCache = parseBool(value, cfg.NoCache)
-		case "tsps.persist":
+		case "osrs.persist":
 			cfg.Persist = value
-		case "tsps.admin":
+		case "osrs.admin":
 			cfg.Admin = parseBool(value, cfg.Admin)
-		case "tsps.bots":
+		case "osrs.bots":
 			cfg.Bots = parseBool(value, cfg.Bots)
-		case "tsps.dhcp":
+		case "osrs.dhcp":
 			cfg.DHCP = parseBool(value, cfg.DHCP)
-		case "tsps.ssh":
+		case "osrs.ssh":
 			cfg.SSH = parseBool(value, cfg.SSH)
-		case "tsps.ssh_port":
+		case "osrs.ssh_port":
 			cfg.SSHPort = parsePort(value, cfg.SSHPort)
-		case "tsps.tsnet":
+		case "osrs.tsnet":
 			cfg.TSNet = parseBool(value, cfg.TSNet)
-		case "tsps.tsnet_authkey":
+		case "osrs.tsnet_authkey":
 			cfg.TSNetAuthKey = value
-		case "tsps.tsnet_hostname":
+		case "osrs.tsnet_hostname":
 			cfg.TSNetHostname = value
-		case "tsps.tsnet_control_url":
+		case "osrs.tsnet_control_url":
 			cfg.TSNetControl = value
-		case "tsps.build":
+		case "osrs.build":
 			b := parseBool(value, false)
 			cfg.Build = &b
-		case "tsps.repo":
+		case "osrs.repo":
 			cfg.Repo = value
-		case "tsps.branch":
+		case "osrs.branch":
 			cfg.Branch = value
 		}
 	}
@@ -202,7 +202,7 @@ func (c Config) serverArgs(root string) []string {
 	return args
 }
 
-// buildEnabled resolves builder mode: explicit tsps.build wins,
+// buildEnabled resolves builder mode: explicit osrs.build wins,
 // else the image mode marker ("builder" images build on boot).
 func (c Config) buildEnabled(imageMode string) bool {
 	if c.Build != nil {

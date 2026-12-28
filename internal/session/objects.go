@@ -3,7 +3,7 @@ package session
 import (
 	"sync"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // Per-session object sends: the ObjectManager.ts per-player scene

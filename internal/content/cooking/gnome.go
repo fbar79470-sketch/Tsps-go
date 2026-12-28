@@ -37,9 +37,9 @@
 package cooking
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/session"
 )
 
 // ---- Gnome constants (Gnome.Cooking.js:8-13) ----

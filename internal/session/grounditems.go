@@ -3,8 +3,8 @@ package session
 import (
 	"sync"
 
-	"tsps-go/internal/config"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/protocol"
 )
 
 // Per-session ground-item sends: the PacketSender ground-item methods

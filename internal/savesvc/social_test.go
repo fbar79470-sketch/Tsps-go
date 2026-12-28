@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"tsps-go/internal/socialbus"
+	"osrs-go-server/internal/socialbus"
 )
 
 func TestSocialBusOverService(t *testing.T) {

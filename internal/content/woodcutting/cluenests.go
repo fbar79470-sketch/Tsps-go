@@ -52,8 +52,8 @@ package woodcutting
 import (
 	"math"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // ---- custom-event names (ClueNests.Woodcutting.js) ----

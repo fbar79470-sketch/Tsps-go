@@ -3,10 +3,10 @@ package duelarena
 import (
 	"strings"
 
-	"tsps-go/internal/content/prayerunlocks"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/content/prayerunlocks"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 // The battle arena fight (Battle.DuelArena.js): an

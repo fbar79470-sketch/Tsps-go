@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/gateway/gwcrypto"
+	"osrs-go-server/internal/gateway/gwcrypto"
 )
 
 // Login channel opcodes from the client (prot.LoginClientProt).

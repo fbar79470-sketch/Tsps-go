@@ -3,7 +3,7 @@ package areas
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Phase 150 upstream triage: the guard's empty bowl lands on

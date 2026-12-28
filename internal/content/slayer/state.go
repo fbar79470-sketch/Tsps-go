@@ -16,8 +16,8 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Task is a live Slayer task: the cache task row plus its

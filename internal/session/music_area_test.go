@@ -3,7 +3,7 @@ package session
 import (
 	"testing"
 
-	"tsps-go/internal/music"
+	"osrs-go-server/internal/music"
 )
 
 // The area getMusicTrack override (PlayerSession.ts:393-395):

@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Farming tests: shared-level behaviour on the real tables —

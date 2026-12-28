@@ -23,11 +23,11 @@ import (
 // in internal/game). The coordinator calls FoldTradeEscrow from
 // the snapshot builder with the player's offered items and the
 // definition stackability read; this package imports no other
-// tsps-go package, so both arrive as values.
+// osrs-go-server package, so both arrive as values.
 
 // maxStackAmount is MAX_STACK_AMOUNT (ItemContainer.ts): the
 // 32-bit signed stack cap. Restated here: persist imports no
-// other tsps-go package.
+// other osrs-go-server package.
 const maxStackAmount = 0x7fffffff
 
 // ErrTradeEscrowFull is the fold's failure: the inventory copy

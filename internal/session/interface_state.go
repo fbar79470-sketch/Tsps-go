@@ -3,9 +3,9 @@ package session
 import (
 	"sort"
 
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // Interface runtime state: the session side of PacketSender's

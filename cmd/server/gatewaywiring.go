@@ -13,12 +13,12 @@ import (
 	"sync/atomic"
 	"time"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/gateway/bridge"
-	"tsps-go/internal/gateway/gwcrypto"
-	"tsps-go/internal/gateway/js5"
-	"tsps-go/internal/gateway/login"
-	gwsession "tsps-go/internal/gateway/session"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/gateway/bridge"
+	"osrs-go-server/internal/gateway/gwcrypto"
+	"osrs-go-server/internal/gateway/js5"
+	"osrs-go-server/internal/gateway/login"
+	gwsession "osrs-go-server/internal/gateway/session"
 )
 
 // gatewayStats counts live gateway connections for the WorldAdmin

@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"testing"
 
-	"tsps-go/internal/gateway/prot"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/gateway/prot"
+	"osrs-go-server/internal/protocol"
 )
 
 // upClickTestRig is a fake TSPS sender collecting framed packets.

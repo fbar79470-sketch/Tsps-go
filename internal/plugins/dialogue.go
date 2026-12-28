@@ -106,7 +106,7 @@
 package plugins
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // NpcDefinition is the minimal definition surface the dialogue

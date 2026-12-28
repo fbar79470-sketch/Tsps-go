@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"log"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/areas"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/listeners"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/areas"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/listeners"
+	"osrs-go-server/internal/plugins"
 )
 
 // Dialogue wiring: the cmd/server adapter between the NPC-option /

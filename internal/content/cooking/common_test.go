@@ -4,8 +4,8 @@ import (
 	"math"
 	"testing"
 
-	"tsps-go/internal/content/fishing"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/fishing"
+	"osrs-go-server/internal/game"
 )
 
 func TestSuccessChanceEndpoints(t *testing.T) {

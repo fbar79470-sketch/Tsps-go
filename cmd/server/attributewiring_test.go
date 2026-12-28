@@ -6,8 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"tsps-go/internal/config"
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/persist"
 )
 
 // TestEngineAttributeKeysRegistered pins the boot-time registration of

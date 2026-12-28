@@ -5,7 +5,7 @@
 // (catalog.go) and the transcribed exception tables (tables.go).
 package doors
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // wallDoorOffsets is the per-face step across a straight wall door
 // (WallDoor.Doors.js:7): face 0 west, 1 north, 2 east, 3 south.

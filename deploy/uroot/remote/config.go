@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-// config is everything tsps-remote needs, sourced from the environment
-// only. The supervisor (tsps-init) is expected to set these from the
+// config is everything osrs-remote needs, sourced from the environment
+// only. The supervisor (osrs-init) is expected to set these from the
 // kernel command line / persist disk; nothing is read from files except
 // the authorized_keys and host key paths named here.
 type config struct {
@@ -28,7 +28,7 @@ type config struct {
 
 const (
 	defaultSSHPort       = 22
-	defaultTSNetHostname = "tsps-go"
+	defaultTSNetHostname = "osrs-go-server"
 	defaultProxyPorts    = "43594,43596,49600"
 )
 
@@ -44,15 +44,15 @@ func loadConfig() (config, error) {
 func loadConfigFrom(getenv func(string) string, persistExists bool) (config, error) {
 	cfg := config{
 		sshPort:            defaultSSHPort,
-		password:           getenv("TSPS_SSH_PASSWORD"),
-		authorizedKeysPath: getenv("TSPS_AUTHORIZED_KEYS"),
-		hostKeyFile:        getenv("TSPS_HOST_KEY_FILE"),
-		shell:              getenv("TSPS_SHELL"),
+		password:           getenv("OSRS_SSH_PASSWORD"),
+		authorizedKeysPath: getenv("OSRS_AUTHORIZED_KEYS"),
+		hostKeyFile:        getenv("OSRS_HOST_KEY_FILE"),
+		shell:              getenv("OSRS_SHELL"),
 
-		tsnetAuthKey:    getenv("TSPS_TSNET_AUTHKEY"),
-		tsnetHostname:   getenv("TSPS_TSNET_HOSTNAME"),
-		tsnetDir:        getenv("TSPS_TSNET_DIR"),
-		tsnetControlURL: getenv("TSPS_TSNET_CONTROL_URL"),
+		tsnetAuthKey:    getenv("OSRS_TSNET_AUTHKEY"),
+		tsnetHostname:   getenv("OSRS_TSNET_HOSTNAME"),
+		tsnetDir:        getenv("OSRS_TSNET_DIR"),
+		tsnetControlURL: getenv("OSRS_TSNET_CONTROL_URL"),
 	}
 	if cfg.tsnetHostname == "" {
 		cfg.tsnetHostname = defaultTSNetHostname
@@ -64,16 +64,16 @@ func loadConfigFrom(getenv func(string) string, persistExists bool) (config, err
 			cfg.tsnetDir = "/root/tsnet"
 		}
 	}
-	if v := getenv("TSPS_SSH_PORT"); v != "" {
+	if v := getenv("OSRS_SSH_PORT"); v != "" {
 		port, err := parsePort(v)
 		if err != nil {
-			return config{}, fmt.Errorf("TSPS_SSH_PORT: %w", err)
+			return config{}, fmt.Errorf("OSRS_SSH_PORT: %w", err)
 		}
 		cfg.sshPort = port
 	}
-	ports, err := parseProxyPorts(getenv("TSPS_PROXY_PORTS"))
+	ports, err := parseProxyPorts(getenv("OSRS_PROXY_PORTS"))
 	if err != nil {
-		return config{}, fmt.Errorf("TSPS_PROXY_PORTS: %w", err)
+		return config{}, fmt.Errorf("OSRS_PROXY_PORTS: %w", err)
 	}
 	cfg.proxyPorts = ports
 	return cfg, nil
@@ -87,7 +87,7 @@ func parsePort(s string) (int, error) {
 	return n, nil
 }
 
-// parseProxyPorts parses the comma-separated TSPS_PROXY_PORTS list.
+// parseProxyPorts parses the comma-separated OSRS_PROXY_PORTS list.
 // Empty means the default set; "none" disables tailnet TCP proxies.
 func parseProxyPorts(s string) ([]int, error) {
 	s = strings.TrimSpace(s)

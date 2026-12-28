@@ -17,7 +17,7 @@
 package plugins
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // CanEatEvent is the payload of the onCanEat hooks. It mirrors

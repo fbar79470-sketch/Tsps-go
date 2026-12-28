@@ -19,7 +19,7 @@ import (
 	"fmt"
 	"strings"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // Schedule and layer constants (shooting-stars.json:4-9).

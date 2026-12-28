@@ -5,9 +5,9 @@ import (
 	"sync"
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/music"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/music"
+	"osrs-go-server/internal/protocol"
 )
 
 // Session must satisfy the game's varbit-read seam structurally,

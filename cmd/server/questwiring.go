@@ -3,13 +3,13 @@ package main
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/museum"
-	"tsps-go/internal/content/quests"
-	"tsps-go/internal/content/upstreamdelta"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/museum"
+	"osrs-go-server/internal/content/quests"
+	"osrs-go-server/internal/content/upstreamdelta"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
 )
 
 // Quest wiring (Phase 68): the cache quest table (DB

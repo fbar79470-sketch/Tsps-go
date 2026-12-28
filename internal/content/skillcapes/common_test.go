@@ -7,7 +7,7 @@ package skillcapes
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // set99s gives the player 99 in the named skills ("ALL" for

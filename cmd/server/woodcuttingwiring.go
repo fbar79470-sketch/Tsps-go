@@ -3,11 +3,11 @@ package main
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/ladders"
-	"tsps-go/internal/content/woodcutting"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/ladders"
+	"osrs-go-server/internal/content/woodcutting"
+	"osrs-go-server/internal/game"
 )
 
 // installWoodcuttingTables resolves the Woodcutting content

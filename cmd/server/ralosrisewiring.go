@@ -3,8 +3,8 @@ package main
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/ralosrise"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/ralosrise"
 )
 
 // installRalosRiseTables resolves the Ralos' Rise content

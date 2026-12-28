@@ -8,7 +8,7 @@
 package smithing
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // dialogueOptionActionFunc adapts a plain function to

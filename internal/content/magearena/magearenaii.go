@@ -1,9 +1,9 @@
 package magearena
 
 import (
-	"tsps-go/internal/content/quests"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/quests"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // magearenaii.go is MageArenaII.MageArena.js: the miniquest's

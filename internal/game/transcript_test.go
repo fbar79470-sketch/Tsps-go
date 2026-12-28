@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/definition"
+	"osrs-go-server/internal/definition"
 )
 
 // Transcript playback tests: hand-built fixtures only, no network,

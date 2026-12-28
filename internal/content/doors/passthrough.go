@@ -1,8 +1,8 @@
 package doors
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Pass-through gates (Doors.plugin.js:2000-2029 handlePassThroughGate

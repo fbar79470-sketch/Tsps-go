@@ -1,9 +1,9 @@
 package hunter
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 // Runtime.Hunter.js, ported. The hook table lives in

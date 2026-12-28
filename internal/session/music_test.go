@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"tsps-go/internal/music"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/music"
+	"osrs-go-server/internal/protocol"
 )
 
 // The session music tests drive musicState directly: the Session

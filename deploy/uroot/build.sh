@@ -1,11 +1,11 @@
 #!/bin/sh
-# Build a u-root initramfs image that boots straight into tsps-go
+# Build a u-root initramfs image that boots straight into osrs-go-server
 # (game server + built-in RuneLite gateway + SSH/tsnet). See
 # README.md in this directory for booting, networking, persistence.
 #
 # Two modes:
 #   runner   prebuilt server baked in (default)
-#   builder  runner + Go toolchain tarball; on boot tsps-init
+#   builder  runner + Go toolchain tarball; on boot osrs-init
 #            downloads the latest source from GitHub, builds the
 #            server in-VM, and runs it (prebuilt fallback offline)
 #
@@ -67,21 +67,21 @@ if [ -z "${GOTMPDIR:-}" ]; then
 	export GOTMPDIR
 fi
 
-echo "== building tsps-go server + tsps-init + tsps-remote for linux/$ARCH ($MODE)"
+echo "== building osrs-go-server server + osrs-init + osrs-remote for linux/$ARCH ($MODE)"
 cd "$REPO_ROOT"
 CGO_ENABLED=0 GOOS=linux GOARCH="$ARCH" "$GO" build -trimpath -ldflags='-s -w' \
 	-o "$OUT/server-$ARCH" ./cmd/server
 CGO_ENABLED=0 GOOS=linux GOARCH="$ARCH" "$GO" build -trimpath -ldflags='-s -w' \
-	-o "$OUT/tsps-init-$ARCH" ./deploy/uroot/uinit
-# tsps-remote (SSH + tsnet) is a separate module so the tailscale
-# dependency tree stays out of tsps-go's go.mod.
+	-o "$OUT/osrs-init-$ARCH" ./deploy/uroot/uinit
+# osrs-remote (SSH + tsnet) is a separate module so the tailscale
+# dependency tree stays out of osrs-go-server's go.mod.
 (cd "$SCRIPT_DIR/remote" && CGO_ENABLED=0 GOOS=linux GOARCH="$ARCH" \
 	GOFLAGS=-buildvcs=false "$GO" build -trimpath -ldflags='-s -w' \
-	-o "$OUT/tsps-remote-$ARCH" .)
+	-o "$OUT/osrs-remote-$ARCH" .)
 
 # u-root is built from a pinned source clone: the image commands are
 # named by path inside that tree, and this keeps u-root out of
-# tsps-go's own go.mod.
+# osrs-go-server's own go.mod.
 UROOT_SRC="$OUT/u-root-src"
 if [ ! -f "$UROOT_SRC/go.mod" ]; then
 	# Tarball first (much faster than git clone through some
@@ -105,7 +105,7 @@ if [ ! -x "$UROOT_BIN" ]; then
 	(cd "$UROOT_SRC" && GOFLAGS=-buildvcs=false "$GO" build -o "$UROOT_BIN" .)
 fi
 
-# Files packed into the image. The server root is /tsps: target.txt
+# Files packed into the image. The server root is /osrs: target.txt
 # plus data/definitions (minus the operator's token/local overrides,
 # which must never be baked into an image). Saves, caches, and keys
 # are created at boot (RAM, or symlinked to the persist disk).
@@ -114,27 +114,27 @@ add_file() { # host-path image-path
 	FILES="$FILES -files $1:$2"
 }
 add_file "$OUT/server-$ARCH" "bin/server"
-add_file "$OUT/tsps-init-$ARCH" "bin/tsps-init"
-add_file "$OUT/tsps-remote-$ARCH" "bin/tsps-remote"
-printf '%s\n' "$MODE" >"$OUT/tsps-mode"
-add_file "$OUT/tsps-mode" "etc/tsps-mode"
-add_file "$REPO_ROOT/target.txt" "tsps/target.txt"
+add_file "$OUT/osrs-init-$ARCH" "bin/osrs-init"
+add_file "$OUT/osrs-remote-$ARCH" "bin/osrs-remote"
+printf '%s\n' "$MODE" >"$OUT/osrs-mode"
+add_file "$OUT/osrs-mode" "etc/osrs-mode"
+add_file "$REPO_ROOT/target.txt" "osrs/target.txt"
 for f in "$REPO_ROOT"/data/definitions/*; do
 	base=$(basename "$f")
 	case "$base" in
 	world-admin.token | world.local.json) continue ;;
 	esac
-	add_file "$f" "tsps/data/definitions/$base"
+	add_file "$f" "osrs/data/definitions/$base"
 done
 if [ -f "$CA_BUNDLE" ]; then
 	add_file "$CA_BUNDLE" "etc/ssl/certs/ca-certificates.crt"
 else
 	echo "WARNING: no CA bundle at $CA_BUNDLE; the OpenRS2 cache" >&2
 	echo "download will fail TLS verification in the image." >&2
-	echo "Set CA_BUNDLE or boot with tsps.no_cache=1." >&2
+	echo "Set CA_BUNDLE or boot with osrs.no_cache=1." >&2
 fi
 
-# Builder mode: pack the Go toolchain as a tarball; tsps-init
+# Builder mode: pack the Go toolchain as a tarball; osrs-init
 # extracts it on first boot (u-root -files packs single files, not
 # directory trees) and builds the latest server from GitHub.
 if [ "$MODE" = builder ]; then
@@ -198,7 +198,7 @@ if [ -n "${KERNEL_MODULES:-}" ]; then
 fi
 
 # Minimal command set: init + shell for the console, networking for
-# tsps-init, and just enough tools to inspect a running image.
+# osrs-init, and just enough tools to inspect a running image.
 COMMANDS="init gosh ls cat echo ip dhclient mount umount ps kill \
 	dmesg cp mkdir rm date printenv hostname ping wget shutdown \
 	poweroff insmod lsmod"
@@ -212,9 +212,9 @@ for cmd in $COMMANDS; do
 done
 
 if [ "$MODE" = builder ]; then
-	IMAGE="$OUT/initramfs-tsps-builder-$ARCH.cpio"
+	IMAGE="$OUT/initramfs-osrs-builder-$ARCH.cpio"
 else
-	IMAGE="$OUT/initramfs-tsps-$ARCH.cpio"
+	IMAGE="$OUT/initramfs-osrs-$ARCH.cpio"
 fi
 echo "== building initramfs $IMAGE"
 # -skip-ldd: everything packed is a static Go binary or data; never
@@ -222,7 +222,7 @@ echo "== building initramfs $IMAGE"
 # shellcheck disable=SC2086
 (cd "$UROOT_SRC" && GOOS=linux GOARCH="$ARCH" "$UROOT_BIN" \
 	-build=bb -skip-ldd \
-	-uinitcmd="/bin/tsps-init" \
+	-uinitcmd="/bin/osrs-init" \
 	-defaultsh=gosh \
 	-o "$IMAGE" \
 	$FILES \

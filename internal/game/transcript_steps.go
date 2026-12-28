@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"tsps-go/internal/definition"
+	"osrs-go-server/internal/definition"
 )
 
 // This file is the live playback runner: startDialogue, flatten,

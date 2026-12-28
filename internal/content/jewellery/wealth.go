@@ -3,8 +3,8 @@ package jewellery
 import (
 	"sync"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Lightbearer + RingOfWealth (Phase 112): the two item plugins

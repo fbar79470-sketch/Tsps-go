@@ -1,8 +1,8 @@
 package settings
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Volume sliders/mute, reset volume, minimenu spacing

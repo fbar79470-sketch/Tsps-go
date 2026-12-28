@@ -3,8 +3,8 @@ package thieving
 import (
 	"math/rand/v2"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // DorgeshKaanRichChest (DorgeshKaanRichChest.Thieving.js, 222

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Fixture items. 4151/2/801 have real market-table rows

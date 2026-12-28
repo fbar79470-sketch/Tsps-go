@@ -1,4 +1,4 @@
-module tsps-go
+module osrs-go-server
 
 go 1.25.0
 

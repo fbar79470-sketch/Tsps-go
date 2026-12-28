@@ -3,8 +3,8 @@ package session
 import (
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // Relations senders: the session side of game.RelationsSender

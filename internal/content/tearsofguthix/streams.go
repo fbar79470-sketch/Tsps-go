@@ -1,6 +1,6 @@
 package tearsofguthix
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // The weeping walls' tear streams: 9 walls, 3 blue and 3
 // green streams always flowing. Each stream stays 16 ticks,

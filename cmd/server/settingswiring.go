@@ -1,12 +1,12 @@
 package main
 
 import (
-	"tsps-go/internal/cache"
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/charterships"
-	"tsps-go/internal/content/equipmentstats"
-	"tsps-go/internal/content/interfaces"
-	"tsps-go/internal/content/settings"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/charterships"
+	"osrs-go-server/internal/content/equipmentstats"
+	"osrs-go-server/internal/content/interfaces"
+	"osrs-go-server/internal/content/settings"
 )
 
 // installSettingsTables injects the cache definitions (catalog,

@@ -5,7 +5,7 @@
 package ralosrise
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // spamChatType is the chat channel for spam lines

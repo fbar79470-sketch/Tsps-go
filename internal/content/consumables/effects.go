@@ -10,7 +10,7 @@ package consumables
 import (
 	"math"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // restoreRunEnergy adds run energy (a percent) and sends

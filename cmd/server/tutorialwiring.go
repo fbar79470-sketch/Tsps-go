@@ -5,8 +5,8 @@ package main
 // for complete(), and the members-world flag.
 
 import (
-	"tsps-go/internal/content/tutorialisland"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/tutorialisland"
+	"osrs-go-server/internal/game"
 )
 
 func installTutorialWiring(world *game.World, membersWorld bool) {

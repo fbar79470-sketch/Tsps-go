@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // ---- Dream Mentor gate (LunarSpells.ts:141-163) ----

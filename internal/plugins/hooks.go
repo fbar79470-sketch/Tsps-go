@@ -499,7 +499,7 @@ import (
 	"log"
 	"sync"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // hookEntry is one registered hook: the owning plugin's name (for error

@@ -26,7 +26,7 @@ package session
 //
 // No cache definitions are needed here.
 
-import "tsps-go/internal/protocol"
+import "osrs-go-server/internal/protocol"
 
 const (
 	// What live sends for loot and coin share, which TSPS doesn't

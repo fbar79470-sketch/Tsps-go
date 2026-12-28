@@ -3,8 +3,8 @@ package sailing
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // giveFocusBoat gives the player an unboarded boat with a

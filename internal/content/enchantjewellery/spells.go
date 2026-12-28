@@ -31,7 +31,7 @@ package enchantjewellery
 import (
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // ---- constants (Spells.EnchantJewellery.js:14-30) ----

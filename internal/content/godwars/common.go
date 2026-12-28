@@ -9,10 +9,10 @@ import (
 	"regexp"
 	"strings"
 
-	"tsps-go/internal/content/interfaces"
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/content/interfaces"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
+	"osrs-go-server/internal/session"
 )
 
 // Item ids (ItemIdentifiers.ts).

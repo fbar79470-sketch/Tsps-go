@@ -119,7 +119,7 @@ import (
 	"regexp"
 	"strconv"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // Scene geometry, from GatewaySession's constants: the client scene is

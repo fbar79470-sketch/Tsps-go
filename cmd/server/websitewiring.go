@@ -10,9 +10,9 @@ import (
 	"log"
 	"path/filepath"
 
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/website"
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/website"
+	"osrs-go-server/internal/persist"
 )
 
 func installWebsiteSeams(worldDef *config.World, adapter *worldAdapter, saves persist.SaveStore, gamePort int, mw *multiworldConfig, logger *log.Logger) {

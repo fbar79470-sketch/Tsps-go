@@ -47,7 +47,7 @@ import (
 	"sort"
 	"strconv"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // GameObject is the minimal object surface content handlers need:

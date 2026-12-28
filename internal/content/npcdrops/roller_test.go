@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Tests for the drop-table roller.

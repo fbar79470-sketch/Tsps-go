@@ -4,7 +4,7 @@ import (
 	"encoding/binary"
 	"testing"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // groundPacketSerial reads the serial from a ground-items payload

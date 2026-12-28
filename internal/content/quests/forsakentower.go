@@ -4,8 +4,8 @@ import (
 	"regexp"
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // The Forsaken Tower (ForsakenTower.Quest.js, 1,084

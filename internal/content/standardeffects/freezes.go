@@ -1,7 +1,7 @@
 package standardeffects
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Freeze kinds, as carried by the "combat:frozen" payload

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // AttackSpeedParam is ATTACK_SPEED_PARAM (ItemDefinition.ts:15):

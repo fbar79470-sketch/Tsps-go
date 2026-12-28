@@ -6,8 +6,8 @@ import (
 	"math/rand"
 	"strings"
 
-	"tsps-go/internal/content/jewellery"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/jewellery"
+	"osrs-go-server/internal/game"
 )
 
 // RNG is the roller's randomness source: math/rand in production

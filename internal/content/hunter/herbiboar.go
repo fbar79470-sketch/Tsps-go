@@ -4,10 +4,10 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/content/farming"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/content/farming"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 // Herbiboar.Hunter.js — the herbiboar (5 starts, cache trail

@@ -94,7 +94,7 @@ package plugins
 import (
 	"fmt"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // CanShopEvent is the payload of the onCanShop hooks. It mirrors

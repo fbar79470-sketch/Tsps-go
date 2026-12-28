@@ -1,11 +1,11 @@
 package main
 
 import (
-	"tsps-go/internal/content/bank"
-	"tsps-go/internal/game"
-	"tsps-go/internal/listeners"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/content/bank"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/listeners"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 // Bank-flow wiring: the cmd/server adapter between Worker B's

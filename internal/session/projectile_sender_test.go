@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 func TestSendProjectileQueuesFrame(t *testing.T) {

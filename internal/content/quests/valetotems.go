@@ -3,8 +3,8 @@ package quests
 import (
 	"fmt"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Vale Totems (ValeTotems.Quest.js, 585 lines,

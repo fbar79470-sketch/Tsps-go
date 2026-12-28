@@ -3,7 +3,7 @@ package game
 import (
 	"math"
 
-	"tsps-go/internal/definition"
+	"osrs-go-server/internal/definition"
 )
 
 // CombatFactory: the port of game/content/combat/CombatFactory.ts

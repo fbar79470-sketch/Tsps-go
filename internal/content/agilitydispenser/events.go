@@ -1,7 +1,7 @@
 package agilitydispenser
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // events.go — the custom-event payloads the dispenser

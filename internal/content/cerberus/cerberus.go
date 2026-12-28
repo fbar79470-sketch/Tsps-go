@@ -33,10 +33,10 @@ import (
 	"fmt"
 	"math/rand/v2"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/slayer"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/slayer"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Tables is the resolved id set (Common.ids): NPC forms,

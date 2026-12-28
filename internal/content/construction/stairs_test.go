@@ -1,8 +1,8 @@
 package construction
 
 import (
+	"osrs-go-server/internal/content/ladders"
 	"testing"
-	"tsps-go/internal/content/ladders"
 )
 
 // ---- stairs ----

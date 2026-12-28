@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // Persistent attribute keys (Common.PortTasks.js:8-20).

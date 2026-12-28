@@ -20,10 +20,10 @@ import (
 	"math/rand/v2"
 	"strings"
 
-	"tsps-go/internal/content/slayer"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/slayer"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 const (

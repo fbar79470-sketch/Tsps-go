@@ -1,7 +1,7 @@
 package ladders
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // ClimbUpAnimation / ClimbDownAnimation are the climb animations.

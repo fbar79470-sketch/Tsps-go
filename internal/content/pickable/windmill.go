@@ -18,9 +18,9 @@ package pickable
 // re-send its bin). Named in PHASE98_PLAN.md.
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 const (

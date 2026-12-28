@@ -1,7 +1,7 @@
 package agility
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // courses.go — the 20 course definitions (Courses.Agility.js:3-22,

@@ -3,7 +3,7 @@ package playerbots
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // fakeResolver maps every key to a distinct id.

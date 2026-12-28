@@ -1,10 +1,10 @@
-// Command tsps-remote is the remote-access sidecar for the tsps-go
+// Command osrs-remote is the remote-access sidecar for the osrs-go-server
 // u-root initramfs image: an SSH server on the LAN plus, when an auth
 // key is provided, an embedded Tailscale (tsnet) node exposing SSH
 // and TCP proxies for the game/admin ports on the tailnet.
 //
 // It lives in its own module so the large tailscale.com dependency
-// tree stays out of the main tsps-go module. Configuration is via
+// tree stays out of the main osrs-go-server module. Configuration is via
 // environment variables only; see README.md in this directory.
 package main
 
@@ -18,7 +18,7 @@ import (
 )
 
 func main() {
-	log.SetPrefix("[tsps-remote] ")
+	log.SetPrefix("[osrs-remote] ")
 	log.SetFlags(log.LstdFlags)
 	if err := run(); err != nil {
 		log.Printf("ERROR: %v", err)
@@ -61,7 +61,7 @@ func run() error {
 	if cfg.tsnetAuthKey != "" {
 		go startTSNet(cfg, sshSrv)
 	} else {
-		log.Printf("tsnet disabled (TSPS_TSNET_AUTHKEY unset); LAN SSH only")
+		log.Printf("tsnet disabled (OSRS_TSNET_AUTHKEY unset); LAN SSH only")
 	}
 
 	// Graceful shutdown on SIGINT/SIGTERM: closing the listener makes

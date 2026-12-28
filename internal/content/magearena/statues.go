@@ -3,8 +3,8 @@ package magearena
 import (
 	"fmt"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // statues.go is Statues.MageArena.js: praying at the god

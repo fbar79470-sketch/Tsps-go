@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // readingWiringPort is a SessionPort that also reads vars, the

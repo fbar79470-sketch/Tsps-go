@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strconv"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // Up translator for the official client's interface packets

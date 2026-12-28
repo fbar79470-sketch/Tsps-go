@@ -4,9 +4,9 @@ import (
 	"strings"
 	"sync"
 
-	"tsps-go/internal/content/ladders"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/ladders"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // While Guthix Sleeps (members), ported from

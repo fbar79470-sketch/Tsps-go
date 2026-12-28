@@ -7,7 +7,7 @@
 package prayerunlocks
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Event names (PrayerUnlocks.plugin.js register + emit

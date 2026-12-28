@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Fixture-only wiring tests: hand-built definition files in

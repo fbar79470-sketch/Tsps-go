@@ -1,6 +1,6 @@
 package plugins
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // The can-bank gate (Phase 88 batch 2, BankPin):
 // onCanBank / emitCanBank (PluginTypes.ts:455-460,

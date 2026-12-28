@@ -1,7 +1,7 @@
 package construction
 
 import (
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/plugins"
 )
 
 // Slice C1 — SuperiorGarden.Construction.js (35 lines):

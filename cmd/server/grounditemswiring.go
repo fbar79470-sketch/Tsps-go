@@ -1,10 +1,10 @@
 package main
 
 import (
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
+	"osrs-go-server/internal/session"
 )
 
 // Ground-item wiring: the cmd/server adapter between the game

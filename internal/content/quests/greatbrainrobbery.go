@@ -3,13 +3,13 @@ package quests
 import (
 	"sync"
 
-	"tsps-go/internal/content/consumables"
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/content/ladders"
-	"tsps-go/internal/content/xpreward"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/consumables"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/content/ladders"
+	"osrs-go-server/internal/content/xpreward"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // The Great Brain Robbery (members), ported from

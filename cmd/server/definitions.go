@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"path/filepath"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/session"
 )
 
 // loadedDefinitions bundles everything boot-time definition loading

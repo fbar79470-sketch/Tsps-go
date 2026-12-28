@@ -20,12 +20,12 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
+	"osrs-go-server/internal/session"
 )
 
 // Seams are the live-server dependencies cmd/server installs via

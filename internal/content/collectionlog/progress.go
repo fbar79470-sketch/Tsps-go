@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Progress.CollectionLog: what a player has obtained (and how

@@ -14,11 +14,11 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/persist"
 )
 
-const sessionCookie = "tsps_session"
+const sessionCookie = "osrs_session"
 const sessionTTL = 7 * 24 * time.Hour
 
 type session struct {

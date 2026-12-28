@@ -4,7 +4,7 @@ import (
 	"math"
 	"sort"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // marketQuote is marketQuote(itemId): the {volume, limit}

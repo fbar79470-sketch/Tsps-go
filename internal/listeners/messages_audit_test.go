@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Wired-text audit tests: every listener site that used to drop a

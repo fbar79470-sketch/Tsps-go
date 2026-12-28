@@ -5,11 +5,11 @@ import (
 	"math"
 	"strings"
 
-	"tsps-go/internal/content/woodcutting"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/plugins/skillactions"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/content/woodcutting"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/plugins/skillactions"
+	"osrs-go-server/internal/protocol"
 )
 
 // Patches is the Go port of Patches.Farming.js (1,419 lines):

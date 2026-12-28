@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // packets.go — wire-packet builders for the client messages the

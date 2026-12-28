@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Dev.Crew.js:5.

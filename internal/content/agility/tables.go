@@ -1,8 +1,8 @@
 package agility
 
 import (
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
 )
 
 // tables.go — the resolved Agility tables.

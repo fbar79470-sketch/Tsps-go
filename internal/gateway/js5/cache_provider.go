@@ -3,7 +3,7 @@ package js5
 import (
 	"encoding/binary"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // CacheProvider is a Provider over the on-disk cache, mirroring the

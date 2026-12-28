@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // effectNPC is a stand-in NPC identity: distinct pointers, like the

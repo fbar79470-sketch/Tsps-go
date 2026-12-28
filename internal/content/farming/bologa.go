@@ -4,8 +4,8 @@ import (
 	"regexp"
 	"strings"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
 )
 
 // Bologa is the Go port of Bologa.Farming.js (61 lines):

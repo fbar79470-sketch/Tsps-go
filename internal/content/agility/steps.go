@@ -1,7 +1,7 @@
 package agility
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // steps.go — the step-builder helpers, ported from

@@ -3,9 +3,9 @@ package main
 import (
 	"log"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/barrows"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/barrows"
+	"osrs-go-server/internal/game"
 )
 
 // installBarrowsWiring decodes region 14231's tunnel scenery

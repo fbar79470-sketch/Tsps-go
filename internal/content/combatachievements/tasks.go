@@ -1,9 +1,9 @@
 package combatachievements
 
 import (
-	"tsps-go/internal/content/dragonfire"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/dragonfire"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // The tasks/ units: one file per content's fight-decided

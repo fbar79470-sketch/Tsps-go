@@ -3,7 +3,7 @@ package runecrafting
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Raiments tests: the bonus math with a controlled rand,

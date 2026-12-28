@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/savesvc"
+	"osrs-go-server/internal/savesvc"
 )
 
 func TestSaveServerConfigValidate(t *testing.T) {

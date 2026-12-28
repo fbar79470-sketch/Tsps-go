@@ -189,7 +189,7 @@ import (
 	"log"
 	"sync"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // CombatType is the combat style of a hit or an attack-distance

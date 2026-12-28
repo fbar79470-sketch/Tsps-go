@@ -14,12 +14,12 @@ import (
 	"log"
 	"path/filepath"
 
-	"tsps-go/internal/content/playerbots"
-	"tsps-go/internal/content/website"
-	"tsps-go/internal/content/worldadmin"
-	"tsps-go/internal/game"
-	"tsps-go/internal/persist"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/playerbots"
+	"osrs-go-server/internal/content/website"
+	"osrs-go-server/internal/content/worldadmin"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/persist"
+	"osrs-go-server/internal/plugins"
 )
 
 func installWorldAdminSeams(hub *plugins.Hub, world *game.World, adapter *worldAdapter, coordinator *saveCoordinator, saves persist.SaveStore, punishment *persist.Punishment, tickRateMs int, logger *log.Logger) {

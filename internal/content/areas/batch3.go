@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/session"
 )
 
 // Phase 122 areas batch 3 shared helpers: gameval resolve,

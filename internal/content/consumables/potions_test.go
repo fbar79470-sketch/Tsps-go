@@ -11,11 +11,11 @@ import (
 	"os"
 	"testing"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/dragonfire"
-	"tsps-go/internal/content/lunar"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/dragonfire"
+	"osrs-go-server/internal/content/lunar"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // TestPotionSeedCacheNames: every generated id's cache

@@ -3,7 +3,7 @@ package grandexchange
 import (
 	"strconv"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // offer is one Grand Exchange offer, draft or placed. The

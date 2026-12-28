@@ -19,13 +19,13 @@ import (
 )
 
 const (
-	serverRoot  = "/tsps"
+	serverRoot  = "/osrs"
 	serverBin   = "/bin/server"
 	persistRoot = "/persist"
 )
 
 func main() {
-	log.SetPrefix("[tsps-init] ")
+	log.SetPrefix("[osrs-init] ")
 	log.SetFlags(log.LstdFlags)
 	if err := run(); err != nil {
 		log.Fatalf("%v", err)
@@ -35,7 +35,7 @@ func main() {
 func run() error {
 	cmdline, _ := os.ReadFile("/proc/cmdline")
 	cfg := parseCmdline(string(cmdline))
-	log.Printf("tsps-go u-root image: gateway=%v websocket=%d no-cache=%v bots=%v",
+	log.Printf("osrs-go-server u-root image: gateway=%v websocket=%d no-cache=%v bots=%v",
 		cfg.Gateway, cfg.websocketPort(), cfg.NoCache, cfg.Bots)
 
 	ensureBaseMounts()
@@ -217,7 +217,7 @@ func firstIPv4() string {
 // key, and the WorldAdmin token all vanish on reboot.
 func mountPersist(cfg Config) bool {
 	if cfg.Persist == "none" {
-		log.Printf("tsps.persist=none: RAM-only state")
+		log.Printf("osrs.persist=none: RAM-only state")
 		return false
 	}
 	devices := []string{cfg.Persist}
@@ -301,7 +301,7 @@ func generateToken() string {
 // imageMode reads the marker build.sh baked in ("runner" or
 // "builder"); missing marker means runner.
 func imageMode() string {
-	body, err := os.ReadFile("/etc/tsps-mode")
+	body, err := os.ReadFile("/etc/osrs-mode")
 	if err != nil {
 		return "runner"
 	}
@@ -331,15 +331,15 @@ func loadOrCreateSecret(persisted bool, name string) string {
 	return generateToken()
 }
 
-// startRemote launches /bin/tsps-remote (SSH server + optional
+// startRemote launches /bin/osrs-remote (SSH server + optional
 // tsnet) in the background, restarting it if it exits. SSH is how
 // the operator gets a shell on a headless image; tsnet additionally
 // puts SSH and the game ports on the tailnet (NAT traversal)
-// when an auth key is configured via tsps.tsnet_authkey or
+// when an auth key is configured via osrs.tsnet_authkey or
 // /persist/tsnet-authkey.
 func startRemote(cfg Config, persisted bool, sshPassword string) {
-	if _, err := os.Stat("/bin/tsps-remote"); err != nil {
-		log.Printf("WARNING: /bin/tsps-remote missing; SSH/tsnet unavailable")
+	if _, err := os.Stat("/bin/osrs-remote"); err != nil {
+		log.Printf("WARNING: /bin/osrs-remote missing; SSH/tsnet unavailable")
 		return
 	}
 	authKey := ""
@@ -351,14 +351,14 @@ func startRemote(cfg Config, persisted bool, sshPassword string) {
 			}
 		}
 		if authKey == "" {
-			log.Printf("tsnet: no auth key (tsps.tsnet_authkey or /persist/tsnet-authkey); tailnet disabled, LAN SSH only")
+			log.Printf("tsnet: no auth key (osrs.tsnet_authkey or /persist/tsnet-authkey); tailnet disabled, LAN SSH only")
 		}
 	}
 	env := []string{
 		"PATH=/bbin:/bin",
 		"HOME=/root",
-		"TSPS_SSH_PORT=" + fmt.Sprint(cfg.SSHPort),
-		"TSPS_SSH_PASSWORD=" + sshPassword,
+		"OSRS_SSH_PORT=" + fmt.Sprint(cfg.SSHPort),
+		"OSRS_SSH_PASSWORD=" + sshPassword,
 	}
 	proxyPorts := []string{fmt.Sprint(cfg.websocketPort())}
 	if cfg.Gateway {
@@ -367,32 +367,32 @@ func startRemote(cfg Config, persisted bool, sshPassword string) {
 	if cfg.Admin {
 		proxyPorts = append(proxyPorts, "49600")
 	}
-	env = append(env, "TSPS_PROXY_PORTS="+strings.Join(proxyPorts, ","))
+	env = append(env, "OSRS_PROXY_PORTS="+strings.Join(proxyPorts, ","))
 	if persisted {
 		env = append(env,
-			"TSPS_AUTHORIZED_KEYS="+filepath.Join(persistRoot, "authorized_keys"),
-			"TSPS_HOST_KEY_FILE="+filepath.Join(persistRoot, "ssh-host-key"),
-			"TSPS_TSNET_DIR="+filepath.Join(persistRoot, "tsnet"),
+			"OSRS_AUTHORIZED_KEYS="+filepath.Join(persistRoot, "authorized_keys"),
+			"OSRS_HOST_KEY_FILE="+filepath.Join(persistRoot, "ssh-host-key"),
+			"OSRS_TSNET_DIR="+filepath.Join(persistRoot, "tsnet"),
 		)
 	}
 	if authKey != "" {
 		env = append(env,
-			"TSPS_TSNET_AUTHKEY="+authKey,
-			"TSPS_TSNET_HOSTNAME="+cfg.TSNetHostname,
+			"OSRS_TSNET_AUTHKEY="+authKey,
+			"OSRS_TSNET_HOSTNAME="+cfg.TSNetHostname,
 		)
 		if cfg.TSNetControl != "" {
-			env = append(env, "TSPS_TSNET_CONTROL_URL="+cfg.TSNetControl)
+			env = append(env, "OSRS_TSNET_CONTROL_URL="+cfg.TSNetControl)
 		}
 	}
 	go func() {
 		for {
-			cmd := exec.Command("/bin/tsps-remote")
+			cmd := exec.Command("/bin/osrs-remote")
 			cmd.Env = env
 			cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 			if err := cmd.Run(); err != nil {
-				log.Printf("tsps-remote exited: %v; restarting in 5s", err)
+				log.Printf("osrs-remote exited: %v; restarting in 5s", err)
 			} else {
-				log.Printf("tsps-remote exited cleanly; restarting in 5s")
+				log.Printf("osrs-remote exited cleanly; restarting in 5s")
 			}
 			time.Sleep(5 * time.Second)
 		}
@@ -401,7 +401,7 @@ func startRemote(cfg Config, persisted bool, sshPassword string) {
 
 func printBanner(cfg Config, publicHost, adminToken string, persisted bool, sshPassword, mode, bin string) {
 	fmt.Println("============================================================")
-	fmt.Printf("tsps-go (u-root %s image, server %s)\n", mode, bin)
+	fmt.Printf("osrs-go-server (u-root %s image, server %s)\n", mode, bin)
 	fmt.Printf("  game WebSocket/HTTP : %s:%d\n", publicHost, cfg.websocketPort())
 	if cfg.Gateway {
 		fmt.Printf("  RuneLite gateway    : %s:%d (JS5+login+game)\n", publicHost, cfg.GatewayPort)

@@ -36,7 +36,7 @@
 package listeners
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // dropOutcome is the result of dropItem: TS drop() returns void,

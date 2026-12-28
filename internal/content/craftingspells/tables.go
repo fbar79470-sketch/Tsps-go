@@ -21,7 +21,7 @@ import (
 	"fmt"
 	"strings"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // Tables is the loaded CraftingSpells cache resolution:

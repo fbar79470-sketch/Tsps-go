@@ -1,6 +1,6 @@
 package session
 
-import "tsps-go/internal/protocol"
+import "osrs-go-server/internal/protocol"
 
 // TurnSink is the connection -> player turn-packet bridge: the one
 // delivery path by which an entered player's non-immediate packets

@@ -33,9 +33,9 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/content/mining"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/mining"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // chargesMetaKey is CHARGES_META_KEY: the item meta key

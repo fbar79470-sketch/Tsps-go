@@ -3,7 +3,7 @@ package plugins
 import (
 	"sync"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Simple-click button hooks: onButtonClick and onButton

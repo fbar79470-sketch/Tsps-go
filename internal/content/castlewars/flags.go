@@ -14,9 +14,9 @@ package castlewars
 // against the carrier (slice 2).
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 // cwFlagHoldTicks is the three minutes a teammate must hold

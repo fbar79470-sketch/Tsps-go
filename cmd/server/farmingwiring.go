@@ -1,10 +1,10 @@
 package main
 
 import (
-	"tsps-go/internal/cache"
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/farming"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/farming"
+	"osrs-go-server/internal/game"
 )
 
 // installFarmingTables resolves the Farming content tables

@@ -5,9 +5,9 @@ import (
 	"reflect"
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
+	"osrs-go-server/internal/session"
 )
 
 func TestBankSenderOpenFrames(t *testing.T) {

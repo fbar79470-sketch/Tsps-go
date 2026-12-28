@@ -1,6 +1,6 @@
 package castlewars
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // Castle mechanics tables (slice 2, worker A): doors,
 // tunnels, catapults, barricades, explosives, ropes and

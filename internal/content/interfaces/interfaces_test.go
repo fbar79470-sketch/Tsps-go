@@ -3,13 +3,13 @@ package interfaces
 import (
 	"testing"
 
-	"tsps-go/internal/content/agility"
-	"tsps-go/internal/content/npcdrops"
-	"tsps-go/internal/content/thieving"
-	"tsps-go/internal/game"
-	"tsps-go/internal/listeners"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/content/agility"
+	"osrs-go-server/internal/content/npcdrops"
+	"osrs-go-server/internal/content/thieving"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/listeners"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 type fakeSender struct {

@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // Tests for the options-form sub-interface mount and the bank

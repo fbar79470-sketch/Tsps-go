@@ -16,7 +16,7 @@ package sailing
 import (
 	"math"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Supplies constants (Supplies.BarracudaTrials.js).

@@ -3,10 +3,10 @@ package castlewars
 import (
 	"testing"
 
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/content/mining"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/content/mining"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // mechFakeSession adds the catapult/object send surfaces to

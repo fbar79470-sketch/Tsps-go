@@ -32,7 +32,7 @@ package slayer
 import (
 	"math"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 const (

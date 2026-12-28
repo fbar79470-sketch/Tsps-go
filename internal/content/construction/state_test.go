@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/persist"
 )
 
 // State tests: the default house shape, the active-house

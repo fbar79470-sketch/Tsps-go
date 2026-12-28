@@ -3,7 +3,7 @@ package quests
 import (
 	"sort"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Activity Adviser classification (ActivityAdviser.plugin.js),

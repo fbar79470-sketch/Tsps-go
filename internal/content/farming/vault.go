@@ -5,10 +5,10 @@ import (
 	"sort"
 	"strconv"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 // Vault is the Go port of Vault.Farming.js (528 lines): the

@@ -10,7 +10,7 @@ func clearEnv(t *testing.T) {
 	t.Helper()
 	for _, name := range []string{
 		"WEBSOCKET_PORT", "PUBLIC_HOST", "PLAYER_SAVE_DATABASE_PATH",
-		"TSPS_ACCOUNTS_FILE", "LEGACY_PLAYER_SAVE_DIRECTORY",
+		"OSRS_ACCOUNTS_FILE", "LEGACY_PLAYER_SAVE_DIRECTORY",
 		"DISABLE_PLAYER_BOTS", "DEV_USERNAME", "BROWSER_HOST",
 	} {
 		t.Setenv(name, "")
@@ -70,7 +70,7 @@ func TestLoadEnvOverrides(t *testing.T) {
 	t.Setenv("WEBSOCKET_PORT", "49598")
 	t.Setenv("PUBLIC_HOST", "play.example.com")
 	t.Setenv("PLAYER_SAVE_DATABASE_PATH", "/tmp/saves/db.sqlite")
-	t.Setenv("TSPS_ACCOUNTS_FILE", "relative/accounts.json")
+	t.Setenv("OSRS_ACCOUNTS_FILE", "relative/accounts.json")
 	t.Setenv("LEGACY_PLAYER_SAVE_DIRECTORY", "/tmp/legacy")
 	t.Setenv("DISABLE_PLAYER_BOTS", "1")
 	t.Setenv("DEV_USERNAME", "Alice, bob ,,  Carol ")

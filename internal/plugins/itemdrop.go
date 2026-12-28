@@ -18,7 +18,7 @@
 package plugins
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // ItemDropEvent is the payload of the onItemDropPolicy

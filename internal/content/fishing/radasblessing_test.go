@@ -3,7 +3,7 @@ package fishing
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // RadasBlessing tests: the worn tier's chance, the

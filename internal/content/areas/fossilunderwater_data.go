@@ -1,6 +1,6 @@
 package areas
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // FossilIslandUnderwater data, transcribed from upstream
 // plugins/areas/data/fossil-island-underwater.json (75 lines)

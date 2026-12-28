@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // CombatType is CombatType (content/combat/CombatType.ts): the

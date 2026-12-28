@@ -3,7 +3,7 @@ package ladders
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // fakeActor is a ClimbActor fake: it records animations and moves

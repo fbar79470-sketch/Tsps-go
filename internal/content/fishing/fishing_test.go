@@ -3,9 +3,9 @@ package fishing
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/plugins/skillactions"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/plugins/skillactions"
 )
 
 // Fishing loop tests: the core loop in fishing.go against

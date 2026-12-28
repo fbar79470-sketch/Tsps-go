@@ -6,9 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/config"
-	"tsps-go/internal/persist"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/persist"
+	"osrs-go-server/internal/protocol"
 )
 
 // Close codes used on this connection, all from NetworkBuilder.ts:

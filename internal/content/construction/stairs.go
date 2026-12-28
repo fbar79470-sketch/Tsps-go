@@ -1,9 +1,9 @@
 package construction
 
 import (
-	"tsps-go/internal/content/ladders"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/ladders"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Slice C1 — Stairs.Construction.js (232 lines): staircases

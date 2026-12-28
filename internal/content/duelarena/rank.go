@@ -4,8 +4,8 @@ import (
 	"math"
 	"time"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // Rank and Reward Points (Rank.DuelArena.js), and the

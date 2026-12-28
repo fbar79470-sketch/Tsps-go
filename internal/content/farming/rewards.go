@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Rewards is the Go port of Rewards.Farming.js (261 lines):

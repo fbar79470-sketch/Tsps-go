@@ -3,8 +3,8 @@ package construction
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Regression (Tyler, 2026-12-14): the disconnect hook logged

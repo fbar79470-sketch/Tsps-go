@@ -5,9 +5,9 @@ package godwars
 // Achievements), held to a diary-raised limit.
 
 import (
-	"tsps-go/internal/content/npcdrops"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/npcdrops"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 var wildernessGodWars = box{minX: 3010, maxX: 3065, minY: 10110, maxY: 10170, z: 0}

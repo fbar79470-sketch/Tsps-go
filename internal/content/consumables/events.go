@@ -9,7 +9,7 @@ package consumables
 import (
 	"encoding/json"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // FoodEatenEvent is the "food:eaten" payload

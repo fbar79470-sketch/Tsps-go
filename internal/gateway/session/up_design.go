@@ -3,7 +3,7 @@ package session
 import (
 	"fmt"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // UPDATE_PLAYER_MODEL_V2, the character designer's confirm (26

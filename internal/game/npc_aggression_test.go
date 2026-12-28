@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"tsps-go/internal/definition"
+	"osrs-go-server/internal/definition"
 )
 
 // fakeAggressionCombat records engagement decisions for

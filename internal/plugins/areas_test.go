@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // fakeAreaRegistry captures registered areas in order.

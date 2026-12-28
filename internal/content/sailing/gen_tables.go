@@ -40,7 +40,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/content/sailing"
+	"osrs-go-server/internal/content/sailing"
 )
 
 var fileSHAs = map[string]string{

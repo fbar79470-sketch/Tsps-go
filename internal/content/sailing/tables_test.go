@@ -9,8 +9,8 @@ import (
 	"reflect"
 	"testing"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
 )
 
 // Tables tests: the transcribed tables round-tripped

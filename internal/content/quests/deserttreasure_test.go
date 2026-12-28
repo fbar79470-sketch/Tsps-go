@@ -3,10 +3,10 @@ package quests
 import (
 	"testing"
 
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/content/ladders"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/content/ladders"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 func dtVariant(q *desertTreasure, p *game.Player, npcID int) string {

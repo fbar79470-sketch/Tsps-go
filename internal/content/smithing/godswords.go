@@ -17,8 +17,8 @@ import (
 	"sort"
 	"strconv"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // ---- ids (ItemIdentifiers.ts, upstream bfd81e3; display names

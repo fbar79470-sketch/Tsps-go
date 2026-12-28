@@ -1,5 +1,5 @@
 #!/bin/sh
-# Boot the tsps-go u-root image in QEMU. See README.md in this
+# Boot the osrs-go-server u-root image in QEMU. See README.md in this
 # directory. Build the image first: deploy/uroot/build.sh [arch]
 #
 # Usage:
@@ -15,8 +15,8 @@
 #   PERSIST_IMG  Optional raw ext4 disk image for saves/cache/keys;
 #                created (PERSIST_SIZE, default 2G) if missing.
 #                Without it, state is RAM-only.
-#   APPEND       Extra kernel command line (tsps.* options, see
-#                README.md; e.g. APPEND="tsps.no_cache=1")
+#   APPEND       Extra kernel command line (osrs.* options, see
+#                README.md; e.g. APPEND="osrs.no_cache=1")
 #   QEMU         QEMU binary override
 #   MODE         runner (default) or builder image
 #   GATEWAY_HOST_PORT / GAME_HOST_PORT / ADMIN_HOST_PORT /
@@ -35,9 +35,9 @@ ARCH="${1:-amd64}"
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 OUT="${OUT:-$SCRIPT_DIR/out}"
 if [ "${MODE:-runner}" = builder ]; then
-	IMAGE="$OUT/initramfs-tsps-builder-$ARCH.cpio.gz"
+	IMAGE="$OUT/initramfs-osrs-builder-$ARCH.cpio.gz"
 else
-	IMAGE="$OUT/initramfs-tsps-$ARCH.cpio.gz"
+	IMAGE="$OUT/initramfs-osrs-$ARCH.cpio.gz"
 fi
 MEMORY="${MEMORY:-2048}"
 CPUS="${CPUS:-2}"

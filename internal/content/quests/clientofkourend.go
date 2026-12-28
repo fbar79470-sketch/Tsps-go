@@ -3,9 +3,9 @@ package quests
 import (
 	"strconv"
 
-	"tsps-go/internal/content/xpreward"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/xpreward"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Client of Kourend (ClientOfKourend.Quest.js, 733 lines).

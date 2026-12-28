@@ -5,12 +5,12 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/content/crafting"
-	"tsps-go/internal/content/enchantjewellery"
-	"tsps-go/internal/content/ladders"
-	"tsps-go/internal/content/xpreward"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/crafting"
+	"osrs-go-server/internal/content/enchantjewellery"
+	"osrs-go-server/internal/content/ladders"
+	"osrs-go-server/internal/content/xpreward"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // A Taste of Hope (members), Myreque #4, ported from

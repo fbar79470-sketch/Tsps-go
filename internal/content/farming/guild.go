@@ -8,11 +8,11 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/content/herblore"
-	"tsps-go/internal/content/woodcutting"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/content/herblore"
+	"osrs-go-server/internal/content/woodcutting"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Guild is the Go port of Guild.Farming.js (512 lines): the

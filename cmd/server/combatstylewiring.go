@@ -4,8 +4,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/persist"
 )
 
 // Combat-style wiring: boot-time loading of the combat style

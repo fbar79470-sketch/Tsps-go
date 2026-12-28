@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"tsps-go/internal/socialbus"
+	"osrs-go-server/internal/socialbus"
 )
 
 // Phase 180 cross-world social bus over the save service:

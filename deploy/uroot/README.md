@@ -1,10 +1,10 @@
-# tsps-go as a u-root OS image
+# osrs-go-server as a u-root OS image
 
 A bootable Linux initramfs, built with [u-root](https://github.com/u-root/u-root),
-that boots straight into the tsps-go game server with the built-in
+that boots straight into the osrs-go-server game server with the built-in
 RuneLite gateway enabled. No distribution, no systemd, no JVM: the
 kernel unpacks the image into RAM, u-root's `init` runs
-`/bin/tsps-init` (the small supervisor in [`uinit/`](uinit/)), which
+`/bin/osrs-init` (the small supervisor in [`uinit/`](uinit/)), which
 brings up networking and starts `/bin/server --root /tsps`,
 restarting it if it crashes. Ctrl-C on the console shuts the server
 down gracefully (saves flushed) and drops to a `gosh` shell.
@@ -25,20 +25,20 @@ Two image flavours:
 
 Both images contain:
 
-- the tsps-go server binary (static, CGO-free), cross-compiled for
+- the osrs-go-server server binary (static, CGO-free), cross-compiled for
   the target arch — the gateway is in the same binary, enabled by
   the supervisor via `GATEWAY_PORT`
-- `/bin/tsps-remote`: SSH server plus embedded Tailscale (tsnet).
+- `/bin/osrs-remote`: SSH server plus embedded Tailscale (tsnet).
   SSH listens on port 22 (password printed to the console and
   persisted on the state disk, or keys from
   `/persist/authorized_keys`). With a Tailscale auth key
-  (`tsps.tsnet_authkey=` or `/persist/tsnet-authkey`) the node
-  joins the tailnet as `tsps-go` and SSH + gateway + game +
+  (`osrs.tsnet_authkey=` or `/persist/tsnet-authkey`) the node
+  joins the tailnet as `osrs-go-server` and SSH + gateway + game +
   WorldAdmin are reachable over the tailnet — NAT traversal with
   no port forwards. tsnet state persists in `/persist/tsnet`.
-  `tsps-remote` is a separate Go module (`remote/`) so the
-  tailscale dependency tree stays out of tsps-go's `go.mod`.
-- `/tsps/target.txt` and `/tsps/data/definitions/` (the operator's
+  `osrs-remote` is a separate Go module (`remote/`) so the
+  tailscale dependency tree stays out of osrs-go-server's `go.mod`.
+- `/osrs/target.txt` and `/osrs/data/definitions/` (the operator's
   `world-admin.token` / `world.local.json` are never baked in)
 - a CA bundle so the first start can download the rev-242 cache
   from OpenRS2 over TLS
@@ -49,15 +49,15 @@ Both images contain:
 
 Requires Go >= 1.25, `git`, and network access on first build
 (u-root is cloned at a pinned tag, default `v0.16.0`, into
-`out/u-root-src/`; u-root itself stays out of tsps-go's `go.mod`).
+`out/u-root-src/`; u-root itself stays out of osrs-go-server's `go.mod`).
 
 ```sh
 deploy/uroot/build.sh amd64           # runner, or: arm64
 deploy/uroot/build.sh amd64 builder   # builder flavour
 ```
 
-Output: `deploy/uroot/out/initramfs-tsps-<arch>.cpio.gz` (runner)
-or `initramfs-tsps-builder-<arch>.cpio.gz` (builder), gitignored
+Output: `deploy/uroot/out/initramfs-osrs-<arch>.cpio.gz` (runner)
+or `initramfs-osrs-builder-<arch>.cpio.gz` (builder), gitignored
 like everything under `out/`. Builder mode downloads the Go
 toolchain for the target arch from dl.google.com (sha256-checked,
 cached in `out/`).
@@ -118,7 +118,7 @@ Host-side ports can be moved with `GATEWAY_HOST_PORT`,
 
 First start downloads the rev-242 cache (~250 MB) from OpenRS2, so
 the guest needs outbound network and a correct clock (QEMU passes
-host time). Boot with `APPEND="tsps.no_cache=1"` to skip the
+host time). Boot with `APPEND="osrs.no_cache=1"` to skip the
 download (boot/login work; cache-backed features degrade, and the
 gateway stays off because it needs the cache).
 
@@ -146,8 +146,8 @@ PERSIST_IMG=$PWD/tsps-persist.img deploy/uroot/run-qemu.sh amd64
 
 The script creates a raw ext4 image (2 GiB, `PERSIST_SIZE` to
 change) if missing and attaches it as virtio-blk. At boot,
-`tsps-init` mounts the first of `/dev/vda`, `/dev/sda`,
-`/dev/nvme0n1` (override with `tsps.persist=/dev/...`) at
+`osrs-init` mounts the first of `/dev/vda`, `/dev/sda`,
+`/dev/nvme0n1` (override with `osrs.persist=/dev/...`) at
 `/persist` and symlinks `data/saves`, `caches`, and `keys` there;
 the WorldAdmin token is kept at `/persist/world-admin.token`.
 Definitions still come from the image, so updating the server is
@@ -165,45 +165,45 @@ bootloader's command line:
 
 | Parameter | Default | Meaning |
 |---|---|---|
-| `tsps.gateway=0\|1` | 1 | RuneLite gateway on/off |
-| `tsps.gateway_port=N` | 43594 | Gateway TCP port |
-| `tsps.websocket_port=N` | 43596 (43594 without gateway) | Game port |
-| `tsps.public_host=HOST` | DHCP address | Host advertised to clients |
-| `tsps.no_cache=1` | off | `--no-cache` server boot |
-| `tsps.persist=DEV\|none` | auto-detect | State disk, or RAM-only |
-| `tsps.admin=0\|1` | 1 | WorldAdmin on `0.0.0.0:49600` (token auth) |
-| `tsps.bots=0\|1` | 0 | PlayerBots (off in the image by default) |
-| `tsps.ssh=0\|1` | 1 | SSH server on port 22 (console-printed password) |
-| `tsps.ssh_port=N` | 22 | SSH TCP port |
-| `tsps.tsnet=0\|1` | 1 | Embedded Tailscale; needs an auth key |
-| `tsps.tsnet_authkey=KEY` | — | Tailscale auth key (prefer `/persist/tsnet-authkey`; cmdline is world-readable in `/proc`) |
-| `tsps.tsnet_hostname=H` | `tsps-go` | Tailnet hostname |
-| `tsps.tsnet_control_url=U` | — | Control server URL (Headscale) |
-| `tsps.build=0\|1` | builder images only | Download latest source + build on boot |
-| `tsps.repo=OWNER/NAME` | `fbar79470-sketch/Tsps-go` | Builder source repo |
-| `tsps.branch=NAME` | `main` | Builder source branch |
-| `tsps.dhcp=0\|1` | 1 | DHCP; falls back to QEMU user-net static `10.0.2.15/24` |
+| `osrs.gateway=0\|1` | 1 | RuneLite gateway on/off |
+| `osrs.gateway_port=N` | 43594 | Gateway TCP port |
+| `osrs.websocket_port=N` | 43596 (43594 without gateway) | Game port |
+| `osrs.public_host=HOST` | DHCP address | Host advertised to clients |
+| `osrs.no_cache=1` | off | `--no-cache` server boot |
+| `osrs.persist=DEV\|none` | auto-detect | State disk, or RAM-only |
+| `osrs.admin=0\|1` | 1 | WorldAdmin on `0.0.0.0:49600` (token auth) |
+| `osrs.bots=0\|1` | 0 | PlayerBots (off in the image by default) |
+| `osrs.ssh=0\|1` | 1 | SSH server on port 22 (console-printed password) |
+| `osrs.ssh_port=N` | 22 | SSH TCP port |
+| `osrs.tsnet=0\|1` | 1 | Embedded Tailscale; needs an auth key |
+| `osrs.tsnet_authkey=KEY` | — | Tailscale auth key (prefer `/persist/tsnet-authkey`; cmdline is world-readable in `/proc`) |
+| `osrs.tsnet_hostname=H` | `osrs-go-server` | Tailnet hostname |
+| `osrs.tsnet_control_url=U` | — | Control server URL (Headscale) |
+| `osrs.build=0\|1` | builder images only | Download latest source + build on boot |
+| `osrs.repo=OWNER/NAME` | `fbar79470-sketch/osrs-go-server` | Builder source repo |
+| `osrs.branch=NAME` | `main` | Builder source branch |
+| `osrs.dhcp=0\|1` | 1 | DHCP; falls back to QEMU user-net static `10.0.2.15/24` |
 
 Networking notes: DHCP runs on the first `e*` interface. If DHCP
 fails, the supervisor configures the QEMU user-net defaults
 statically, which is also what makes the host forwards work with
 no DHCP server. On a bridged LAN the guest gets a real address and
-`PUBLIC_HOST` follows it; set `tsps.public_host=` when clients
+`PUBLIC_HOST` follows it; set `osrs.public_host=` when clients
 reach the guest through NAT/a different name. WorldAdmin binds
 `0.0.0.0` in the image (unlike the loopback default on a host)
 because loopback inside a VM is unreachable — it is still
 token-authenticated, and the token is only printed on the console
-and stored on the persist disk. Use `tsps.admin=0` to disable it.
+and stored on the persist disk. Use `osrs.admin=0` to disable it.
 
 ## Files
 
 - `build.sh` — cross-compile server + supervisor, clone/build
   u-root, pack the initramfs
 - `run-qemu.sh` — boot in QEMU with forwards + optional persist disk
-- `uinit/` — the `/bin/tsps-init` supervisor (network, persist
+- `uinit/` — the `/bin/osrs-init` supervisor (network, persist
   mount, token, builder mode, server restart loop); its
   command-line parsing is unit-tested with the rest of the repo
-- `remote/` — `/bin/tsps-remote` (SSH + tsnet), separate Go module
+- `remote/` — `/bin/osrs-remote` (SSH + tsnet), separate Go module
 - `out/` — build output (gitignored): binaries, u-root clone, images
 
 ## Verification
@@ -214,11 +214,11 @@ cpio, 37 MiB gz, with kernel modules packed) and arm64 (155 MiB /
 QEMU (TCG, no KVM on the test host) on Ubuntu's 6.8.0-163-generic
 kernel with a virtio persist disk:
 
-- u-root init ran `tsps-init`; networking came up via the static
+- u-root init ran `osrs-init`; networking came up via the static
   fallback after DHCP timed out under emulation (expect DHCP to
   work at native speed), `/dev/vda` mounted at `/persist` with
   saves/caches/keys/token created there
-- `tsps.no_cache=1` boot: server listened on 43596;
+- `osrs.no_cache=1` boot: server listened on 43596;
   `/api/world-info`, `/gateway/jav_config.ws`, and WorldAdmin
   answered through the host forwards
 - full boot with the rev-242 cache seeded onto the persist disk
@@ -234,14 +234,14 @@ DHCP timeout and definition loading; KVM should be far faster.
 
 ### Phase 177 (2026-12-28)
 
-Runner + builder images, amd64 + arm64, with `tsps-remote`
+Runner + builder images, amd64 + arm64, with `osrs-remote`
 (SSH + tsnet). Sizes (gz): runner amd64 50,067,422 B, arm64
 46,184,761 B; builder amd64 109,225,417 B, arm64 102,854,000 B.
 The size jump vs Phase 168 is mostly tsnet (~9 MiB gz) and, for
 builder, the Go toolchain tarball.
 
 amd64 QEMU boot-verified (TCG, 6.8.0-163-generic,
-`tsps.no_cache=1`, RAM-only): both images reached a listening
+`osrs.no_cache=1`, RAM-only): both images reached a listening
 server; `/api/world-info`, jav_config, and WorldAdmin answered
 200 through host forwards; SSH answered with its banner on the
 forwarded port. Builder image extracted the toolchain

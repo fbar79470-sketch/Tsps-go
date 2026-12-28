@@ -86,7 +86,7 @@ Environment variables (process env only, no `.env` layering):
 | `WEBSITE_CACHE_DIR` | `caches` | Game cache served at `/play/caches/` |
 | `PLAYER_SAVE_DATABASE_PATH` | `data/saves/players.sqlite` | SQLite save DB |
 | `LEGACY_PLAYER_SAVE_DIRECTORY` | — | JSON save directory |
-| `TSPS_ACCOUNTS_FILE` / `TSPS_DISPLAY_NAMES_FILE` | — | Account/display-name stores |
+| `OSRS_ACCOUNTS_FILE` / `OSRS_DISPLAY_NAMES_FILE` | — | Account/display-name stores |
 | `DISABLE_PLAYER_BOTS` | — | Disable PlayerBots |
 | `BOT_LLM_BASE_URL` / `BOT_LLM_MODEL` / `BOT_LLM_API_KEY` | unset | AI bots (fail-closed, disabled by default) |
 | `AGENT_MCP` | unset (off) | `1` enables AgentMcp, loopback only |

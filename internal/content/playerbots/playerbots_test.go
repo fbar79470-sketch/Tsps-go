@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 func TestReadConfigDefaultsAndMerge(t *testing.T) {

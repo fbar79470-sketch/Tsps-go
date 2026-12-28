@@ -3,13 +3,13 @@ package areas
 import (
 	"testing"
 
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/content/ladders"
-	"tsps-go/internal/content/mining"
-	"tsps-go/internal/content/woodcutting"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/content/ladders"
+	"osrs-go-server/internal/content/mining"
+	"osrs-go-server/internal/content/woodcutting"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/session"
 )
 
 type fakeSession struct {

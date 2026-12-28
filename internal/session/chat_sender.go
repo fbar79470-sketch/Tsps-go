@@ -1,6 +1,6 @@
 package session
 
-import "tsps-go/internal/protocol"
+import "osrs-go-server/internal/protocol"
 
 // SendGameMessage queues a plain game chat message: the session
 // side of game.ChatMessageSender.SendGameMessage, porting

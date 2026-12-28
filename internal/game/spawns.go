@@ -1,7 +1,7 @@
 package game
 
 import (
-	"tsps-go/internal/definition"
+	"osrs-go-server/internal/definition"
 )
 
 // This file applies spawn records to the world at boot, before the

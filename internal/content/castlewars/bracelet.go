@@ -12,8 +12,8 @@ import (
 	"fmt"
 	"sync"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 const braceletActiveMessage = "Your Castle wars bracelet is active for this game: you deal 20% more damage to whoever carries your team's standard."

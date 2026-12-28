@@ -7,10 +7,10 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Phase 123 areas batch 4b: FeroxEnclave (plugin + ferox/

@@ -11,8 +11,8 @@ package shootingstars
 import (
 	"regexp"
 
-	"tsps-go/internal/content/woodcutting"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/woodcutting"
+	"osrs-go-server/internal/game"
 )
 
 // chargedGloryPattern matches a charged glory: "Amulet of

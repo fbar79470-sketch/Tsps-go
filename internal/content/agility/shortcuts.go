@@ -1,6 +1,6 @@
 package agility
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // shortcuts.go — the 322 shortcut entries as Go literals,
 // transcribed from data/agility-shortcuts.json by the generator

@@ -9,8 +9,8 @@ package consumables
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // TestDivineLifecycle: pin, warn at 30 ticks, expire to

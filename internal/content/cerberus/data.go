@@ -5,7 +5,7 @@ package cerberus
 // gameval names stay names: LoadFromCache resolves them
 // against the cache, as Common.Cerberus.js does.
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // arenaDef is one arena row: its Iron Winch tile, where
 // the portcullis puts a player leaving (beside the winch

@@ -32,8 +32,8 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // DateMinutesVarp is the date_minutes varp id (3078).

@@ -13,8 +13,8 @@ package skillcapes
 // route comes back as the plain cape).
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // wornUnit is the WornVariants unit's state: the item<->worn id

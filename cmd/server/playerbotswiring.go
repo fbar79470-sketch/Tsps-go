@@ -9,10 +9,10 @@ package main
 import (
 	"log"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/playerbots"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/playerbots"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 func installPlayerBotsWiring(hub *plugins.Hub, world *game.World, itemDefs game.ItemDefinitionSource, defs *cache.CacheDefinitions, logger *log.Logger) {

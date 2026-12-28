@@ -46,7 +46,7 @@
 package listeners
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // CanEquipGate is the onCanEquip first-answer gate seam: the

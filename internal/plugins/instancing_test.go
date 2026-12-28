@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // fakeInstancingSource is a hand-built RegionDataSource for the

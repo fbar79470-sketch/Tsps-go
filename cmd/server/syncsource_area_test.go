@@ -3,9 +3,9 @@ package main
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
+	"osrs-go-server/internal/session"
 )
 
 // The SyncArea/MusicTile adapter (syncsource.go): the owner

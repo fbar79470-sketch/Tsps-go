@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/listeners"
-	"tsps-go/internal/persist"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/listeners"
+	"osrs-go-server/internal/persist"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/session"
 )
 
 func TestEntryLoadsRelations(t *testing.T) {

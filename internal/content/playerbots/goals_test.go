@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 func goalTestState(t *testing.T) *state {

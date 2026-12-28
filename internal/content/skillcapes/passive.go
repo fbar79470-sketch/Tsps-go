@@ -18,8 +18,8 @@ package skillcapes
 import (
 	"math/rand/v2"
 
-	"tsps-go/internal/content/mining"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/mining"
+	"osrs-go-server/internal/game"
 )
 
 const (

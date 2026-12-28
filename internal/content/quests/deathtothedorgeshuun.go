@@ -3,10 +3,10 @@ package quests
 import (
 	"strings"
 
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/content/tearsofguthix"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/content/tearsofguthix"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Death to the Dorgeshuun (members), ported from

@@ -1,9 +1,9 @@
 package main
 
 import (
-	"tsps-go/internal/cache"
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/duelarena"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/duelarena"
 )
 
 // Duel Arena (Phase 115): cache id tables, the

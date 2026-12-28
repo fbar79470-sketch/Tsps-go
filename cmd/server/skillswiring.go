@@ -1,9 +1,9 @@
 package main
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/session"
 )
 
 // Skills wiring (phase 20): the cmd/server adapter between the

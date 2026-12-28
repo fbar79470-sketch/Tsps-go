@@ -71,7 +71,7 @@
 package plugins
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // CanTradeEvent is the payload of the onCanTrade hooks. It mirrors

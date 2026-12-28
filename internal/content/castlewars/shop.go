@@ -8,8 +8,8 @@ package castlewars
 // unit (one plaudit per ticket on members worlds).
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // castleWarsRewardPlauditsEvent is the

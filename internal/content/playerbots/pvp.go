@@ -15,7 +15,7 @@ package playerbots
 import (
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // pvpProfile is one PvpProfileRegistry profile (key params).

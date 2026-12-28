@@ -1,8 +1,8 @@
 package magearena
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // battlemages.go is BattleMages.MageArena.js: the three battle

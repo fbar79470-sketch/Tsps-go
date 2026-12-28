@@ -4,7 +4,7 @@ import (
 	"sort"
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // TestToolInventory pins the tool set: the 41 Phase 70 core

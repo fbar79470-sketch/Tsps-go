@@ -1,10 +1,10 @@
 package main
 
 import (
-	"tsps-go/internal/cache"
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/construction"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/construction"
+	"osrs-go-server/internal/game"
 )
 
 // installConstructionTables resolves the Construction

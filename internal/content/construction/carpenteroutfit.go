@@ -1,8 +1,8 @@
 package construction
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Slice C1 — CarpenterOutfit.Construction.js (56 lines): the

@@ -10,7 +10,7 @@
 package crafting
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Event names the crafting units emit or answer.

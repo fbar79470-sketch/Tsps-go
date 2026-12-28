@@ -31,7 +31,7 @@ import (
 	"errors"
 	"fmt"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // BonemealRow is one bonemeal row of bones.json: the pot

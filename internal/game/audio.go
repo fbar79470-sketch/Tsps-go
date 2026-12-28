@@ -1,6 +1,6 @@
 package game
 
-import "tsps-go/internal/music"
+import "osrs-go-server/internal/music"
 
 // Player audio settings: the port of the audio-settings surface in
 // Player.ts — the audioSettings field (line 233), DEFAULT_AUDIO_SETTINGS

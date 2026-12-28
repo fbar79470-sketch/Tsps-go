@@ -1,8 +1,8 @@
 package main
 
 import (
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/arceuus"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/arceuus"
 )
 
 // installArceuusResolvers installs the cache-backed

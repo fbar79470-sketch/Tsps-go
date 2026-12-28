@@ -5,8 +5,8 @@ import (
 	"math/rand/v2"
 	"regexp"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Blackjacking (Blackjacking.Thieving.js, 182 lines): Lure and

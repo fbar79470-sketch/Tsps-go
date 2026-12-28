@@ -1,8 +1,8 @@
 package main
 
 import (
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/enchantjewellery"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/enchantjewellery"
 )
 
 // installEnchantJewellery installs the members-world flag on

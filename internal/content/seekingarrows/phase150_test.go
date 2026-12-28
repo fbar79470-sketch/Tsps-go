@@ -3,8 +3,8 @@ package seekingarrows
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Every seeking arrow (bronze to amethyst, broad) floors a

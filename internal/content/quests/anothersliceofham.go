@@ -4,10 +4,10 @@ import (
 	"strings"
 	"sync"
 
-	"tsps-go/internal/content/ladders"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/ladders"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Another Slice of H.A.M. (members), ported from

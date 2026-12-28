@@ -1,9 +1,9 @@
 #!/bin/sh
-# Start tsps-go + the Java runelite-gateway with envs set.
+# Start osrs-go-server + the Java runelite-gateway with envs set.
 #
 # Defaults match Tyler's VM setup: the gateway owns 43594 (the port a
 # direct RuneLite client uses for JS5/game — custom-server mode has no
-# RSProx redirect), tsps-go serves WebSocket/HTTP on 43596, and the
+# RSProx redirect), osrs-go-server serves WebSocket/HTTP on 43596, and the
 # gateway bridges to it. Override any value via the environment, e.g.
 #   PUBLIC_HOST=192.168.1.20 ./start-server-gateway.sh
 #
@@ -57,9 +57,9 @@ wait_listen() {
 	return 0
 }
 
-# --- tsps-go server -------------------------------------------------
+# --- osrs-go-server server -------------------------------------------------
 if running server.pid; then
-	echo "tsps-go already running (pid $(cat server.pid))"
+	echo "osrs-go-server already running (pid $(cat server.pid))"
 else
 	if [ -x "$SERVER_BIN" ]; then
 		PUBLIC_HOST="$PUBLIC_HOST" WEBSOCKET_PORT="$SERVER_PORT" \
@@ -70,9 +70,9 @@ else
 			setsid go run ./cmd/server >server.log 2>&1 </dev/null &
 	fi
 	echo $! >server.pid
-	echo "tsps-go starting (pid $(cat server.pid), port $SERVER_PORT, log server.log)"
+	echo "osrs-go-server starting (pid $(cat server.pid), port $SERVER_PORT, log server.log)"
 fi
-wait_listen "$SERVER_PORT" tsps-go
+wait_listen "$SERVER_PORT" osrs-go-server
 
 # --- runelite-gateway ----------------------------------------------
 if running gateway.pid; then

@@ -1,9 +1,9 @@
 package construction
 
 import (
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 	"testing"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
 )
 
 // ---- tip jar ----

@@ -1,10 +1,10 @@
 package main
 
 import (
-	"tsps-go/internal/config"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/session"
 )
 
 // Area + Wilderness wiring: the cmd/server adapter between the

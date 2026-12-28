@@ -12,8 +12,8 @@ import (
 	"fmt"
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 const streakMessage = "<col=ef1020>You've completed </col>{streak} tasks <col=ef1020>in a row and currently have a total of </col>{points} points<col=ef1020>."

@@ -30,8 +30,8 @@ import (
 	"regexp"
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // ---- the four spells (ArceuusItemSpells.ts:25-28, 35-38) ----

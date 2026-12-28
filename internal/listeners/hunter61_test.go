@@ -3,8 +3,8 @@ package listeners
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // Phase 61 hub-family listener tests: the onCanEquip /

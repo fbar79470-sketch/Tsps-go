@@ -11,8 +11,8 @@ package sailing
 // registration order.
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // crewDialogueVariant is the onNpcDialogueVariant hook:

@@ -3,8 +3,8 @@ package main
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/doors"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/doors"
 )
 
 // installDoorsCatalog builds the door catalog from the loaded cache

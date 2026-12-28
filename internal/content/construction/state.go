@@ -1,7 +1,7 @@
 package construction
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // House state: the per-player house save and the active-house

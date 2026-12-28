@@ -5,7 +5,7 @@
 package fletching
 
 import (
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/plugins"
 )
 
 // shared is the instance behind Plugin; SetTables operates

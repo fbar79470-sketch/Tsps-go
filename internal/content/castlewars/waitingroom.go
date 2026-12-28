@@ -15,10 +15,10 @@ package castlewars
 // tick after arrival instead of on entry.
 
 import (
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 // waitingFormHiddenTabs are the cache gameframe mounts

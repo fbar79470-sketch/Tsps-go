@@ -4,9 +4,9 @@ import (
 	"errors"
 	"sync"
 
-	"tsps-go/internal/config"
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // ErrSessionClosed is returned by Flush when the channel is no longer

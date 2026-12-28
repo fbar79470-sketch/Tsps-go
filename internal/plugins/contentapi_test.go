@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Phase 88 seams: content API, can-bank gate, player options.

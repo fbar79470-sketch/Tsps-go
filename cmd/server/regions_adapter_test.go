@@ -3,8 +3,8 @@ package main
 import (
 	"testing"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
 )
 
 // Adapter tests build real CacheDefinitions / CacheMaps facades over

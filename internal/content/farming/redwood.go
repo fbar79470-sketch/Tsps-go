@@ -3,8 +3,8 @@ package farming
 import (
 	"math"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Redwood is the Go port of Redwood.Farming.js (58 lines):

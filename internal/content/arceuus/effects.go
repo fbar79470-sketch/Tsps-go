@@ -7,9 +7,9 @@
 package arceuus
 
 import (
-	"tsps-go/internal/content/herblore"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/herblore"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // ---- Mark of Darkness (ArceuusSpells.ts:334-359) ----

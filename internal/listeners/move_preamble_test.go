@@ -3,7 +3,7 @@ package listeners
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // TestMovePreamble pins the move-path WORLD_INTERACTIONS preamble

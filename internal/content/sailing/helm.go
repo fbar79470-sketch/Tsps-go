@@ -9,9 +9,9 @@ package sailing
 import (
 	"encoding/binary"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 // helmState is the helm slice's state: supplied-helm

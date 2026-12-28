@@ -10,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Grouping (Grouping.plugin.js + grouping/): groups of up
 // to five, persisted whole to data/saves/groups.json
-// (TSPS_GROUPS_FILE), with activity and group chat-channels
+// (OSRS_GROUPS_FILE), with activity and group chat-channels
 // as FriendsList system channels.
 
 const (
@@ -50,7 +50,7 @@ var (
 )
 
 // resetGroupStoreForTest clears the in-memory store so a
-// test can point TSPS_GROUPS_FILE at a temp file.
+// test can point OSRS_GROUPS_FILE at a temp file.
 func resetGroupStoreForTest() {
 	shared.mu.Lock()
 	defer shared.mu.Unlock()
@@ -70,7 +70,7 @@ func groupSlot(profile string, account int64) string {
 }
 
 func groupsFile() string {
-	if file := os.Getenv("TSPS_GROUPS_FILE"); file != "" {
+	if file := os.Getenv("OSRS_GROUPS_FILE"); file != "" {
 		return file
 	}
 	return filepath.Join("data", "saves", "groups.json")

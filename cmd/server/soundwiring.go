@@ -1,6 +1,6 @@
 package main
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // Sound wiring (phase 21): the cmd/server adapter for the
 // sound/projectile broadcast seam (internal/game sounds.go /

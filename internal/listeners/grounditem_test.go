@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // Phase 52 ground-item and prayer-widget tests: the pickup

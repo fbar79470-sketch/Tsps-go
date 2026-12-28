@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/config"
+	"osrs-go-server/internal/config"
 )
 
 func loadSpawns(t *testing.T, files map[string]string, opts LoadOptions) *Store {

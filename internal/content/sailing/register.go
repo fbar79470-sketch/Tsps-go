@@ -1,6 +1,6 @@
 package sailing
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // RegisterContent registers the boat types and docks with
 // the sailing engine and installs the built spec resolver

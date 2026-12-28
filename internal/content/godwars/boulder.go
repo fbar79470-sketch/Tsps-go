@@ -5,8 +5,8 @@ package godwars
 // 60 Strength. The cavern side pays 5.5 Strength XP.
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 const (

@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/persist"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/persist"
+	"osrs-go-server/internal/protocol"
 )
 
 // This file ports sendPlayerBootstrap (NetworkBuilder.ts:1703-1732) and

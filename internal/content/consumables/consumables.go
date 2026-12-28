@@ -63,10 +63,10 @@ import (
 	"strings"
 	"time"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/dragonfire"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/dragonfire"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // spamChatType is ChatType.SPAM (105): the filterable

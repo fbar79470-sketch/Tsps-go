@@ -5,8 +5,8 @@
 package sailing
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // attachPortMaster wires the port masters

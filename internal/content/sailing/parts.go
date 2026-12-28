@@ -4,8 +4,8 @@ import (
 	"regexp"
 	"strings"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
 )
 
 // Boat parts: a boat's core parts (hull, keel, sails, helm),

@@ -3,7 +3,7 @@
 // shape of the prayer events precedent).
 package ectofuntus
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // WorshippedEventName is the "ectofuntus:worshipped"
 // custom event (Worship.Ectofuntus.js worship: { player,

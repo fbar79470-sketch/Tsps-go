@@ -1,6 +1,6 @@
 package plugins
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // Sailing hub surface: the world-entity interaction family and
 // the typed Core members for boats (PluginTypes.ts:1066,

@@ -2,9 +2,9 @@
 
 package main
 
-// Builder mode: download the latest tsps-go source snapshot from
+// Builder mode: download the latest osrs-go-server source snapshot from
 // GitHub, build the server with the Go toolchain packed into the
-// builder image (/usr/local/go), sync its definitions into /tsps,
+// builder image (/usr/local/go), sync its definitions into /osrs,
 // and run the freshly built binary. Any failure falls back to the
 // prebuilt /bin/server baked into the image, so a builder image
 // with no network still boots a working (older) server.

@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // ImplingTracker.Hunter.js + Overworld.Hunter.js + LuckyLoot.Hunter.js

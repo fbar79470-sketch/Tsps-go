@@ -8,9 +8,9 @@ import (
 
 	randv2 "math/rand/v2"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 // Mahogany Homes is the Go port of the upstream unit

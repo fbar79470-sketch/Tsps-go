@@ -9,9 +9,9 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/content/lunar"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/lunar"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Services is the Go port of Services.Farming.js (792 lines):

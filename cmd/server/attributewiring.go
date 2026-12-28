@@ -3,7 +3,7 @@ package main
 import (
 	"log"
 
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/persist"
 )
 
 // registerEngineAttributeKeys declares the persistent attributes the

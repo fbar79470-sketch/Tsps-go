@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/persist"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Login response codes, sent literally by the live login path

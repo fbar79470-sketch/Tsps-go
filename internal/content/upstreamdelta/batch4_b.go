@@ -137,14 +137,14 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/content/interfaces"
-	"tsps-go/internal/content/ladders"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/content/interfaces"
+	"osrs-go-server/internal/content/ladders"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
+	"osrs-go-server/internal/session"
 )
 
 // Transcribed ids (upstream identifier classes and

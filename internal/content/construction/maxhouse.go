@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // ::maxhouse / ::restorehouse: the Go port of

@@ -3,7 +3,7 @@ package farming
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // TestHerbiboarAccessors covers the two exported wrappers the

@@ -9,7 +9,7 @@ package crafting
 import (
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // statement shows a one-line message box (StatementDialogue,

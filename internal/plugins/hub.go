@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"log"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // HubOptions configures a Hub. All fields are read at NewHub time;

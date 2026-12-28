@@ -1,8 +1,8 @@
 package main
 
 import (
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
 )
 
 // cacheRegionSources adapts the cache facades to the collision

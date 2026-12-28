@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/plugins"
 )
 
 // WorldAdmin is the Go port of the WorldAdmin plugin

@@ -3,9 +3,9 @@ package main
 import (
 	"log"
 
-	"tsps-go/internal/content/interfaces"
-	"tsps-go/internal/game"
-	"tsps-go/internal/socialbus"
+	"osrs-go-server/internal/content/interfaces"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/socialbus"
 )
 
 // Phase 180 cross-world social wiring: when this world shares

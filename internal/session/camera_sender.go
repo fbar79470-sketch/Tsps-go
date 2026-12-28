@@ -1,6 +1,6 @@
 package session
 
-import "tsps-go/internal/protocol"
+import "osrs-go-server/internal/protocol"
 
 // Camera senders: the session side of PacketSender's camera
 // sends (PacketSender.ts:1111-1214), porting

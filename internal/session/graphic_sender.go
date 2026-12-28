@@ -1,8 +1,8 @@
 package session
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // Graphic senders: the session side of PacketSender's

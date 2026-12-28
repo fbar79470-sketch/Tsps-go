@@ -1,8 +1,8 @@
 package main
 
 import (
-	"tsps-go/internal/content/magearena"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/magearena"
+	"osrs-go-server/internal/game"
 )
 
 // installMageArenaWiring installs the Mage Arena collision

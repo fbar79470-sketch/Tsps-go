@@ -3,7 +3,7 @@ package agility
 import (
 	"fmt"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // shortcutscripts.go — the region script functions, ported from

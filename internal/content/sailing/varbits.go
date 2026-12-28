@@ -1,7 +1,7 @@
 package sailing
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Boat varbits: the varbits that describe each of a

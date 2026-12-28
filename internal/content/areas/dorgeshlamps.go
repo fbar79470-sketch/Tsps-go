@@ -3,8 +3,8 @@ package areas
 import (
 	"fmt"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // DorgeshKaanLamps (206 + data 66): ten broken lamps per

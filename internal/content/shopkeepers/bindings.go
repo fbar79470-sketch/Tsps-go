@@ -1,7 +1,7 @@
 package shopkeepers
 
 import (
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/plugins"
 )
 
 // TraderKey is one "npcId:slot" binding key

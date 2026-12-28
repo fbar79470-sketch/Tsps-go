@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Crystal pickaxe constants (CrystalPickaxe.Mining.js:7-10).

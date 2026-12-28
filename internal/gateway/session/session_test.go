@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // fakeConn is an in-memory net.Conn recording written bytes.

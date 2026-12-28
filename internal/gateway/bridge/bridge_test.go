@@ -12,7 +12,7 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // capture records what the fake Go server saw, for assertions after

@@ -8,7 +8,7 @@ package arceuus
 import (
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // ---- rune ids (ArceuusSpells.ts rune() literals; PHASE63_PLAN.md §1.1) ----

@@ -6,11 +6,11 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/content/fletching"
-	"tsps-go/internal/content/mining"
-	"tsps-go/internal/content/woodcutting"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/fletching"
+	"osrs-go-server/internal/content/mining"
+	"osrs-go-server/internal/content/woodcutting"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Runecrafting (Runecrafting.plugin.js, 1,165 lines): altars,

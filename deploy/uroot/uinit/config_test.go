@@ -16,9 +16,9 @@ func TestParseCmdlineDefaults(t *testing.T) {
 }
 
 func TestParseCmdlineOverrides(t *testing.T) {
-	cfg := parseCmdline("console=ttyS0 tsps.gateway=0 tsps.no_cache=1 " +
-		"tsps.public_host=192.168.1.10 tsps.persist=/dev/vdb tsps.bots=yes " +
-		"tsps.admin=off tsps.websocket_port=40000 tsps.gateway_port=bogus")
+	cfg := parseCmdline("console=ttyS0 osrs.gateway=0 osrs.no_cache=1 " +
+		"osrs.public_host=192.168.1.10 osrs.persist=/dev/vdb osrs.bots=yes " +
+		"osrs.admin=off osrs.websocket_port=40000 osrs.gateway_port=bogus")
 	if cfg.Gateway || !cfg.NoCache || cfg.PublicHost != "192.168.1.10" ||
 		cfg.Persist != "/dev/vdb" || !cfg.Bots || cfg.Admin {
 		t.Errorf("overrides = %+v", cfg)
@@ -32,7 +32,7 @@ func TestParseCmdlineOverrides(t *testing.T) {
 }
 
 func TestWebsocketPortWithoutGateway(t *testing.T) {
-	if got := parseCmdline("tsps.gateway=0").websocketPort(); got != 43594 {
+	if got := parseCmdline("osrs.gateway=0").websocketPort(); got != 43594 {
 		t.Errorf("websocketPort = %d, want 43594", got)
 	}
 }
@@ -53,7 +53,7 @@ func TestServerEnv(t *testing.T) {
 		}
 	}
 
-	env = parseCmdline("tsps.gateway=0 tsps.admin=0 tsps.bots=1").serverEnv("", "")
+	env = parseCmdline("osrs.gateway=0 osrs.admin=0 osrs.bots=1").serverEnv("", "")
 	for _, unwanted := range []string{"GATEWAY_PORT=43594", "DISABLE_PLAYER_BOTS=1"} {
 		if slices.Contains(env, unwanted) {
 			t.Errorf("env %v should not contain %q", env, unwanted)
@@ -65,35 +65,35 @@ func TestServerEnv(t *testing.T) {
 }
 
 func TestServerArgs(t *testing.T) {
-	if got := defaultConfig().serverArgs("/tsps"); !slices.Equal(got, []string{"--root", "/tsps"}) {
+	if got := defaultConfig().serverArgs("/osrs"); !slices.Equal(got, []string{"--root", "/osrs"}) {
 		t.Errorf("args = %v", got)
 	}
-	if got := parseCmdline("tsps.no_cache=1").serverArgs("/tsps"); !slices.Contains(got, "--no-cache") {
+	if got := parseCmdline("osrs.no_cache=1").serverArgs("/osrs"); !slices.Contains(got, "--no-cache") {
 		t.Errorf("args = %v, want --no-cache", got)
 	}
 }
 
 func TestParseCmdlineRemoteAndBuilder(t *testing.T) {
 	cfg := defaultConfig()
-	if !cfg.SSH || cfg.SSHPort != 22 || !cfg.TSNet || cfg.TSNetHostname != "tsps-go" {
+	if !cfg.SSH || cfg.SSHPort != 22 || !cfg.TSNet || cfg.TSNetHostname != "osrs-go-server" {
 		t.Errorf("remote defaults = %+v", cfg)
 	}
 	if cfg.buildEnabled("runner") || !cfg.buildEnabled("builder") {
 		t.Errorf("build default should follow image mode")
 	}
-	cfg = parseCmdline("tsps.ssh=0 tsps.ssh_port=2222 tsps.tsnet=0 " +
-		"tsps.tsnet_hostname=myworld tsps.build=1 tsps.branch=dev")
+	cfg = parseCmdline("osrs.ssh=0 osrs.ssh_port=2222 osrs.tsnet=0 " +
+		"osrs.tsnet_hostname=myworld osrs.build=1 osrs.branch=dev")
 	if cfg.SSH || cfg.SSHPort != 2222 || cfg.TSNet || cfg.TSNetHostname != "myworld" {
 		t.Errorf("remote overrides = %+v", cfg)
 	}
 	if !cfg.buildEnabled("runner") {
-		t.Errorf("tsps.build=1 should build even in runner image")
+		t.Errorf("osrs.build=1 should build even in runner image")
 	}
 	if got := cfg.sourceTarballURL(); got !=
-		"https://codeload.github.com/fbar79470-sketch/Tsps-go/tar.gz/refs/heads/dev" {
+		"https://codeload.github.com/fbar79470-sketch/osrs-go-server/tar.gz/refs/heads/dev" {
 		t.Errorf("sourceTarballURL = %q", got)
 	}
-	if parseCmdline("tsps.build=0").buildEnabled("builder") {
-		t.Errorf("tsps.build=0 should skip builder mode")
+	if parseCmdline("osrs.build=0").buildEnabled("builder") {
+		t.Errorf("osrs.build=0 should skip builder mode")
 	}
 }

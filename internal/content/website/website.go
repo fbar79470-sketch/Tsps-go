@@ -24,7 +24,7 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/persist"
 )
 
 // SkillNames are the 24 skill display names in save-array

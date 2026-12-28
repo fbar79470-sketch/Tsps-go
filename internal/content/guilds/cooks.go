@@ -3,8 +3,8 @@ package guilds
 import (
 	"regexp"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // CooksGuild (areas/CooksGuild.plugin.js): the Varrock guild

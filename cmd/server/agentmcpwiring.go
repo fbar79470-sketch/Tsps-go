@@ -9,11 +9,11 @@ import (
 	"os"
 	"path/filepath"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/agentmcp"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/agentmcp"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/session"
 )
 
 // installAgentMcpSeams is called from buildServer once the

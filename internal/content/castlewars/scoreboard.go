@@ -16,8 +16,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 func (s *state) registerScoreboard(api *plugins.Api) {

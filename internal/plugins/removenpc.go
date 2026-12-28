@@ -27,7 +27,7 @@
 package plugins
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 func (r *hookRegistry) setNpcRemover(fn func(npc *game.NPC) bool) {

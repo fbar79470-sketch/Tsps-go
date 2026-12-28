@@ -12,8 +12,8 @@ import (
 	"path/filepath"
 	"sort"
 
-	"tsps-go/internal/config"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/plugins"
 )
 
 // World config layers + plan + write: port of WorldConfigStore.ts

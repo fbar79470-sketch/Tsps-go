@@ -212,8 +212,8 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // NpcLookup resolves an NPC by world index: the Go form of

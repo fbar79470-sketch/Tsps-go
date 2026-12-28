@@ -3,9 +3,9 @@ package crafting
 import (
 	"testing"
 
-	"tsps-go/internal/content/fletching"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/fletching"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 func wheelEvent(p *game.Player) *plugins.ObjectInteractionEvent {

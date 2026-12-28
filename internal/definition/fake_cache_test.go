@@ -11,7 +11,7 @@ import (
 	"sort"
 	"testing"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // opStream builds one definition file's opcode stream.

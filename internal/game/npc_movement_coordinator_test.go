@@ -3,7 +3,7 @@ package game
 import (
 	"testing"
 
-	"tsps-go/internal/definition"
+	"osrs-go-server/internal/definition"
 )
 
 // fakeNPCDefinition is a hand-built NPCDefinition for driver

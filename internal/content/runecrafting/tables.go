@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
 )
 
 // Tables carries everything the Runecrafting port resolves from

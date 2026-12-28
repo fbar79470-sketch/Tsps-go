@@ -15,7 +15,7 @@ import (
 	"math"
 	"strconv"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // randomBetween draws uniformly in [min, max)

@@ -3,10 +3,10 @@ package firemaking
 import (
 	"fmt"
 
-	"tsps-go/internal/content/woodcutting"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/plugins/skillactions"
+	"osrs-go-server/internal/content/woodcutting"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/plugins/skillactions"
 )
 
 // Hook handlers (Logs.Firemaking.js:731-1058, 1174-1192).

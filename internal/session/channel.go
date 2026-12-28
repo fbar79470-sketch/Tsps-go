@@ -9,7 +9,7 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"tsps-go/internal/config"
+	"osrs-go-server/internal/config"
 )
 
 // Channel is the transport abstraction, porting BinaryChannel

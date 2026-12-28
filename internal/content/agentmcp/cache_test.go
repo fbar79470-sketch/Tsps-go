@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 func TestKindOf(t *testing.T) {

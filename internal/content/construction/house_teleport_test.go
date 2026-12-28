@@ -3,7 +3,7 @@ package construction
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Bug 10 regression (found live 2026-11-30): a nexus

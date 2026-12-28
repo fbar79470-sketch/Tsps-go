@@ -3,8 +3,8 @@ package quests
 import (
 	"math"
 
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
 )
 
 // Wanted!'s CommOrb scenes, transcribed from upstream

@@ -5,7 +5,7 @@
 package lunar
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // QuestStateRequest is the "quest:is-complete" query

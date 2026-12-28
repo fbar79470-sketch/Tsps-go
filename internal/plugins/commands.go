@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Command-hub glue: the hub's shared command registry, the

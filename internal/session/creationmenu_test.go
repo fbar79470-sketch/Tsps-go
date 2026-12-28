@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // wantWidgetRunScript builds the expected WIDGET_RUN_SCRIPT frame

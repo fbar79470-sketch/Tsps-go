@@ -34,7 +34,7 @@
 package listeners
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // switchItemSlot moves the item at fromSlot to toSlot on the

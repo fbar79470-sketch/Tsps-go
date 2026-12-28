@@ -4,8 +4,8 @@ import (
 	"math/rand"
 	"time"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Agility is the Go port of the upstream Agility entry plugin

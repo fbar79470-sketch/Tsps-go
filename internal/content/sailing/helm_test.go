@@ -4,9 +4,9 @@ import (
 	"math"
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 func sailButtonEvent(p *game.Player, slot int) *plugins.InterfaceActionClickEvent {

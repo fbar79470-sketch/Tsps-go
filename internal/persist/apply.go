@@ -31,7 +31,7 @@ import (
 // (escrow.go); the snapshot builder calls it, since this package
 // cannot see the live player.
 //
-// This package imports no other tsps-go package; that layering is
+// This package imports no other osrs-go-server package; that layering is
 // deliberate (see doc.go) and is preserved here.
 
 // OwnedState is the live-player-owned subset of a save: the fields the

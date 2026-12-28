@@ -39,7 +39,7 @@
 package plugins
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // RunEnergyModifierRegistry is the narrow modifier-registry

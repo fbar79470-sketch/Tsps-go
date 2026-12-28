@@ -71,7 +71,7 @@ package plugins
 import (
 	"log"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // AreaRegistry is the narrow area-registry surface Api.RegisterArea pushes

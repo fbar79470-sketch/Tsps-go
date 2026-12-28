@@ -3,7 +3,7 @@ package session
 import (
 	"encoding/binary"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // Down translator for TSPS trading, transcribed from the Kotlin

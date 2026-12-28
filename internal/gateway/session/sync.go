@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"fmt"
 
-	"tsps-go/internal/gateway/bridge"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/gateway/bridge"
+	"osrs-go-server/internal/protocol"
 )
 
 // Self-only PLAYER_INFO and map-rebuild encoders (Phase 156 G3 slice B):

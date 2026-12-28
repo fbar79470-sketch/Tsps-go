@@ -3,7 +3,7 @@ package consumables
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Phase 150 food fixes: spam eat lines (game for marked

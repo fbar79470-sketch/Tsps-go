@@ -1,6 +1,6 @@
 package session
 
-import "tsps-go/internal/protocol"
+import "osrs-go-server/internal/protocol"
 
 // SendSkillDelta sends one skill's delta to the client: the session
 // side of SkillManager.updateSkill (SkillManager.ts:284-294), which

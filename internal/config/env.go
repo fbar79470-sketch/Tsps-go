@@ -39,7 +39,7 @@ type Env struct {
 	// absolute path (SqlitePlayerPersistence.plugin.js).
 	PlayerSaveDatabasePath string
 
-	// AccountsFile is TSPS_ACCOUNTS_FILE, the accounts file override.
+	// AccountsFile is OSRS_ACCOUNTS_FILE, the accounts file override.
 	// Default <cwd>/data/saves/accounts.json. Unlike the save paths,
 	// a set value is used verbatim (Accounts.file, game/entity/impl/
 	// player/Accounts.ts).
@@ -165,7 +165,7 @@ func resolvedPath(name, def string) string {
 }
 
 func accountsFile(cwd string) string {
-	if value := os.Getenv("TSPS_ACCOUNTS_FILE"); value != "" {
+	if value := os.Getenv("OSRS_ACCOUNTS_FILE"); value != "" {
 		return value
 	}
 	return filepath.Join(cwd, "data", "saves", "accounts.json")

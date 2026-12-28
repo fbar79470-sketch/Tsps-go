@@ -23,8 +23,8 @@ import (
 	"math"
 	"strings"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
 )
 
 // AxeSpeedByTier is the per-tier chop speed (Woodcutting.plugin.js:182).

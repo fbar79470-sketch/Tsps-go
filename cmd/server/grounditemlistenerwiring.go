@@ -1,8 +1,8 @@
 package main
 
 import (
-	"tsps-go/internal/listeners"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/listeners"
+	"osrs-go-server/internal/plugins"
 )
 
 // Ground-item-listener wiring: the cmd/server adapter between

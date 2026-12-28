@@ -3,7 +3,7 @@ package npcdrops
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 func TestWealthCoinCollectAndRDTPool(t *testing.T) {

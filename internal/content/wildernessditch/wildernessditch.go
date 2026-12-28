@@ -24,8 +24,8 @@
 package wildernessditch
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Jump constants (WildernessDitch.plugin.js:1-3): the wild_ditch_jump

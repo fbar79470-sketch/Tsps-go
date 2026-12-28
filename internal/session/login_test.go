@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/persist"
 )
 
 // memoryStore is a SaveStore fixture keyed by persist.StorageKey.

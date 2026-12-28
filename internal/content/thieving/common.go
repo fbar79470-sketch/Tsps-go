@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Shared constants (Pickpocket.Thieving.js:30-60).

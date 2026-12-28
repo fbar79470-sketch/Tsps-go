@@ -1,9 +1,9 @@
 package main
 
 import (
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/ladders"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/ladders"
+	"osrs-go-server/internal/game"
 )
 
 // installLaddersMechanism builds the climb mechanism from the loaded

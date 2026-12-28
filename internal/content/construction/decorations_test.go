@@ -1,8 +1,8 @@
 package construction
 
 import (
+	"osrs-go-server/internal/plugins"
 	"testing"
-	"tsps-go/internal/plugins"
 )
 
 // ---- decorations ----

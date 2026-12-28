@@ -3,7 +3,7 @@ package ladders
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // fakeDefinition is a plugins.ObjectDefinition fake carrying a name.

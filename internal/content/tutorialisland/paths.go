@@ -1,9 +1,9 @@
 package tutorialisland
 
 import (
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Paths unit: doors/gates (each completes the step whose arrow

@@ -5,7 +5,7 @@ import (
 	"os"
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // shortcuts_test.go — the round-trip test for the transcribed

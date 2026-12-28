@@ -3,8 +3,8 @@ package hunter
 import (
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Ceto.Hunter.js — Ceto: pay (numulite), tunnel enter/pay,

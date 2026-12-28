@@ -28,8 +28,8 @@ package cerberus
 // count and runs the specials.
 
 import (
-	"tsps-go/internal/content/dragonfire"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/dragonfire"
+	"osrs-go-server/internal/game"
 )
 
 // special is the attack the count says is next.

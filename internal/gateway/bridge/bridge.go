@@ -13,7 +13,7 @@ import (
 
 	"github.com/gorilla/websocket"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // DefaultURL is where the Kotlin gateway dials TSPS

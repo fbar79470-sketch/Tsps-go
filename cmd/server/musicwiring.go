@@ -1,8 +1,8 @@
 package main
 
 import (
-	"tsps-go/internal/cache"
-	"tsps-go/internal/music"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/music"
 )
 
 // Music wiring: boot-time loading of the music-area data and the

@@ -21,7 +21,7 @@
 package fishing
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // karambwanReady reports whether the player can fish with a

@@ -105,11 +105,11 @@ package upstreamdelta
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/content/prayerunlocks"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/content/prayerunlocks"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // --- shared state (worker A batch 7; batch7a-prefixed) ---

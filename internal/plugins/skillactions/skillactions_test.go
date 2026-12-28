@@ -3,7 +3,7 @@ package skillactions
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // fakeSession is a minimal Session: the pause flag plus a marker

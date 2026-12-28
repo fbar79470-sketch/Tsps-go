@@ -90,7 +90,7 @@ package plugins
 import (
 	"math"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // PlayerLevelUpEvent is the payload of the onPlayerLevelUp hooks.

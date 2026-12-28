@@ -12,7 +12,7 @@
 // below are from that file at upstream HEAD bfd81e3.
 package npcdrops
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // Drop is one rolled drop: an item id, an amount and whether it drops
 // noted. Placement (ground items, note-id swap) is Worker C's job;

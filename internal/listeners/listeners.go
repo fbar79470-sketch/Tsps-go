@@ -3,8 +3,8 @@ package listeners
 import (
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // DropReason names why a decoded packet takes no game action. The

@@ -13,7 +13,7 @@
 // declaration order), as in internal/game.
 package skillactions
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // LevelUpPopupOpenedEventName is the custom event whose payload is
 // LevelUpPopupOpenedPayload: "level-up:popup-opened", emitted by the

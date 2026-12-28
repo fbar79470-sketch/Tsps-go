@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"tsps-go/internal/music"
+	"osrs-go-server/internal/music"
 )
 
 // The audio-settings tests drive the audioSettings seam type

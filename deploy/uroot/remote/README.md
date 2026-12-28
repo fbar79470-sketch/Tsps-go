@@ -1,16 +1,16 @@
-# tsps-remote
+# osrs-remote
 
-Remote-access sidecar for the tsps-go u-root initramfs image: an SSH
+Remote-access sidecar for the osrs-go-server u-root initramfs image: an SSH
 server on the LAN plus, when an auth key is provided, an embedded
 Tailscale node (tsnet, userspace WireGuard — no `/dev/net/tun` needed)
 exposing SSH and TCP proxies for the game/admin ports on the tailnet.
 
-It is its own Go module (`tsps-remote`) so the large `tailscale.com`
-dependency tree stays out of the main tsps-go module. Build it like
+It is its own Go module (`osrs-remote`) so the large `tailscale.com`
+dependency tree stays out of the main osrs-go-server module. Build it like
 the server:
 
 ```sh
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o tsps-remote .
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o osrs-remote .
 ```
 
 Note the pinned `tailscale.com v1.88.4`: newer releases require a
@@ -21,19 +21,19 @@ latest needs 1.27+). Bump it when the toolchain moves.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `TSPS_SSH_PORT` | `22` | LAN SSH listen port (`0.0.0.0`) |
-| `TSPS_SSH_PASSWORD` | — | Enables password auth |
-| `TSPS_AUTHORIZED_KEYS` | — | Path to an `authorized_keys` file; enables public-key auth |
-| `TSPS_HOST_KEY_FILE` | — | Host key path; generated (ed25519, mode 0600) and persisted on first use. Unset = ephemeral key, new fingerprint every boot |
-| `TSPS_SHELL` | autodetect | Shell override; default tries `/bbin/gosh`, `/bin/gosh`, `/bin/sh` |
-| `TSPS_TSNET_AUTHKEY` | — | Tailscale auth key; unset disables tsnet (LAN SSH only) |
-| `TSPS_TSNET_HOSTNAME` | `tsps-go` | Tailnet node name (MagicDNS) |
-| `TSPS_TSNET_DIR` | `/persist/tsnet` if `/persist` exists, else `/root/tsnet` | tsnet state dir (node identity; keep on the persist disk) |
-| `TSPS_TSNET_CONTROL_URL` | Tailscale | Coordination server URL (e.g. Headscale) |
-| `TSPS_PROXY_PORTS` | `43594,43596,49600` | Comma list of ports proxied from the tailnet to `127.0.0.1:<same port>`; `none` disables |
+| `OSRS_SSH_PORT` | `22` | LAN SSH listen port (`0.0.0.0`) |
+| `OSRS_SSH_PASSWORD` | — | Enables password auth |
+| `OSRS_AUTHORIZED_KEYS` | — | Path to an `authorized_keys` file; enables public-key auth |
+| `OSRS_HOST_KEY_FILE` | — | Host key path; generated (ed25519, mode 0600) and persisted on first use. Unset = ephemeral key, new fingerprint every boot |
+| `OSRS_SHELL` | autodetect | Shell override; default tries `/bbin/gosh`, `/bin/gosh`, `/bin/sh` |
+| `OSRS_TSNET_AUTHKEY` | — | Tailscale auth key; unset disables tsnet (LAN SSH only) |
+| `OSRS_TSNET_HOSTNAME` | `osrs-go-server` | Tailnet node name (MagicDNS) |
+| `OSRS_TSNET_DIR` | `/persist/tsnet` if `/persist` exists, else `/root/tsnet` | tsnet state dir (node identity; keep on the persist disk) |
+| `OSRS_TSNET_CONTROL_URL` | Tailscale | Coordination server URL (e.g. Headscale) |
+| `OSRS_PROXY_PORTS` | `43594,43596,49600` | Comma list of ports proxied from the tailnet to `127.0.0.1:<same port>`; `none` disables |
 
-At least one of `TSPS_SSH_PASSWORD` / a non-empty
-`TSPS_AUTHORIZED_KEYS` file is required — with neither, tsps-remote
+At least one of `OSRS_SSH_PASSWORD` / a non-empty
+`OSRS_AUTHORIZED_KEYS` file is required — with neither, osrs-remote
 logs an error and exits non-zero rather than running an open shell.
 
 Typical supervisor wiring: put `authorized_keys` and the host key on
@@ -57,7 +57,7 @@ every boot (use a reusable auth key in that case).
   loopback. Tailnet IPs and the MagicDNS name are logged when known.
   If tsnet fails to come up, the error is logged and LAN SSH keeps
   running.
-- All log lines are prefixed `[tsps-remote]`. The SSH password and
+- All log lines are prefixed `[osrs-remote]`. The SSH password and
   tsnet auth key are stripped from shell environments.
 - SIGINT/SIGTERM shut down cleanly.
 

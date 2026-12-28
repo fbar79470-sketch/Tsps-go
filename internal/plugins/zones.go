@@ -41,7 +41,7 @@ package plugins
 import (
 	"log"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Zone mirrors PluginZone (PluginTypes.ts:284-291): a rectangular player

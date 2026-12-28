@@ -1,4 +1,4 @@
-# tsps-go
+# osrs-go-server
 
 A server-only Go port of [TSPS](https://github.com/RSPSApp/tsps) — the
 TypeScript Old School RuneScape private server (cache target

@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/persist"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/persist"
+	"osrs-go-server/internal/session"
 )
 
 // Fight-type entry-load / snapshot tests (phase 30, item 9):

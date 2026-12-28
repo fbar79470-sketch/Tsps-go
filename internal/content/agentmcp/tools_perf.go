@@ -10,8 +10,8 @@ import (
 	"math"
 	"time"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // perfMs rounds to 3 decimals (Perf.AgentMcp.js ms()).

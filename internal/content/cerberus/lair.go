@@ -14,8 +14,8 @@ package cerberus
 import (
 	"fmt"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // arena is one arena (Lair.Arena) with its Area.

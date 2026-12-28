@@ -1,7 +1,7 @@
 package interfaces
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // ValueWarning.js: what an item is worth, the "Set value

@@ -3,9 +3,9 @@ package session
 import (
 	"fmt"
 
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // Interface sender methods: the PacketSender interface-state

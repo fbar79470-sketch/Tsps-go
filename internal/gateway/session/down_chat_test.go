@@ -3,7 +3,7 @@ package session
 import (
 	"testing"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // chatPayload builds a CHAT_MESSAGE payload; index -1 writes the

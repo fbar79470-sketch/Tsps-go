@@ -28,7 +28,7 @@
 // leavers deposit-only, and a group with stored items
 // unable to end ("grouping:can-end"). The store is
 // data/saves/group-storage.json
-// (TSPS_GROUP_STORAGE_FILE overrides it), written whole
+// (OSRS_GROUP_STORAGE_FILE overrides it), written whole
 // atomically at each Save, in upstream's record shape;
 // an ended group with items keeps its record, marked
 // ended. Content hooks answered/emitted, as upstream:
@@ -149,11 +149,11 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
+	"osrs-go-server/internal/session"
 )
 
 // --- shared state (worker B batch 8; batch8b-prefixed) ---
@@ -620,7 +620,7 @@ func (g *batch8bGroup) allLeaving() bool {
 // --- Store -----------------------------------------------------------
 //
 // Every group's storage, written whole to
-// data/saves/group-storage.json (TSPS_GROUP_STORAGE_FILE
+// data/saves/group-storage.json (OSRS_GROUP_STORAGE_FILE
 // overrides it) at each save, atomically through a
 // temporary file, in upstream's record shape. Nothing is
 // thrown away: an ended group with items keeps its
@@ -630,7 +630,7 @@ func (s *batch8bState) batch8bFile() string {
 	if s.fileFn != nil {
 		return s.fileFn()
 	}
-	if file := os.Getenv("TSPS_GROUP_STORAGE_FILE"); file != "" {
+	if file := os.Getenv("OSRS_GROUP_STORAGE_FILE"); file != "" {
 		return file
 	}
 	return filepath.Join("data", "saves", "group-storage.json")

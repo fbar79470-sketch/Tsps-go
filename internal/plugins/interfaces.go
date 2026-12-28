@@ -1,7 +1,7 @@
 package plugins
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Interface-action click hooks: onInterfaceActionClick,

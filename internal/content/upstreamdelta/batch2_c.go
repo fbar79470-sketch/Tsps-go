@@ -67,9 +67,9 @@ import (
 	"math/rand/v2"
 	"reflect"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // --- shared state (batch2c-prefixed to avoid collisions) ---

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // ReportAbuse (ReportAbuse.plugin.js).
@@ -146,7 +146,7 @@ var ReportAbusePlugin = plugins.Plugin{
 				"ruleId": packet.RuleID, "rule": rule,
 				"mute": packet.Mute && shared.hasStaffRights(p),
 			}
-			file := os.Getenv("TSPS_ABUSE_REPORTS_FILE")
+			file := os.Getenv("OSRS_ABUSE_REPORTS_FILE")
 			if file == "" {
 				file = "./data/saves/abuse-reports.jsonl"
 			}

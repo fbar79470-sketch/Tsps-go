@@ -125,7 +125,7 @@
 //     asker: all answered/emitted here as upstream,
 //     inert until their content lands.
 //   - The store file is data/saves/group-ironman.json
-//     (TSPS_GROUP_IRONMAN_FILE overrides), written
+//     (OSRS_GROUP_IRONMAN_FILE overrides), written
 //     whole at every change as upstream; a corrupt
 //     file is never clobbered (the Go Grouping
 //     precedent) where upstream throws.
@@ -144,10 +144,10 @@ import (
 	"strings"
 	"time"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 // --- shared state (worker A batch 8; batch8a-prefixed) ---
@@ -941,7 +941,7 @@ func (s *batch8aState) batch8aStoreFile() string {
 	if s.storePath != "" {
 		return s.storePath
 	}
-	if file := os.Getenv("TSPS_GROUP_IRONMAN_FILE"); file != "" {
+	if file := os.Getenv("OSRS_GROUP_IRONMAN_FILE"); file != "" {
 		return file
 	}
 	return filepath.Join("data", "saves", "group-ironman.json")

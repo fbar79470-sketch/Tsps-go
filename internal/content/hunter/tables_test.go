@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // Tables tests: the transcribed tables round-tripped against

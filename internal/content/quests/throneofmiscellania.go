@@ -5,12 +5,12 @@ import (
 	"regexp"
 	"strings"
 
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/content/fishing"
-	"tsps-go/internal/content/mining"
-	"tsps-go/internal/content/woodcutting"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/content/fishing"
+	"osrs-go-server/internal/content/mining"
+	"osrs-go-server/internal/content/woodcutting"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Throne of Miscellania (members), ported from

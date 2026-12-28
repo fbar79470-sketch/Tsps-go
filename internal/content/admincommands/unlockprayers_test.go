@@ -8,9 +8,9 @@ import (
 	"log"
 	"testing"
 
-	"tsps-go/internal/content/prayerunlocks"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/prayerunlocks"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 func ownerRights(p *game.Player) int { return game.RightsOwner }

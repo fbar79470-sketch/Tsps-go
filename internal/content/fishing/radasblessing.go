@@ -20,7 +20,7 @@ package fishing
 import (
 	"math/rand/v2"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // RadaBlessingExtraFishMessage is the extra-fish line

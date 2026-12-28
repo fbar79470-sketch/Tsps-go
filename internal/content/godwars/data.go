@@ -5,7 +5,7 @@ package godwars
 // into Go tables: tiles, ids, varbits and the protection item
 // name lists. The JSON file itself is not imported.
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // box is an inclusive tile box; z -1 means any plane.
 type box struct{ minX, maxX, minY, maxY, z int }

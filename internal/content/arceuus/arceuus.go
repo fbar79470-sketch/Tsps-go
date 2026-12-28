@@ -68,8 +68,8 @@ import (
 	"math/rand/v2"
 	"sync/atomic"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // ---- attribute keys (ArceuusSpells.ts:161-169, SELF_SPELLS) ----

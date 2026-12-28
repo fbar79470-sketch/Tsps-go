@@ -4,10 +4,10 @@ import (
 	"testing"
 	"time"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/listeners"
-	"tsps-go/internal/protocol"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/listeners"
+	"osrs-go-server/internal/protocol"
+	"osrs-go-server/internal/session"
 )
 
 func sentHasOpcode(t *testing.T, ch *recordingChannel, opcode byte) bool {

@@ -1,7 +1,7 @@
 package quests
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Phase 83 batch 1 shared helpers (Priest in Peril,

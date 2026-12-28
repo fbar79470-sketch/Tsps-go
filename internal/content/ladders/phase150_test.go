@@ -3,8 +3,8 @@ package ladders
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Staircases are walked (no climb animation); ladders keep

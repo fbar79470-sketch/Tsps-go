@@ -1,8 +1,8 @@
 package main
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/session"
 )
 
 // This file installs the phase 9 live skills/appearance wiring for an

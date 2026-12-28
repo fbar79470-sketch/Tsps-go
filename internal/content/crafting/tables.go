@@ -41,7 +41,7 @@ import (
 	"os"
 	"strings"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // DefaultPath is the repo-relative path of the imported crafting

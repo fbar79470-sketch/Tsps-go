@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Falador task wiring (FaladorDiary.AchievementDiaries.js +

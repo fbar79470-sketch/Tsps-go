@@ -9,7 +9,7 @@
 // size) for every enum entry. See the prot package documentation for the
 // source layout, counts, and known anomalies.
 //
-// Usage (from the tsps-go repo root):
+// Usage (from the osrs-go-server repo root):
 //
 //	go run ./cmd/gateway-prot-extract
 //

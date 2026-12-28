@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"sync"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Colour rows + picker (Settings.plugin.js:187-232, 830-860).

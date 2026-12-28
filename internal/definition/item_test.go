@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // itemCacheSpec builds a fake cache with a small item set for the

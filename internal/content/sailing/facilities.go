@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Boat facilities: a boat's facility hotspots and what is

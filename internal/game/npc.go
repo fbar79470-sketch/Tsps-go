@@ -3,7 +3,7 @@ package game
 import (
 	"math"
 
-	"tsps-go/internal/definition"
+	"osrs-go-server/internal/definition"
 )
 
 // NPC is the core of game/entity/impl/npc/NPC.ts (1,146 lines in TS;

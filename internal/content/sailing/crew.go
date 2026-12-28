@@ -15,8 +15,8 @@ package sailing
 import (
 	"sort"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // crewAttribute is Common.Crew.js:8's CREW_ATTRIBUTE.

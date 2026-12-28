@@ -14,9 +14,9 @@ import (
 	"fmt"
 	"strings"
 
-	"tsps-go/internal/content/farming"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/farming"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 const (

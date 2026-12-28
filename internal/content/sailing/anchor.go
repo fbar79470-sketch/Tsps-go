@@ -6,8 +6,8 @@ package sailing
 // anchor stays down with the boat.
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // anchorKind is one anchor's raised and lowered locs and

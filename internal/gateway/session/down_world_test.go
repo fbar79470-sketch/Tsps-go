@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"tsps-go/internal/gateway/prot"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/gateway/prot"
+	"osrs-go-server/internal/protocol"
 )
 
 // TSPS payload builder for the world tests, mirroring the Kotlin

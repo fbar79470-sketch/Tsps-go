@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/content/slayer"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/slayer"
+	"osrs-go-server/internal/plugins"
 )
 
 // Description-derived fight rules: DerivedRules.

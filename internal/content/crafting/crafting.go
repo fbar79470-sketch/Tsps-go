@@ -33,7 +33,7 @@
 package crafting
 
 import (
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/plugins"
 )
 
 // crafting is the plugin's per-registration state; see

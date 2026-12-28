@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // TSPS trade payload builders, mirroring encodeTradeOpen/Party.

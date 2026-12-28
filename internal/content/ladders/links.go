@@ -3,7 +3,7 @@ package ladders
 import (
 	"fmt"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // The declared climb-link pairs, TRANSCRIBED into a Go table

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"sync"
 
-	"tsps-go/internal/definition"
+	"osrs-go-server/internal/definition"
 )
 
 // Transcript playback: the NpcDialogues playback engine

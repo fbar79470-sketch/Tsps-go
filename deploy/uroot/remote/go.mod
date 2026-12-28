@@ -1,4 +1,4 @@
-module tsps-remote
+module osrs-remote
 
 go 1.25.1
 

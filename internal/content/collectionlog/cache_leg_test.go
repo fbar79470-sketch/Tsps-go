@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // TestCacheLeg reads the real rev-242 cache (CLOG_CACHE_DIR):

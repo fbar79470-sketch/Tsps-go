@@ -7,9 +7,9 @@ package main
 // loadout), the world player list, and the bot logout path.
 
 import (
-	"tsps-go/internal/content/pestcontrol"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/pestcontrol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 func installPestControlWiring(hub *plugins.Hub, world *game.World, itemDefs game.ItemDefinitionSource) {

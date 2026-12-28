@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // testPlayer builds a bare player for event payloads. Location is

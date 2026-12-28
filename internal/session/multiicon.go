@@ -1,6 +1,6 @@
 package session
 
-import "tsps-go/internal/protocol"
+import "osrs-go-server/internal/protocol"
 
 // SendMultiIcon queues the multi-combat icon packet: the
 // session side of game.MultiIconSender.SendMultiIcon,

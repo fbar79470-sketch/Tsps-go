@@ -3,9 +3,9 @@ package quests
 import (
 	"testing"
 
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 func wfObject(p *game.Player, id int, loc game.Location) *plugins.ObjectInteractionEvent {

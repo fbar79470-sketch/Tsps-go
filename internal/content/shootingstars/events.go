@@ -13,7 +13,7 @@
 package shootingstars
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // CurrentRequest is the "shooting-stars:current" payload

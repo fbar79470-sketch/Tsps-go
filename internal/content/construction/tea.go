@@ -3,8 +3,8 @@ package construction
 import (
 	"sync"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Slice C1 — Tea.Construction.js (161 lines): tea in the

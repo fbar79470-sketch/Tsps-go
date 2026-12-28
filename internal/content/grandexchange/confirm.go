@@ -9,8 +9,8 @@ package grandexchange
 import (
 	"fmt"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // All Settings 297/298: set to 1, the price warning is off

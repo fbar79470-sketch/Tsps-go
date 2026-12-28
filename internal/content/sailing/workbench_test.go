@@ -3,7 +3,7 @@ package sailing
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // menuSession wraps fakeSession with creation-menu capture.

@@ -8,7 +8,7 @@ import (
 	"os"
 	"testing"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // ---- load-proven tables (real rev-242 cache) ----

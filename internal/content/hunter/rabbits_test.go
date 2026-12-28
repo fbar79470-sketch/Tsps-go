@@ -3,8 +3,8 @@ package hunter
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Rabbits tests: flushing a hole (gated on the ferret),

@@ -10,7 +10,7 @@
 package plugins
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // ActiveRegionsEvent is the payload of the

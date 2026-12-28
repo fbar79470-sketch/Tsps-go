@@ -4,11 +4,11 @@ import (
 	"regexp"
 	"strings"
 
-	"tsps-go/internal/content/mining"
-	"tsps-go/internal/content/npcdrops"
-	"tsps-go/internal/content/smithing"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/mining"
+	"osrs-go-server/internal/content/npcdrops"
+	"osrs-go-server/internal/content/smithing"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Between a Rock... (members), ported from

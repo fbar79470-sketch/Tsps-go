@@ -15,8 +15,8 @@
 package listeners
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // ExamineSource supplies the definition text the examine answers

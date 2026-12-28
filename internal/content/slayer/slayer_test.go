@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/session"
 )
 
 // ---- fake session (the prayer/fletching precedent) ----

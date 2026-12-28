@@ -25,7 +25,7 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/persist"
 )
 
 // Document names the service stores. Anything else is refused, so

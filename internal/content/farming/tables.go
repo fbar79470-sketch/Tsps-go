@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
 )
 
 // Farming is the Go port of the upstream Farming entry plugin

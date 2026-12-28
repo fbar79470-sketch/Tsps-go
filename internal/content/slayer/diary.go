@@ -34,7 +34,7 @@ package slayer
 // until diaries exist (see gap 37).
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 const (

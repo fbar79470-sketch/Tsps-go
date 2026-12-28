@@ -5,10 +5,10 @@ package main
 // world NPC/player lists.
 
 import (
-	"tsps-go/internal/content/godwars"
-	"tsps-go/internal/content/upstreamdelta"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/godwars"
+	"osrs-go-server/internal/content/upstreamdelta"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
 )
 
 func installGodWarsWiring(world *game.World, store *definition.Store) {

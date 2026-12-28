@@ -33,7 +33,7 @@ func findShell(override string) (string, error) {
 		if isExecutable(override) {
 			return override, nil
 		}
-		return "", fmt.Errorf("TSPS_SHELL %q is not executable", override)
+		return "", fmt.Errorf("OSRS_SHELL %q is not executable", override)
 	}
 	for _, path := range shellCandidates {
 		if isExecutable(path) {
@@ -97,7 +97,7 @@ func loadAuthorizedKeys(path string) map[string]bool {
 // key on every boot.
 func loadOrCreateHostKey(path string) (ssh.Signer, error) {
 	if path == "" {
-		log.Printf("warning: TSPS_HOST_KEY_FILE unset; using an ephemeral host key (clients will see a new key every boot)")
+		log.Printf("warning: OSRS_HOST_KEY_FILE unset; using an ephemeral host key (clients will see a new key every boot)")
 		signer, _, err := generateHostKey()
 		return signer, err
 	}
@@ -166,10 +166,10 @@ type sshServer struct {
 // tailnet must never be reachable by accident.
 func newSSHServer(cfg config, authorizedKeys map[string]bool, hostKey ssh.Signer, shell string) (*sshServer, error) {
 	if cfg.password == "" && len(authorizedKeys) == 0 {
-		return nil, errors.New("no SSH authentication configured: set TSPS_SSH_PASSWORD and/or TSPS_AUTHORIZED_KEYS (refusing to run an open SSH server)")
+		return nil, errors.New("no SSH authentication configured: set OSRS_SSH_PASSWORD and/or OSRS_AUTHORIZED_KEYS (refusing to run an open SSH server)")
 	}
 	serverCfg := &ssh.ServerConfig{
-		ServerVersion: "SSH-2.0-tsps-remote",
+		ServerVersion: "SSH-2.0-osrs-remote",
 		MaxAuthTries:  10,
 		AuthLogCallback: func(conn ssh.ConnMetadata, method string, err error) {
 			if method == "none" && err != nil {
@@ -591,7 +591,7 @@ func (sess *session) runPTY(cmd *exec.Cmd, ptyReq *ptyRequest) error {
 	}
 	ptmx, err := pty.StartWithSize(cmd, size)
 	if err != nil {
-		fmt.Fprintf(sess.ch.Stderr(), "tsps-remote: start shell: %v\r\n", err)
+		fmt.Fprintf(sess.ch.Stderr(), "osrs-remote: start shell: %v\r\n", err)
 		return err
 	}
 	sess.mu.Lock()
@@ -615,7 +615,7 @@ func (sess *session) runPipes(cmd *exec.Cmd) error {
 	cmd.Stderr = sess.ch.Stderr()
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	if err := cmd.Start(); err != nil {
-		fmt.Fprintf(sess.ch.Stderr(), "tsps-remote: start shell: %v\n", err)
+		fmt.Fprintf(sess.ch.Stderr(), "osrs-remote: start shell: %v\n", err)
 		return err
 	}
 	return cmd.Wait()
@@ -651,8 +651,8 @@ func sessionEnv(term, user string) []string {
 		}
 	}
 	// Do not leak our own secrets into shells.
-	delete(env, "TSPS_SSH_PASSWORD")
-	delete(env, "TSPS_TSNET_AUTHKEY")
+	delete(env, "OSRS_SSH_PASSWORD")
+	delete(env, "OSRS_TSNET_AUTHKEY")
 	if env["PATH"] == "" {
 		env["PATH"] = "/bbin:/bin:/usr/bin:/sbin:/usr/sbin"
 	} else if !strings.Contains(env["PATH"], "/bbin") {

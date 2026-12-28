@@ -24,7 +24,7 @@ import (
 	"regexp"
 	"strings"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // Constants (agility-dispenser.json scalar fields).

@@ -3,7 +3,7 @@ package session
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // The session package must not import game in non-test code (game must

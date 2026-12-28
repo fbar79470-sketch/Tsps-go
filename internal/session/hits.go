@@ -1,6 +1,6 @@
 package session
 
-import "tsps-go/internal/protocol"
+import "osrs-go-server/internal/protocol"
 
 // Hitsplat snapshots: the mapping from landed combat hits to the
 // sync views (PlayerSession.ts createActorUpdates / hitView /

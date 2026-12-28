@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/content/fishing"
-	"tsps-go/internal/content/npcdrops"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/fishing"
+	"osrs-go-server/internal/content/npcdrops"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Salvaging (Salvaging.Sailing.js): a boat's salvaging hook

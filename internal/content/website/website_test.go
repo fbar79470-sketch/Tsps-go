@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/persist"
 )
 
 func testSave(t *testing.T, name, password string, attackXP int) *persist.PlayerSave {

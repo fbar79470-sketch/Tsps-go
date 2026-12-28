@@ -3,7 +3,7 @@ package slayer
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Phase 150 upstream triage: elite CA superior chance, diary

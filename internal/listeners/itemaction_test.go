@@ -3,7 +3,7 @@ package listeners
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Item-action listener tests: the emit sites in itemaction.go

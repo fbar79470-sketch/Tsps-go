@@ -3,7 +3,7 @@ package listeners
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Drop-policy listener tests (phase 78, seam S3): the

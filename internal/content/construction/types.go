@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Construction types: the runtime shapes slices B/C/D build on

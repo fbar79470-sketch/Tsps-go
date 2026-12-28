@@ -4,8 +4,8 @@ import (
 	"encoding/binary"
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // combatStyleSession is a game.SessionPort + game.CombatStyleSender

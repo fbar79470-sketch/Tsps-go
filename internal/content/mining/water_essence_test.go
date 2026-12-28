@@ -3,7 +3,7 @@ package mining
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // ---- calcified water ----

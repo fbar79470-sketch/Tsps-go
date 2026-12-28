@@ -13,8 +13,8 @@ import (
 	"strings"
 	"sync"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
 )
 
 // zeroVarReader answers every var as 0, for resolving a

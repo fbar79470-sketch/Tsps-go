@@ -12,7 +12,7 @@ package runecrafting
 import (
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // raimentPieces is PIECES (Raiments.Runecrafting.js:29-34):

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 func hasLine(lines []string, want string) bool {

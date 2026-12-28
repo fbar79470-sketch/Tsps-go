@@ -4,8 +4,8 @@ import (
 	"errors"
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/persist"
 )
 
 // Api is one plugin's registration surface: the plugin name, the hub, and

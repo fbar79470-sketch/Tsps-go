@@ -1,8 +1,8 @@
 package dwarfcannon
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Setting a cannon up, as captured (Setup.DwarfCannon.js):

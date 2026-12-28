@@ -3,8 +3,8 @@ package main
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/ectofuntus"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/ectofuntus"
 )
 
 // installEctofuntusTables resolves the Ectofuntus content

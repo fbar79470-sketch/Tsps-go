@@ -3,7 +3,7 @@ package fishing
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Karambwan tests: ready / load / useBait, in exact TS

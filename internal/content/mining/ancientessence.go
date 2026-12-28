@@ -5,8 +5,8 @@
 package mining
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Ancient essence constants (AncientEssence.Mining.js:13-25).

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/definition"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/definition"
 )
 
 const seedCachePath = "/home/hatch/smoke27/seed-root/caches/osrs-242_2026-11-03"

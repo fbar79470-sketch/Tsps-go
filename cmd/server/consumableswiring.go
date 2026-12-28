@@ -3,12 +3,12 @@ package main
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/cerberus"
-	"tsps-go/internal/content/consumables"
-	"tsps-go/internal/content/dragons"
-	"tsps-go/internal/content/kingblackdragon"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/cerberus"
+	"osrs-go-server/internal/content/consumables"
+	"osrs-go-server/internal/content/dragons"
+	"osrs-go-server/internal/content/kingblackdragon"
 )
 
 // Consumables wiring (Phase 69): the Food + Potions tables

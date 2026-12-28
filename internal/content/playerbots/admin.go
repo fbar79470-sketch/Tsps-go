@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // limiterUsage reports calls in the last minute.

@@ -4,7 +4,7 @@
 package lunar
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // sessionKind names what a session does.

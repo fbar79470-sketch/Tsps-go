@@ -65,8 +65,8 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // CommandDispatcher dispatches a "::" command: the seam between the

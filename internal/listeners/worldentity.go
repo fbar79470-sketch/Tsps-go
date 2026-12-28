@@ -3,8 +3,8 @@ package listeners
 import (
 	"fmt"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // World-entity interaction (no listener file: the

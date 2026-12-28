@@ -29,7 +29,7 @@
 package fishing
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // fishingWilderness is the world's Wilderness for the

@@ -3,7 +3,7 @@ package session
 import (
 	"fmt"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // Up translator for movement and world clicks (Phase 159 G5 slice

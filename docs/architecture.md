@@ -1,6 +1,6 @@
 # Architecture
 
-tsps-go is a single Go binary (`cmd/server`) that replaces the TSPS
+osrs-go-server is a single Go binary (`cmd/server`) that replaces the TSPS
 TypeScript game server. The TypeScript browser client connects over
 WebSocket exactly as it does to upstream; optionally, the same binary
 also serves RuneLite clients through a built-in gateway

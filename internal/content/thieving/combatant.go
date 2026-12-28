@@ -1,6 +1,6 @@
 package thieving
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // combatantAdapter is the minimal game.Combatant for a LOS
 // check (game.WithinApproachDistance, combat_range.go:336):

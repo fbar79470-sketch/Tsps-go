@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"testing"
 
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
 )
 
 func repairFixtureSteps() []definition.DialogueStep {

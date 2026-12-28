@@ -4,8 +4,8 @@ import (
 	"regexp"
 	"strings"
 
-	"tsps-go/internal/content/jewellery"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/jewellery"
+	"osrs-go-server/internal/game"
 )
 
 // Tertiary-chance rules: the Go form of the

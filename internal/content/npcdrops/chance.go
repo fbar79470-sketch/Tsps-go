@@ -1,7 +1,7 @@
 package npcdrops
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Chance rules: the Go form of the "drops:chance" custom event

@@ -11,9 +11,9 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/config"
-	"tsps-go/internal/multiworld"
-	"tsps-go/internal/savesvc"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/multiworld"
+	"osrs-go-server/internal/savesvc"
 )
 
 // Phase 175 multiworld wiring. All of it is opt-in: without
@@ -130,7 +130,7 @@ func (mw *multiworldConfig) displayNamesPath(env config.Env) string {
 	if mw.sharedDir != "" {
 		return filepath.Join(mw.sharedDir, "display-names.json")
 	}
-	if path := os.Getenv("TSPS_DISPLAY_NAMES_FILE"); path != "" {
+	if path := os.Getenv("OSRS_DISPLAY_NAMES_FILE"); path != "" {
 		return path
 	}
 	return filepath.Join(filepath.Dir(env.AccountsFile), "display-names.json")

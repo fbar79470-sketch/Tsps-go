@@ -36,9 +36,9 @@ import (
 	"math"
 	"strings"
 
-	"tsps-go/internal/content/prayerunlocks"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/prayerunlocks"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // maxSafeInteger is Number.MAX_SAFE_INTEGER (2^53 - 1): the amount

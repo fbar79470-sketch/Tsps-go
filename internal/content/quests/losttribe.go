@@ -5,10 +5,10 @@ import (
 	"regexp"
 	"strings"
 
-	"tsps-go/internal/content/mining"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/mining"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // The Lost Tribe (LostTribe.Quest.js, 1,455 lines +

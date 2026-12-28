@@ -14,8 +14,8 @@ import (
 	"reflect"
 	"testing"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
 )
 
 // foodJSONSHA256 pins the upstream food.json the table was

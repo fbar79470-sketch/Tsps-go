@@ -22,7 +22,7 @@
 package plugins
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // CanBankItemEvent is the payload of the onCanBankItem

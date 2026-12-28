@@ -1,9 +1,9 @@
 package main
 
 import (
-	"tsps-go/internal/cache"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
 )
 
 // Object-registry seam wiring: installs the definition-backed

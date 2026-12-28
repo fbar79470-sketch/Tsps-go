@@ -6,10 +6,10 @@ import (
 	"sort"
 	"strings"
 
-	"tsps-go/internal/content/dragonfire"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/content/dragonfire"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 // Legacy Duel (DuelArena.plugin.js): the Emir's Arena

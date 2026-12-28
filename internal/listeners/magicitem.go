@@ -58,8 +58,8 @@ package listeners
 import (
 	"strconv"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // Alchemy constants (MagicOnItemPacketListener.ts:33-54):

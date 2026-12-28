@@ -5,13 +5,13 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/content/agility"
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/content/ladders"
-	"tsps-go/internal/content/mining"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/agility"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/content/ladders"
+	"osrs-go-server/internal/content/mining"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Watchtower (Watchtower.Quest.js 2,003 lines plus

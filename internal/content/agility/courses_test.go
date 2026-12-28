@@ -15,7 +15,7 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // tsCoursesDir is the read-only upstream course checkout

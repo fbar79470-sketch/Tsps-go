@@ -12,7 +12,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // playerReady reports whether p carries the systems the implemented

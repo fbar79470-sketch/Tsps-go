@@ -7,7 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 func registerSessionTools(s *Server) {

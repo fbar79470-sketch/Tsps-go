@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"tsps-go/internal/savesvc"
+	"osrs-go-server/internal/savesvc"
 )
 
 // Phase 179 central save service wiring: --save-server mode, the

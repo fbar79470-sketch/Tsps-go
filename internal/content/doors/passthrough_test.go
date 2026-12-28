@@ -3,7 +3,7 @@ package doors
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // TestFamilyGateAt pins familyGateAt (Doors.plugin.js:1851-1867): a

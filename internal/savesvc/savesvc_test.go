@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/persist"
 )
 
 func testSave(name string) *persist.PlayerSave {

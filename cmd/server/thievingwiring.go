@@ -3,10 +3,10 @@ package main
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/thieving"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/thieving"
+	"osrs-go-server/internal/game"
 )
 
 // installThievingTables resolves the Thieving content tables

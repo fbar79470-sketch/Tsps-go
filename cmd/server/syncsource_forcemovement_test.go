@@ -3,8 +3,8 @@ package main
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // TestSnapshotForcedMovement covers the Phase 40 snapshot

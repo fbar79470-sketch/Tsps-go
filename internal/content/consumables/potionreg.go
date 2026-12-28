@@ -18,8 +18,8 @@ package consumables
 import (
 	"math"
 
-	"tsps-go/internal/content/dragonfire"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/dragonfire"
+	"osrs-go-server/internal/game"
 )
 
 // skillBoost is one boost/lower line of a drink effect.

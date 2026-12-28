@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Payload normalisation: diary:* events arrive in every shape

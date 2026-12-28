@@ -14,7 +14,7 @@ func TestConfigDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.sshPort != 22 || cfg.tsnetHostname != "tsps-go" || cfg.tsnetDir != "/root/tsnet" {
+	if cfg.sshPort != 22 || cfg.tsnetHostname != "osrs-go-server" || cfg.tsnetDir != "/root/tsnet" {
 		t.Fatalf("defaults: %+v", cfg)
 	}
 	if !reflect.DeepEqual(cfg.proxyPorts, []int{43594, 43596, 49600}) {
@@ -32,15 +32,15 @@ func TestConfigDefaults(t *testing.T) {
 
 func TestConfigOverrides(t *testing.T) {
 	cfg, err := loadConfigFrom(envFrom(map[string]string{
-		"TSPS_SSH_PORT":          "2222",
-		"TSPS_SSH_PASSWORD":      "pw",
-		"TSPS_AUTHORIZED_KEYS":   "/persist/authorized_keys",
-		"TSPS_HOST_KEY_FILE":     "/persist/host_key",
-		"TSPS_TSNET_AUTHKEY":     "tskey-auth-x",
-		"TSPS_TSNET_HOSTNAME":    "myserver",
-		"TSPS_TSNET_DIR":         "/data/tsnet",
-		"TSPS_TSNET_CONTROL_URL": "https://headscale.example.com",
-		"TSPS_PROXY_PORTS":       "43594, 8080,43594",
+		"OSRS_SSH_PORT":          "2222",
+		"OSRS_SSH_PASSWORD":      "pw",
+		"OSRS_AUTHORIZED_KEYS":   "/persist/authorized_keys",
+		"OSRS_HOST_KEY_FILE":     "/persist/host_key",
+		"OSRS_TSNET_AUTHKEY":     "tskey-auth-x",
+		"OSRS_TSNET_HOSTNAME":    "myserver",
+		"OSRS_TSNET_DIR":         "/data/tsnet",
+		"OSRS_TSNET_CONTROL_URL": "https://headscale.example.com",
+		"OSRS_PROXY_PORTS":       "43594, 8080,43594",
 	}), true)
 	if err != nil {
 		t.Fatal(err)
@@ -60,11 +60,11 @@ func TestConfigOverrides(t *testing.T) {
 
 func TestConfigInvalid(t *testing.T) {
 	for _, env := range []map[string]string{
-		{"TSPS_SSH_PORT": "0"},
-		{"TSPS_SSH_PORT": "70000"},
-		{"TSPS_SSH_PORT": "ssh"},
-		{"TSPS_PROXY_PORTS": "43594,nope"},
-		{"TSPS_PROXY_PORTS": "-1"},
+		{"OSRS_SSH_PORT": "0"},
+		{"OSRS_SSH_PORT": "70000"},
+		{"OSRS_SSH_PORT": "ssh"},
+		{"OSRS_PROXY_PORTS": "43594,nope"},
+		{"OSRS_PROXY_PORTS": "-1"},
 	} {
 		if _, err := loadConfigFrom(envFrom(env), false); err == nil {
 			t.Fatalf("env %v accepted", env)

@@ -5,8 +5,8 @@ import (
 	"log"
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // InfernalAxe tests: charge defaults/clamp, the 1/3 burn

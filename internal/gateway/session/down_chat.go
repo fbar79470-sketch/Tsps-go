@@ -26,7 +26,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // DownChatStyle is a public message's colour (0-20) and effect

@@ -14,7 +14,7 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/persist"
 )
 
 // Client talks to a save service. It implements

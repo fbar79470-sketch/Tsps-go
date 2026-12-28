@@ -18,7 +18,7 @@ package cerberus
 // Protection prayers block her attacks entirely, as for
 // any NPC.
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // style is one attack style.
 type style int

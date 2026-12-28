@@ -1,6 +1,6 @@
 package plugins
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // Sound / Sounds Core members: the typed Go form of
 // core.Sound and core.Sounds (PluginTypes.ts:1639-1640;

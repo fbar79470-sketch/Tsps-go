@@ -1,8 +1,8 @@
 package main
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/session"
 )
 
 // Object wiring: the cmd/server adapter between the game layer's

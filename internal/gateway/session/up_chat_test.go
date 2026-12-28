@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/gateway/gwcrypto"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/gateway/gwcrypto"
+	"osrs-go-server/internal/protocol"
 )
 
 // The bytes TSPS gets, against what the Kotlin gateway sends for the

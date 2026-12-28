@@ -17,7 +17,7 @@
 package plugins
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // PlayerMapSquareChangeEvent is the payload of the

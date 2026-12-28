@@ -1,11 +1,11 @@
 package main
 
 import (
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
-	"tsps-go/internal/listeners"
-	"tsps-go/internal/persist"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/listeners"
+	"osrs-go-server/internal/persist"
+	"osrs-go-server/internal/plugins"
 )
 
 // Spellbook and autocast login restore: the cmd/server adapter

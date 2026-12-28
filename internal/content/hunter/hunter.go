@@ -21,9 +21,9 @@ import (
 	"math/rand"
 	"time"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // mathRandFloat64 is the live random source (Math.random in TS);

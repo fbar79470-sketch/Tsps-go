@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // queuedPackets returns the session's pending queue contents. The

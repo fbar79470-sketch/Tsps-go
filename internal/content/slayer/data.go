@@ -5,7 +5,7 @@ import (
 	"strings"
 	"sync"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // Data: the cache's own Slayer tables (Data.Slayer.js) plus the

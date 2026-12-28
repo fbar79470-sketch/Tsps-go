@@ -3,7 +3,7 @@ package cooking
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Leaping Fish unit tests (LeapingFish.Cooking.js): hand-built

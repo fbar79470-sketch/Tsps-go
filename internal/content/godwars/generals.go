@@ -4,8 +4,8 @@ package godwars
 // the four generals' and twelve bodyguards' captured attacks.
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 func (s *state) registerMethod(api *plugins.Api, id, reach int,

@@ -3,7 +3,7 @@ package woodcutting
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // TestGuildDataTables pins the transcribed ents + shrine tables

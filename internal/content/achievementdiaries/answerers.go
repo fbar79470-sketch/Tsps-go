@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // The diary:* answerers (AchievementDiaries.plugin.js). Each

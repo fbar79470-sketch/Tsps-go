@@ -5,7 +5,7 @@ import (
 	"encoding/binary"
 	"testing"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // TSPS payload builders mirroring the server encoders.

@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Mudfoot's Big Adventure (free-to-play, 1 QP), ported from

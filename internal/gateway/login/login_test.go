@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"tsps-go/internal/gateway/gwcrypto"
+	"osrs-go-server/internal/gateway/gwcrypto"
 )
 
 // The test client below builds login blocks the way the Kotlin

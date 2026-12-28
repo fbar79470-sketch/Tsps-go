@@ -1,11 +1,11 @@
 package quests
 
 import (
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/content/woodcutting"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/content/woodcutting"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Olaf's Quest (OlafsQuest.Quest.js, 1,237 lines,

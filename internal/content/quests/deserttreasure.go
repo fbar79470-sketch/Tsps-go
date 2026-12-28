@@ -4,10 +4,10 @@ import (
 	"regexp"
 	"strings"
 
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/content/ladders"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/content/ladders"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Desert Treasure I (DesertTreasureI.Quest.js, 1,533

@@ -3,10 +3,10 @@ package main
 import (
 	"sort"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // Container wiring: the cmd/server adapter between the game

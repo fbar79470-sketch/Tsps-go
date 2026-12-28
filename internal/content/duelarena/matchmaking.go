@@ -3,9 +3,9 @@ package duelarena
 import (
 	"sort"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 // Ranked 1v1 matchmaking (Matchmaking.DuelArena.js):

@@ -3,9 +3,9 @@ package quests
 import (
 	"testing"
 
-	"tsps-go/internal/content/consumables"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/consumables"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Phase 165 worker B: A Taste of Hope, The Fremennik Isles

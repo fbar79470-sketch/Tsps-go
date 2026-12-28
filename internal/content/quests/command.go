@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // ::quest (QuestCommand.plugin.js): an admin command to

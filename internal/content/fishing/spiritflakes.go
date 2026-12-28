@@ -15,7 +15,7 @@
 package fishing
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // SpiritFlakeExtraFishChance is EXTRA_FISH_CHANCE

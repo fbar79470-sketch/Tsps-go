@@ -3,9 +3,9 @@ package quests
 import (
 	"regexp"
 
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Children of the Sun (ChildrenOfTheSun.Quest.js, 1,210

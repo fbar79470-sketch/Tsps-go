@@ -3,7 +3,7 @@ package doors
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // TestCrossingFor pins crossingFor (WallDoor.Doors.js, the whole file):

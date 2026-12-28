@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // fakeProvider serves fixed containers keyed by archive<<16|group.

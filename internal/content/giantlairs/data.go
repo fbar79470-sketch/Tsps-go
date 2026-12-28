@@ -5,8 +5,8 @@ package giantlairs
 // tables are npcdrops.Table values in the npc-drops format.
 
 import (
-	"tsps-go/internal/content/npcdrops"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/npcdrops"
+	"osrs-go-server/internal/game"
 )
 
 type prompt struct{ question, yes, no string }

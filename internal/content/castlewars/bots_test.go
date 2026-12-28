@@ -3,8 +3,8 @@ package castlewars
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // fakeBotSeams installs spawn/despawn/players fakes and

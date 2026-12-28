@@ -3,7 +3,7 @@ package pestcontrol
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Phase 150 upstream triage: pest hitpoints table and the

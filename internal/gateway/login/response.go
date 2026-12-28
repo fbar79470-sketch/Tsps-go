@@ -4,8 +4,8 @@ import (
 	"encoding/binary"
 	"fmt"
 
-	"tsps-go/internal/gateway/gwcrypto"
-	"tsps-go/internal/gateway/prot"
+	"osrs-go-server/internal/gateway/gwcrypto"
+	"osrs-go-server/internal/gateway/prot"
 )
 
 // Response codes on the login channel: the opcode byte of a login

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/socialbus"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/socialbus"
 )
 
 // Phase 180 cross-world social tests over a fake bus.

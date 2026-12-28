@@ -6,8 +6,8 @@ package smithing
 import (
 	"math/rand"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // furnaceNames is FURNACE_NAMES (Smithing.plugin.js:21).

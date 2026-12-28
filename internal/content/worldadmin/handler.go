@@ -16,8 +16,8 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/config"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/plugins"
 )
 
 // Routing, body parsing, and input checks: port of

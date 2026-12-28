@@ -3,13 +3,13 @@ package main
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/agilitydispenser"
-	"tsps-go/internal/content/boltenchanting"
-	"tsps-go/internal/content/craftingspells"
-	"tsps-go/internal/content/shootingstars"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/agilitydispenser"
+	"osrs-go-server/internal/content/boltenchanting"
+	"osrs-go-server/internal/content/craftingspells"
+	"osrs-go-server/internal/content/shootingstars"
+	"osrs-go-server/internal/game"
 )
 
 // installLeftoversTables resolves the Phase 66 leftovers'

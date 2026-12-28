@@ -3,8 +3,8 @@ package main
 import (
 	"testing"
 
-	"tsps-go/internal/content/npcdrops"
-	"tsps-go/internal/definition"
+	"osrs-go-server/internal/content/npcdrops"
+	"osrs-go-server/internal/definition"
 )
 
 // The converter is the seam where Worker A's loader types meet Worker

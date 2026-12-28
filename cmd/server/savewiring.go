@@ -14,10 +14,10 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/persist"
-	"tsps-go/internal/protocol"
-	"tsps-go/internal/session"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/persist"
+	"osrs-go-server/internal/protocol"
+	"osrs-go-server/internal/session"
 )
 
 // Save wiring: the coordinator between live players and the character-save

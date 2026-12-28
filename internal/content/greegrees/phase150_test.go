@@ -3,7 +3,7 @@ package greegrees
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // The Tchiki nut cave / hot-coal room are transform zones,

@@ -4,7 +4,7 @@ import (
 	"math/rand"
 	"time"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Home teleport cast (combat/HomeTeleportSequence.js),

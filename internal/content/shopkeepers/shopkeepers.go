@@ -37,7 +37,7 @@
 package shopkeepers
 
 import (
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/plugins"
 )
 
 // itemCurrency is one ITEM_CURRENCIES entry

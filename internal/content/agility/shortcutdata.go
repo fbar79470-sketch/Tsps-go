@@ -5,7 +5,7 @@ import (
 	"regexp"
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // shortcutdata.go — the ShortcutData compiler port

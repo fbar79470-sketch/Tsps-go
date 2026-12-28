@@ -6,7 +6,7 @@ import (
 	"log"
 	"strings"
 
-	"tsps-go/internal/definition"
+	"osrs-go-server/internal/definition"
 )
 
 // Ground items: ItemOnGround + ItemOnGroundManager, porting

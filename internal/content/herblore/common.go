@@ -4,7 +4,7 @@
 package herblore
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // presetRefusal is the refusal when only preset

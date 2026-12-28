@@ -3,8 +3,8 @@ package main
 import (
 	"testing"
 
-	"tsps-go/internal/content/ladders"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/ladders"
+	"osrs-go-server/internal/game"
 )
 
 // installLaddersMechanism must install a mechanism on the Ladders

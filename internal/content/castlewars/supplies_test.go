@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/consumables"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/consumables"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // suppliesFakeDefs is a suppliesDefs stub with fixed ids.

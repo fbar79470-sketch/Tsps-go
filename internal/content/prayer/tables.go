@@ -28,7 +28,7 @@ import (
 	"errors"
 	"fmt"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // BoneRow is one bone row of bones.json: the obj gameval, the

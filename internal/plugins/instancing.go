@@ -73,7 +73,7 @@ package plugins
 import (
 	"sync"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // AreaManagerQuery is the narrow AreaManager surface content

@@ -3,8 +3,8 @@ package listeners
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // Tests for the bank opcode dispatch (bank.go, phase 46): the

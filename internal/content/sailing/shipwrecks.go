@@ -3,8 +3,8 @@ package sailing
 import (
 	"math"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // Shipwrecks (Shipwrecks.Salvaging.js): the wreck sites'

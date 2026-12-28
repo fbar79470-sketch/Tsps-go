@@ -3,9 +3,9 @@ package agility
 import (
 	"math"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/listeners"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/listeners"
+	"osrs-go-server/internal/plugins"
 )
 
 // marks.go — marks of grace: the lap-end roll, the credit on

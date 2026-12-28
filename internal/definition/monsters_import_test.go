@@ -8,7 +8,7 @@ import (
 	"os"
 	"testing"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // Phase 65: the monsters-complete.json verbatim import (Tyler

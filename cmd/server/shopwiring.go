@@ -7,13 +7,13 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/shopkeepers"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/listeners"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/shopkeepers"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/listeners"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/protocol"
 )
 
 // Shop + trade wiring: the cmd/server adapters between the game

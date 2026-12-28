@@ -87,8 +87,8 @@
 package listeners
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // PlayerLookup resolves a player by world index: the Go form of

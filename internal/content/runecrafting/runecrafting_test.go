@@ -7,9 +7,9 @@ import (
 	"slices"
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/persist"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/persist"
+	"osrs-go-server/internal/plugins"
 )
 
 // Handler tests: a fake session capturing what content

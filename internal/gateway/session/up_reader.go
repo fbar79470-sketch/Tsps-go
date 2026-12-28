@@ -7,8 +7,8 @@ import (
 	"io"
 	"sync"
 
-	"tsps-go/internal/gateway/prot"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/gateway/prot"
+	"osrs-go-server/internal/protocol"
 )
 
 // Upstream (client-to-server) packet reader for the Go gateway,

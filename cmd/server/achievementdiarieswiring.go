@@ -3,13 +3,13 @@ package main
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/achievementdiaries"
-	"tsps-go/internal/content/fairyrings"
-	"tsps-go/internal/content/museum"
-	_ "tsps-go/internal/content/sidejournaldefaults"
-	"tsps-go/internal/content/xpreward"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/achievementdiaries"
+	"osrs-go-server/internal/content/fairyrings"
+	"osrs-go-server/internal/content/museum"
+	_ "osrs-go-server/internal/content/sidejournaldefaults"
+	"osrs-go-server/internal/content/xpreward"
 )
 
 // installAchievementDiariesTables loads the diary data file

@@ -3,8 +3,8 @@ package tutorialisland
 import (
 	"fmt"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Leave unit: starting, the skip offer, the Home Teleport off

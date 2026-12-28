@@ -3,7 +3,7 @@ package quests
 import (
 	"strings"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // Quest table metadata (QuestList.QuestRuntime.js): cache

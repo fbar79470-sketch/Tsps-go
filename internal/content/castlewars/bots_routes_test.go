@@ -3,7 +3,7 @@ package castlewars
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Route table sanity: both teams, variant count, endpoints

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/persist"
 )
 
 // Name functions ported exactly from util/Misc.ts. Login name handling

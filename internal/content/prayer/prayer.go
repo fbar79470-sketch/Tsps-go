@@ -45,9 +45,9 @@
 package prayer
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
-	"tsps-go/internal/plugins/skillactions"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
+	"osrs-go-server/internal/plugins/skillactions"
 )
 
 // Constants (Prayer.plugin.js:22-31, 370-375;

@@ -5,8 +5,8 @@ package main
 // blocks, Burthorpe soldiers and rock-slide footprint read.
 
 import (
-	"tsps-go/internal/content/areas"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/areas"
+	"osrs-go-server/internal/game"
 )
 
 func installAreasContentWiring(world *game.World, membersWorld bool) {

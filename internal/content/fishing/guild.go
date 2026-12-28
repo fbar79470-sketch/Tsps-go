@@ -22,10 +22,10 @@ package fishing
 import (
 	"fmt"
 
-	"tsps-go/internal/content/agility"
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/agility"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // ---- Guild constants (Guild.Fishing.js:7-18) ----

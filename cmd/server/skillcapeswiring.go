@@ -1,8 +1,8 @@
 package main
 
 import (
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/skillcapes"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/skillcapes"
 )
 
 // installSkillCapesTables installs the cache definitions the

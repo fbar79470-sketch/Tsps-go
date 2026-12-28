@@ -38,7 +38,7 @@
 package plugins
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // GroundItemPickupEvent is the payload of the ground-item

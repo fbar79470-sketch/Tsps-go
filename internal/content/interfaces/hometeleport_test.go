@@ -3,7 +3,7 @@ package interfaces
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // TestBeginHomeCastReplaces: a recast stops the previous

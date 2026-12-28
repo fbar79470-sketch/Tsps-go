@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sort"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // Down translator for the world around the player — locs, spot

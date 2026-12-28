@@ -12,8 +12,8 @@ import (
 	"strings"
 	"sync"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/config"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/config"
 )
 
 // DefaultSourcePriority is the priority registerSource assigns when

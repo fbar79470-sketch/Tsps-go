@@ -3,10 +3,10 @@ package main
 import (
 	"fmt"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/upstreamdelta"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/upstreamdelta"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
 )
 
 // This file wires Phase 6 boot loading: custom-definition overlays,

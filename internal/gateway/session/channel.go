@@ -19,7 +19,7 @@ import (
 	"sync"
 	"time"
 
-	"tsps-go/internal/gateway/prot"
+	"osrs-go-server/internal/gateway/prot"
 )
 
 // Message is one OSRS server-to-client game packet, named by its

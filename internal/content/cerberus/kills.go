@@ -10,10 +10,10 @@ package cerberus
 import (
 	"fmt"
 
-	"tsps-go/internal/content/interfaces"
-	"tsps-go/internal/content/slayer"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/interfaces"
+	"osrs-go-server/internal/content/slayer"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // countKill counts the kill through Combat Achievements;

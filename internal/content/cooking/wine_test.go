@@ -3,8 +3,8 @@ package cooking
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Wine unit tests (Wine.Cooking.js): hand-built fixtures only;

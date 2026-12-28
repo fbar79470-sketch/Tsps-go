@@ -4,9 +4,9 @@ import (
 	"math"
 	"strings"
 
-	"tsps-go/internal/content/ladders"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/ladders"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // attempt.go — the entry-plugin attempt flow, ported from

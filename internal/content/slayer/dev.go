@@ -21,7 +21,7 @@ import (
 	"strconv"
 	"strings"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // devCommand is one dev command's handler.

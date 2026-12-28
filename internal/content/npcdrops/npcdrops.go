@@ -79,9 +79,9 @@ import (
 	"fmt"
 	"sync/atomic"
 
-	"tsps-go/internal/content/jewellery"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/jewellery"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // LootTrackerScript is loottracker_add_loot

@@ -67,8 +67,8 @@ package quests
 // 5x5-chunk copy where upstream templated 5x4 chunks over 3 planes.
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 const (

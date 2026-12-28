@@ -1,6 +1,6 @@
 package construction
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // Cross-slice custom-event payloads. TS emits plain objects that
 // listeners mutate in place (House.Construction.js:1328-1358,

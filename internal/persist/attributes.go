@@ -28,7 +28,7 @@ import (
 // and monotonic in production: keys are never unregistered, exactly as
 // the TS Set/Map are never cleared.
 //
-// This package imports no other tsps-go package; that layering is
+// This package imports no other osrs-go-server package; that layering is
 // deliberate (see doc.go) and is preserved here: the registry stores
 // canonical JSON strings, never live values.
 

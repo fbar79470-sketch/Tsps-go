@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/persist"
 )
 
 // newTestHub builds a Hub with no plugins and a captured logger.

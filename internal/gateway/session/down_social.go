@@ -29,7 +29,7 @@ import (
 	"strings"
 	"sync/atomic"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 const (

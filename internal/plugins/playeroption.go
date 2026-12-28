@@ -1,6 +1,6 @@
 package plugins
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // The player-option family (Phase 88 batch 3, ReportAbuse):
 // onPlayerOption / emitPlayerOption

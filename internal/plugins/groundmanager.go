@@ -12,7 +12,7 @@ package plugins
 // getGroundItem / deregister upstream).
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 func (r *hookRegistry) setItemOnGroundManager(manager *game.GroundItemManager) {

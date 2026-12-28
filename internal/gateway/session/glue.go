@@ -3,8 +3,8 @@ package session
 import (
 	"encoding/binary"
 
-	"tsps-go/internal/gateway/bridge"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/gateway/bridge"
+	"osrs-go-server/internal/protocol"
 )
 
 // nameSetVarbit is the display-name-set varbit the Kotlin gateway

@@ -6,7 +6,7 @@
 package sailing
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 const (

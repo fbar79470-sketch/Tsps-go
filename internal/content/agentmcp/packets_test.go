@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // packets_test.go — round-trip tests: every builder's output is

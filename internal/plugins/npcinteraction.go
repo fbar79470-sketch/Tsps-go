@@ -37,7 +37,7 @@
 package plugins
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // NpcInteractionEvent is the payload of the onNpcClick and

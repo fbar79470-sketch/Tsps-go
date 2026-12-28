@@ -3,7 +3,7 @@ package plugins
 import (
 	"regexp"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Custom (namespaced) plugin events: subscribe with Api.OnCustomEvent, emit

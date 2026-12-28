@@ -16,7 +16,7 @@ import (
 	"errors"
 	"fmt"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // HerbRow is one herblore.json herbs row (:2-18).

@@ -4,9 +4,9 @@ import (
 	"math"
 	"strings"
 
-	"tsps-go/internal/content/fishing"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/fishing"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Aerial.Hunter.js — aerial fishing (cormorant hire, feeding,

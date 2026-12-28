@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"sync"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Transmitted setting varps (Settings.plugin.js:176-185, 1075-1145)

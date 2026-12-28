@@ -6,11 +6,11 @@ import (
 	"strconv"
 	"time"
 
-	"tsps-go/internal/config"
-	"tsps-go/internal/content/interfaces"
-	"tsps-go/internal/game"
-	"tsps-go/internal/persist"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/content/interfaces"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/persist"
+	"osrs-go-server/internal/plugins"
 )
 
 // Phase 88 batch 2/3 interface seams: world facts the

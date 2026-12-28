@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"tsps-go/internal/gateway/bridge"
-	"tsps-go/internal/gateway/prot"
+	"osrs-go-server/internal/gateway/bridge"
+	"osrs-go-server/internal/gateway/prot"
 )
 
 func testSelf() SelfAvatar {

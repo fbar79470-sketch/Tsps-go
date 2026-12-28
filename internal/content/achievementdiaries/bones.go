@@ -3,8 +3,8 @@ package achievementdiaries
 import (
 	"strings"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Bones to Peaches (EffectSpells.handleSpell, the peaches

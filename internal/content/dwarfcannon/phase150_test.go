@@ -3,8 +3,8 @@ package dwarfcannon
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Using a same-kind part on an unfinished cannon resumes

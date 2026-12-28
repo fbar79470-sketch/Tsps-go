@@ -1,6 +1,6 @@
 package slayertower
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // Light-source id sets transcribed from Darkness.plugin.js
 // hasLightSource (OSRS Wiki Light sources table, lit variants

@@ -1,7 +1,7 @@
 package agility
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // builders.go — the step-macro builders, ported from

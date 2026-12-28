@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // TestHandleSocialPackets pins the social-packet dispatch: each

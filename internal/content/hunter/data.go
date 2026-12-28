@@ -1,6 +1,6 @@
 package hunter
 
-import "tsps-go/internal/protocol"
+import "osrs-go-server/internal/protocol"
 
 // Data.Hunter.js tables, transcribed into Go source with line
 // citations (the Phase 33/54/59 precedent). Identifiers are

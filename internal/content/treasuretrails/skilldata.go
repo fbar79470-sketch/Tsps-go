@@ -1,6 +1,6 @@
 package treasuretrails
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // skillChallenges transcribes trails/data/skill-challenges.json
 // (53 lines, SHA-256 892059c93d310ea1b3d14d17cbb8b0a6ad0f6592db7b7bfb1f9135ccf133bcdc):

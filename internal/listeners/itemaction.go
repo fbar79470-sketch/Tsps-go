@@ -38,7 +38,7 @@
 package listeners
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // ItemActionEvent is the listener-side item-action event: the

@@ -1,7 +1,7 @@
 package cooking
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // ---- fake ids (hand-built fixtures only; no live cache) ----

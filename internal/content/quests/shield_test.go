@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/content/questrewardlamps"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/content/questrewardlamps"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 func shieldVariantOf(s *shield, p *game.Player, npcID int) string {

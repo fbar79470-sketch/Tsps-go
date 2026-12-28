@@ -3,9 +3,9 @@ package main
 import (
 	"regexp"
 
-	"tsps-go/internal/content/npcdrops"
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/content/npcdrops"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
 )
 
 // NpcDrops wiring (Phase 50): the coordinator's adapter between the

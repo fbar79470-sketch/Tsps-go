@@ -3,7 +3,7 @@ package session
 import (
 	"time"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // This file ports flushClient (PlayerSession.ts:355-660) into

@@ -3,8 +3,8 @@ package main
 import (
 	"testing"
 
-	"tsps-go/internal/config"
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/config"
+	"osrs-go-server/internal/game"
 )
 
 func TestZoneBoundarySourceAdaptsConfigView(t *testing.T) {

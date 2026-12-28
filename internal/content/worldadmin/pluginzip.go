@@ -14,7 +14,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/plugins"
 )
 
 // Plugin zip import/install/delete: port of PluginZip.WorldAdmin.js.

@@ -50,7 +50,7 @@ import (
 	"math"
 	"math/rand/v2"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // ---- custom-event names (ClueBottles.Fishing.js) ----

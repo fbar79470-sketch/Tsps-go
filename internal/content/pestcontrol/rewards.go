@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"math"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Rewards.PestControl.js: interface 243, varp 261 points.

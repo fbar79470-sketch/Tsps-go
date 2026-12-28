@@ -3,10 +3,10 @@ package construction
 import (
 	"testing"
 
-	"tsps-go/internal/cache"
-	"tsps-go/internal/content/prayer"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/prayer"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Slice C1 handler tests: a fake session capturing what

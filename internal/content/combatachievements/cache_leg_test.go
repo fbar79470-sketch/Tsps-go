@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 func TestCacheLeg(t *testing.T) {

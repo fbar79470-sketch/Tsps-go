@@ -3,7 +3,7 @@ package castlewars
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // botRoleTestState is a playing match with a pinned cycle.

@@ -5,9 +5,9 @@ import (
 	"strings"
 	"sync"
 
-	"tsps-go/internal/definition"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/definition"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Swan Song (members), ported from SwanSong.Quest.js

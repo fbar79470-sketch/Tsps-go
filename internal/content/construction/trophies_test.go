@@ -3,7 +3,7 @@ package construction
 import (
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // ---- trophies ----

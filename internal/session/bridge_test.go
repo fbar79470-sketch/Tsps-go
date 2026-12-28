@@ -3,7 +3,7 @@ package session
 import (
 	"testing"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 func TestTurnSinkDelivery(t *testing.T) {

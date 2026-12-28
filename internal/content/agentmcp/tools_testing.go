@@ -9,9 +9,9 @@ import (
 	"fmt"
 	"strings"
 
-	"tsps-go/internal/content/farming"
-	"tsps-go/internal/game"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/content/farming"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/protocol"
 )
 
 // resolveTarget resolves a {player}|{npc} target argument to a

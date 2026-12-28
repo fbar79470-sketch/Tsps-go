@@ -6,8 +6,8 @@ import (
 	"math"
 	"regexp"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Obor data (giant-boss-lairs.json "obor").

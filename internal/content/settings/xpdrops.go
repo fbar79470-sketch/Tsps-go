@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"sync"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // XP drops orb + setup (Settings.plugin.js:17-72, 862-870, 1012-1073,

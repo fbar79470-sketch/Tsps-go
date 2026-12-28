@@ -27,7 +27,7 @@ package slayer
 // the method does not check the prayer itself.
 
 import (
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 const (

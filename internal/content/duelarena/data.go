@@ -1,6 +1,6 @@
 package duelarena
 
-import "tsps-go/internal/game"
+import "osrs-go-server/internal/game"
 
 // Transcribed data: plugins/minigames/data/pvp-arena.json
 // (13,523 bytes, SHA-256

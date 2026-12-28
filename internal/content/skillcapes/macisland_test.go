@@ -6,10 +6,10 @@ package skillcapes
 import (
 	"testing"
 
-	"tsps-go/internal/content/mining"
-	"tsps-go/internal/content/woodcutting"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/mining"
+	"osrs-go-server/internal/content/woodcutting"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // laterQueue records delayed actions and runs them on demand, in

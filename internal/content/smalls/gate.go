@@ -1,10 +1,10 @@
 package smalls
 
 import (
-	"tsps-go/internal/content/agility"
-	"tsps-go/internal/content/doors"
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/content/agility"
+	"osrs-go-server/internal/content/doors"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // AlKharidGate (objects/AlKharidGate.plugin.js). The Border

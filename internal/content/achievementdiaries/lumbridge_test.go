@@ -3,8 +3,8 @@ package achievementdiaries
 import (
 	"testing"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // lumbridgePlayer is a registered, alive player at a tile.

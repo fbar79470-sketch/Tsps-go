@@ -4,7 +4,7 @@ import (
 	"encoding/binary"
 	"testing"
 
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/protocol"
 )
 
 // templatedAreaFixture is a hand-built SyncArea snapshot source

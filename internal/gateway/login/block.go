@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"unicode/utf8"
 
-	"tsps-go/internal/gateway/gwcrypto"
+	"osrs-go-server/internal/gateway/gwcrypto"
 )
 
 // Revision is the client revision this package accepts by default:

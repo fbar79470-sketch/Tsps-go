@@ -11,7 +11,7 @@ import (
 	"sort"
 	"strings"
 
-	"tsps-go/internal/persist"
+	"osrs-go-server/internal/persist"
 )
 
 // ImportSummary is the migration report: what the service

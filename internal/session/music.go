@@ -3,8 +3,8 @@ package session
 import (
 	"math/rand"
 
-	"tsps-go/internal/music"
-	"tsps-go/internal/protocol"
+	"osrs-go-server/internal/music"
+	"osrs-go-server/internal/protocol"
 )
 
 // This file ports the music block of flushClient

@@ -1,8 +1,8 @@
 package thieving
 
 import (
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Thieving is the Go port of the upstream Thieving entry plugin

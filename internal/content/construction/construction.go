@@ -3,8 +3,8 @@ package construction
 import (
 	"time"
 
-	"tsps-go/internal/game"
-	"tsps-go/internal/plugins"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/plugins"
 )
 
 // Construction is the Go port of the upstream Construction entry

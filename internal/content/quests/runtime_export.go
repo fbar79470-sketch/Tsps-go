@@ -1,6 +1,6 @@
 package quests
 
-import "tsps-go/internal/plugins"
+import "osrs-go-server/internal/plugins"
 
 // runtime_export.go is the exported quest-registration facade
 // for content outside this package (Phase 111): upstream

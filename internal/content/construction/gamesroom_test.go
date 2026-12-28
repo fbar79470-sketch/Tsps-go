@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"tsps-go/internal/game"
+	"osrs-go-server/internal/game"
 )
 
 // Shared C2 test helpers: players, houses, and id overrides.

@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"sync"
 
-	"tsps-go/internal/cache"
+	"osrs-go-server/internal/cache"
 )
 
 // cacheKind is one KINDS entry.
