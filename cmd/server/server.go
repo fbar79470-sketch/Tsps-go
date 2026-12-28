@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -120,6 +121,9 @@ type Server struct {
 	// adminListener is the Phase 76 WorldAdmin HTTP listener
 	// (port 49600 default), set by Start and closed by Stop.
 	adminListener *worldadmin.Listener
+	// gatewayListener is the Phase 154 Go gateway JS5 TCP
+	// listener, set by Start when GATEWAY_PORT is set.
+	gatewayListener net.Listener
 }
 
 // buildServer loads configuration, ensures the cache target (unless
@@ -879,6 +883,11 @@ func (s *Server) Start() {
 	} else {
 		s.adminListener = listener
 	}
+	if listener, err := s.startGatewayIfEnabled(); err != nil {
+		s.logger.Printf("[gateway] failed to start: %v", err)
+	} else {
+		s.gatewayListener = listener
+	}
 }
 
 // Stop saves online players, halts the tick engine, flushes account
@@ -914,6 +923,10 @@ func (s *Server) Stop() {
 	if s.adminListener != nil {
 		_ = s.adminListener.Close()
 		s.adminListener = nil
+	}
+	if s.gatewayListener != nil {
+		_ = s.gatewayListener.Close()
+		s.gatewayListener = nil
 	}
 	var snapshots []*persist.PlayerSave
 	if s.adapter != nil && s.adapter.saves != nil {
