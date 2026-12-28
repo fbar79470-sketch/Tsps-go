@@ -1,6 +1,8 @@
 package session
 
 import (
+	"encoding/binary"
+
 	"tsps-go/internal/gateway/bridge"
 	"tsps-go/internal/protocol"
 )
@@ -9,12 +11,19 @@ import (
 // PacketHandler/SyncEncoder seams: first PLAYER_SYNC enters the game
 // (REBUILD_LOGIN + region rebuild if login scene was a region),
 // later scene changes send rebuilds, each tick sends self
-// PLAYER_INFO. Other packets are mirror-only until G4 translators.
+// PLAYER_INFO. G4 part 1 translators (vars/interfaces, items/bank,
+// ground items, full player/NPC sync) route every other packet;
+// unhandled families (chat/social/world/trade) remain mirror-only.
 type SelfSession struct {
 	Mirror     *EntityMirror
 	appearance *bridge.Appearance
 	sync       *SelfSync
 	entered    bool
+
+	interfaces *DownInterfaces
+	items      *DownItems
+	ground     *DownGroundItems
+	downSync   *DownSync
 }
 
 // NewSelfSession seeds identity/appearance from the bridge handshake.
@@ -24,7 +33,41 @@ func NewSelfSession(hs bridge.Handshake) *SelfSession {
 	if hs.Appearance != nil {
 		m.SeedHandshakeAppearance(hs.Appearance.Gender, hs.Appearance.Colors, hs.Appearance.Kits, hs.Appearance.Equipment)
 	}
-	return &SelfSession{Mirror: m, appearance: hs.Appearance}
+	items := NewDownItems(nil)
+	stock := NewDownStockMarket()
+	g := &SelfSession{
+		Mirror:     m,
+		appearance: hs.Appearance,
+		items:      items,
+		ground:     NewDownGroundItems(),
+		downSync:   NewDownSync(DownSyncOptions{}),
+		interfaces: NewDownInterfaces(DownHooks{
+			Inventories: items.ScriptInventories,
+			StockMarket: func(varp int, value int32) ([]Message, bool) {
+				msg, ok := stock.SetVarp(varp, int(value))
+				if !ok {
+					return nil, false
+				}
+				return []Message{msg}, true
+			},
+		}),
+	}
+	if hs.Appearance != nil {
+		g.downSync.SeedHandshake(int(hs.Index), hs.Name, hs.Appearance.Gender,
+			hs.Appearance.Colors, hs.Appearance.Kits, hs.Appearance.Equipment)
+	}
+	return g
+}
+
+// sendAll queues translator output; pre-login packets buffer in the
+// session exactly as Kotlin buffers them.
+func (g *SelfSession) sendAll(s *Session, msgs []Message) error {
+	for _, msg := range msgs {
+		if err := s.Send(msg); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (g *SelfSession) avatar() (SelfAvatar, bool) {
@@ -42,6 +85,26 @@ func (g *SelfSession) HandlePacket(s *Session, packet protocol.Packet) error {
 	ev, err := g.Mirror.Apply(packet)
 	if err != nil {
 		return nil // malformed self packet: drop, mirror unchanged
+	}
+	if packet.Opcode == protocol.ServerTick && len(packet.Payload) >= 4 {
+		g.ground.Tick(int(int32(binary.BigEndian.Uint32(packet.Payload))))
+	}
+	if _, err := g.downSync.ApplyPacket(packet); err != nil {
+		return err
+	}
+	for _, handle := range []func(protocol.Packet) ([]Message, bool, error){
+		g.interfaces.Handle, g.items.Handle, g.ground.Handle,
+	} {
+		msgs, handled, err := handle(packet)
+		if err != nil {
+			return err
+		}
+		if handled {
+			if err := g.sendAll(s, msgs); err != nil {
+				return err
+			}
+			break
+		}
 	}
 	if ev.FirstFrame && !g.entered {
 		avatar, ok := g.avatar()
@@ -92,16 +155,24 @@ func (g *SelfSession) HandlePacket(s *Session, packet protocol.Packet) error {
 			if err != nil {
 				return err
 			}
-			return s.Send(msg)
+			if err := s.Send(msg); err != nil {
+				return err
+			}
+			return g.sendAll(s, g.ground.Rebuild(snap.Scene.ZoneX, snap.Scene.ZoneZ))
 		}
 	}
 	return nil
 }
 
-// EncodeTick implements SyncEncoder: self PLAYER_INFO per tick.
+// EncodeTick implements SyncEncoder: full PLAYER_INFO + NPC_INFO
+// per tick once entered, falling back to self-only sync if the
+// full encoder has no frame yet.
 func (g *SelfSession) EncodeTick(s *Session) ([]Message, error) {
 	if !g.entered || g.sync == nil {
 		return nil, nil
+	}
+	if msgs, err := g.downSync.EncodeTick(); err == nil && len(msgs) > 0 {
+		return msgs, nil
 	}
 	avatar, ok := g.avatar()
 	if !ok {
