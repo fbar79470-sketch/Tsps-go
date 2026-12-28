@@ -11989,3 +11989,21 @@ league mode), cache-editor/world editor resources
 dev-only unported, LoginBroker deferred per survey;
 none live/phone-verified (server down, gateway opt-in
 GATEWAY_PORT, Java sidecar stays working path).
+
+Phase 161 (2026-12-27, `PHASE161_PLAN.md`) — More quests
+batch: Twilight's Promise, Death to the Dorgeshuun, Royal
+Trouble, Icthlarin's Little Helper, Enakhra's Lament, Garden
+of Tranquillity, Cold War, Watchtower, Pandemonium, The Feud,
+wired in quests.go (Shield of Arrav still last) with worker
+tests. Data transcribed/cache-read, no verbatim imports.
+Content 329/685 unchanged, quests 140 -> 150/193 (registered
+138 -> 148). Build/vet/gofmt + CGO-free arm64 clean; race
+clean quests. ONE full suite as actually ran: 116 packages
+ok, 7,454 top-level + 1,553 subtests pass, sole failure known
+flake TestDisconnectSavesMovedPosition re-verified targeted
+x3 (~/workspace/phase161-tests.log). Gaps: no QuestScenes
+instance engine (scenes play shared-world owner-only);
+Pandemonium sailing seams fail-closed/approximate;
+Enakhra spell puzzles resolve on magic hit (no spell-on-NPC
+hook); Cold War no transmog; Icthlarin pyramid/traps not
+simulated; none live/phone-verified (server down).
