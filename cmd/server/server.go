@@ -124,6 +124,8 @@ type Server struct {
 	// gatewayListener is the Phase 154 Go gateway JS5 TCP
 	// listener, set by Start when GATEWAY_PORT is set.
 	gatewayListener net.Listener
+	// gatewayHuffman encodes gateway chat from the cache table.
+	gatewayHuffman func(string) ([]byte, error)
 }
 
 // buildServer loads configuration, ensures the cache target (unless

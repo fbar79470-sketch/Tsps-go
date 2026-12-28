@@ -13,7 +13,7 @@ import (
 // later scene changes send rebuilds, each tick sends self
 // PLAYER_INFO. G4 part 1 translators (vars/interfaces, items/bank,
 // ground items, full player/NPC sync) route every other packet;
-// unhandled families (chat/social/world/trade) remain mirror-only.
+// G4 part 2 adds chat/social/clans, world, trade.
 type SelfSession struct {
 	Mirror     *EntityMirror
 	appearance *bridge.Appearance
@@ -24,10 +24,22 @@ type SelfSession struct {
 	items      *DownItems
 	ground     *DownGroundItems
 	downSync   *DownSync
+	chat       *DownChat
+	social     *DownSocial
+	clans      *DownClans
+	world      *DownWorld
+	trade      *DownTrade
 }
 
 // NewSelfSession seeds identity/appearance from the bridge handshake.
 func NewSelfSession(hs bridge.Handshake) *SelfSession {
+	return NewSelfSessionWithHuffman(hs, nil)
+}
+
+// NewSelfSessionWithHuffman is NewSelfSession with the cache Huffman
+// encoder wired into public/private/clan chat (nil = chat bodies
+// dropped fail-closed).
+func NewSelfSessionWithHuffman(hs bridge.Handshake, huffman func(string) ([]byte, error)) *SelfSession {
 	m := NewEntityMirror(int(hs.Index), hs.Name, nil)
 	_ = m.SeedIdentity(int(hs.Index), hs.Name, hs.Admin, hs.Members, hs.ChatIcons)
 	if hs.Appearance != nil {
@@ -40,7 +52,7 @@ func NewSelfSession(hs bridge.Handshake) *SelfSession {
 		appearance: hs.Appearance,
 		items:      items,
 		ground:     NewDownGroundItems(),
-		downSync:   NewDownSync(DownSyncOptions{}),
+		downSync:   NewDownSync(DownSyncOptions{Huffman: huffman}),
 		interfaces: NewDownInterfaces(DownHooks{
 			Inventories: items.ScriptInventories,
 			StockMarket: func(varp int, value int32) ([]Message, bool) {
@@ -52,6 +64,11 @@ func NewSelfSession(hs bridge.Handshake) *SelfSession {
 			},
 		}),
 	}
+	g.social = NewDownSocial(DownSocialOptions{Huffman: huffman})
+	g.chat = NewDownChat(DownChatOptions{QueueChat: g.downSync.QueueChat, Social: g.social})
+	g.clans = NewDownClans()
+	g.world = NewDownWorld(DownWorldOptions{})
+	g.trade = NewDownTrade(DownTradeOptions{})
 	if hs.Appearance != nil {
 		g.downSync.SeedHandshake(int(hs.Index), hs.Name, hs.Appearance.Gender,
 			hs.Appearance.Colors, hs.Appearance.Kits, hs.Appearance.Equipment)
@@ -94,6 +111,7 @@ func (g *SelfSession) HandlePacket(s *Session, packet protocol.Packet) error {
 	}
 	for _, handle := range []func(protocol.Packet) ([]Message, bool, error){
 		g.interfaces.Handle, g.items.Handle, g.ground.Handle,
+		g.chat.Handle, g.social.Handle, g.clans.Handle, g.world.Handle, g.trade.Handle,
 	} {
 		msgs, handled, err := handle(packet)
 		if err != nil {
@@ -158,6 +176,9 @@ func (g *SelfSession) HandlePacket(s *Session, packet protocol.Packet) error {
 			if err := s.Send(msg); err != nil {
 				return err
 			}
+			if err := g.sendAll(s, g.world.Rebuild(snap.Scene.ZoneX, snap.Scene.ZoneZ, snap.Scene.Kind == SceneRegion)); err != nil {
+				return err
+			}
 			return g.sendAll(s, g.ground.Rebuild(snap.Scene.ZoneX, snap.Scene.ZoneZ))
 		}
 	}
@@ -172,7 +193,7 @@ func (g *SelfSession) EncodeTick(s *Session) ([]Message, error) {
 		return nil, nil
 	}
 	if msgs, err := g.downSync.EncodeTick(); err == nil && len(msgs) > 0 {
-		return msgs, nil
+		return append(msgs, g.world.FlushZones()...), nil
 	}
 	avatar, ok := g.avatar()
 	if !ok {

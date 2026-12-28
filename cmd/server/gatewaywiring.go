@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"tsps-go/internal/cache"
 	"tsps-go/internal/gateway/bridge"
 	"tsps-go/internal/gateway/gwcrypto"
 	"tsps-go/internal/gateway/js5"
@@ -49,6 +50,11 @@ func (s *Server) startGatewayIfEnabled() (net.Listener, error) {
 	ln, err := net.Listen("tcp", net.JoinHostPort(host, strconv.Itoa(port)))
 	if err != nil {
 		return nil, err
+	}
+	if huff, err := loadGatewayHuffman(s.loaded.store); err != nil {
+		s.logger.Printf("[gateway] huffman table: %v (chat bodies dropped)", err)
+	} else {
+		s.gatewayHuffman = huff.Encode
 	}
 	js5Srv := js5.NewServer(js5.NewCacheProvider(s.loaded.store))
 	js5Srv.Revision = int32(s.revision)
@@ -148,7 +154,7 @@ func (s *Server) gatewayLogin(client *bridge.Client, resp *login.Responder, bloc
 		return
 	}
 	s.logger.Printf("[gateway] login ok %s index %d (G3 session)", block.Username, hs.Index)
-	self := gwsession.NewSelfSession(hs)
+	self := gwsession.NewSelfSessionWithHuffman(hs, s.gatewayHuffman)
 	sess, err := gwsession.New(gwsession.Config{
 		Channel: gwsession.NewChannel(gs.Conn, gs),
 		Bridge:  session,
@@ -174,4 +180,30 @@ func (s *Server) gatewayLogin(client *bridge.Client, resp *login.Responder, bloc
 	if err := sess.Run(context.Background()); err != nil {
 		s.logger.Printf("[gateway] session %s ended: %v", block.Username, err)
 	}
+}
+
+// loadGatewayHuffman reads the cache Huffman table (binary index,
+// "huffman" archive, first file) as the Kotlin gateway does.
+func loadGatewayHuffman(store *cache.Store) (*gwcrypto.Huffman, error) {
+	idx, err := cache.NewCacheIndexFromStore(cache.IndexBinary, store)
+	if err != nil {
+		return nil, err
+	}
+	archiveID := idx.ArchiveID("huffman")
+	if archiveID < 0 {
+		return nil, fmt.Errorf("no huffman archive in binary index")
+	}
+	archive, err := idx.GetArchive(archiveID, nil)
+	if err != nil {
+		return nil, err
+	}
+	fileIDs, ok := idx.FileIDs(archiveID)
+	if !ok || len(fileIDs) == 0 {
+		return nil, fmt.Errorf("huffman archive has no files")
+	}
+	table, ok := archive.GetFile(fileIDs[0])
+	if !ok {
+		return nil, fmt.Errorf("huffman file missing")
+	}
+	return gwcrypto.NewHuffman(table)
 }
