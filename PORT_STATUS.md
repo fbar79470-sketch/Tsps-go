@@ -12007,3 +12007,22 @@ Pandemonium sailing seams fail-closed/approximate;
 Enakhra spell puzzles resolve on magic hit (no spell-on-NPC
 hook); Cold War no transmog; Icthlarin pyramid/traps not
 simulated; none live/phone-verified (server down).
+
+Phase 163 (2026-12-27, `PHASE163_PLAN.md`) — More quests
+batch: Darkness of Hallowvale, Hopespear's Will, Mudfoot's
+Big Adventure, Roving Elves, Mourning's End Part II, The
+Heart of Darkness, Regicide, Curse of Arrav, Contact!,
+Dream Mentor, wired in quests.go (Shield of Arrav still
+last) with worker tests. Data transcribed/cache-read, no
+verbatim imports beyond approved data refresh. Content
+329/685 unchanged, quests 150 -> 160/193 (registered
+148 -> 158). Build/vet/gofmt + CGO-free arm64 clean; race
+clean quests. ONE full suite as actually ran: 117 packages
+ok, 7,474 top-level + 1,553 subtests pass, 0 fail
+(~/workspace/phase163-tests.log). Gaps: Darkness rooftop
+route/cutscenes approximated; Mudfoot warrior damage-zeroing
+unimplemented; Heart of Darkness letter-chest wheel code
+may soft-lock trial 1 (no db-row seam), Amoxliatl fight
+fail-closed; ME2 light-mirror not simulated; Regicide
+Underground Pass unported; Curse of Arrav two anti-softlock
+deviations; none live/phone-verified (server down).
