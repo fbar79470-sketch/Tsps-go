@@ -82,6 +82,9 @@ type Store struct {
 	chars    *persist.SQLiteStore
 	now      func() time.Time
 	leaseTTL time.Duration
+	// socialReady: Phase 180 social tables created (lazy, so
+	// pre-180 databases gain them on first social use).
+	socialReady bool
 }
 
 // OpenStore opens (creating as needed) the central database at

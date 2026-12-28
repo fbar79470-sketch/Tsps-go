@@ -65,8 +65,8 @@ server (or any world): `http://<host>:43595/gateway/jav_config.ws`.
   10s; worldlist population and `/api/worlds` `online` read it
   (stale >30s = offline).
 
-Not yet: cross-world chat/friends/PM, in-game world hopping,
-shared Grand Exchange (per-world today).
+Cross-world social, hopping and the Grand Exchange are covered
+below (Phase 180).
 
 ## Central saves over HTTP (Phase 179)
 
@@ -143,3 +143,40 @@ Semantics, matching the shared directory:
 - Population: worlds heartbeat to the service every 10s;
   worldlist/`/api/worlds` read it (stale >30s = offline), on
   worlds and on the login server alike.
+
+## Cross-world social, hopping, Grand Exchange (Phase 180)
+
+When worlds share central saves (shared directory or save
+service), social state crosses worlds automatically — no extra
+flags:
+
+- **Presence/friends**: friends list shows the real world number
+  for friends online on other worlds, with the same private-chat
+  visibility rules as local presence.
+- **Private messages** deliver across worlds (recipient must be
+  accepting per their private-chat status/ignore list). No
+  offline queue: a recipient who logs out mid-delivery drops the
+  message.
+- **Friends-chat channels** span worlds: join/leave/kick/bans,
+  member lists (with world numbers), owner setup/rank changes
+  and channel chat replicate. System channels and public chat
+  stay per-world.
+- **Hopping**: `::worlds` lists worlds with populations;
+  `::hop <id>` logs you out cleanly (save + lease release) and
+  names the target host/ports — reconnect there and log back in
+  (RuneLite: pick the world at the login screen; browser: the
+  world list). There is no in-client auto-reconnect yet.
+- **Grand Exchange** is multiworld through the save: offers,
+  buy limits, history and the collection box live in the
+  character save, so an offer placed on one world completes
+  (fills are simulated on a timer) and collects on another,
+  exactly once — the account lease prevents two worlds holding
+  the character at once. There is no cross-player matching book.
+
+Transport: with `--save-server-url`, messages/presence ride the
+save service (`/v1/social/*`, same bearer token, messages pruned
+after an hour). With `--shared-saves`, each world appends to
+`<shared>/social/world-<id>-<date>.jsonl` and rewrites
+`<shared>/social/presence-<id>.json`; presence older than 45s
+counts as offline, so a crashed world frees its players'
+presence within a minute. Poll latency is ~1-2s either way.

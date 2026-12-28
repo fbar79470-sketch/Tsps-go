@@ -8,6 +8,7 @@ import (
 
 	"tsps-go/internal/game"
 	"tsps-go/internal/protocol"
+	"tsps-go/internal/socialbus"
 )
 
 // FriendsChatManager (FriendsChatManager.js): friends-chat
@@ -65,6 +66,9 @@ type fcChannel struct {
 	ownerKey string
 	profile  *fcProfile
 	members  map[int]*game.Player
+	// remote: members online on peer worlds (Phase 180),
+	// keyed by account key.
+	remote map[string]fcRemoteMember
 }
 
 var (
@@ -356,7 +360,7 @@ func fcRemoveMember(ownerKey string, playerIndex int) {
 	member := channel.members[playerIndex]
 	delete(channel.members, playerIndex)
 	delete(fcMembership, playerIndex)
-	empty := len(channel.members) == 0
+	empty := len(channel.members) == 0 && len(channel.remote) == 0
 	if empty {
 		if _, pending := fcPendingSetups[ownerKey]; !pending {
 			delete(fcChannels, ownerKey)
@@ -366,6 +370,13 @@ func fcRemoveMember(ownerKey string, playerIndex int) {
 	shared.mu.Unlock()
 	if member != nil {
 		member.SetAttribute(clanChatAttr, nil)
+		if ref := accountNameOf(member.Username); ref != nil && !channel.profile.system {
+			crossPublish(socialbus.Message{
+				Kind: socialbus.KindChannelLeave, FromAccount: ref.key,
+				FromDisplay: shared.displayNameOf(member), Channel: ownerKey,
+			}, "")
+			crossPublishPresence(member)
+		}
 	}
 	if !empty {
 		fcBroadcastChannel(ownerKey)
@@ -376,6 +387,12 @@ func fcRemoveMember(ownerKey string, playerIndex int) {
 }
 
 func fcCloseChannel(ownerKey string, channel *fcChannel) {
+	if !channel.profile.system {
+		crossPublish(socialbus.Message{
+			Kind: socialbus.KindChannelClose, FromAccount: ownerKey,
+			Channel: ownerKey, ChannelName: channel.profile.channelName,
+		}, "")
+	}
 	shared.mu.Lock()
 	delete(fcChannels, ownerKey)
 	delete(fcBans, ownerKey)
@@ -515,6 +532,17 @@ func fcJoin(p *game.Player, rawOwnerName string, notify, rejoin bool) bool {
 	shared.emit("friends-chat:joined", map[string]any{
 		"player": p, "channelKey": ownerName.key, "rejoin": rejoin,
 	})
+	if !profile.system {
+		if ref := accountNameOf(p.Username); ref != nil {
+			crossPublish(socialbus.Message{
+				Kind: socialbus.KindChannelJoin, FromAccount: ref.key,
+				FromDisplay: shared.displayNameOf(p), Channel: ownerName.key,
+				ChannelName: profile.channelName, Rank: rank,
+				Profile: fcProfileToBus(profile),
+			}, "")
+			crossPublishPresence(p)
+		}
+	}
 	return true
 }
 
@@ -568,6 +596,18 @@ func fcRequestJoin(p *game.Player, rawOwnerName string) {
 	})
 }
 
+// fcRecordBan stores a channel ban. Called again after member
+// removal: emptying a channel deletes its ban table, and the
+// ban must outlive that (rejoin recreates the channel).
+func fcRecordBan(ownerKey, account string, until int64) {
+	shared.mu.Lock()
+	if fcBans[ownerKey] == nil {
+		fcBans[ownerKey] = map[string]int64{}
+	}
+	fcBans[ownerKey][account] = until
+	shared.mu.Unlock()
+}
+
 func fcKick(p *game.Player, rawTargetName string) {
 	shared.mu.Lock()
 	ownerKey := fcMembership[p.Index]
@@ -589,21 +629,56 @@ func fcKick(p *game.Player, rawTargetName string) {
 			target = member
 		}
 	}
+	remoteTarget, isRemote := channel.remote[targetName.key]
 	shared.mu.Unlock()
+	if target == nil && isRemote {
+		// Cross-world kick: publish kick+ban; the target's
+		// world removes and notifies them.
+		if remoteTarget.rank >= kickerRank {
+			fcNotification(p, "You can only kick chat-channel members with a lower rank.")
+			return
+		}
+		banUntil := time.Now().UnixMilli() + 60*60*1000
+		shared.mu.Lock()
+		if fcBans[ownerKey] == nil {
+			fcBans[ownerKey] = map[string]int64{}
+		}
+		fcBans[ownerKey][targetName.key] = banUntil
+		delete(channel.remote, targetName.key)
+		shared.mu.Unlock()
+		if ref := accountNameOf(p.Username); ref != nil {
+			crossPublish(socialbus.Message{
+				Kind: socialbus.KindChannelKick, FromAccount: ref.key,
+				FromDisplay: shared.displayNameOf(p), ToAccount: targetName.key,
+				Channel: ownerKey, BanUntil: banUntil,
+			}, "")
+		}
+		fcBroadcastChannel(ownerKey)
+		return
+	}
 	if target == nil || target == p || fcMemberRank(channel.profile, target) >= kickerRank {
 		fcNotification(p, "You can only kick chat-channel members with a lower rank.")
 		return
 	}
+	banUntil := time.Now().UnixMilli() + 60*60*1000
 	shared.mu.Lock()
 	if fcBans[ownerKey] == nil {
 		fcBans[ownerKey] = map[string]int64{}
 	}
-	fcBans[ownerKey][targetName.key] = time.Now().UnixMilli() + 60*60*1000
+	fcBans[ownerKey][targetName.key] = banUntil
 	shared.mu.Unlock()
+	if ref := accountNameOf(p.Username); ref != nil && !channel.profile.system {
+		crossPublish(socialbus.Message{
+			Kind: socialbus.KindChannelKick, FromAccount: ref.key,
+			FromDisplay: shared.displayNameOf(p), ToAccount: targetName.key,
+			Channel: ownerKey, BanUntil: banUntil,
+		}, "")
+	}
 	target.Relations().SetFriendsChatLastOwner("")
 	fcPersist(target)
 	fcNotification(target, "You have been kicked from the channel.")
 	fcRemoveMember(ownerKey, target.Index)
+	fcRecordBan(ownerKey, targetName.key, banUntil)
 	fcSendSnapshot(target)
 }
 
@@ -702,7 +777,18 @@ func fcHandlePrivateMessage(p *game.Player, rawRecipient, rawText string) (*game
 		return nil, "", false
 	}
 	recipient := fcOnlinePlayer(recipientName)
-	if recipient == nil || !recipient.Relations().CanReceivePrivateMessageFrom(p) {
+	if recipient == nil {
+		// Phase 180: online on a peer world?
+		if crossSendPM(p, recipientName, text) {
+			if int(p.Relations().GetStatus()) == 2 {
+				fcSetChatFilters(p, p.Relations().GetPublicChatMode(), 1, p.Relations().GetTradeChatMode())
+			}
+			return nil, text, true
+		}
+		p.SendMessage("This player is currently offline.")
+		return nil, "", false
+	}
+	if !recipient.Relations().CanReceivePrivateMessageFrom(p) {
 		p.SendMessage("This player is currently offline.")
 		return nil, "", false
 	}
@@ -721,6 +807,7 @@ func fcSetChatFilters(p *game.Player, publicMode, privateMode, tradeMode int) {
 	})
 	fcSendSnapshot(p)
 	fcRefreshFriendWatchers(p.GetLongUsername(), p)
+	crossPublishPresence(p)
 }
 
 func fcHandleChat(p *game.Player, rawText string) {
@@ -760,6 +847,15 @@ func fcHandleChat(p *game.Player, rawText string) {
 			PlayerID: p.Index, ChatType: 9, HasChatType: true,
 		}))
 	}
+	if !channel.profile.system {
+		if ref := accountNameOf(p.Username); ref != nil {
+			crossPublish(socialbus.Message{
+				Kind: socialbus.KindChannelChat, FromAccount: ref.key,
+				FromDisplay: shared.displayNameOf(p), Channel: channel.ownerKey,
+				ChannelName: channel.profile.channelName, Text: text, Rank: rank,
+			}, ref.key)
+		}
+	}
 }
 
 func fcSendSnapshot(p *game.Player) {
@@ -772,6 +868,7 @@ func fcSendSnapshot(p *game.Player) {
 	channel := fcChannels[ownerKey]
 	shared.mu.Unlock()
 	relations := p.Relations()
+	selfWorld := localWorldID()
 	snapshot := protocol.FriendsChatSnapshot{}
 	for _, encoded := range relations.GetFriendList() {
 		display := game.FormatName(game.LongToString(encoded))
@@ -783,7 +880,14 @@ func fcSendSnapshot(p *game.Player) {
 		}
 		world := 0
 		if visible {
-			world = 1
+			world = selfWorld
+		} else if presence, ok := crossRemotePresence(strings.ToLower(display)); ok &&
+			presence.VisibleTo(p.GetLongUsername()) {
+			visible = true
+			world = presence.World
+			if presence.Display != "" {
+				name = presence.Display
+			}
 		}
 		snapshot.Friends = append(snapshot.Friends, protocol.FriendsChatFriend{
 			Name: name, PreviousName: previousNameOf(display),
@@ -812,17 +916,31 @@ func fcSendSnapshot(p *game.Player) {
 			MinKickRank: channel.profile.kickRank,
 			LocalRank:   fcMemberRank(channel.profile, p),
 		}
+		// Copy under the lock, build outside it: displayNameOf
+		// and fcMemberRank (rightsID) take shared.mu themselves.
 		shared.mu.Lock()
+		localMembers := make([]*game.Player, 0, len(channel.members))
 		for _, member := range channel.members {
-			if fcOffline[member.Index] {
-				continue
+			if !fcOffline[member.Index] {
+				localMembers = append(localMembers, member)
 			}
+		}
+		remoteMembers := make([]fcRemoteMember, 0, len(channel.remote))
+		for _, remote := range channel.remote {
+			remoteMembers = append(remoteMembers, remote)
+		}
+		shared.mu.Unlock()
+		for _, member := range localMembers {
 			block.Members = append(block.Members, protocol.FriendsChatChannelMember{
-				Name: shared.displayNameOf(member), World: 1,
+				Name: shared.displayNameOf(member), World: selfWorld,
 				Rank: fcMemberRank(channel.profile, member),
 			})
 		}
-		shared.mu.Unlock()
+		for _, remote := range remoteMembers {
+			block.Members = append(block.Members, protocol.FriendsChatChannelMember{
+				Name: remote.display, World: remote.world, Rank: remote.rank,
+			})
+		}
 		sort.Slice(block.Members, func(i, j int) bool {
 			return block.Members[i].Name < block.Members[j].Name
 		})
@@ -867,6 +985,7 @@ func fcRefreshOwnedChannel(p *game.Player) {
 		channel.profile.kickRank = old.kickRank
 	}
 	fcBroadcastChannel(owner.key)
+	crossPublishProfile(p)
 }
 
 func fcHandleRelationAction(p *game.Player, action string, name string, rank int) {
@@ -894,6 +1013,7 @@ func fcHandleRelationAction(p *game.Player, action string, name string, rank int
 	fcPersist(p)
 	fcSendSnapshot(p)
 	fcRefreshFriendWatchers(p.GetLongUsername(), p)
+	crossPublishPresence(p)
 	owner := accountNameOf(p.Username)
 	if owner == nil {
 		return
@@ -1014,7 +1134,7 @@ func fcApplySetup(owner *accountRef) {
 		return
 	}
 	shared.mu.Lock()
-	empty := len(channel.members) == 0
+	empty := len(channel.members) == 0 && len(channel.remote) == 0
 	if empty {
 		delete(fcChannels, owner.key)
 		delete(fcBans, owner.key)
@@ -1022,6 +1142,9 @@ func fcApplySetup(owner *accountRef) {
 	shared.mu.Unlock()
 	if !empty {
 		fcBroadcastChannel(owner.key)
+	}
+	if ownerPlayer := fcOnlinePlayer(owner); ownerPlayer != nil {
+		crossPublishProfile(ownerPlayer)
 	}
 }
 
@@ -1181,6 +1304,9 @@ func fcOnLogin(p *game.Player) {
 	fcRefreshOwnedChannel(p)
 	fcSendSnapshot(p)
 	fcRefreshFriendWatchers(p.GetLongUsername(), p)
+	crossStartPolling()
+	crossPublishPresence(p)
+	crossPublishProfile(p)
 	if lastOwner := p.Relations().GetFriendsChatLastOwner(); lastOwner != "" {
 		fcJoin(p, lastOwner, true, true)
 	}
@@ -1201,6 +1327,7 @@ func fcOnLogout(p *game.Player) {
 	}
 	fcRefreshOwnedChannel(p)
 	fcRefreshFriendWatchers(p.GetLongUsername(), p)
+	crossDeletePresence(p)
 }
 
 func fcOnDisplayNameChanged(p *game.Player) {

@@ -31,6 +31,11 @@ import (
 //	POST   /v1/heartbeats/{worldId}          {players}
 //	GET    /v1/heartbeats                    [heartbeat]
 //	POST   /v1/import                        ImportRequest -> ImportResult
+//	POST   /v1/social/messages               publish cross-world message
+//	GET    /v1/social/messages?after=N       poll cross-world messages
+//	PUT    /v1/social/presence/{account}     publish presence
+//	DELETE /v1/social/presence/{account}     drop presence (?world=)
+//	GET    /v1/social/presence               fresh presence rows
 //
 // Character keys are persist storage keys ("bob", "league:bob");
 // lease accounts are the login layer's account keys. Both travel
@@ -81,6 +86,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/heartbeats/{worldId}", s.handlePutHeartbeat)
 	mux.HandleFunc("GET /v1/heartbeats", s.handleGetHeartbeats)
 	mux.HandleFunc("POST /v1/import", s.handleImport)
+	mux.HandleFunc("POST /v1/social/messages", s.handlePublishSocialMessage)
+	mux.HandleFunc("GET /v1/social/messages", s.handlePollSocialMessages)
+	mux.HandleFunc("PUT /v1/social/presence/{account}", s.handlePutSocialPresence)
+	mux.HandleFunc("DELETE /v1/social/presence/{account}", s.handleDeleteSocialPresence)
+	mux.HandleFunc("GET /v1/social/presence", s.handleGetSocialPresence)
 	return s.auth(mux)
 }
 

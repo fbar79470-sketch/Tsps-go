@@ -113,6 +113,8 @@ var FriendsListPlugin = plugins.Plugin{
 				event.Allow = plugins.BoolPtr(false)
 			}
 		})
+		api.RegisterCommand("worlds", worldsCommand, game.RightsNone, "List worlds")
+		api.RegisterCommand("hop", hopCommand, game.RightsNone, "Hop to another world")
 		api.OnPlayerLogin(func(event *plugins.PlayerLoginEvent) {
 			fcOnLogin(event.Player)
 		})

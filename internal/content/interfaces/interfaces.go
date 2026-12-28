@@ -13,6 +13,7 @@ import (
 	"tsps-go/internal/game"
 	"tsps-go/internal/plugins"
 	"tsps-go/internal/protocol"
+	"tsps-go/internal/socialbus"
 )
 
 // sender is the session surface these plugins send through
@@ -136,6 +137,19 @@ type state struct {
 	saveRequester          func(*game.Player, string)
 	offlineProfile         func(string) (OfflineChannelProfile, bool)
 	blockedWord            func(string) bool
+
+	// Phase 180 cross-world social (crossworld.go); nil bus =
+	// single-world, every cross leg inert.
+	crossBus       socialbus.Bus
+	crossWorldID   int
+	crossWorlds    func() []HopWorld
+	crossHop       func(p *game.Player, world HopWorld) bool
+	crossCursor    string
+	crossPresence  map[string]socialbus.Presence
+	crossInbox     []crossInbox
+	crossFetching  bool
+	crossStarted   bool
+	crossTickCount int
 
 	// Batch 4 injected sources (seams.go).
 	customShopList func() []CustomShopEntry

@@ -655,6 +655,9 @@ func buildServer(opts Options) (*Server, error) {
 	// display-name/mute/offline-channel sources, boat
 	// position, and the /api/world-info payload.
 	installInterfacesWiring(hub, world, worldDef, wilderness, shops, coordinator, saves, displayNames, punishment)
+	// Phase 180 cross-world social + hopping (crossworldwiring.go):
+	// inert without a central saves backend.
+	installCrossWorldWiring(mw, adapter, logger)
 	// Grand Exchange (Phase 90): the offer save requester,
 	// wired here where the coordinator is in scope (see
 	// grandexchangewiring.go).
