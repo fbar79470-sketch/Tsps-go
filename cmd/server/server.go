@@ -825,7 +825,8 @@ func buildServer(opts Options) (*Server, error) {
 	s.engine.PerfEnd = func(tick int64, durationMs float64) {
 		world.Perf().EndTick(durationMs, world.Players().Len(), world.NPCs().Len(), world.Tasks().Count())
 	}
-	s.handler = session.NewHandler(func(ch session.Channel) *session.Connection {
+	installHTTPExtras(hub, worldDef, defs, adapter.itemDefinitions)
+	s.handler = session.NewHandlerWithRegions(func(ch session.Channel) *session.Connection {
 		return session.NewConnection(ch, loginDeps, adapter, tickRateMs)
 	}, session.NewGatewayTarget(
 		// The gateway worldlist URL names the actual listen port
@@ -839,7 +840,7 @@ func buildServer(opts Options) (*Server, error) {
 		// setWorldType equivalent; world.json has no
 		// type/flags/activity key).
 		s.Port(opts.Port), s.revision, worldDef.MembersWorld, 0, "", s.logger,
-	), func(method, rawURL, ifNoneMatch string) (int, string, map[string]string, bool) {
+	), regionsResolver(replacements), func(method, rawURL, ifNoneMatch string) (int, string, map[string]string, bool) {
 		// ContentApi (/api/*): custom interfaces and content
 		// endpoints registered by plugins (Phase 88).
 		if hub == nil {

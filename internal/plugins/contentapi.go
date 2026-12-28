@@ -88,6 +88,26 @@ func (a *Api) RegisterCustomInterface(definition map[string]any) {
 	reg.mu.Unlock()
 }
 
+// RegisterBuiltinContentEndpoint registers a core /api/<name>
+// resource (G6 HTTP extras) after hub load; plugin endpoints
+// use Api.RegisterContentEndpoint during registration.
+func (h *Hub) RegisterBuiltinContentEndpoint(name string, handler ContentEndpointHandler) {
+	if handler == nil {
+		return
+	}
+	normalized := strings.ToLower(strings.TrimSpace(name))
+	if !contentNamePattern.MatchString(normalized) {
+		return
+	}
+	reg := h.contentReg()
+	if reg == nil {
+		return
+	}
+	reg.mu.Lock()
+	reg.endpoints[normalized] = handler
+	reg.mu.Unlock()
+}
+
 func definitionInt(v any) (int, bool) {
 	switch n := v.(type) {
 	case int:

@@ -33,8 +33,8 @@ import (
 //     endpoints (GatewayTarget: /gateway/jav_config.ws and
 //     /gateway/worldlist.ws), served when the handler was built
 //     with a non-nil gateway target. The TS routes served on the
-//     same port that are NOT implemented in this run: ContentApi (/api/*),
-//     the /regions endpoints, and the browser-host bridge page/handler
+//     same port that are NOT implemented in this run: the
+//     browser-host bridge page/handler
 //     (BROWSER_HOST=1). WebRTC registration is not implemented either.
 //   - Like TS, cross-origin WebSocket handshakes are accepted (the ws
 //     library performs no origin check by default; the TS HTTP handler
@@ -49,7 +49,16 @@ import (
 // ok=false when the URL is not the content API's.
 type ContentResolver func(method, rawURL, ifNoneMatch string) (status int, body string, headers map[string]string, ok bool)
 
+// RegionsResolver answers one /regions request
+// (NetworkBuilder.ts): content type and body, or ok=false
+// for the plain 404.
+type RegionsResolver func(rawURL string) (contentType string, body []byte, ok bool)
+
 func NewHandler(newConn func(Channel) *Connection, gateway *GatewayTarget, content ...ContentResolver) http.Handler {
+	return NewHandlerWithRegions(newConn, gateway, nil, content...)
+}
+
+func NewHandlerWithRegions(newConn func(Channel) *Connection, gateway *GatewayTarget, regions RegionsResolver, content ...ContentResolver) http.Handler {
 	var resolveContent ContentResolver
 	if len(content) > 0 {
 		resolveContent = content[0]
@@ -63,6 +72,13 @@ func NewHandler(newConn func(Channel) *Connection, gateway *GatewayTarget, conte
 			w.Header().Set("Access-Control-Allow-Origin", "*")
 			if gateway != nil {
 				if contentType, body, ok := gateway.Resolve(r.URL.EscapedPath()); ok {
+					w.Header().Set("Content-Type", contentType)
+					_, _ = w.Write(body)
+					return
+				}
+			}
+			if regions != nil {
+				if contentType, body, ok := regions(r.URL.EscapedPath()); ok {
 					w.Header().Set("Content-Type", contentType)
 					_, _ = w.Write(body)
 					return

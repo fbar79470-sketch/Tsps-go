@@ -11969,3 +11969,23 @@ unported gates Prying Times/Current Affairs starts; Nex seams
 fail-closed for Frozen Door; Shades pyre minigame absent so
 stages 75/80 unreachable via pyres; none live/phone-verified
 (server down).
+
+Phase 160 (2026-12-27, `PHASE160_PLAN.md`) — Go gateway G6
+HTTP extras (finish gateway G0-G6): /api/custom-items,
+custom-models[/<id>], item-alchemy, league-content
+(plain-world {league:null,datasets:[]}), multi-combat
+bounds, plus /regions list/.terrain/.pack wired into the
+session handler (jav_config/worldlist Phase 37, ContentApi
+registry/world-info/interfaces Phase 88 already landed).
+Transcribed, no verbatim imports. Content 329/685, quests
+140/193 unchanged. Build/vet/gofmt + CGO-free arm64 clean;
+race clean cmd/server extras. ONE full suite as actually
+ran: 116 packages ok, 7,420 top-level + 1,553 subtests
+pass, sole failure known flake
+TestDisconnectSavesMovedPosition re-verified targeted x3
+(~/workspace/phase160-tests.log). Gaps: custom-models
+empty (no Go model pipeline), league rows absent (no
+league mode), cache-editor/world editor resources
+dev-only unported, LoginBroker deferred per survey;
+none live/phone-verified (server down, gateway opt-in
+GATEWAY_PORT, Java sidecar stays working path).
