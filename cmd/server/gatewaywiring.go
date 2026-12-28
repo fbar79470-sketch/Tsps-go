@@ -55,6 +55,7 @@ func (s *Server) startGatewayIfEnabled() (net.Listener, error) {
 		s.logger.Printf("[gateway] huffman table: %v (chat bodies dropped)", err)
 	} else {
 		s.gatewayHuffman = huff.Encode
+		s.gatewayHuffmanDecode = huff.DecodePrefix
 	}
 	js5Srv := js5.NewServer(js5.NewCacheProvider(s.loaded.store))
 	js5Srv.Revision = int32(s.revision)
@@ -155,11 +156,17 @@ func (s *Server) gatewayLogin(client *bridge.Client, resp *login.Responder, bloc
 	}
 	s.logger.Printf("[gateway] login ok %s index %d (G3 session)", block.Username, hs.Index)
 	self := gwsession.NewSelfSessionWithHuffman(hs, s.gatewayHuffman)
+	self.SetUpSender(func(packet []byte) {
+		_ = session.Send(context.Background(), packet)
+	}, s.gatewayHuffmanDecode)
 	sess, err := gwsession.New(gwsession.Config{
 		Channel: gwsession.NewChannel(gs.Conn, gs),
 		Bridge:  session,
 		Handler: self,
 		Sync:    self,
+		Client:  gs.Conn,
+		Decoder: gs,
+		Up:      self.HandleUp,
 		Logf: func(format string, args ...any) {
 			s.logger.Printf("[gateway-session] "+format, args...)
 		},

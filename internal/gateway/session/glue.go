@@ -29,6 +29,9 @@ type SelfSession struct {
 	clans      *DownClans
 	world      *DownWorld
 	trade      *DownTrade
+	up         *UpDispatcher
+	upSend     func(packet []byte)
+	upHuffman  func(data []byte) (string, int, error)
 }
 
 // NewSelfSession seeds identity/appearance from the bridge handshake.
@@ -74,6 +77,31 @@ func NewSelfSessionWithHuffman(hs bridge.Handshake, huffman func(string) ([]byte
 			hs.Appearance.Colors, hs.Appearance.Kits, hs.Appearance.Equipment)
 	}
 	return g
+}
+
+// SetUpSender wires the G5 up translators: sendTsps queues framed
+// TSPS client packets to the bridge, huffmanDecode decodes chat
+// (nil drops chat fail-closed).
+func (g *SelfSession) SetUpSender(sendTsps func(packet []byte), huffmanDecode func(data []byte) (string, int, error)) {
+	g.upSend = sendTsps
+	g.upHuffman = huffmanDecode
+	g.up = NewUpDispatcher(UpOptions{
+		SendTsps: sendTsps, HuffmanDecode: huffmanDecode,
+		Trade: g.trade, WelcomeShown: g.interfaces.WelcomeShown,
+		Varp:  func(id int) int32 { return g.interfaces.Varps().Get(id) },
+		Clans: g.clans,
+	})
+	// Trade actions also flow up through DownTrade's own seam.
+	g.trade.opts.SendTsps = sendTsps
+}
+
+// HandleUp translates one OSRS client packet (G5). Returned
+// messages go to the client.
+func (g *SelfSession) HandleUp(name string, payload []byte) ([]Message, error) {
+	if g.up == nil {
+		return nil, nil
+	}
+	return g.up.Handle(name, payload)
 }
 
 // sendAll queues translator output; pre-login packets buffer in the

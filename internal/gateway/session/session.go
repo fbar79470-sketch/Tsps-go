@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"sync"
 	"time"
 
@@ -151,6 +152,14 @@ type Config struct {
 	Bridge  BridgeSource
 	Handler PacketHandler
 	Sync    SyncEncoder
+
+	// Client, when set with Decoder and Up, is the OSRS client
+	// connection read by the G5 up reader during Run; Up
+	// translates each client packet, returned messages queue to
+	// the client. Nil = client packets unread (pre-G5 staging).
+	Client  io.Reader
+	Decoder UpOpcodeDecoder
+	Up      func(name string, payload []byte) ([]Message, error)
 
 	// TickInterval is the tick period; zero means
 	// DefaultTickInterval, negative disables the Run ticker
@@ -643,6 +652,36 @@ func (s *Session) Run(ctx context.Context) error {
 		}()
 	}
 
+	type upResult struct {
+		name    string
+		payload []byte
+		err     error
+	}
+	var upCh chan upResult
+	if s.cfg.Client != nil && s.cfg.Decoder != nil && s.cfg.Up != nil {
+		upCh = make(chan upResult, 1)
+		var pendingName string
+		var pendingPayload []byte
+		reader := NewUpReader(s.cfg.Client, s.cfg.Decoder, func(name string, payload []byte) error {
+			pendingName, pendingPayload = name, payload
+			return nil
+		})
+		go func() {
+			for {
+				pendingName, pendingPayload = "", nil
+				err := reader.ReadOne()
+				select {
+				case upCh <- upResult{pendingName, pendingPayload, err}:
+				case <-ctx.Done():
+					return
+				}
+				if err != nil {
+					return
+				}
+			}
+		}()
+	}
+
 	var tickCh <-chan time.Time
 	if s.cfg.TickInterval > 0 {
 		ticker := time.NewTicker(s.cfg.TickInterval)
@@ -686,6 +725,30 @@ func (s *Session) Run(ctx context.Context) error {
 					s.Close()
 					return err
 				}
+			}
+		case result := <-upCh:
+			if result.err != nil {
+				if s.State() == StateClosed || s.State() == StateLoggingOut {
+					upCh = nil
+					continue
+				}
+				s.Close()
+				return fmt.Errorf("session: client read: %w", result.err)
+			}
+			msgs, err := s.cfg.Up(result.name, result.payload)
+			if err != nil {
+				s.logf("up %s: %v", result.name, err)
+				continue
+			}
+			for _, msg := range msgs {
+				if err := s.Send(msg); err != nil {
+					s.Close()
+					return err
+				}
+			}
+			if err := s.Flush(); err != nil {
+				s.Close()
+				return err
 			}
 		case <-tickCh:
 			if err := s.Tick(ctx); err != nil {

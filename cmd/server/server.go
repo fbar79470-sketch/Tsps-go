@@ -126,6 +126,8 @@ type Server struct {
 	gatewayListener net.Listener
 	// gatewayHuffman encodes gateway chat from the cache table.
 	gatewayHuffman func(string) ([]byte, error)
+	// gatewayHuffmanDecode decodes client chat (G5 up).
+	gatewayHuffmanDecode func([]byte) (string, int, error)
 }
 
 // buildServer loads configuration, ensures the cache target (unless
