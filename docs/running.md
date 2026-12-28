@@ -41,7 +41,9 @@ go run ./cmd/server --root /srv/tsps --port 43594
 Flags: `--root DIR`, `--port N` (0 = `WEBSOCKET_PORT`, then 43594),
 `--tick MS` (0 = 600), `--save-backend json|memory|sqlite`,
 `--gateway go|java|none` (RuneLite gateway; unset = Go gateway iff
-`GATEWAY_PORT` is set), `--no-cache`.
+`GATEWAY_PORT` is set), `--no-cache`, and multiworld
+`--world-id N --worlds worlds.json --shared-saves DIR` /
+`--login-server` (see [multiworld.md](multiworld.md)).
 
 Shutdown is graceful on SIGINT/SIGTERM/SIGHUP: HTTP stops, the tick
 engine stops, online players are saved, account state is flushed.
@@ -86,6 +88,7 @@ Environment variables (process env only, no `.env` layering):
 | `AGENT_MCP` | unset (off) | `1` enables AgentMcp, loopback only |
 | `DEV_USERNAME` | — | Developer username |
 | `BROWSER_HOST` | — | Missing cache is fatal when set |
+| `WORLD_ID` / `WORLDS_FILE` / `SHARED_SAVES_DIR` | — | Multiworld (see multiworld.md) |
 
 ## Deploy notes
 

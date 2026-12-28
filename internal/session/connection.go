@@ -167,12 +167,16 @@ type Connection struct {
 	world  WorldPort
 	tickMs int
 
-	closed         bool
-	entered        bool
-	playerIndex    int
-	session        *Session
-	pending        *PendingLogin
-	pendingAt      time.Time
+	closed      bool
+	entered     bool
+	playerIndex int
+	session     *Session
+	pending     *PendingLogin
+	pendingAt   time.Time
+	// Cross-world account lease (Phase 175): pendingLease while
+	// login is pending, enteredLease while in world.
+	pendingLease   func()
+	enteredLease   func()
 	turnPackets    []protocol.Packet
 	turnSink       TurnSink
 	lastFrameAt    time.Time
@@ -417,6 +421,7 @@ func (c *Connection) handleLoginLocked(username, password string, revision int32
 	}
 	c.pending = pending
 	c.pendingAt = c.now()
+	c.pendingLease = pending.LeaseRelease
 	c.sendLocked(protocol.EncodeLoginResponse(true, -1, "", pending.DisplayName, pending.LoginToken))
 }
 
@@ -529,6 +534,8 @@ func (c *Connection) enterWorldLocked(clientType, capabilities byte) error {
 	c.playerIndex = index
 	c.turnSink = sink
 	c.entered = true
+	c.enteredLease = c.pendingLease
+	c.pendingLease = nil
 	c.bootstrapSave = pending.Save
 	c.bootstrapUsername = pending.Username
 	c.bootstrapDisplayName = pending.DisplayName
@@ -668,6 +675,10 @@ func (c *Connection) cleanupLocked() {
 	}
 	c.closed = true
 	c.releasePendingLocked()
+	if c.enteredLease != nil {
+		c.enteredLease()
+		c.enteredLease = nil
+	}
 	if c.entered && c.world != nil && c.playerIndex >= 0 {
 		c.world.RemovePlayer(c.playerIndex)
 	}
@@ -682,6 +693,10 @@ func (c *Connection) cleanupLocked() {
 // function, so both forms coincide), and pendingKey(Username) is the
 // character key reserved when the pending login was built.
 func (c *Connection) releasePendingLocked() {
+	if c.pendingLease != nil {
+		c.pendingLease()
+		c.pendingLease = nil
+	}
 	if c.pending == nil {
 		return
 	}

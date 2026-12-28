@@ -89,6 +89,13 @@ type Options struct {
 	// "java" (launch the Java sidecar), "none", or "" for the legacy
 	// GATEWAY_PORT-only behavior. See gatewayarg.go (Phase 173).
 	Gateway string
+	// WorldID/WorldsFile/SharedSaves are Phase 175 multiworld:
+	// this world's id, the worlds.json registry, and the shared
+	// saves directory. Zero/empty = single world (env fallbacks
+	// WORLD_ID/WORLDS_FILE/SHARED_SAVES_DIR).
+	WorldID     int
+	WorldsFile  string
+	SharedSaves string
 }
 
 // Server wires the ported packages into a runnable game server: world
@@ -128,6 +135,9 @@ type Server struct {
 	// gatewayCfg is the resolved --gateway/GATEWAY_PORT decision
 	// (Phase 173), set by buildServer.
 	gatewayCfg gatewayConfig
+	// multiworld is the Phase 175 setup (worlds registry, shared
+	// saves, leases, heartbeat), set by buildServer.
+	multiworld *multiworldConfig
 	// gatewayListener is the Phase 154 Go gateway JS5 TCP
 	// listener, set by Start in --gateway=go mode.
 	gatewayListener net.Listener
@@ -171,7 +181,12 @@ func buildServer(opts Options) (*Server, error) {
 		}
 	}
 
+	mw, err := resolveMultiworld(opts)
+	if err != nil {
+		return nil, err
+	}
 	env := config.LoadEnv()
+	mw.applySharedPaths(&env)
 
 	worldDef, err := config.LoadWorld("data")
 	if err != nil {
@@ -246,10 +261,7 @@ func buildServer(opts Options) (*Server, error) {
 	if err != nil {
 		return nil, fmt.Errorf("loading accounts: %w", err)
 	}
-	displayNamesPath := os.Getenv("TSPS_DISPLAY_NAMES_FILE")
-	if displayNamesPath == "" {
-		displayNamesPath = filepath.Join(savesDir, "display-names.json")
-	}
+	displayNamesPath := mw.displayNamesPath(env)
 	displayNames, err := persist.LoadDisplayNames(displayNamesPath)
 	if err != nil {
 		return nil, fmt.Errorf("loading display names: %w", err)
@@ -257,6 +269,12 @@ func buildServer(opts Options) (*Server, error) {
 	punishment, err := persist.LoadPunishment(savesDir)
 	if err != nil {
 		return nil, fmt.Errorf("loading punishments: %w", err)
+	}
+	if mw.sharedDir != "" {
+		accounts.EnableShared()
+		displayNames.EnableShared()
+		punishment.EnableShared()
+		logger.Printf("[multiworld] shared saves at %s (world %d)", mw.sharedDir, mw.self.ID)
 	}
 
 	var saves persist.SaveStore
@@ -771,8 +789,19 @@ func buildServer(opts Options) (*Server, error) {
 		Saves:          saveAdapter{store: saves},
 		IsOnline:       adapter.isOnline,
 		ReserveName:    adapter.reserveName,
-		ReleaseName:    adapter.releaseName,
-		WorldFull:      world.IsFull,
+		AcquireAccountLease: func(accountKey string) (func(), bool) {
+			if mw.leases == nil {
+				return nil, true
+			}
+			release, ok, err := mw.leases.Acquire(accountKey)
+			if err != nil {
+				logger.Printf("[multiworld] lease %s: %v", accountKey, err)
+				return nil, false
+			}
+			return release, ok
+		},
+		ReleaseName: adapter.releaseName,
+		WorldFull:   world.IsFull,
 		// The bootstrap's world-level facts: the members flag from the
 		// world definition, the default world-type label (no Go config
 		// carries a setWorldType override; GameConstants.ts:54), and
@@ -818,6 +847,7 @@ func buildServer(opts Options) (*Server, error) {
 		logger:     logger,
 		plugins:    hub,
 		gatewayCfg: gatewayCfg,
+		multiworld: mw,
 	}
 	s.engine = game.NewEngine(tickRateMs, func(cycle int64) {
 		world.Process()
@@ -848,9 +878,7 @@ func buildServer(opts Options) (*Server, error) {
 		world.Perf().EndTick(durationMs, world.Players().Len(), world.NPCs().Len(), world.Tasks().Count())
 	}
 	installHTTPExtras(hub, worldDef, defs, adapter.itemDefinitions)
-	s.handler = session.NewHandlerWithRegions(func(ch session.Channel) *session.Connection {
-		return session.NewConnection(ch, loginDeps, adapter, tickRateMs)
-	}, session.NewGatewayTarget(
+	gatewayTarget := session.NewGatewayTarget(
 		// The gateway worldlist URL names the actual listen port
 		// (NetworkBuilder.initialize passes port to
 		// GatewayTarget.resolve). s.Port is the same deterministic
@@ -862,7 +890,14 @@ func buildServer(opts Options) (*Server, error) {
 		// setWorldType equivalent; world.json has no
 		// type/flags/activity key).
 		s.Port(opts.Port), s.revision, worldDef.MembersWorld, 0, "", s.logger,
-	), regionsResolver(replacements), func(method, rawURL, ifNoneMatch string) (int, string, map[string]string, bool) {
+	)
+	if resolve := mw.resolver(s.revision); resolve != nil {
+		gatewayTarget.SetOverride(resolve)
+		logger.Printf("[multiworld] world %d of %d worlds", mw.self.ID, len(mw.worlds.Worlds))
+	}
+	s.handler = session.NewHandlerWithRegions(func(ch session.Channel) *session.Connection {
+		return session.NewConnection(ch, loginDeps, adapter, tickRateMs)
+	}, gatewayTarget, regionsResolver(replacements), func(method, rawURL, ifNoneMatch string) (int, string, map[string]string, bool) {
 		// ContentApi (/api/*): custom interfaces and content
 		// endpoints registered by plugins (Phase 88).
 		if hub == nil {
@@ -924,6 +959,9 @@ func (s *Server) Start() {
 			s.gatewayJava = proc
 		}
 	}
+	if s.multiworld != nil && s.adapter != nil {
+		s.multiworld.startHeartbeat(s.adapter.onlineCount, s.logger)
+	}
 }
 
 // Stop saves online players, halts the tick engine, flushes account
@@ -952,6 +990,9 @@ func (s *Server) Start() {
 // that mutates live player state is NOT reflected in the shutdown
 // saves.
 func (s *Server) Stop() {
+	if s.multiworld != nil {
+		s.multiworld.stopHeartbeat()
+	}
 	if s.mcpListener != nil {
 		_ = s.mcpListener.Close()
 		s.mcpListener = nil

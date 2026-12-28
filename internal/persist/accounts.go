@@ -81,6 +81,82 @@ type Accounts struct {
 	owners  map[string]string // character name key -> account key
 	deleted map[string]DeletedName
 	dirty   bool // last-played times changed since the file was written
+	// shared (Phase 175 multiworld): other world processes write
+	// the same file. Structural writes take a cross-process file
+	// lock and reload first; reads reload when the file changed.
+	shared bool
+	stamp  fileStamp
+}
+
+// EnableShared turns on cross-process coordination for a registry
+// file shared between world processes (see filelock.go).
+func (a *Accounts) EnableShared() {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.shared = true
+	a.stamp = stampOf(a.path)
+}
+
+// lockSharedLocked acquires the cross-process lock when shared;
+// caller holds a.mu. The returned release is always callable.
+func (a *Accounts) lockSharedLocked() (func(), error) {
+	if !a.shared {
+		return func() {}, nil
+	}
+	release, err := acquireFileLock(a.path)
+	if err != nil {
+		return func() {}, err
+	}
+	// Reload under the lock so the structural change applies to
+	// the newest on-disk state, not this process's stale copy.
+	if err := a.reloadLocked(); err != nil {
+		release()
+		return func() {}, err
+	}
+	return release, nil
+}
+
+// maybeReloadLocked reloads when shared and the file changed on
+// disk. Reload errors keep the in-memory state (a torn read is
+// impossible: writes are temp+rename).
+func (a *Accounts) maybeReloadLocked() {
+	if !a.shared {
+		return
+	}
+	if stampOf(a.path) != a.stamp {
+		_ = a.reloadLocked()
+	}
+}
+
+// reloadLocked re-reads the registry file, preserving in-memory
+// last-played times that are newer than disk (dirty merge).
+func (a *Accounts) reloadLocked() error {
+	fresh, err := LoadAccounts(a.path)
+	if err != nil {
+		return err
+	}
+	dirty := false
+	for account, entry := range a.entries {
+		freshEntry, ok := fresh.entries[account]
+		if !ok {
+			continue
+		}
+		for _, ch := range entry.Characters {
+			for i := range freshEntry.Characters {
+				if Key(freshEntry.Characters[i].Name) == Key(ch.Name) &&
+					ch.LastPlayedAt > freshEntry.Characters[i].LastPlayedAt {
+					freshEntry.Characters[i].LastPlayedAt = ch.LastPlayedAt
+					dirty = true
+				}
+			}
+		}
+	}
+	a.entries = fresh.entries
+	a.deleted = fresh.deleted
+	a.reindex()
+	a.dirty = dirty
+	a.stamp = stampOf(a.path)
+	return nil
 }
 
 // accountsFile is the on-disk shape of accounts.json.
@@ -180,6 +256,11 @@ func (a *Accounts) Path() string { return a.path }
 func (a *Accounts) Save() error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	release, err := a.lockSharedLocked()
+	if err != nil {
+		return err
+	}
+	defer release()
 	return a.saveLocked()
 }
 
@@ -211,6 +292,7 @@ func (a *Accounts) saveLocked() error {
 		return fmt.Errorf("[accounts] writing %s: %w", target, err)
 	}
 	a.dirty = false
+	a.stamp = stampOf(target)
 	return nil
 }
 
@@ -220,6 +302,14 @@ func (a *Accounts) saveLocked() error {
 func (a *Accounts) Flush() error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if !a.shared && !a.dirty {
+		return nil
+	}
+	release, err := a.lockSharedLocked()
+	if err != nil {
+		return err
+	}
+	defer release()
 	if !a.dirty {
 		return nil
 	}
@@ -238,6 +328,7 @@ func (a *Accounts) Dirty() bool {
 func (a *Accounts) AccountOf(typedName string) (accountKey string, found bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	a.maybeReloadLocked()
 	account, ok := a.owners[Key(typedName)]
 	return account, ok
 }
@@ -248,6 +339,7 @@ func (a *Accounts) AccountOf(typedName string) (accountKey string, found bool) {
 func (a *Accounts) IsDeleted(typedName string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	a.maybeReloadLocked()
 	_, ok := a.deleted[Key(typedName)]
 	return ok
 }
@@ -256,6 +348,7 @@ func (a *Accounts) IsDeleted(typedName string) bool {
 func (a *Accounts) DeletedOf(name string) (DeletedName, bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	a.maybeReloadLocked()
 	t, ok := a.deleted[Key(name)]
 	return t, ok
 }
@@ -265,6 +358,7 @@ func (a *Accounts) DeletedOf(name string) (DeletedName, bool) {
 func (a *Accounts) DeletedCountOf(accountKey string) int {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	a.maybeReloadLocked()
 	account := Key(accountKey)
 	count := 0
 	for _, t := range a.deleted {
@@ -294,6 +388,11 @@ func (a *Accounts) DeletedBy(name, accountKey string) bool {
 func (a *Accounts) ReleaseDeleted(name string) (DeletedName, bool, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	release, err := a.lockSharedLocked()
+	if err != nil {
+		return DeletedName{}, false, err
+	}
+	defer release()
 	nameKey := Key(name)
 	tombstone, ok := a.deleted[nameKey]
 	if !ok {
@@ -311,6 +410,7 @@ func (a *Accounts) ReleaseDeleted(name string) (DeletedName, bool, error) {
 func (a *Accounts) EntryOf(accountKey string) (AccountEntry, bool) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	a.maybeReloadLocked()
 	entry, ok := a.entries[Key(accountKey)]
 	if !ok {
 		return AccountEntry{}, false
@@ -354,6 +454,11 @@ func (a *Accounts) IsPrimary(accountKey, name string) bool {
 func (a *Accounts) Ensure(primaryName string, now int64) (AccountEntry, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	release, err := a.lockSharedLocked()
+	if err != nil {
+		return AccountEntry{}, err
+	}
+	defer release()
 	account := Key(primaryName)
 	if existing, ok := a.entries[account]; ok {
 		cp := *existing
@@ -386,6 +491,11 @@ func (a *Accounts) Ensure(primaryName string, now int64) (AccountEntry, error) {
 func (a *Accounts) AddCharacter(accountKey, name string, now int64) (AccountCharacter, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	release, err := a.lockSharedLocked()
+	if err != nil {
+		return AccountCharacter{}, err
+	}
+	defer release()
 	entry, ok := a.entries[Key(accountKey)]
 	if !ok {
 		return AccountCharacter{}, errors.New("No such account")
@@ -423,6 +533,11 @@ func (a *Accounts) AddCharacter(accountKey, name string, now int64) (AccountChar
 func (a *Accounts) RemoveCharacter(accountKey, name string, now int64) (bool, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	release, err := a.lockSharedLocked()
+	if err != nil {
+		return false, err
+	}
+	defer release()
 	entry, ok := a.entries[Key(accountKey)]
 	if !ok {
 		return false, nil
@@ -480,6 +595,7 @@ func (a *Accounts) deletedCountLocked(accountKey string) int {
 func (a *Accounts) TouchLastPlayed(accountKey, name string, now int64) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	a.maybeReloadLocked()
 	entry, ok := a.entries[Key(accountKey)]
 	if !ok {
 		return
@@ -508,6 +624,7 @@ func (a *Accounts) TouchLastPlayed(accountKey, name string, now int64) {
 func (a *Accounts) NameAvailable(name, accountKey string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	a.maybeReloadLocked()
 	key := Key(name)
 	if owner, ok := a.owners[key]; ok && owner != Key(accountKey) {
 		return false

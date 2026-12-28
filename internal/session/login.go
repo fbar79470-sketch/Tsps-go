@@ -97,6 +97,10 @@ type PendingLogin struct {
 
 	LoginTokens     []persist.TokenEntry
 	CharacterSelect bool
+	// LeaseRelease releases the cross-world account lease
+	// (Phase 175), nil in single-world mode. The connection owns
+	// it from login through disconnect.
+	LeaseRelease func()
 }
 
 // BootstrapWorld carries the world-level facts the login bootstrap
@@ -195,7 +199,12 @@ type LoginDeps struct {
 	// (NetworkBuilder.ts:442, reservePendingName). Nil means no-op
 	// allow (single-connection tests); production wiring MUST supply
 	// a shared reservation set.
-	ReserveName func(key string) bool
+	// AcquireAccountLease takes the cross-process account lease
+	// (Phase 175 multiworld shared saves): ok=false means the
+	// account is online on another world (already-online).
+	// Nil = single-world, no lease.
+	AcquireAccountLease func(accountKey string) (release func(), ok bool)
+	ReserveName         func(key string) bool
 	// ReleaseName releases a key reserved through ReserveName. Nil
 	// means no-op.
 	ReleaseName func(key string)
@@ -356,7 +365,12 @@ func Authenticate(deps *LoginDeps, username, password string, revision int32, fl
 		accountPendingKey = pendingKey(accountKey)
 	}
 	reserved := false
+	var leaseRelease func()
 	release := func() {
+		if leaseRelease != nil {
+			leaseRelease()
+			leaseRelease = nil
+		}
 		if reserved && deps.ReleaseName != nil {
 			deps.ReleaseName(accountPendingKey)
 			reserved = false
@@ -371,6 +385,13 @@ func Authenticate(deps *LoginDeps, username, password string, revision int32, fl
 	fail := func(code int32, msg string) (*PendingLogin, int32, string) {
 		release()
 		return nil, code, msg
+	}
+	if deps.AcquireAccountLease != nil {
+		rel, ok := deps.AcquireAccountLease(accountPendingKey)
+		if !ok {
+			return fail(LoginCodeAlreadyOnline, msgAlreadyOnline)
+		}
+		leaseRelease = rel
 	}
 
 	// 6. Load saves. The credential is the main character's save; the
@@ -549,6 +570,7 @@ func Authenticate(deps *LoginDeps, username, password string, revision int32, fl
 		LoginToken:      loginToken,
 		LoginTokens:     loginTokens,
 		CharacterSelect: flags&persist.LoginFlagCharacterSelect != 0,
+		LeaseRelease:    leaseRelease,
 	}
 	// The response name: the capitals the primary's save was made
 	// with, when they key to the primary (NetworkBuilder.ts:1605-1608).

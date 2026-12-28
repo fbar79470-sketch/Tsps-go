@@ -78,6 +78,16 @@ type GatewayTarget struct {
 
 	mu     sync.Mutex
 	warned map[string]bool
+	// override, when set (Phase 175 multiworld), answers gateway
+	// paths (and /api/worlds) for the full world list instead of
+	// this single world. Nil = single-world behavior, unchanged.
+	override func(url string) (contentType string, body []byte, ok bool)
+}
+
+// SetOverride installs a multiworld resolver consulted before the
+// single-world jav_config/worldlist.
+func (g *GatewayTarget) SetOverride(fn func(url string) (string, []byte, bool)) {
+	g.override = fn
 }
 
 // NewGatewayTarget resolves the gateway endpoints for one world.
@@ -230,6 +240,11 @@ func (g *GatewayTarget) WorldList() []byte {
 // it is not a gateway path (GatewayTarget.resolve). The URL is
 // split on "?" and only the two exact paths match, as in TS.
 func (g *GatewayTarget) Resolve(url string) (contentType string, body []byte, ok bool) {
+	if g.override != nil {
+		if ct, body, ok := g.override(url); ok {
+			return ct, body, true
+		}
+	}
 	path, _, _ := strings.Cut(url, "?")
 	switch path {
 	case JavConfigPath:

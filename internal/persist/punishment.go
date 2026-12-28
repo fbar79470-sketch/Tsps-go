@@ -44,6 +44,49 @@ type Punishment struct {
 	ipsMuted       map[string]struct{}
 	accountsBanned map[string]struct{}
 	accountsMuted  map[string]struct{}
+	// shared (Phase 175): reload lists when another world
+	// process changed the files (appends are already safe).
+	shared bool
+	stamps map[string]fileStamp
+}
+
+// EnableShared turns on cross-process reload (see Accounts).
+func (p *Punishment) EnableShared() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.shared = true
+	p.stamps = p.currentStampsLocked()
+}
+
+func (p *Punishment) currentStampsLocked() map[string]fileStamp {
+	out := map[string]fileStamp{}
+	for _, f := range []string{bansFile, ipBansFile, ipMutesFile, mutesFile} {
+		out[f] = stampOf(filepath.Join(p.dir, f))
+	}
+	return out
+}
+
+func (p *Punishment) maybeReloadLocked() {
+	if !p.shared {
+		return
+	}
+	cur := p.currentStampsLocked()
+	changed := false
+	for f, st := range cur {
+		if p.stamps[f] != st {
+			changed = true
+		}
+	}
+	if !changed {
+		return
+	}
+	fresh, err := LoadPunishment(p.dir)
+	if err != nil {
+		return
+	}
+	p.ipsBanned, p.ipsMuted = fresh.ipsBanned, fresh.ipsMuted
+	p.accountsBanned, p.accountsMuted = fresh.accountsBanned, fresh.accountsMuted
+	p.stamps = cur
 }
 
 // LoadPunishment reads the four list files from savesDir, creating the
@@ -150,6 +193,7 @@ func (p *Punishment) reloadOne(file string, dst *map[string]struct{}) error {
 func (p *Punishment) Banned(player string) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.maybeReloadLocked()
 	_, ok := p.accountsBanned[FormatPlayerName(strings.ToLower(player))]
 	return ok
 }
@@ -159,6 +203,7 @@ func (p *Punishment) Banned(player string) bool {
 func (p *Punishment) Muted(player string) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.maybeReloadLocked()
 	_, ok := p.accountsMuted[FormatPlayerName(strings.ToLower(player))]
 	return ok
 }
@@ -169,6 +214,7 @@ func (p *Punishment) Muted(player string) bool {
 func (p *Punishment) IPBanned(ip string) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.maybeReloadLocked()
 	_, ok := p.ipsBanned[ip]
 	return strings.TrimSpace(ip) != "" && ok
 }
@@ -177,6 +223,7 @@ func (p *Punishment) IPBanned(ip string) bool {
 func (p *Punishment) IPMuted(ip string) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	p.maybeReloadLocked()
 	_, ok := p.ipsMuted[ip]
 	return strings.TrimSpace(ip) != "" && ok
 }

@@ -25,11 +25,27 @@ func run() error {
 	noCache := flag.Bool("no-cache", false, "skip the OpenRS2 cache download; read the revision from target.txt only (boot and login work, definition-backed features do not)")
 	tickMs := flag.Int("tick", 0, "tick rate in milliseconds (0 = 600)")
 	saveBackend := flag.String("save-backend", "json", "character-save backend: json, memory, or sqlite")
+	worldID := flag.Int("world-id", 0, "multiworld: this world's id in --worlds (0 = WORLD_ID env, then first world)")
+	worldsFile := flag.String("worlds", "", "multiworld: worlds.json registry file (or WORLDS_FILE env)")
+	sharedSaves := flag.String("shared-saves", "", "multiworld: shared saves directory for all worlds (or SHARED_SAVES_DIR env)")
+	loginServer := flag.Bool("login-server", false, "run only the login/worldlist server (jav_config, worldlist, /api/worlds) from --worlds; no game world")
 	gateway := flag.String("gateway", "", "RuneLite gateway: go (in-binary), java (launch the Java sidecar), or none (default: go when GATEWAY_PORT is set, otherwise none; GATEWAY_PORT chooses the port, default 43594)")
 	flag.Parse()
 
 	if err := os.Chdir(*root); err != nil {
 		return fmt.Errorf("changing to data root %s: %w", *root, err)
+	}
+
+	if *loginServer {
+		revision := 242
+		if raw, err := os.ReadFile("target.txt"); err == nil {
+			// osrs-<revision>_<date>
+			var rev int
+			if _, err := fmt.Sscanf(string(raw), "osrs-%d", &rev); err == nil && rev > 0 {
+				revision = rev
+			}
+		}
+		return runLoginServer(*worldsFile, *sharedSaves, *portFlag, revision, log.Default())
 	}
 
 	srv, err := buildServer(Options{
@@ -38,6 +54,9 @@ func run() error {
 		SaveBackend: *saveBackend,
 		Port:        *portFlag,
 		Gateway:     *gateway,
+		WorldID:     *worldID,
+		WorldsFile:  *worldsFile,
+		SharedSaves: *sharedSaves,
 	})
 	if err != nil {
 		return err

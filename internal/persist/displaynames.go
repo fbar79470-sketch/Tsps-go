@@ -52,6 +52,34 @@ type DisplayNames struct {
 	// expiry; current names have expiry +Inf). Held ones may have
 	// expired; callers check Until against now.
 	owners map[string]displayNameOwner
+	// shared (Phase 175): cross-process lock + reload, as Accounts.
+	shared bool
+	stamp  fileStamp
+}
+
+// EnableShared turns on cross-process coordination (see Accounts).
+func (d *DisplayNames) EnableShared() {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.shared = true
+	d.stamp = stampOf(d.path)
+}
+
+func (d *DisplayNames) reloadLocked() error {
+	fresh, err := LoadDisplayNames(d.path)
+	if err != nil {
+		return err
+	}
+	d.entries = fresh.entries
+	d.reindex()
+	d.stamp = stampOf(d.path)
+	return nil
+}
+
+func (d *DisplayNames) maybeReloadLocked() {
+	if d.shared && stampOf(d.path) != d.stamp {
+		_ = d.reloadLocked()
+	}
 }
 
 type displayNameOwner struct {
@@ -142,6 +170,7 @@ func (d *DisplayNames) saveLocked() error {
 		_ = os.Remove(temporary)
 		return fmt.Errorf("[display-names] writing %s: %w", target, err)
 	}
+	d.stamp = stampOf(target)
 	return nil
 }
 
@@ -150,6 +179,7 @@ func (d *DisplayNames) saveLocked() error {
 func (d *DisplayNames) EntryOf(username string) (DisplayNameEntry, bool) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	d.maybeReloadLocked()
 	entry, ok := d.entries[Key(username)]
 	if !ok {
 		return DisplayNameEntry{}, false
@@ -191,6 +221,7 @@ func (d *DisplayNames) PreviousNameOf(username string, now time.Time) string {
 func (d *DisplayNames) OwnerOf(name string, now time.Time) (string, bool) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	d.maybeReloadLocked()
 	owner, ok := d.owners[Key(name)]
 	if !ok || owner.until <= now.UnixMilli() {
 		return "", false
@@ -213,6 +244,7 @@ func (d *DisplayNames) Resolve(name string, now time.Time) (string, bool) {
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	d.maybeReloadLocked()
 	entry, ok := d.entries[key]
 	if ok && Key(entry.Name) != key {
 		return "", false
@@ -265,6 +297,16 @@ func (d *DisplayNames) NameAvailable(name, accountKey string, now time.Time, log
 func (d *DisplayNames) Set(username, name string, now time.Time, holdMs int64) error {
 	d.mu.Lock()
 	defer d.mu.Unlock()
+	if d.shared {
+		release, err := acquireFileLock(d.path)
+		if err != nil {
+			return err
+		}
+		defer release()
+		if err := d.reloadLocked(); err != nil {
+			return err
+		}
+	}
 	account := Key(username)
 	nowMs := now.UnixMilli()
 	before, hadBefore := d.entries[account]

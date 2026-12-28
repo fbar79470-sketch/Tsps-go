@@ -12133,3 +12133,35 @@ subtests pass. Live smoke (no-cache, memory saves): monitor
 returned real values — RSS ~646 MiB at boot, tick avg ~2.0ms
 of 600ms, 900 NPCs, CPU delta on second poll, unauth refused.
 Not phone-verified (server down).
+
+Phase 175 (2026-12-28) — Multiworld (Tyler: "implement
+multiworld"): census in docs/phases/PHASE175_PLAN.md, guide in
+docs/multiworld.md. One process per world + shared saves +
+optional login server, all opt-in (single-world default
+unchanged). worlds.json registry (id/name/activity/host/
+gamePort/gatewayPort/members/flags/location); --world-id/
+--worlds/--shared-saves flags + WORLD_ID/WORLDS_FILE/
+SHARED_SAVES_DIR env; jav_config/worldlist advertise all worlds
+(param=12 = self), /api/worlds JSON with heartbeat population/
+online; --login-server serves only jav_config/worldlist/
+api/worlds/healthz. Shared dir holds accounts/display-names/
+punishments/characters/players.sqlite; accounts+display-names
+cross-process file lock + reload (structural) and
+reload-on-change (reads), punishments reload-on-change,
+last-played dirty merge. Account lease in <shared>/leases held
+login->disconnect: same account on another world gets
+already-online; crashed world frees after ~45s. Heartbeat
+10s to <shared>/worlds, stale >30s offline. Routing limit:
+worldlist has no port and GAMELOGIN no world id, so RuneLite
+routes by world host (distinct IPs same-host, or per-world
+gateway port in client config); browser uses gamePort from
+/api/worlds. Not yet: cross-world chat/friends/PM, world
+hopping, shared GE. Phase 170 quest files left uncommitted;
+verification in clean worktree at 9e6f6e6 + this phase:
+build/vet/gofmt clean, CGO-free arm64 build clean, race clean
+multiworld/persist/session, live smoke login-server + 2
+no-cache worlds sharing saves (both online via heartbeat, w2
+jav_config param=12=2, worldlist 2 worlds). ONE full suite as
+actually ran (~/workspace/phase175-tests.log; first run
+restart-interrupted and void, rerun in full): exit 0, 119
+packages ok, 7,568 top-level + 1,567 subtests pass, 0 fail.
