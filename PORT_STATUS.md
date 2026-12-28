@@ -12047,3 +12047,21 @@ HAM ancient-mace special unregistered (showdown gate
 fails closed); Forgettable Tale Giant Dwarf prerequisite
 unregistered (start refuses); none live/phone-verified
 (server down).
+
+Phase 165 (2026-12-27, `PHASE165_PLAN.md`) — More quests
+batch: While Guthix Sleeps, The Great Brain Robbery, Fallen
+From Grace, Underground Pass, A Taste of Hope, The Fremennik
+Isles, One Small Favour, The Path of Glouphrie, Death on the
+Isle, The Giant Dwarf, wired in quests.go (Shield of Arrav
+still last) with worker tests. Data transcribed/cache-read, no
+verbatim imports beyond approved data refresh. Content 329/685
+unchanged, quests 170 -> 180/193 (registered 168 -> 178).
+Build/vet/gofmt + CGO-free arm64 clean; race clean quests.
+ONE full suite as actually ran: 117 packages ok, 7,500
+top-level + 1,553 subtests pass, 0 fail
+(~/workspace/phase165-tests.log). Gaps: Great Brain Robbery
+RFD prerequisite fail-closed (RFD unported); Underground Pass
+route table not imported (route landings fail closed); Fallen
+From Grace lock UIs absent (unlock on click); Fremennik Isles
+stump-shield producer absent; none live/phone-verified
+(server down).
