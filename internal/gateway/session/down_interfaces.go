@@ -32,8 +32,9 @@ package session
 //
 // Gaps the coordinator must wire (all nil-safe, all degraded):
 //
-//   - DownHooks.Vars: cache var types. Nil drops every varbit and
-//     lets internal varp ids through (see down_vars.go).
+//   - DownHooks.Vars: cache var types (LoadVarTypes). Nil drops
+//     every varbit and lets internal varp ids through, which the
+//     real client disconnects on (see down_vars.go).
 //   - DownHooks.Enums: cache enum lookup for the 161-root component
 //     remap. Nil means no remap, so gameframe mounts addressed on
 //     root 161 reach a fixed/modern root unredirected.

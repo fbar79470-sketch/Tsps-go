@@ -8,15 +8,15 @@ package session
 // VARP_LARGE.
 //
 // The cache facts this needs (how many varps the client has room for,
-// and each varbit's varp/lsb/msb) come through VarTypes; the Go
-// gateway has no cache config reader yet, so the coordinator must
-// supply one (StaticVarTypes is the in-memory form for tests and for
-// a cache loader to fill). With no VarTypes the mirror degrades:
-// varps pass through unchecked apart from the u16 id range (so TSPS's
-// own internal varp ids past the cache count would leak to the
-// client instead of being dropped) and varbits are dropped, since
-// there is no definition to fold them into a varp with. That is a
-// wiring gap, not intended behaviour.
+// and each varbit's varp/lsb/msb) come through VarTypes, loaded from
+// the cache config index by LoadVarTypes and wired in by the
+// coordinator. With no VarTypes the mirror degrades: varps pass
+// through unchecked apart from the u16 id range (so TSPS's own
+// internal varp ids past the cache count leak to the client, which
+// indexes past its varp array and drops the connection — the live
+// login disconnect) and varbits are dropped, since there is no
+// definition to fold them into a varp with. That degraded form is
+// for tests only, not production wiring.
 
 // VarbitDef is one cache varbit definition: the varp it lives in and
 // the inclusive bit range it occupies there.

@@ -60,6 +60,18 @@ func NewSelfSession(hs bridge.Handshake) *SelfSession {
 // encoder wired into public/private/clan chat (nil = chat bodies
 // dropped fail-closed).
 func NewSelfSessionWithHuffman(hs bridge.Handshake, huffman func(string) ([]byte, error)) *SelfSession {
+	return NewSelfSessionWithVars(hs, huffman, nil)
+}
+
+// NewSelfSessionWithVars is NewSelfSessionWithHuffman with the cache
+// var configuration wired into the varp mirror (see LoadVarTypes).
+// Nil vars degrade as down_vars.go describes: varbit updates are
+// dropped and TSPS-internal varp ids past the client's varp array
+// leak to the client, which drops the connection on them — the
+// live login disconnect, since the login burst carries varps
+// 7990-7999 against a 6246-varp cache. Production wiring must
+// supply real var types.
+func NewSelfSessionWithVars(hs bridge.Handshake, huffman func(string) ([]byte, error), vars VarTypes) *SelfSession {
 	m := NewEntityMirror(int(hs.Index), hs.Name, nil)
 	_ = m.SeedIdentity(int(hs.Index), hs.Name, hs.Admin, hs.Members, hs.ChatIcons)
 	if hs.Appearance != nil {
@@ -74,6 +86,7 @@ func NewSelfSessionWithHuffman(hs bridge.Handshake, huffman func(string) ([]byte
 		ground:     NewDownGroundItems(),
 		downSync:   NewDownSync(DownSyncOptions{Huffman: huffman}),
 		interfaces: NewDownInterfaces(DownHooks{
+			Vars:        vars,
 			Inventories: items.ScriptInventories,
 			StockMarket: func(varp int, value int32) ([]Message, bool) {
 				msg, ok := stock.SetVarp(varp, int(value))

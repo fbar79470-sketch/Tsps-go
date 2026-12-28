@@ -21,6 +21,11 @@ import (
 	gwsession "osrs-go-server/internal/gateway/session"
 )
 
+// gatewayVarTypes is the cache var configuration loaded at gateway
+// start (varp count + varbit definitions), shared by every session.
+// Nil only if the load failed, which startGoGateway logs.
+var gatewayVarTypes gwsession.VarTypes
+
 // gatewayStats counts live gateway connections for the WorldAdmin
 // Monitor tab (Phase 171). Process-wide atomics: the counters
 // describe the process, and the admin seams are installed before
@@ -62,6 +67,15 @@ func (s *Server) startGoGateway(port int) (net.Listener, error) {
 	} else {
 		s.gatewayHuffman = huff.Encode
 		s.gatewayHuffmanDecode = huff.DecodePrefix
+	}
+	if vars, err := gwsession.LoadVarTypes(s.loaded.store); err != nil {
+		// Without var types the varp mirror leaks TSPS-internal
+		// varp ids past the client's varp array and the real
+		// client drops the connection at login; say so loudly.
+		s.logger.Printf("[gateway] var types: %v (varbits dropped, internal varps leak — client will disconnect)", err)
+	} else {
+		gatewayVarTypes = vars
+		s.logger.Printf("[gateway] var types loaded: %d varps, %d varbits", vars.Count, len(vars.Varbits))
 	}
 	js5Srv := js5.NewServer(js5.NewCacheProvider(s.loaded.store))
 	js5Srv.Revision = int32(s.revision)
@@ -168,7 +182,7 @@ func (s *Server) gatewayLogin(client *bridge.Client, resp *login.Responder, bloc
 	}
 	gatewayStats.logins.Add(1)
 	s.logger.Printf("[gateway] login ok %s index %d (G3 session)", block.Username, hs.Index)
-	self := gwsession.NewSelfSessionWithHuffman(hs, s.gatewayHuffman)
+	self := gwsession.NewSelfSessionWithVars(hs, s.gatewayHuffman, gatewayVarTypes)
 	self.SetUpSender(func(packet []byte) {
 		_ = session.Send(context.Background(), packet)
 	}, s.gatewayHuffmanDecode)
