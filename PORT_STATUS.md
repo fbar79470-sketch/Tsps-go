@@ -12110,3 +12110,26 @@ Final Dawn chest lockpick fail-open; DS2 XP gated on
 experience option; none live/phone-verified (server down).
 Remaining 5: Recipe for Disaster, Sins of the Father, Song
 of the Elves, The Blood Moon Rises, Desert Treasure II.
+
+Phase 171 (2026-12-28) — WorldAdmin system monitor (Tyler):
+new Monitor tab + token-gated GET /api/monitor. Real data:
+process/system CPU % (between-polls delta from /proc, first poll
+null), load averages, process RSS/peak + Go heap/GC, system
+RAM/swap, goroutines/threads, process uptime, players/bots,
+NPCs/tasks, tick rate/avg/max/drift/budget/top phases (existing
+ServerPerf via new nil-safe Seams.Monitor, tick-marshaled), and
+gateway enabled/port/connections/JS5/sessions/total logins
+(new process-wide atomic counters in gatewaywiring). Panel:
+phone-friendly card grid, usage bars, CPU/tick sparklines,
+2s auto-refresh while tab visible; panel.js ?v=3. /proc fields
+null off Linux. Phase 170 final-quests files left uncommitted
+in tree; verification in clean worktree at e824b3d + this phase:
+build/vet/gofmt clean, CGO-free arm64 build clean, race clean
+worldadmin, panel.js node --check clean. ONE full suite as
+actually ran (~/workspace/phase171-tests.log): 117 packages ok
++ internal/game FAIL on known flake TestEngineTicksAtRate
+(re-verified passing targeted x3), 7,548 top-level + 1,553
+subtests pass. Live smoke (no-cache, memory saves): monitor
+returned real values — RSS ~646 MiB at boot, tick avg ~2.0ms
+of 600ms, 900 NPCs, CPU delta on second poll, unauth refused.
+Not phone-verified (server down).

@@ -21,7 +21,7 @@ import (
 	"tsps-go/internal/plugins"
 )
 
-func installWorldAdminSeams(hub *plugins.Hub, world *game.World, adapter *worldAdapter, coordinator *saveCoordinator, saves persist.SaveStore, punishment *persist.Punishment, logger *log.Logger) {
+func installWorldAdminSeams(hub *plugins.Hub, world *game.World, adapter *worldAdapter, coordinator *saveCoordinator, saves persist.SaveStore, punishment *persist.Punishment, tickRateMs int, logger *log.Logger) {
 	findLive := func(name string) *game.Player {
 		key := persist.Key(name)
 		for _, p := range world.Players().All() {
@@ -160,6 +160,40 @@ func installWorldAdminSeams(hub *plugins.Hub, world *game.World, adapter *worldA
 			var err error
 			adapter.tickTasks.run(func() { status, err = playerbots.AdminAction(body) })
 			return status, err
+		},
+		Monitor: func() worldadmin.MonitorInfo {
+			// Gateway counters are process-wide atomics (see
+			// gatewaywiring.go); tick/world facts marshal onto
+			// the tick goroutine, which owns ServerPerf.
+			info := worldadmin.MonitorInfo{
+				TickRateMs:      tickRateMs,
+				GatewayEnabled:  gatewayStats.enabled.Load(),
+				GatewayPort:     int(gatewayStats.port.Load()),
+				GatewayConns:    gatewayStats.conns.Load(),
+				GatewayJS5Conns: gatewayStats.js5Conns.Load(),
+				GatewaySessions: gatewayStats.sessions.Load(),
+				GatewayLogins:   gatewayStats.logins.Load(),
+			}
+			adapter.tickTasks.run(func() {
+				summary := world.Perf().Summary(100)
+				info.TickNumber = summary.LastTickNumber
+				info.TickSamples = summary.Ticks
+				info.TickAvgMs = summary.AvgTickMs
+				info.TickMaxMs = summary.MaxTickMs
+				info.TickDriftAvgMs = summary.AvgDriftMs
+				info.TickDriftMaxMs = summary.MaxDriftMs
+				info.NPCs = world.NPCs().Len()
+				info.Tasks = world.Tasks().Count()
+				for _, phase := range summary.TopPhases {
+					if len(info.TopPhases) >= 8 {
+						break
+					}
+					info.TopPhases = append(info.TopPhases, worldadmin.MonitorPhase{
+						Name: phase.Name, AvgMs: phase.AvgMs, MaxMs: phase.MaxMs,
+					})
+				}
+			})
+			return info
 		},
 		Punishment:  punishment,
 		JSONSaves:   jsonSaves,

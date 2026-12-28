@@ -115,6 +115,10 @@ type Seams struct {
 	// status is the HTTP status to use when err != nil (400 bad
 	// file, 409 exists/online); nil hides the import form's route.
 	ImportLostCity func(username, password string, data []byte, overwrite bool) (result any, status int, err error)
+	// Monitor snapshots game-side facts for the Monitor tab
+	// (tick timing, NPC/task counts, gateway sessions); nil
+	// leaves those fields zero and the tab runtime-only.
+	Monitor func() MonitorInfo
 	// DownloadRelease fetches a plugin release; nil uses GitHub.
 	DownloadRelease func(packageID, version string) (pluginRelease, error)
 	Logger          *log.Logger

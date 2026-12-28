@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"tsps-go/internal/cache"
@@ -19,6 +20,19 @@ import (
 	"tsps-go/internal/gateway/login"
 	gwsession "tsps-go/internal/gateway/session"
 )
+
+// gatewayStats counts live gateway connections for the WorldAdmin
+// Monitor tab (Phase 171). Process-wide atomics: the counters
+// describe the process, and the admin seams are installed before
+// the Server (and its gateway listener) exists.
+var gatewayStats struct {
+	enabled  atomic.Bool
+	port     atomic.Int64
+	conns    atomic.Int64 // live TCP connections, JS5 + login
+	js5Conns atomic.Int64 // live JS5 cache connections
+	sessions atomic.Int64 // live in-game sessions
+	logins   atomic.Int64 // total successful logins
+}
 
 // startGatewayIfEnabled starts the Go gateway TCP listener (G1 JS5 +
 // G2 login, demuxed on first byte) when GATEWAY_PORT is set.
@@ -84,12 +98,16 @@ func (s *Server) startGatewayIfEnabled() (net.Listener, error) {
 			go s.gatewayConn(js5Srv, loginSrv, conn)
 		}
 	}()
+	gatewayStats.enabled.Store(true)
+	gatewayStats.port.Store(int64(port))
 	s.logger.Printf("[gateway] JS5+login listening on %s (revision %d), RSA modulus %s", ln.Addr(), s.revision, key.Modulus.Text(16))
 	return ln, nil
 }
 
 // gatewayConn demuxes JS5 (15) from login init (14).
 func (s *Server) gatewayConn(js5Srv *js5.Server, loginSrv *login.Server, conn net.Conn) {
+	gatewayStats.conns.Add(1)
+	defer gatewayStats.conns.Add(-1)
 	br := bufio.NewReader(conn)
 	_ = conn.SetReadDeadline(time.Now().Add(30 * time.Second))
 	first, err := br.Peek(1)
@@ -101,6 +119,8 @@ func (s *Server) gatewayConn(js5Srv *js5.Server, loginSrv *login.Server, conn ne
 	wrapped := &prefixConn{Conn: conn, r: br}
 	switch first[0] {
 	case 15:
+		gatewayStats.js5Conns.Add(1)
+		defer gatewayStats.js5Conns.Add(-1)
 		js5Srv.ServeConn(wrapped)
 	case 14:
 		loginSrv.ServeConn(wrapped)
@@ -154,6 +174,7 @@ func (s *Server) gatewayLogin(client *bridge.Client, resp *login.Responder, bloc
 		session.Close()
 		return
 	}
+	gatewayStats.logins.Add(1)
 	s.logger.Printf("[gateway] login ok %s index %d (G3 session)", block.Username, hs.Index)
 	self := gwsession.NewSelfSessionWithHuffman(hs, s.gatewayHuffman)
 	self.SetUpSender(func(packet []byte) {
@@ -184,8 +205,11 @@ func (s *Server) gatewayLogin(client *bridge.Client, resp *login.Responder, bloc
 			break
 		}
 	}
-	if err := sess.Run(context.Background()); err != nil {
-		s.logger.Printf("[gateway] session %s ended: %v", block.Username, err)
+	gatewayStats.sessions.Add(1)
+	runErr := sess.Run(context.Background())
+	gatewayStats.sessions.Add(-1)
+	if runErr != nil {
+		s.logger.Printf("[gateway] session %s ended: %v", block.Username, runErr)
 	}
 }
 

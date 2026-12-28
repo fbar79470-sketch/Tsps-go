@@ -780,7 +780,7 @@ func buildServer(opts Options) (*Server, error) {
 	}
 
 	installAgentMcpSeams(world, adapter, loginDeps, tickRateMs, revision, groundItems, store, defs, prompts, shops, replacements, regions)
-	installWorldAdminSeams(hub, world, adapter, coordinator, saves, punishment, logger)
+	installWorldAdminSeams(hub, world, adapter, coordinator, saves, punishment, tickRateMs, logger)
 
 	s := &Server{
 		env:        env,

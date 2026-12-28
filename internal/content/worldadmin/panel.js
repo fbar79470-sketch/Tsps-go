@@ -1,6 +1,6 @@
 "use strict";
 // Fresh minimal WorldAdmin panel (written for the Go port).
-// Talks to the same routes as upstream: /api/catalog, /api/preview,
+// Talks to the same routes as upstream: /api/catalog, /api/monitor, /api/preview,
 // /api/apply, /api/cancel, /api/players[/save|/action],
 // /api/plugins/import|install|delete. Auth is the wa_token cookie
 // set by the ?token= login redirect.
@@ -24,9 +24,10 @@ function el(tag, text) {
   return node;
 }
 function show(tab) {
-  for (const id of ["dashboard", "config", "players", "bots", "plugins"]) {
+  for (const id of ["dashboard", "monitor", "config", "players", "bots", "plugins"]) {
     $(id).hidden = id !== tab;
   }
+  if (tab !== "monitor") stopMonitor();
   $("login").hidden = true;
   $("tabs").hidden = false;
 }
@@ -55,6 +56,148 @@ function renderDashboard() {
   if (catalog.mapEditorUrl) {
     const a = el("a", "Map editor"); a.href = catalog.mapEditorUrl; box.append(a);
   }
+}
+
+// --- Monitor tab (Phase 171): /api/monitor polled every 2s while
+// the tab is visible. CPU % is a between-polls delta server-side,
+// so the first poll shows n/a and later polls are real.
+let monitorTimer = null;
+const monitorHistory = { cpu: [], tick: [] };
+function stopMonitor() {
+  if (monitorTimer !== null) { clearInterval(monitorTimer); monitorTimer = null; }
+}
+const fmtBytes = (n) => n === null || n === undefined ? "n/a" :
+  n >= 1073741824 ? (n / 1073741824).toFixed(2) + " GiB" :
+  n >= 1048576 ? (n / 1048576).toFixed(1) + " MiB" :
+  n >= 1024 ? (n / 1024).toFixed(1) + " KiB" : n + " B";
+const fmtPct = (n) => n === null || n === undefined ? "n/a" : n.toFixed(1) + "%";
+const fmtUptime = (s) => {
+  s = Math.floor(s);
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600),
+    m = Math.floor(s % 3600 / 60), sec = s % 60;
+  return (d ? d + "d " : "") + h + "h " + m + "m " + sec + "s";
+};
+function bar(pct) {
+  const outer = el("div"); outer.className = "bar";
+  const fill = el("div");
+  const value = Math.max(0, Math.min(100, pct || 0));
+  fill.style.width = value + "%";
+  if (value >= 85) fill.className = "hot";
+  outer.append(fill);
+  return outer;
+}
+function sparkline(values, max) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 100 30");
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.classList.add("spark");
+  if (values.length > 1) {
+    const peak = Math.max(max, ...values);
+    const points = values.map((v, i) =>
+      (i / (values.length - 1) * 100).toFixed(1) + "," +
+      (29 - Math.min(1, v / peak) * 28).toFixed(1)).join(" ");
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+    line.setAttribute("points", points);
+    line.setAttribute("fill", "none");
+    line.setAttribute("stroke", "#2e7d32");
+    line.setAttribute("stroke-width", "1.5");
+    svg.append(line);
+  }
+  return svg;
+}
+function card(title) {
+  const box = el("div"); box.className = "card";
+  box.append(el("h3", title));
+  return box;
+}
+async function renderMonitor() {
+  const box = $("monitor");
+  let m;
+  try { m = await api("/api/monitor"); }
+  catch (err) {
+    box.replaceChildren(el("h2", "Monitor"), el("p", String(err.message || err)));
+    return;
+  }
+  if (m.cpu.processPercent !== null) {
+    monitorHistory.cpu.push(m.cpu.processPercent);
+    if (monitorHistory.cpu.length > 60) monitorHistory.cpu.shift();
+  }
+  monitorHistory.tick.push(m.tick.avgMs);
+  if (monitorHistory.tick.length > 60) monitorHistory.tick.shift();
+
+  const cards = el("div"); cards.className = "cards";
+
+  const cpu = card("CPU");
+  const cpuBig = el("div", fmtPct(m.cpu.processPercent)); cpuBig.className = "big";
+  cpu.append(cpuBig, el("p", "server process, of " + m.cpu.cores + " cores"),
+    bar(m.cpu.processPercent),
+    el("p", "System: " + fmtPct(m.cpu.systemPercent)),
+    bar(m.cpu.systemPercent),
+    el("p", "Load: " + [m.cpu.load1, m.cpu.load5, m.cpu.load15]
+      .map((v) => v === null ? "n/a" : v.toFixed(2)).join(" / ")),
+    sparkline(monitorHistory.cpu, 100));
+  cards.append(cpu);
+
+  const mem = card("Memory");
+  const memBig = el("div", fmtBytes(m.memory.processRssBytes)); memBig.className = "big";
+  mem.append(memBig, el("p", "server RSS (peak " + fmtBytes(m.memory.processPeakRssBytes) + ")"),
+    el("p", "Go heap: " + fmtBytes(m.memory.heapAllocBytes) + " live, " +
+      fmtBytes(m.memory.goSysBytes) + " from OS, " + m.memory.heapObjects + " objects"),
+    el("p", "GC: " + m.memory.gcCount + " cycles, last pause " +
+      (m.memory.gcLastPauseMs === null ? "n/a" : m.memory.gcLastPauseMs.toFixed(2) + "ms") +
+      ", total " + m.memory.gcPauseTotalMs.toFixed(1) + "ms"),
+    el("p", "System: " + fmtPct(m.memory.systemUsedPercent) + " used (" +
+      fmtBytes(m.memory.systemAvailBytes) + " available of " +
+      fmtBytes(m.memory.systemTotalBytes) + ")"),
+    bar(m.memory.systemUsedPercent));
+  if (m.memory.swapTotalBytes) {
+    mem.append(el("p", "Swap: " + fmtBytes(m.memory.swapFreeBytes) + " free of " +
+      fmtBytes(m.memory.swapTotalBytes)));
+  }
+  cards.append(mem);
+
+  const tick = card("Tick");
+  const tickBig = el("div", m.tick.avgMs.toFixed(2) + "ms"); tickBig.className = "big";
+  tick.append(tickBig,
+    el("p", "avg of last " + m.tick.samples + " ticks, max " + m.tick.maxMs.toFixed(2) + "ms"),
+    bar(m.tick.budgetPct),
+    el("p", fmtPct(m.tick.budgetPct) + " of " + m.tick.rateMs + "ms budget, tick #" + m.tick.number),
+    el("p", "Drift avg " + m.tick.driftAvgMs.toFixed(1) + "ms, max " + m.tick.driftMaxMs.toFixed(1) + "ms"),
+    sparkline(monitorHistory.tick, m.tick.rateMs || 600));
+  for (const phase of m.tick.topPhases.slice(0, 5)) {
+    tick.append(el("p", phase.name + ": " + phase.avgMs.toFixed(2) + "ms avg"));
+  }
+  cards.append(tick);
+
+  const worldCard = card("World");
+  const playersBig = el("div", String(m.players)); playersBig.className = "big";
+  worldCard.append(playersBig, el("p", "players online"),
+    el("p", "Bots: " + m.bots + " · NPCs: " + m.npcs + " · Tasks: " + m.tasks),
+    el("p", "Gateway: " + (m.gateway.enabled
+      ? "on :" + m.gateway.port + ", " + m.gateway.sessions + " sessions, " +
+        m.gateway.js5 + " JS5, " + m.gateway.connections + " connections, " +
+        m.gateway.totalLogins + " logins total"
+      : "off (GATEWAY_PORT unset)")));
+  cards.append(worldCard);
+
+  const runtimeCard = card("Runtime");
+  const upBig = el("div", fmtUptime(m.uptimeSeconds)); upBig.className = "big";
+  runtimeCard.append(upBig, el("p", "process uptime"),
+    el("p", "Goroutines: " + m.goroutines +
+      (m.memory.threads === null ? "" : " · Threads: " + m.memory.threads)),
+    el("p", m.goVersion + " · " + m.os + "/" + m.arch + " · pid " + m.pid +
+      " · GOMAXPROCS " + m.cpu.gomaxprocs));
+  cards.append(runtimeCard);
+
+  box.replaceChildren(el("h2", "Monitor"), cards,
+    el("p", "Updates every 2 seconds while this tab is open."));
+}
+function startMonitor() {
+  stopMonitor();
+  renderMonitor();
+  monitorTimer = setInterval(() => {
+    if (!document.hidden && !$("monitor").hidden) renderMonitor();
+  }, 2000);
 }
 
 function currentValue(option) {
@@ -378,6 +521,7 @@ $("login-btn").onclick = () => {
 for (const button of document.querySelectorAll("#tabs button")) {
   button.onclick = () => {
     show(button.dataset.tab);
+    if (button.dataset.tab === "monitor") startMonitor();
     if (button.dataset.tab === "players") renderPlayers();
     if (button.dataset.tab === "bots") renderBots();
   };

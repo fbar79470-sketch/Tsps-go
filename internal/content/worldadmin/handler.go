@@ -250,6 +250,11 @@ func (h *handler) route(w http.ResponseWriter, r *http.Request) error {
 			return methodNotAllowed()
 		}
 		return h.catalogAction(w)
+	case "/api/monitor":
+		if r.Method != http.MethodGet {
+			return methodNotAllowed()
+		}
+		return h.monitorAction(w)
 	case "/api/players", "/api/players/save", "/api/players/action":
 		return h.playerRoutes(w, r)
 	case "/api/players/import-lostcity":
