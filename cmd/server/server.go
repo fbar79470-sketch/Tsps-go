@@ -48,6 +48,7 @@ import (
 	"osrs-go-server/internal/game"
 	"osrs-go-server/internal/listeners"
 	"osrs-go-server/internal/music"
+	"osrs-go-server/internal/p2psaves"
 	"osrs-go-server/internal/persist"
 	"osrs-go-server/internal/plugins"
 	"osrs-go-server/internal/protocol"
@@ -105,6 +106,15 @@ type Options struct {
 	// overridden. Mutually exclusive with SharedSaves.
 	SaveServerURL   string
 	SaveServerToken string
+	// P2P* are Phase 183 decentralized saves (off by default):
+	// enable, state dir, peer API listen addr, comma peer URLs,
+	// comma trusted signer pubkeys (hex). Env fallbacks
+	// P2P_SAVES/P2P_DIR/P2P_ADDR/P2P_PEERS/P2P_TRUSTED.
+	P2PSaves   bool
+	P2PDir     string
+	P2PAddr    string
+	P2PPeers   string
+	P2PTrusted string
 }
 
 // Server wires the ported packages into a runnable game server: world
@@ -160,6 +170,11 @@ type Server struct {
 	gatewayHuffman func(string) ([]byte, error)
 	// gatewayHuffmanDecode decodes client chat (G5 up).
 	gatewayHuffmanDecode func([]byte) (string, int, error)
+	// p2pNode/p2pCfg/p2pListener are Phase 183 decentralized
+	// saves, nil/zero when disabled.
+	p2pNode     *p2psaves.Node
+	p2pCfg      p2pConfig
+	p2pListener net.Listener
 }
 
 // buildServer loads configuration, ensures the cache target (unless
@@ -328,6 +343,16 @@ func buildServer(opts Options) (*Server, error) {
 		saves = persist.NewMemoryStore()
 	default:
 		return nil, fmt.Errorf("unknown save backend %q (want json, memory, or sqlite)", opts.SaveBackend)
+	}
+	// Phase 183 p2p decentralized saves wrap the resolved store
+	// (off by default). When no central backend owns account
+	// leases, the p2p quorum lease provides them.
+	saves, p2pNode, p2pCfg, err := wrapP2PSaves(opts, mw, saves, logger)
+	if err != nil {
+		return nil, err
+	}
+	if p2pNode != nil && mw.leases == nil {
+		mw.leases = p2pNode
 	}
 
 	spawn := game.Location{X: worldDef.Spawn.X, Y: worldDef.Spawn.Y, Z: worldDef.Spawn.Z}
@@ -615,6 +640,7 @@ func buildServer(opts Options) (*Server, error) {
 	// and save coordinator exist; the seam is inert until this
 	// runs, and ticking starts only after buildServer returns.
 	installTradeHooks(hub, coordinator, groundItems, logger)
+	installP2PTradeRecording(p2pNode, logger)
 	// Death wiring (see combatwiring.go): the death task's
 	// world-backed seams — the "death"/"respawn" save
 	// requests, the ground-item spawn for bones and dropped
@@ -887,6 +913,8 @@ func buildServer(opts Options) (*Server, error) {
 		plugins:    hub,
 		gatewayCfg: gatewayCfg,
 		multiworld: mw,
+		p2pNode:    p2pNode,
+		p2pCfg:     p2pCfg,
 	}
 	s.engine = game.NewEngine(tickRateMs, func(cycle int64) {
 		world.Process()
@@ -1006,6 +1034,7 @@ func (s *Server) Start() {
 	if s.multiworld != nil && s.adapter != nil {
 		s.multiworld.startHeartbeat(s.adapter.onlineCount, s.logger)
 	}
+	s.p2pListener = startP2PListener(s.p2pNode, s.p2pCfg, s.logger)
 }
 
 // Stop saves online players, halts the tick engine, flushes account
@@ -1052,6 +1081,10 @@ func (s *Server) Stop() {
 	if s.gatewayListener != nil {
 		_ = s.gatewayListener.Close()
 		s.gatewayListener = nil
+	}
+	if s.p2pListener != nil {
+		_ = s.p2pListener.Close()
+		s.p2pListener = nil
 	}
 	if s.gatewayJava != nil {
 		s.gatewayJava.stop()

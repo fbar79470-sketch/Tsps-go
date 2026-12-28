@@ -39,6 +39,11 @@ func run() error {
 	saveServerURL := flag.String("save-server-url", "", "central save service base URL for this world/login server (or SAVE_SERVER_URL env); alternative to --shared-saves")
 	importSaves := flag.String("import-saves", "", "migrate a shared-saves (or data/saves) directory into the save service named by --save-server-url, then exit; source untouched")
 	importOverwrite := flag.Bool("import-overwrite", false, "with --import-saves, replace entries already in the service (default: skip them)")
+	p2pSaves := flag.Bool("p2p-saves", false, "Phase 183 p2p decentralized saves + signed action log (or P2P_SAVES=1); off by default")
+	p2pDir := flag.String("p2p-dir", "", "p2p state directory: identity, ledger, envelopes, logs (or P2P_DIR, default data/p2p)")
+	p2pAddr := flag.String("p2p-addr", "", "p2p peer API listen address (or P2P_ADDR, default :49620; bind private/Tailscale)")
+	p2pPeers := flag.String("p2p-peers", "", "comma-separated p2p peer base URLs (or P2P_PEERS)")
+	p2pTrusted := flag.String("p2p-trusted", "", "comma-separated trusted signer pubkeys, hex (or P2P_TRUSTED)")
 	gateway := flag.String("gateway", "", "RuneLite gateway: go (in-binary), java (launch the Java sidecar), or none (default: go when GATEWAY_PORT is set, otherwise none; GATEWAY_PORT chooses the port, default 43594)")
 	flag.Parse()
 
@@ -85,6 +90,11 @@ func run() error {
 		SharedSaves:     *sharedSaves,
 		SaveServerURL:   *saveServerURL,
 		SaveServerToken: *saveServerToken,
+		P2PSaves:        *p2pSaves,
+		P2PDir:          *p2pDir,
+		P2PAddr:         *p2pAddr,
+		P2PPeers:        *p2pPeers,
+		P2PTrusted:      *p2pTrusted,
 	})
 	if err != nil {
 		return err

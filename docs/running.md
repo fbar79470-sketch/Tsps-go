@@ -93,6 +93,7 @@ Environment variables (process env only, no `.env` layering):
 | `DEV_USERNAME` | — | Developer username |
 | `BROWSER_HOST` | — | Missing cache is fatal when set |
 | `WORLD_ID` / `WORLDS_FILE` / `SHARED_SAVES_DIR` | — | Multiworld (see multiworld.md) |
+| `P2P_SAVES` / `P2P_DIR` / `P2P_ADDR` / `P2P_PEERS` / `P2P_TRUSTED` | off | P2P decentralized saves + signed action log (see p2p-saves.md) |
 
 ## Browser client (/play)
 
