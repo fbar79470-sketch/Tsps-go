@@ -2,14 +2,15 @@ package game
 
 import (
 	"encoding/json"
+	"os"
 	"testing"
 )
 
 // Fixture combat-styles JSON: the UNARMED, STAFF and WHIP rows
 // transcribed verbatim from data/definitions/item-combat-styles.json
-// (the shipped file's rows, cited by key). Unit tests never read
-// the shipped file; the full file's counts and SHA are verified
-// by the live smoke test and the loader's SHA check.
+// (the shipped file's rows, cited by key). Fixture tests never
+// read the shipped file; TestLoadCombatStylesShippedFile does,
+// pinning the shipped file against CombatStylesSHA256.
 const fixtureCombatStylesJSON = `{
   "fightTypes": {
     "UNARMED_PUNCH": {"name": "Punch", "animation": 422, "childId": 0, "attackType": "CRUSH", "style": "ACCURATE", "sound": "WEAPON_UNARMED_PUNCH"},
@@ -128,6 +129,36 @@ func TestParseCombatStylesUnknownNamesFallBack(t *testing.T) {
 	ft := reg.FightType("X")
 	if ft == nil || ft.BonusType != BonusAttackCrush || ft.Style != FightStyleAccurate || ft.Sound != SoundWeapon {
 		t.Fatalf("fallback row = %+v", ft)
+	}
+}
+
+// TestLoadCombatStylesShippedFile is the regression test for
+// the Phase 162 miss: the data refresh replaced
+// item-combat-styles.json without updating CombatStylesSHA256,
+// so boot rejected the file and every style fell back to
+// unarmed. The shipped file must always load through the
+// production entry point.
+func TestLoadCombatStylesShippedFile(t *testing.T) {
+	raw, err := os.ReadFile("../../data/definitions/" + CombatStylesFile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg, err := LoadCombatStyles(raw)
+	if err != nil {
+		t.Fatalf("shipped %s rejected: %v (refresh CombatStylesSHA256 with the file)", CombatStylesFile, err)
+	}
+	if reg.FightTypeCount() != 161 || reg.WeaponInterfaceCount() != 53 {
+		t.Fatalf("shipped counts = %d fight types / %d interfaces, want 161/53",
+			reg.FightTypeCount(), reg.WeaponInterfaceCount())
+	}
+	// The Phase 162 refresh renamed the partisan sounds;
+	// they must resolve to their own synths, not the WEAPON
+	// fallback for unknown names.
+	if ft := reg.FightType("PARTISAN_STAB"); ft == nil || ft.Sound != SoundWeaponPartisanStab {
+		t.Fatalf("PARTISAN_STAB = %+v, want sound %v", ft, SoundWeaponPartisanStab)
+	}
+	if ft := reg.FightType("PARTISAN_POUND"); ft == nil || ft.Sound != SoundWeaponPartisanPound {
+		t.Fatalf("PARTISAN_POUND = %+v, want sound %v", ft, SoundWeaponPartisanPound)
 	}
 }
 

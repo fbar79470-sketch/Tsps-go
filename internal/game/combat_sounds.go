@@ -4,10 +4,10 @@ package game
 // Phase 29 ("Sounds" in PHASE29_PLAN.md). The Sound table itself
 // is NOT here: Sound.ts + Sounds.ts were already ported in
 // Phase 21 and live in sounds.go — script-verified against the
-// TS source (153 `new Sound` constructions in identical
-// declaration order, 8 aliases, 161 named statics; see
+// TS source (155 `new Sound` constructions in identical
+// declaration order, 8 aliases, 163 named statics; see
 // TestSoundTableCounts). No sound_table.go is created: it would
-// duplicate those 161 variables.
+// duplicate those 163 variables.
 //
 // What this file owns:
 //   - the five pickers Worker B calls (one call per combat

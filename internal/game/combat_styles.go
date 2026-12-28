@@ -18,7 +18,7 @@ import (
 // DATA DECISION (Phase 26, Worker B): the rows are imported
 // VERBATIM from the upstream generated file — option (b) of the
 // brief — not transcribed as Go literals. Evidence:
-//   - The file is 32,838 bytes: 161 fight types + 53 weapon
+//   - The file is 32,850 bytes: 161 fight types + 53 weapon
 //     interfaces (data/definitions/item-combat-styles.json).
 //     Transcribing 214 rows x 6-8 fields (~1,500 values) by hand
 //     is pure error surface; the verbatim file is the data.
@@ -73,10 +73,13 @@ const CombatInterfaceGroup = 593
 const CombatStyleByCategoryAttribute = "combat:style-by-category"
 
 // CombatStylesSHA256 is the SHA-256 of the verbatim upstream
-// data/definitions/item-combat-styles.json at commit bfd81e3
-// (cache osrs-242_2026-11-03). Update it, and only it, when the
-// file is refreshed from upstream.
-const CombatStylesSHA256 = "d8856054f42a78d975e1ff826162a18147d5e006b2b88dd2dd8cef28e5bcd384"
+// data/definitions/item-combat-styles.json as refreshed in
+// Phase 162 from tsps-main a2f38f71 (Tyler-approved verbatim;
+// 32,850 bytes, partisan sounds renamed to WEAPON_PARTISAN_*).
+// Update it, and only it, when the file is refreshed from
+// upstream — a refresh that skips this pin makes every style
+// fall back to unarmed at boot (the Phase 162 miss).
+const CombatStylesSHA256 = "7c98425cb2a681378e734983b4c35437dfc2b049d65883813e875422ab4e6279"
 
 // CombatStylesFile is the file name the loader reads from the
 // definitions directory (data/definitions/), following the

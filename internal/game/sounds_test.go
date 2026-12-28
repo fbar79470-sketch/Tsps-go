@@ -103,12 +103,12 @@ func TestSoundAliasesEqualTargets(t *testing.T) {
 
 func TestKnownSoundRegistryCount(t *testing.T) {
 	names := KnownSoundNames()
-	// 161 names: 153 constructions + 8 aliases.
-	if len(names) != 161 {
-		t.Fatalf("KnownSoundNames count = %d, want 161", len(names))
+	// 163 names: 155 constructions + 8 aliases.
+	if len(names) != 163 {
+		t.Fatalf("KnownSoundNames count = %d, want 163", len(names))
 	}
-	if len(knownSounds) != 161 {
-		t.Fatalf("knownSounds count = %d, want 161", len(knownSounds))
+	if len(knownSounds) != 163 {
+		t.Fatalf("knownSounds count = %d, want 163", len(knownSounds))
 	}
 	sorted := append([]string(nil), names...)
 	// Sorted check via reflect: KnownSoundNames sorts.

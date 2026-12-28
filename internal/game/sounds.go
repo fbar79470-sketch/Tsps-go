@@ -12,7 +12,7 @@ import (
 // Sound is a synth id plus its playback shape (volume, delay,
 // loopType). The constructor argument order (id, volume,
 // delay, loopType) is ported exactly — note delay precedes
-// loopType — and the 161 named statics below (153 distinct
+// loopType — and the 163 named statics below (155 distinct
 // constructions plus 8 aliases) are transcribed verbatim
 // from Sound.ts, in declaration order, with the same values.
 // The order matters: the known-sound registries resolve ids
@@ -92,7 +92,7 @@ func (s Sound) Delay() int { return s.delay }
 // LoopType returns the loop type (getLoopType, Sound.ts:282).
 func (s Sound) LoopType() int { return s.loopType }
 
-// Named sounds: the 161 statics of Sound.ts, in declaration
+// Named sounds: the 163 statics of Sound.ts, in declaration
 // order. Values are transcribed verbatim; do not reorder or
 // "fix" them (the phase 21 plan §B). The 8 aliases are
 // assignments from the aliased var, as in TS. TS comments
@@ -129,15 +129,20 @@ var (
 	SoundWeaponDaggerStab  = NewSound(2501, 1, 0, 0)
 	SoundWeaponDaggerSlash = NewSound(2500, 1, 0, 0)
 	// WEAPON_DRAGON_DAGGER_STAB is the WEAPON_DAGGER_STAB alias (Sound.ts: Sound.WEAPON_DAGGER_STAB).
-	SoundWeaponDragonDaggerStab    = SoundWeaponDaggerStab
-	SoundWeaponSwordStab           = NewSound(2501, 1, 0, 0)
-	SoundWeaponSwordSlash          = NewSound(2500, 1, 0, 0)
-	SoundWeaponMaceStab            = NewSound(2509, 1, 0, 0)
-	SoundWeaponMaceCrush           = NewSound(2508, 1, 0, 0)
-	SoundWeaponWarhammer           = NewSound(2567, 1, 0, 0)
-	SoundWeaponSpearStab           = NewSound(2549, 1, 0, 0)
-	SoundWeaponSpearSlash          = NewSound(2548, 1, 0, 0)
-	SoundWeaponSpearCrush          = NewSound(2547, 1, 0, 0)
+	SoundWeaponDragonDaggerStab = SoundWeaponDaggerStab
+	SoundWeaponSwordStab        = NewSound(2501, 1, 0, 0)
+	SoundWeaponSwordSlash       = NewSound(2500, 1, 0, 0)
+	SoundWeaponMaceStab         = NewSound(2509, 1, 0, 0)
+	SoundWeaponMaceCrush        = NewSound(2508, 1, 0, 0)
+	SoundWeaponWarhammer        = NewSound(2567, 1, 0, 0)
+	SoundWeaponSpearStab        = NewSound(2549, 1, 0, 0)
+	SoundWeaponSpearSlash       = NewSound(2548, 1, 0, 0)
+	SoundWeaponSpearCrush       = NewSound(2547, 1, 0, 0)
+	// Partisans (Sound.ts, added upstream after the Phase 21
+	// port; the Phase 162 item-combat-styles.json refresh
+	// references them): staff_stab 2562, newstaff 2555.
+	SoundWeaponPartisanStab        = NewSound(2562, 1, 0, 0)
+	SoundWeaponPartisanPound       = NewSound(2555, 1, 0, 0)
 	SoundWeaponScytheStab          = NewSound(2525, 1, 0, 0)
 	SoundWeaponScytheSlash         = NewSound(2524, 1, 0, 0)
 	SoundWeaponHallowedFlail       = NewSound(1713, 1, 0, 0)
@@ -307,6 +312,8 @@ var knownSounds = []knownSound{
 	{"WEAPON_SPEAR_STAB", SoundWeaponSpearStab},
 	{"WEAPON_SPEAR_SLASH", SoundWeaponSpearSlash},
 	{"WEAPON_SPEAR_CRUSH", SoundWeaponSpearCrush},
+	{"WEAPON_PARTISAN_STAB", SoundWeaponPartisanStab},
+	{"WEAPON_PARTISAN_POUND", SoundWeaponPartisanPound},
 	{"WEAPON_SCYTHE_STAB", SoundWeaponScytheStab},
 	{"WEAPON_SCYTHE_SLASH", SoundWeaponScytheSlash},
 	{"WEAPON_HALLOWED_FLAIL", SoundWeaponHallowedFlail},

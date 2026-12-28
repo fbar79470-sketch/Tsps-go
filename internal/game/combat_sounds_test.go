@@ -7,8 +7,8 @@ import (
 // Combat sound picker tests (Phase 29, Worker C). All fixtures
 // are hand-built: no cache, no network, no JSON data files.
 // The sound table itself is asserted here by count + spot
-// values against the TS source (Sound.ts: 153 `new Sound`
-// constructions, 8 aliases, 161 named statics, 145 distinct
+// values against the TS source (Sound.ts: 155 `new Sound`
+// constructions, 8 aliases, 163 named statics, 147 distinct
 // synth ids — script-verified; see TestSoundTableCounts).
 
 // soundPickerStylesJSON is a minimal style registry for the
@@ -150,15 +150,15 @@ func TestPlaySpecialFireSound(t *testing.T) {
 }
 
 func TestSoundTableCounts(t *testing.T) {
-	// 161 named statics (153 constructions + 8 aliases).
-	if len(knownSounds) != 161 {
-		t.Errorf("known sounds = %d, want 161", len(knownSounds))
+	// 163 named statics (155 constructions + 8 aliases).
+	if len(knownSounds) != 163 {
+		t.Errorf("known sounds = %d, want 163", len(knownSounds))
 	}
-	// 145 distinct synth ids (several names share an id:
+	// 147 distinct synth ids (several names share an id:
 	// e.g. WEAPON_DAGGER_SLASH / WEAPON_SCIMITAR are both
 	// 2500, WEAPON / WEAPON_WARHAMMER are both 2567).
-	if len(knownSoundsByID) != 145 {
-		t.Errorf("distinct sound ids = %d, want 145", len(knownSoundsByID))
+	if len(knownSoundsByID) != 147 {
+		t.Errorf("distinct sound ids = %d, want 147", len(knownSoundsByID))
 	}
 	// Spot-check the ids the task brief names.
 	for id, want := range map[int]Sound{

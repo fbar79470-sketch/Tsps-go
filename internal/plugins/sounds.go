@@ -11,7 +11,7 @@ import "tsps-go/internal/game"
 // Sounds send path, both delegating to internal/game
 // (sounds.go), where the behavior lives.
 //
-// The 161 named sounds (Sound.LEVEL_UP et al.) are NOT
+// The 163 named sounds (Sound.LEVEL_UP et al.) are NOT
 // duplicated here: they are game package vars
 // (game.SoundLevelUp, ...), which content imports from
 // internal/game directly, as it already imports game

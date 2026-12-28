@@ -17,8 +17,8 @@ func TestCoreSoundSurface(t *testing.T) {
 		t.Errorf("ResolveKnownSound = %v/%v, want LEVEL_UP", s, ok)
 	}
 	names := core.Sound().KnownSoundNames()
-	if len(names) != 161 {
-		t.Errorf("KnownSoundNames = %d, want 161", len(names))
+	if len(names) != 163 {
+		t.Errorf("KnownSoundNames = %d, want 163", len(names))
 	}
 	// Safe on a nil Core: the surface is stateless.
 	var nilCore *Core
