@@ -16,6 +16,7 @@ import (
 	"tsps-go/internal/gateway/gwcrypto"
 	"tsps-go/internal/gateway/js5"
 	"tsps-go/internal/gateway/login"
+	gwsession "tsps-go/internal/gateway/session"
 )
 
 // startGatewayIfEnabled starts the Go gateway TCP listener (G1 JS5 +
@@ -109,8 +110,9 @@ type prefixConn struct {
 func (c *prefixConn) Read(p []byte) (int, error) { return c.r.Read(p) }
 
 // gatewayLogin bridges a decoded login to the Go server WS. On
-// success it answers Ok; G3 session/game channel not yet ported, so
-// both sides close after Ok (named gap).
+// success it answers Ok and hands off to the G3 session: self-sync
+// PLAYER_INFO/rebuilds/tick-end until either side closes. Down/up
+// translators (G4/G5) not yet ported.
 func (s *Server) gatewayLogin(client *bridge.Client, resp *login.Responder, block *login.Block) {
 	if block.Auth.Kind != login.AuthPassword {
 		resp.Fail(login.Failure{Code: login.CodeInvalidCredentials})
@@ -145,7 +147,31 @@ func (s *Server) gatewayLogin(client *bridge.Client, resp *login.Responder, bloc
 		session.Close()
 		return
 	}
-	s.logger.Printf("[gateway] login ok %s index %d (G3 game channel pending, closing)", block.Username, hs.Index)
-	gs.Conn.Close()
-	session.Close()
+	s.logger.Printf("[gateway] login ok %s index %d (G3 session)", block.Username, hs.Index)
+	self := gwsession.NewSelfSession(hs)
+	sess, err := gwsession.New(gwsession.Config{
+		Channel: gwsession.NewChannel(gs.Conn, gs),
+		Bridge:  session,
+		Handler: self,
+		Sync:    self,
+		Logf: func(format string, args ...any) {
+			s.logger.Printf("[gateway-session] "+format, args...)
+		},
+	})
+	if err != nil {
+		gs.Conn.Close()
+		session.Close()
+		return
+	}
+	_ = sess.MarkLoggingIn()
+	_ = sess.MarkEntering()
+	_ = sess.MarkAwaitingScene()
+	for _, packet := range session.BufferedPackets() {
+		if err := sess.HandlePacket(packet); err != nil {
+			break
+		}
+	}
+	if err := sess.Run(context.Background()); err != nil {
+		s.logger.Printf("[gateway] session %s ended: %v", block.Username, err)
+	}
 }
