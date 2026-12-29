@@ -1339,11 +1339,9 @@ func appearanceBlockBytes(a *Appearance) []byte {
 	for _, extra := range a.NameExtras {
 		data.str(extra)
 	}
-	if a.Source == AppearanceBlock {
-		data.p1(a.Pronouns)
-	} else {
-		data.p1(0xFF)
-	}
+	// Kotlin/rsprot leaves the pronoun byte at -1; TSPS's pronoun
+	// value (0 at login) is not forwarded.
+	data.p1(0xFF)
 	out := extWriter{byte(-len(data))}
 	return append(out, data...)
 }

@@ -49,6 +49,18 @@ type SelfSession struct {
 	up         *UpDispatcher
 	upSend     func(packet []byte)
 	upHuffman  func(data []byte) (string, int, error)
+
+	// Player-option attack slot (Kotlin GatewaySession): the
+	// server's own attack-slot text, wilderness state, and what
+	// the client was last told.
+	inWilderness       bool
+	serverAttackOp     string
+	serverAttackSet    bool
+	serverAttackPrio   bool
+	sentAttackOp       string
+	sentAttackSet      bool
+	sentAttackPriority bool
+	attackOpSent       bool
 }
 
 // NewSelfSession seeds identity/appearance from the bridge handshake.
@@ -181,6 +193,15 @@ func (g *SelfSession) HandlePacket(s *Session, packet protocol.Packet) error {
 	if _, err := g.downSync.ApplyPacket(packet); err != nil {
 		return err
 	}
+	// Kotlin GatewaySession's own packets, which no translator
+	// owns: PLAYER_OPTION, RUN_ENERGY and DESTINATION were
+	// dropped here, so the client never got the null/Report
+	// player ops or the run-energy orb update at login.
+	if handled, err := g.handleSessionPacket(s, packet); err != nil {
+		return err
+	} else if handled {
+		return nil
+	}
 	for _, handle := range []func(protocol.Packet) ([]Message, bool, error){
 		g.interfaces.Handle, g.items.Handle, g.ground.Handle,
 		g.chat.Handle, g.social.Handle, g.clans.Handle, g.world.Handle, g.trade.Handle,
@@ -195,6 +216,9 @@ func (g *SelfSession) HandlePacket(s *Session, packet protocol.Packet) error {
 			}
 			break
 		}
+	}
+	if err := g.attackOption(s); err != nil {
+		return err
 	}
 	if ev.FirstFrame && !g.entered {
 		avatar, ok := g.avatar()
@@ -312,4 +336,101 @@ func (g *SelfSession) EncodeTick(s *Session) ([]Message, error) {
 		activeWorld,
 		msg,
 	}, nil
+}
+
+// handleSessionPacket translates the TSPS packets Kotlin's
+// GatewaySession handles itself rather than in a translator:
+// PLAYER_OPTION (88), RUN_ENERGY (81) and DESTINATION (87).
+func (g *SelfSession) handleSessionPacket(s *Session, packet protocol.Packet) (bool, error) {
+	switch packet.Opcode {
+	case protocol.ServerPlayerOption:
+		if len(packet.Payload) < 3 {
+			return true, nil
+		}
+		op := int(packet.Payload[0])
+		// PlayerOps.toClient swaps TSPS trade slot 2 with client 4.
+		switch op {
+		case 2:
+			op = 4
+		case 4:
+			op = 2
+		}
+		priority := packet.Payload[1] != 0
+		text := packet.Payload[2:]
+		if i := indexByte(text, 0); i >= 0 {
+			text = text[:i]
+		}
+		if op == 1 { // attack slot: minigames own it, wilderness fills it
+			g.serverAttackOp, g.serverAttackSet, g.serverAttackPrio = string(text), len(text) > 0, priority
+			return true, g.sendAttackOp(s)
+		}
+		opText := string(text)
+		if opText == "" {
+			opText = "null" // rsprot encodes a null op text literally
+		}
+		return true, s.Send(encodeSetPlayerOp(op, priority, opText))
+	case protocol.ServerRunEnergy:
+		if len(packet.Payload) < 4 {
+			return true, nil
+		}
+		running := packet.Payload[1]
+		units := binary.BigEndian.Uint16(packet.Payload[2:4])
+		if err := s.Send(Message{Name: "UPDATE_RUNENERGY", Payload: []byte{byte(units >> 8), byte(units)}}); err != nil {
+			return true, err
+		}
+		// The run orb reads varp 173; the browser sets it itself.
+		if msg, ok := g.interfaces.Varps().SetVarp(173, int32(running)); ok {
+			return true, s.Send(msg)
+		}
+		return true, nil
+	case protocol.ServerDestination:
+		if len(packet.Payload) < 4 {
+			return true, nil
+		}
+		x := int(binary.BigEndian.Uint16(packet.Payload[0:2]))
+		z := int(binary.BigEndian.Uint16(packet.Payload[2:4]))
+		coord := -1
+		if x != 0 || z != 0 {
+			coord = x<<14 | z
+		}
+		payload := make([]byte, 4)
+		binary.BigEndian.PutUint32(payload, uint32(coord))
+		return true, s.Send(Message{Name: "SET_MAP_FLAG_V2", Payload: payload})
+	}
+	return false, nil
+}
+
+func indexByte(b []byte, c byte) int {
+	for i, v := range b {
+		if v == c {
+			return i
+		}
+	}
+	return -1
+}
+
+// attackOption follows the wilderness varbit (5963), as Kotlin
+// does after translator packets.
+func (g *SelfSession) attackOption(s *Session) error {
+	now := g.interfaces.Varps().GetVarbit(5963) == 1
+	if now == g.inWilderness {
+		return nil
+	}
+	g.inWilderness = now
+	return g.sendAttackOp(s)
+}
+
+func (g *SelfSession) sendAttackOp(s *Session) error {
+	text, set, priority := g.serverAttackOp, g.serverAttackSet, g.serverAttackPrio
+	if !set && g.inWilderness {
+		text, set, priority = "Attack", true, true
+	}
+	if g.attackOpSent && text == g.sentAttackOp && set == g.sentAttackSet && priority == g.sentAttackPriority {
+		return nil
+	}
+	g.sentAttackOp, g.sentAttackSet, g.sentAttackPriority, g.attackOpSent = text, set, priority, true
+	if !set {
+		text = "null"
+	}
+	return s.Send(encodeSetPlayerOp(1, priority, text))
 }

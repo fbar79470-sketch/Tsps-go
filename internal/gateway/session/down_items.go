@@ -335,7 +335,8 @@ func (d *DownItems) stop(inventory int) Message {
 // id -1, p2 inventory, p2 capacity, then per slot p1Alt1 count
 // (capped at 255, an i32 p4Alt3 count follows at 255+) and
 // p2Alt3 item+1. An empty slot is rsprot's InventoryObject.NULL
-// (id 0, count 0), so it encodes count 0, item+1 = 1.
+// (id -1, count 0), so it encodes count 0, item+1 = 0 — the
+// Kotlin capture's 80 80 00, not item 0's 80 81 00.
 func (d *DownItems) full(inventory, capacity int, slots []downItemSlot) []Message {
 	size := capacity
 	for _, s := range slots {
@@ -356,7 +357,7 @@ func (d *DownItems) full(inventory, capacity int, slots []downItemSlot) []Messag
 	payload = appendDownP2(payload, inventory)
 	payload = appendDownP2(payload, size)
 	for _, s := range contents {
-		item, count := 0, 0
+		item, count := -1, 0
 		if s != nil {
 			item, count = s.item, s.quantity
 		}

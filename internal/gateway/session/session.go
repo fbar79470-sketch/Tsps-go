@@ -165,6 +165,15 @@ type Config struct {
 	// DefaultTickInterval, negative disables the Run ticker
 	// (drive Tick manually).
 	TickInterval time.Duration
+	// NpcDrivenTick ends each tick when a TSPS NPC_INFO packet
+	// arrives, as the Kotlin gateway's endTick does, instead of
+	// on the Run ticker. This keeps PLAYER_INFO/NPC_INFO and
+	// SERVER_TICK_END at the same point in the packet stream as
+	// Kotlin: mid-burst at login, before the interface/varp
+	// traffic of the next server tick, rather than after a whole
+	// bridge batch (or up to a timer interval later). Production
+	// wiring sets it; the timer form remains for tests/staging.
+	NpcDrivenTick bool
 	// PingInterval is the TSPS keepalive cadence checked each
 	// tick; zero means DefaultPingInterval, negative disables
 	// pings.
@@ -523,7 +532,18 @@ func (s *Session) handlePacket(packet protocol.Packet) error {
 			}
 			return s.Close()
 		}
-		return s.dispatch(packet)
+		if err := s.dispatch(packet); err != nil {
+			return err
+		}
+		// Kotlin endTick: NPC_INFO is the last sync packet of a
+		// TSPS tick, so it flushes everything queued so far plus
+		// PLAYER_INFO/NPC_INFO/SERVER_TICK_END, mid-batch if the
+		// bridge frame carries the next tick's traffic too.
+		if s.cfg.NpcDrivenTick && packet.Opcode == protocol.ServerNpcInfo &&
+			s.State() == StateInGame {
+			return s.tickLocked(context.Background())
+		}
+		return nil
 	}
 }
 
@@ -544,6 +564,12 @@ func (s *Session) dispatch(packet protocol.Packet) error {
 func (s *Session) Tick(ctx context.Context) error {
 	s.dispatchMu.Lock()
 	defer s.dispatchMu.Unlock()
+	return s.tickLocked(ctx)
+}
+
+// tickLocked is Tick with dispatchMu already held (the
+// NPC_INFO-driven endTick inside HandlePacket).
+func (s *Session) tickLocked(ctx context.Context) error {
 	if s.State() != StateInGame {
 		return nil
 	}
@@ -692,7 +718,7 @@ func (s *Session) Run(ctx context.Context) error {
 	}
 
 	var tickCh <-chan time.Time
-	if s.cfg.TickInterval > 0 {
+	if s.cfg.TickInterval > 0 && !s.cfg.NpcDrivenTick {
 		ticker := time.NewTicker(s.cfg.TickInterval)
 		defer ticker.Stop()
 		tickCh = ticker.C
@@ -712,7 +738,7 @@ func (s *Session) Run(ctx context.Context) error {
 	// batch that entered it (below). Ticker-disabled sessions keep
 	// manual Tick control.
 	firstTick := func() error {
-		if s.cfg.TickInterval <= 0 || s.State() != StateInGame {
+		if s.cfg.NpcDrivenTick || s.cfg.TickInterval <= 0 || s.State() != StateInGame {
 			return nil
 		}
 		s.mu.Lock()

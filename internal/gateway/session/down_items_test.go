@@ -71,7 +71,7 @@ func handleItems(t *testing.T, d *DownItems, opcode byte, payload []byte) []Mess
 	return msgs
 }
 
-var emptyFullSlot = []byte{0x80, 0x81, 0x00} // count 0 (+128), item+1=1 (lo+128, hi)
+var emptyFullSlot = []byte{0x80, 0x80, 0x00} // count 0 (+128), empty item -1+1=0 (lo+128, hi)
 
 func repeat(b []byte, n int) []byte {
 	var out []byte

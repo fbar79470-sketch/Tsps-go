@@ -219,6 +219,11 @@ func (s *Server) gatewayLogin(client *bridge.Client, resp *login.Responder, bloc
 		Client:  gs.Conn,
 		Decoder: gs,
 		Up:      self.HandleUp,
+		// Kotlin endTick is NPC_INFO-driven; a timer tick put
+		// PLAYER_INFO/NPC_INFO/SERVER_TICK_END after the whole
+		// login burst instead of mid-burst, and the real client
+		// dropped ~1.1s after login.
+		NpcDrivenTick: true,
 		Logf: func(format string, args ...any) {
 			s.logger.Printf("[gateway-session] "+format, args...)
 		},
