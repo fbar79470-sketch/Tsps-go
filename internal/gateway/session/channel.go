@@ -99,10 +99,21 @@ func validate(msg Message) (prot.Prot, error) {
 	return row, nil
 }
 
-// Queue frames msg into the write buffer: the ISAAC-masked opcode
-// byte, then a one-byte (var-byte) or two-byte big-endian
-// (var-short) payload length when the prot row calls for one, then
-// the payload. Nothing reaches the connection until Flush.
+// Queue frames msg into the write buffer: the ISAAC-masked opcode,
+// then a one-byte (var-byte) or two-byte big-endian (var-short)
+// payload length when the prot row calls for one, then the payload.
+// Nothing reaches the connection until Flush.
+//
+// Opcodes >= 128 take two masked bytes, as rsprot writes them:
+// 128+(opcode>>8), then opcode&0xff, each consuming an ISAAC word.
+// Writing NPC_INFO_SMALL_V6 (149) / WORLDENTITY_INFO_V7 (146) as a
+// single byte desynchronised the real client at the first tick's
+// sync packets: it read the length/payload bytes as further
+// opcodes and dropped the connection ~1-2 s after login
+// ("Unexpected server response"), through every earlier login fix.
+// Verified byte-for-byte against the Kotlin gateway's stream
+// (WORLDENTITY_INFO_V7 on the wire: masked 128, masked 146,
+// var-short length, payload).
 func (c *Channel) Queue(msg Message) error {
 	row, err := validate(msg)
 	if err != nil {
@@ -113,11 +124,16 @@ func (c *Channel) Queue(msg Message) error {
 	if c.closed {
 		return ErrClosed
 	}
-	opcode := byte(row.Opcode)
-	if c.encoder != nil {
-		opcode = c.encoder.EncodeOpcode(opcode)
+	writeOpcode := func(opcode byte) {
+		if c.encoder != nil {
+			opcode = c.encoder.EncodeOpcode(opcode)
+		}
+		c.buf.WriteByte(opcode)
 	}
-	c.buf.WriteByte(opcode)
+	if row.Opcode >= 128 {
+		writeOpcode(byte(128 + (row.Opcode >> 8)))
+	}
+	writeOpcode(byte(row.Opcode))
 	switch row.Size {
 	case prot.VarByte:
 		c.buf.WriteByte(byte(len(msg.Payload)))

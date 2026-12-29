@@ -185,10 +185,15 @@ func TestChannelFraming(t *testing.T) {
 	// SERVER_TICK_END: opcode 55, fixed size 0.
 	// MESSAGE_GAME: opcode 85, var-byte.
 	// PLAYER_INFO: opcode 108, var-short.
+	// WORLDENTITY_INFO_V7: opcode 146 (>= 128: two masked opcode
+	// bytes, 128 then 146, as rsprot writes them), var-short.
+	// NPC_INFO_SMALL_V6: opcode 149, var-short.
 	for _, msg := range []Message{
 		{Name: "SERVER_TICK_END"},
 		{Name: "MESSAGE_GAME", Payload: []byte{1, 2, 3}},
 		{Name: "PLAYER_INFO", Payload: []byte{0xaa, 0xbb}},
+		{Name: "WORLDENTITY_INFO_V7", Payload: []byte{0}},
+		{Name: "NPC_INFO_SMALL_V6", Payload: []byte{0, 0xff, 0xff}},
 	} {
 		if err := ch.Queue(msg); err != nil {
 			t.Fatalf("Queue %s: %v", msg.Name, err)
@@ -204,6 +209,8 @@ func TestChannelFraming(t *testing.T) {
 		55 + 1,             // masked opcode
 		85 + 2, 3, 1, 2, 3, // masked opcode, var-byte length, payload
 		108 + 3, 0, 2, 0xaa, 0xbb, // masked opcode, var-short length, payload
+		128 + 4, 146 + 5, 0, 1, 0, // two masked opcode bytes, var-short length, payload
+		128 + 6, 149 + 7, 0, 3, 0, 0xff, 0xff,
 	}
 	if got := conn.bytes(); !bytes.Equal(got, want) {
 		t.Fatalf("framed bytes = %v, want %v", got, want)
