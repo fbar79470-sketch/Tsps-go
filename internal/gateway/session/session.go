@@ -304,10 +304,10 @@ func (s *Session) PendingPreLogin() int {
 // is in game (CONNECTING through AWAITING_SCENE) the message is
 // buffered and sent by EnterGame, in arrival order, after the
 // initial rebuild — the Kotlin beforeLogin list. In game it is
-// framed into the channel buffer and reaches the client at the
-// next tick flush (or an explicit Flush). The payload is copied
-// when buffered; in game it is framed immediately, so either way
-// the caller may reuse its slice. A message the prot table cannot
+// queued on the channel and reaches the client at the next tick
+// flush (or an explicit Flush), in rsprot's category order. The
+// payload is copied either way, so the caller may reuse its slice.
+// A message the prot table cannot
 // frame is rejected here, not at EnterGame.
 func (s *Session) Send(msg Message) error {
 	if _, err := validate(msg); err != nil {

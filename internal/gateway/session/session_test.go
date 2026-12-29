@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"osrs-go-server/internal/gateway/prot"
 	"osrs-go-server/internal/protocol"
 )
 
@@ -182,12 +183,15 @@ func TestChannelFraming(t *testing.T) {
 	enc := &seqEncoder{}
 	ch := NewChannel(conn, enc)
 
-	// SERVER_TICK_END: opcode 55, fixed size 0.
+	// SERVER_TICK_END: opcode 55, fixed size 0, low priority.
 	// MESSAGE_GAME: opcode 85, var-byte.
 	// PLAYER_INFO: opcode 108, var-short.
 	// WORLDENTITY_INFO_V7: opcode 146 (>= 128: two masked opcode
 	// bytes, 128 then 146, as rsprot writes them), var-short.
 	// NPC_INFO_SMALL_V6: opcode 149, var-short.
+	// Queued tick-end first, it still frames last: rsprot's Session
+	// drains its high-priority queue before the low-priority one,
+	// and ISAAC masking follows wire order.
 	for _, msg := range []Message{
 		{Name: "SERVER_TICK_END"},
 		{Name: "MESSAGE_GAME", Payload: []byte{1, 2, 3}},
@@ -206,17 +210,67 @@ func TestChannelFraming(t *testing.T) {
 		t.Fatalf("Flush: %v", err)
 	}
 	want := []byte{
-		55 + 1,             // masked opcode
-		85 + 2, 3, 1, 2, 3, // masked opcode, var-byte length, payload
-		108 + 3, 0, 2, 0xaa, 0xbb, // masked opcode, var-short length, payload
-		128 + 4, 146 + 5, 0, 1, 0, // two masked opcode bytes, var-short length, payload
-		128 + 6, 149 + 7, 0, 3, 0, 0xff, 0xff,
+		85 + 1, 3, 1, 2, 3, // masked opcode, var-byte length, payload
+		108 + 2, 0, 2, 0xaa, 0xbb, // masked opcode, var-short length, payload
+		128 + 3, 146 + 4, 0, 1, 0, // two masked opcode bytes, var-short length, payload
+		128 + 5, 149 + 6, 0, 3, 0, 0xff, 0xff,
+		55 + 7, // low-priority SERVER_TICK_END frames after the high queue
 	}
 	if got := conn.bytes(); !bytes.Equal(got, want) {
 		t.Fatalf("framed bytes = %v, want %v", got, want)
 	}
 	if ch.Buffered() != 0 {
 		t.Fatalf("Buffered after Flush = %d", ch.Buffered())
+	}
+}
+
+// TestChannelCategoryOrder pins rsprot's Session queue order at
+// login: interface/script/player-op packets queued before the varp
+// burst and sync packets still reach the client after them, with
+// SERVER_TICK_END last — the Kotlin gateway's stream order. The
+// Go channel's original queue-order framing put the interface burst
+// first and the real client dropped ~1.15 s after login.
+func TestChannelCategoryOrder(t *testing.T) {
+	for name := range lowPriorityProt {
+		if _, ok := prot.GameServerProt.ByName(name); !ok {
+			t.Errorf("lowPriorityProt %q is not a GameServerProt row", name)
+		}
+	}
+	conn := &fakeConn{}
+	ch := NewChannel(conn, nil)
+	for _, msg := range []Message{
+		{Name: "SET_PLAYER_OP", Payload: []byte{0x80, 0xfc, 'x', 0}},
+		{Name: "IF_OPENSUB", Payload: make([]byte, 7)},
+		{Name: "RUNCLIENTSCRIPT", Payload: []byte{0, 0, 0, 1, 0x82}},
+		{Name: "VARP_SMALL", Payload: []byte{0, 1, 2}},
+		{Name: "PLAYER_INFO", Payload: []byte{0xaa}},
+		{Name: "IF_OPENTOP", Payload: []byte{0, 161}},
+		{Name: "UPDATE_STAT_V2", Payload: make([]byte, 7)},
+		{Name: "SERVER_TICK_END"},
+	} {
+		if err := ch.Queue(msg); err != nil {
+			t.Fatalf("Queue %s: %v", msg.Name, err)
+		}
+	}
+	if err := ch.Flush(); err != nil {
+		t.Fatalf("Flush: %v", err)
+	}
+	// Unmasked opcodes in wire order: VARP_SMALL 54, PLAYER_INFO
+	// 108, then the low queue in queue order: SET_PLAYER_OP 75,
+	// IF_OPENSUB 47, RUNCLIENTSCRIPT 3, IF_OPENTOP 123,
+	// UPDATE_STAT_V2 82, SERVER_TICK_END 55.
+	want := []byte{
+		54, 0, 1, 2,
+		108, 0, 1, 0xaa,
+		75, 4, 0x80, 0xfc, 'x', 0,
+		47, 0, 0, 0, 0, 0, 0, 0,
+		3, 0, 5, 0, 0, 0, 1, 0x82,
+		123, 0, 161,
+		82, 0, 0, 0, 0, 0, 0, 0,
+		55,
+	}
+	if got := conn.bytes(); !bytes.Equal(got, want) {
+		t.Fatalf("framed bytes = %v, want %v", got, want)
 	}
 }
 
