@@ -276,13 +276,23 @@ func (g *SelfSession) HandlePacket(s *Session, packet protocol.Packet) error {
 
 // EncodeTick implements SyncEncoder: full PLAYER_INFO + NPC_INFO
 // per tick once entered, falling back to self-only sync if the
-// full encoder has no frame yet.
+// full encoder has no frame yet. Wire order is the Kotlin
+// endTick's: active-world/worldentity trio (from DownSync), zone
+// updates, then PLAYER_INFO / NPC origin / NPC_INFO.
 func (g *SelfSession) EncodeTick(s *Session) ([]Message, error) {
 	if !g.entered || g.sync == nil {
 		return nil, nil
 	}
 	if msgs, err := g.downSync.EncodeTick(); err == nil && len(msgs) > 0 {
-		return append(msgs, g.world.FlushZones()...), nil
+		zones := g.world.FlushZones()
+		if len(zones) == 0 {
+			return msgs, nil
+		}
+		out := make([]Message, 0, len(msgs)+len(zones))
+		out = append(out, msgs[:3]...)
+		out = append(out, zones...)
+		out = append(out, msgs[3:]...)
+		return out, nil
 	}
 	avatar, ok := g.avatar()
 	if !ok {
@@ -292,5 +302,14 @@ func (g *SelfSession) EncodeTick(s *Session) ([]Message, error) {
 	if err != nil {
 		return nil, err
 	}
-	return []Message{msg}, nil
+	activeWorld := Message{
+		Name:    "SET_ACTIVE_WORLD_V2",
+		Payload: []byte{0, 0, byte(avatar.Tile.Level)},
+	}
+	return []Message{
+		activeWorld,
+		{Name: "WORLDENTITY_INFO_V7", Payload: []byte{0}},
+		activeWorld,
+		msg,
+	}, nil
 }

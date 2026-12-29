@@ -691,11 +691,25 @@ func tickDown(t *testing.T, d *DownSync) []Message {
 	if err != nil {
 		t.Fatalf("EncodeTick: %v", err)
 	}
-	if len(msgs) != 3 || msgs[0].Name != "PLAYER_INFO" ||
-		msgs[1].Name != "SET_NPC_UPDATE_ORIGIN" {
+	// Kotlin endTick order: active-world/worldentity trio, then
+	// PLAYER_INFO, NPC origin, NPC_INFO. Assert the trio, return
+	// the sync triple the callers decode.
+	if len(msgs) != 6 ||
+		msgs[0].Name != "SET_ACTIVE_WORLD_V2" ||
+		msgs[1].Name != "WORLDENTITY_INFO_V7" ||
+		msgs[2].Name != "SET_ACTIVE_WORLD_V2" ||
+		msgs[3].Name != "PLAYER_INFO" ||
+		msgs[4].Name != "SET_NPC_UPDATE_ORIGIN" {
 		t.Fatalf("tick messages = %+v", msgs)
 	}
-	return msgs
+	if !bytes.Equal(msgs[0].Payload, msgs[2].Payload) ||
+		len(msgs[0].Payload) != 3 || msgs[0].Payload[0] != 0 || msgs[0].Payload[1] != 0 {
+		t.Fatalf("active world payloads = %v / %v", msgs[0].Payload, msgs[2].Payload)
+	}
+	if !bytes.Equal(msgs[1].Payload, []byte{0}) {
+		t.Fatalf("worldentity info payload = %v, want [0]", msgs[1].Payload)
+	}
+	return msgs[3:]
 }
 
 func strPtr(s string) *string { return &s }
@@ -707,6 +721,8 @@ func TestDownSyncOpcodesMatchProt(t *testing.T) {
 		"NPC_INFO_SMALL_V6":     149,
 		"NPC_INFO_LARGE_V6":     133,
 		"SET_NPC_UPDATE_ORIGIN": 113,
+		"SET_ACTIVE_WORLD_V2":   81,
+		"WORLDENTITY_INFO_V7":   146,
 	} {
 		row, ok := prot.GameServerProt.ByName(name)
 		if !ok || row.Opcode != opcode {

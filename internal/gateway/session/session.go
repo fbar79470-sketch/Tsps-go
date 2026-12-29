@@ -202,6 +202,7 @@ type Session struct {
 	beforeHandshake []protocol.Packet
 	lastPing        time.Time
 	running         bool
+	ticked          bool
 	logoutTimer     *time.Timer
 
 	dispatchMu sync.Mutex
@@ -546,6 +547,9 @@ func (s *Session) Tick(ctx context.Context) error {
 	if s.State() != StateInGame {
 		return nil
 	}
+	s.mu.Lock()
+	s.ticked = true
+	s.mu.Unlock()
 	var msgs []Message
 	if s.cfg.Sync != nil {
 		var err error
@@ -694,6 +698,35 @@ func (s *Session) Run(ctx context.Context) error {
 		tickCh = ticker.C
 	}
 
+	// First tick flushes immediately, not one interval later: the
+	// login Ok has already been written by the time the session
+	// enters game, and the Kotlin gateway flushes REBUILD_LOGIN +
+	// the pre-login burst in the same write as the Ok (its endTick
+	// is NPC_INFO-driven). Waiting for the first ticker tick left
+	// the client sitting in the login transition for a full
+	// 600 ms with no rebuild (measured Ok -> first game packet
+	// 0.601 s in capture), one of the remaining live-login
+	// disconnect suspects. A session already in game at Run start
+	// (the wired login path replays buffered packets first) ticks
+	// now; one that enters during Run ticks right after the bridge
+	// batch that entered it (below). Ticker-disabled sessions keep
+	// manual Tick control.
+	firstTick := func() error {
+		if s.cfg.TickInterval <= 0 || s.State() != StateInGame {
+			return nil
+		}
+		s.mu.Lock()
+		done := s.ticked
+		s.mu.Unlock()
+		if done {
+			return nil
+		}
+		return s.Tick(ctx)
+	}
+	if err := firstTick(); err != nil {
+		return err
+	}
+
 	for {
 		select {
 		case <-ctx.Done():
@@ -730,6 +763,9 @@ func (s *Session) Run(ctx context.Context) error {
 					s.Close()
 					return err
 				}
+			}
+			if err := firstTick(); err != nil {
+				return err
 			}
 		case result := <-upCh:
 			if result.err != nil {

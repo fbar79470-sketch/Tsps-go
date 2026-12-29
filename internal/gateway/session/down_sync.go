@@ -589,10 +589,28 @@ func mergeActorUpdate(dst, src *SelfUpdate) *SelfUpdate {
 	return dst
 }
 
-// EncodeTick builds this tick's OSRS sync messages in wire order:
+// EncodeTick builds this tick's OSRS sync messages in the Kotlin
+// gateway's endTick wire order: SET_ACTIVE_WORLD_V2 (root),
+// WORLDENTITY_INFO_V7, SET_ACTIVE_WORLD_V2 (root again),
 // PLAYER_INFO, SET_NPC_UPDATE_ORIGIN, NPC_INFO_SMALL_V6 or
-// NPC_INFO_LARGE_V6. Before the first PLAYER_SYNC it returns
-// nothing. Pending update blocks and queued chat are consumed.
+// NPC_INFO_LARGE_V6. (Zone updates slot between the second
+// SET_ACTIVE_WORLD and PLAYER_INFO; the glue inserts them there.)
+// Before the first PLAYER_SYNC it returns nothing. Pending update
+// blocks and queued chat are consumed.
+//
+// The active-world/worldentity trio was missing entirely: the
+// Kotlin gateway queues root.activeWorld, root.worldEntityInfo and
+// root.activeWorld again every tick, and the rev-242 client drops
+// the connection a few ticks after login without them (live:
+// login ok, entered game, client EOF 1.6-2.4 s later showing
+// "Unexpected server response", after the REBUILD/varp/interface
+// fixes each moved the disconnect later). Payloads are rsprot's:
+// SetActiveWorldV2 root is p2(0) + p1(activeLevel); the empty
+// WORLDENTITY_INFO_V7 (no world entities shown) is a single zero
+// byte, verified by running rsprot's InfoProtocols with an
+// allocated observer and no avatars. Boat world entities are
+// still not mirrored (see the gap note above), so the info stays
+// empty even on a deck.
 func (d *DownSync) EncodeTick() ([]Message, error) {
 	if !d.entered {
 		return nil, nil
@@ -602,6 +620,14 @@ func (d *DownSync) EncodeTick() ([]Message, error) {
 		return nil, err
 	}
 	self := d.shownTile(d.selfIndex)
+	activeWorld := Message{
+		Name:    "SET_ACTIVE_WORLD_V2",
+		Payload: []byte{0, 0, byte(self.Level)},
+	}
+	worldEntityInfo := Message{
+		Name:    "WORLDENTITY_INFO_V7",
+		Payload: []byte{0},
+	}
 	origin := Message{
 		Name:    "SET_NPC_UPDATE_ORIGIN",
 		Payload: []byte{byte(self.X - d.sceneBaseX), byte(self.Z - d.sceneBaseZ)},
@@ -610,7 +636,7 @@ func (d *DownSync) EncodeTick() ([]Message, error) {
 	if err != nil {
 		return nil, err
 	}
-	return []Message{playerInfo, origin, npcInfo}, nil
+	return []Message{activeWorld, worldEntityInfo, activeWorld, playerInfo, origin, npcInfo}, nil
 }
 
 // regionOf packs a tile's low-resolution position as the GPI init

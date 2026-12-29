@@ -601,6 +601,31 @@ func TestRunBridgePacketsAndTicks(t *testing.T) {
 	}
 }
 
+// The first tick flushes at Run start when already in game, not
+// one interval later: the login Ok precedes EnterGame on the
+// wire, and the client must not sit a full tick with no rebuild.
+func TestRunFirstTickImmediate(t *testing.T) {
+	bridge := &fakeBridge{blockCh: make(chan struct{})}
+	s, conn := newTestSession(t, Config{
+		Bridge: bridge, TickInterval: 10 * time.Second, PingInterval: -1,
+	})
+	enterGame(t, s)
+	ctx, cancel := context.WithCancel(context.Background())
+	runErr := make(chan error, 1)
+	go func() { runErr <- s.Run(ctx) }()
+	deadline := time.Now().Add(2 * time.Second)
+	for !bytes.Contains(conn.bytes(), []byte{55}) {
+		if time.Now().After(deadline) {
+			t.Fatalf("no immediate SERVER_TICK_END in %v", conn.bytes())
+		}
+		time.Sleep(time.Millisecond)
+	}
+	cancel()
+	if err := <-runErr; !errors.Is(err, context.Canceled) {
+		t.Fatalf("Run err = %v, want context.Canceled", err)
+	}
+}
+
 func TestRunBridgeErrorCloses(t *testing.T) {
 	boom := errors.New("ws gone")
 	bridge := &fakeBridge{readErr: boom}
