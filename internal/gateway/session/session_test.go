@@ -471,6 +471,131 @@ func TestTickSyncTickEndAndPing(t *testing.T) {
 	}
 }
 
+// Round 9: with DeferLoginFlush the first ticks' flushes merge
+// into one write when the transition completes, in category
+// order — the Kotlin/rsprot stream shape (rebuild/varps/sync,
+// varp burst, sync, then the low burst with both
+// SERVER_TICK_ENDs). Flushing tick 0 alone put SET_PLAYER_OP /
+// IF_* / SERVER_TICK_END ahead of the varp burst and second
+// sync, and the real client dropped ~1.2 s after login.
+func TestLoginFlushDeferredMergesBurst(t *testing.T) {
+	s, conn := newTestSession(t, Config{
+		DeferLoginFlush: true,
+		LoginFlushDelay: -1, // manual completion only
+		PingInterval:    -1,
+	})
+	enterGame(t, s)
+	// Tick 0: rebuild (high) + player op (low), then tick end.
+	if err := s.Send(Message{Name: "REBUILD_NORMAL_V2", Payload: []byte{1}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Send(Message{Name: "SET_PLAYER_OP", Payload: []byte{0x80, 0xfc, 'x', 0}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := conn.bytes(); len(got) != 0 {
+		t.Fatalf("deferred tick 0 wrote %v", got)
+	}
+	// The burst after tick 0: varp (high) + interface (low).
+	if err := s.Send(Message{Name: "MESSAGE_GAME", Payload: []byte{9}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Send(Message{Name: "IF_OPENTOP", Payload: []byte{0, 0x21}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	if got := conn.bytes(); len(got) != 0 {
+		t.Fatalf("deferred tick 1 wrote %v", got)
+	}
+	if err := s.CompleteLoginTransition(); err != nil {
+		t.Fatal(err)
+	}
+	want := []byte{
+		7, 0, 1, 1, // REBUILD_NORMAL_V2 (high, tick 0)
+		85, 1, 9, // MESSAGE_GAME (high, burst)
+		// Low queue in queue order: player op, tick end,
+		// interface open, tick end.
+	}
+	// SET_PLAYER_OP / IF_OPENTOP opcodes come from the prot
+	// table; append their framed forms via a reference channel.
+	ref := &fakeConn{}
+	refCh := NewChannel(ref, nil)
+	for _, msg := range []Message{
+		{Name: "SET_PLAYER_OP", Payload: []byte{0x80, 0xfc, 'x', 0}},
+		{Name: "SERVER_TICK_END"},
+		{Name: "IF_OPENTOP", Payload: []byte{0, 0x21}},
+		{Name: "SERVER_TICK_END"},
+	} {
+		if err := refCh.Queue(msg); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := refCh.Flush(); err != nil {
+		t.Fatal(err)
+	}
+	want = append(want, ref.bytes()...)
+	if got := conn.bytes(); !bytes.Equal(got, want) {
+		t.Fatalf("merged first flush = %v, want %v", got, want)
+	}
+	// Completion is idempotent; later ticks flush immediately.
+	if err := s.CompleteLoginTransition(); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := conn.bytes(); !bytes.Equal(got, append(want, 55)) {
+		t.Fatalf("post-transition tick = %v, want merged + tick end", got)
+	}
+}
+
+// Run completes the login transition after the first bridge
+// batch processed while already in game (the buffered login
+// burst replayed before Run entered the game; the burst after
+// it arrives as that batch).
+func TestRunCompletesLoginTransitionAfterFirstBatch(t *testing.T) {
+	bridge := &fakeBridge{
+		batches: [][]protocol.Packet{{{Opcode: protocol.ServerPlayerSync, Payload: []byte{1}}}},
+		blockCh: make(chan struct{}),
+	}
+	handler := PacketHandlerFunc(func(s *Session, p protocol.Packet) error {
+		return s.Send(Message{Name: "MESSAGE_GAME", Payload: []byte{9}})
+	})
+	s, conn := newTestSession(t, Config{
+		Bridge: bridge, Handler: handler,
+		TickInterval: -1, PingInterval: -1,
+		DeferLoginFlush: true, LoginFlushDelay: -1,
+	})
+	enterGame(t, s)
+	if err := s.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := conn.bytes(); len(got) != 0 {
+		t.Fatalf("pre-Run deferred tick wrote %v", got)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	runErr := make(chan error, 1)
+	go func() { runErr <- s.Run(ctx) }()
+	deadline := time.Now().Add(2 * time.Second)
+	for !bytes.Contains(conn.bytes(), []byte{85, 1, 9}) {
+		if time.Now().After(deadline) {
+			t.Fatalf("transition never completed, wrote %v", conn.bytes())
+		}
+		time.Sleep(time.Millisecond)
+	}
+	cancel()
+	if err := <-runErr; !errors.Is(err, context.Canceled) {
+		t.Fatalf("Run err = %v, want context.Canceled", err)
+	}
+}
+
 func TestTickSyncErrorCloses(t *testing.T) {
 	boom := errors.New("boom")
 	s, conn := newTestSession(t, Config{

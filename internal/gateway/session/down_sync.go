@@ -9,8 +9,8 @@ import (
 
 // Full player/NPC sync translation (Phase 157 G4 slice C): every
 // player TSPS shows this session in OSRS PLAYER_INFO (not just self,
-// as sync.go's SelfSync does) and every NPC in NPC_INFO_SMALL_V6 /
-// NPC_INFO_LARGE_V6, preceded by SET_NPC_UPDATE_ORIGIN each tick, in
+// as sync.go's SelfSync does) and every NPC in NPC_INFO_LARGE_V6,
+// preceded by SET_NPC_UPDATE_ORIGIN each tick, in
 // the Kotlin gateway's tick order (GatewaySession.endTick: player
 // info, npc origin, npc info).
 //
@@ -592,8 +592,8 @@ func mergeActorUpdate(dst, src *SelfUpdate) *SelfUpdate {
 // EncodeTick builds this tick's OSRS sync messages in the Kotlin
 // gateway's endTick wire order: SET_ACTIVE_WORLD_V2 (root),
 // WORLDENTITY_INFO_V7, SET_ACTIVE_WORLD_V2 (root again),
-// PLAYER_INFO, SET_NPC_UPDATE_ORIGIN, NPC_INFO_SMALL_V6 or
-// NPC_INFO_LARGE_V6. (Zone updates slot between the second
+// PLAYER_INFO, SET_NPC_UPDATE_ORIGIN, NPC_INFO_LARGE_V6.
+// (Zone updates slot between the second
 // SET_ACTIVE_WORLD and PLAYER_INFO; the glue inserts them there.)
 // Before the first PLAYER_SYNC it returns nothing. Pending update
 // blocks and queued chat are consumed.

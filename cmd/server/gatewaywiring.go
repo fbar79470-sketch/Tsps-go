@@ -224,6 +224,14 @@ func (s *Server) gatewayLogin(client *bridge.Client, resp *login.Responder, bloc
 		// login burst instead of mid-burst, and the real client
 		// dropped ~1.1s after login.
 		NpcDrivenTick: true,
+		// rsprot defers flushes until the login transition
+		// completes, merging the first two endTicks and the
+		// interface burst into the first write; flushing the
+		// first tick alone put its low-priority burst and
+		// SERVER_TICK_END ahead of the varp burst/second sync
+		// and the real client dropped ~1.2 s after login
+		// (round 9, byte-diffed vs the Kotlin capture).
+		DeferLoginFlush: true,
 		Logf: func(format string, args ...any) {
 			s.logger.Printf("[gateway-session] "+format, args...)
 		},

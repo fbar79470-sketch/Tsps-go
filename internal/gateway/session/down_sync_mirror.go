@@ -10,16 +10,23 @@ import (
 // NPC half of the full-sync translator (see down_sync.go): TSPS
 // NPC_INFO (21) decoding per down/NpcSync.kt and down/ActorBlocks.kt
 // (cross-checked against internal/protocol's EncodeNpcSync), and
-// OSRS NPC_INFO_SMALL_V6 / NPC_INFO_LARGE_V6 encoding as a
-// client-state diff. The high-resolution entry forms are the same
+// OSRS NPC_INFO_LARGE_V6 encoding as a client-state diff. The high-resolution entry forms are the same
 // family TSPS copied (update bit, movement kind, walk/run/crawl
 // steps, removal), with step directions renumbered from TSPS's
 // south-west-first table to the game's north-west-first one, as
 // NpcSync's GAME_DIRECTION does. Adds use the desktop
-// low-resolution form; the small packet's 6-bit deltas cover
-// -32..31 tiles from the observer, the large packet's 8-bit deltas
-// -128..127, and an NPC beyond that is deferred to a later tick
-// rather than placed wrong.
+// low-resolution form with the large packet's 8-bit deltas
+// (-128..127; an NPC beyond that is deferred to a later tick
+// rather than placed wrong). The packet is always
+// NPC_INFO_LARGE_V6, never SMALL: rsprot chooses by zone search
+// radius, not add distance (large iff radius > 3), and the
+// Kotlin gateway sets radius SCENE_RADIUS_ZONES+1 = 7, so even
+// its empty ticks are LARGE (byte-diffed captures, rounds 6-8:
+// Kotlin NPC_INFO_LARGE_V6 len 1, Go SMALL len 69 at login).
+// The 0xFFFF terminator is likewise rsprot's: written only when
+// extended-info blocks follow, to separate the bit section from
+// the byte-aligned blocks; without ext the packet ends after
+// the last add (empty tick: the single count byte 00).
 //
 // A TSPS remove-and-re-add (jump, level or world-view change)
 // becomes a removal plus a fresh add in the same packet, which is
@@ -733,8 +740,9 @@ func decodeNpcTypeCustomisation(r *byteReader) (*npcTypeCustomisation, error) {
 const maxShownNpcs = 255
 
 // encodeNpcInfo diffs tracked NPCs against the client's list and
-// writes the count, high-resolution entries, adds, terminator and
-// extended-info blocks in encounter order.
+// writes the count, high-resolution entries, adds, the
+// extended-info terminator (only when blocks follow) and the
+// blocks in encounter order.
 func (d *DownSync) encodeNpcInfo(self Tile) (Message, error) {
 	// Desired shown set: tracked NPCs on the observer's plane.
 	desired := make(map[int]bool)
@@ -804,7 +812,6 @@ func (d *DownSync) encodeNpcInfo(self Tile) (Message, error) {
 			}
 		}
 	}
-	large := false
 	var finalAdds []int
 	for _, index := range adds {
 		npc := d.npcs[index]
@@ -814,9 +821,6 @@ func (d *DownSync) encodeNpcInfo(self Tile) (Message, error) {
 			// A deferred re-add was already removed above; its
 			// pending block stays for the retry.
 			continue
-		}
-		if dx < -32 || dx > 31 || dz < -32 || dz > 31 {
-			large = true
 		}
 		finalAdds = append(finalAdds, index)
 		nextClient[index] = clientNpc{typeID: npc.typeID, tile: npc.tile}
@@ -876,12 +880,8 @@ func (d *DownSync) encodeNpcInfo(self Tile) (Message, error) {
 			}
 		}
 	}
-	width := 6
-	name := "NPC_INFO_SMALL_V6"
-	if large {
-		width = 8
-		name = "NPC_INFO_LARGE_V6"
-	}
+	const width = 8 // NPC_INFO_LARGE_V6 add deltas, always (above)
+	name := "NPC_INFO_LARGE_V6"
 	for _, index := range finalAdds {
 		npc := d.npcs[index]
 		encoded := extFor(index, -1)
@@ -899,7 +899,9 @@ func (d *DownSync) encodeNpcInfo(self Tile) (Message, error) {
 			extOrder = append(extOrder, index)
 		}
 	}
-	bits.WriteBits(0xFFFF, 16)
+	if len(extOrder) > 0 {
+		bits.WriteBits(0xFFFF, 16)
+	}
 	bits.AlignToByte()
 	payload := bits.Bytes()
 	for _, index := range extOrder {

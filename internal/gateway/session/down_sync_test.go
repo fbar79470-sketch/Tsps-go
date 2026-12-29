@@ -572,12 +572,12 @@ func newNpcSim() *npcSim { return &npcSim{npcs: make(map[int]*npcSimEntry)} }
 // origin packet placed.
 func (s *npcSim) decode(t *testing.T, msg Message, self Tile) map[int]parsedExt {
 	t.Helper()
-	width := 6
-	if msg.Name == "NPC_INFO_LARGE_V6" {
-		width = 8
-	} else if msg.Name != "NPC_INFO_SMALL_V6" {
-		t.Fatalf("npc packet name %s", msg.Name)
+	// Always LARGE (rsprot zone-search-radius rule; the Kotlin
+	// gateway's radius 7 > 3), even for empty/near adds.
+	if msg.Name != "NPC_INFO_LARGE_V6" {
+		t.Fatalf("npc packet name %s, want NPC_INFO_LARGE_V6", msg.Name)
 	}
+	width := 8
 	bits := &bitReader{data: msg.Payload}
 	read := func(n int) int {
 		v, err := bits.read(n)
@@ -633,6 +633,12 @@ func (s *npcSim) decode(t *testing.T, msg Message, self Tile) map[int]parsedExt 
 		}
 	}
 	for {
+		// rsprot writes the 0xFFFF terminator only when
+		// extended-info blocks follow; without ext the packet
+		// ends after the last add (padding bits only).
+		if len(msg.Payload)*8-bits.offset < 16 {
+			break
+		}
 		index := read(16)
 		if index == 0xFFFF {
 			break

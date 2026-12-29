@@ -75,6 +75,12 @@ const (
 	// DefaultLogoutDrain is how long the client transport stays
 	// open after LOGOUT is flushed.
 	DefaultLogoutDrain = 250 * time.Millisecond
+	// DefaultLoginFlushDelay is the login-transition deferral
+	// bound (see Config.DeferLoginFlush): long enough for the
+	// buffered login burst (tens of ms in captures) to merge
+	// into the first flush, short of the next 600 ms server
+	// tick.
+	DefaultLoginFlushDelay = 300 * time.Millisecond
 )
 
 // ErrClosed is returned by sends and transitions on a closed (or
@@ -174,6 +180,32 @@ type Config struct {
 	// bridge batch (or up to a timer interval later). Production
 	// wiring sets it; the timer form remains for tests/staging.
 	NpcDrivenTick bool
+	// DeferLoginFlush holds every flush from EnterGame until the
+	// login transition completes (CompleteLoginTransition, the
+	// first bridge batch processed while already in game, or
+	// LoginFlushDelay after EnterGame), as rsprot's Session.flush
+	// does until onLoginTransitionComplete: a flush requested
+	// before then only records the request. In the Kotlin
+	// gateway the Ok write and transition callback run on the
+	// Netty executor while the gateway executor races ahead
+	// through the buffered login burst, so the first write the
+	// client sees merges the first two endTicks and the
+	// interface burst queued after them: rebuild, objs, varps,
+	// sync, varp burst, sync, then the low-priority burst with
+	// both SERVER_TICK_ENDs (byte-diffed captures, rounds 6-8).
+	// Flushing the first tick on its own instead put the
+	// low-priority burst and a SERVER_TICK_END ahead of the varp
+	// burst and second sync, and the real client dropped ~1.2 s
+	// after login through every earlier fix. Production wiring
+	// sets it; tests/staging flush immediately.
+	DeferLoginFlush bool
+	// LoginFlushDelay bounds the deferral: the transition
+	// completes this long after EnterGame even if no further
+	// bridge batch arrives, so a quiet server cannot leave the
+	// client without its rebuild. Zero means
+	// DefaultLoginFlushDelay, negative disables the fallback
+	// (manual CompleteLoginTransition only).
+	LoginFlushDelay time.Duration
 	// PingInterval is the TSPS keepalive cadence checked each
 	// tick; zero means DefaultPingInterval, negative disables
 	// pings.
@@ -205,14 +237,17 @@ type Session struct {
 	cfg Config
 	ch  *Channel
 
-	mu              sync.Mutex
-	state           State
-	beforeLogin     []Message
-	beforeHandshake []protocol.Packet
-	lastPing        time.Time
-	running         bool
-	ticked          bool
-	logoutTimer     *time.Timer
+	mu                  sync.Mutex
+	state               State
+	beforeLogin         []Message
+	beforeHandshake     []protocol.Packet
+	lastPing            time.Time
+	loginFlushPending   bool
+	loginFlushRequested bool
+	loginFlushTimer     *time.Timer
+	running             bool
+	ticked              bool
+	logoutTimer         *time.Timer
 
 	dispatchMu sync.Mutex
 	sendMu     sync.Mutex
@@ -237,7 +272,11 @@ func New(cfg Config) (*Session, error) {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
-	return &Session{cfg: cfg, ch: cfg.Channel, state: StateConnecting, done: make(chan struct{})}, nil
+	if cfg.LoginFlushDelay == 0 {
+		cfg.LoginFlushDelay = DefaultLoginFlushDelay
+	}
+	return &Session{cfg: cfg, ch: cfg.Channel, state: StateConnecting, done: make(chan struct{}),
+		loginFlushPending: cfg.DeferLoginFlush}, nil
 }
 
 // State returns the current lifecycle state.
@@ -347,7 +386,58 @@ func (s *Session) Flush() error {
 	}
 	s.sendMu.Lock()
 	defer s.sendMu.Unlock()
+	return s.flushLocked()
+}
+
+// flushLocked is Channel.Flush under the login-transition
+// deferral: while the transition is pending it only records the
+// request, as rsprot's Session.flush does before
+// onLoginTransitionComplete. Caller holds sendMu.
+func (s *Session) flushLocked() error {
+	s.mu.Lock()
+	if s.loginFlushPending {
+		s.loginFlushRequested = true
+		s.mu.Unlock()
+		return nil
+	}
+	s.mu.Unlock()
 	return s.ch.Flush()
+}
+
+// CompleteLoginTransition ends the login-flush deferral
+// (Config.DeferLoginFlush) and writes everything queued so far
+// in category order if a flush was requested meanwhile —
+// rsprot's onLoginTransitionComplete. Run calls it after the
+// first bridge batch processed while already in game, and a
+// timer bounds the wait after EnterGame; calling it when no
+// deferral is pending is a no-op. A write error closes the
+// session and is returned.
+func (s *Session) CompleteLoginTransition() error {
+	s.sendMu.Lock()
+	s.mu.Lock()
+	if !s.loginFlushPending {
+		s.mu.Unlock()
+		s.sendMu.Unlock()
+		return nil
+	}
+	s.loginFlushPending = false
+	requested := s.loginFlushRequested
+	s.loginFlushRequested = false
+	if s.loginFlushTimer != nil {
+		s.loginFlushTimer.Stop()
+		s.loginFlushTimer = nil
+	}
+	s.mu.Unlock()
+	var err error
+	if requested {
+		err = s.ch.Flush()
+	}
+	s.sendMu.Unlock()
+	if err != nil {
+		s.Close()
+		return err
+	}
+	return nil
 }
 
 // EnterGame takes the client in game (AWAITING_SCENE -> IN_GAME):
@@ -395,7 +485,17 @@ func (s *Session) EnterGame(initial ...Message) error {
 		}
 	}
 	// No Flush: the first Tick flushes these together with the
-	// sync packets and SERVER_TICK_END (see above).
+	// sync packets and SERVER_TICK_END (see above). With
+	// DeferLoginFlush even that flush waits for the transition
+	// to complete, merging the whole login burst into the
+	// first write; the timer bounds the wait.
+	s.mu.Lock()
+	if s.loginFlushPending && s.cfg.LoginFlushDelay > 0 && s.loginFlushTimer == nil {
+		s.loginFlushTimer = time.AfterFunc(s.cfg.LoginFlushDelay, func() {
+			_ = s.CompleteLoginTransition()
+		})
+	}
+	s.mu.Unlock()
 	s.logf("entered game (%d initial, %d buffered pre-login messages)", len(initial), len(buffered))
 	return nil
 }
@@ -419,6 +519,14 @@ func (s *Session) BeginLogout() error {
 		return fmt.Errorf("%w: %s -> %s", ErrInvalidTransition, state, StateLoggingOut)
 	}
 	s.state = StateLoggingOut
+	// Logout must reach the client even if the login transition
+	// never completed; the queued burst flushes with it.
+	s.loginFlushPending = false
+	s.loginFlushRequested = false
+	if s.loginFlushTimer != nil {
+		s.loginFlushTimer.Stop()
+		s.loginFlushTimer = nil
+	}
 	s.mu.Unlock()
 	err := s.ch.Queue(Message{Name: "LOGOUT"})
 	if err == nil {
@@ -448,6 +556,11 @@ func (s *Session) Close() error {
 		return nil
 	}
 	s.state = StateClosed
+	s.loginFlushPending = false
+	if s.loginFlushTimer != nil {
+		s.loginFlushTimer.Stop()
+		s.loginFlushTimer = nil
+	}
 	s.beforeLogin = nil
 	s.beforeHandshake = nil
 	if s.logoutTimer != nil {
@@ -598,7 +711,7 @@ func (s *Session) tickLocked(ctx context.Context) error {
 		s.Close()
 		return err
 	}
-	err := s.ch.Flush()
+	err := s.flushLocked()
 	s.sendMu.Unlock()
 	if err != nil {
 		s.Close()
@@ -784,6 +897,7 @@ func (s *Session) Run(ctx context.Context) error {
 				s.Close()
 				return fmt.Errorf("session: bridge read: %w", result.err)
 			}
+			enteredBeforeBatch := s.State() == StateInGame
 			for _, packet := range result.packets {
 				if err := s.HandlePacket(packet); err != nil {
 					s.Close()
@@ -792,6 +906,19 @@ func (s *Session) Run(ctx context.Context) error {
 			}
 			if err := firstTick(); err != nil {
 				return err
+			}
+			// Login transition: the first batch processed while
+			// already in game is the login burst the Kotlin
+			// gateway merges into its first write (see
+			// Config.DeferLoginFlush); release the deferred
+			// flush now that it is queued. A batch that entered
+			// the game itself does not count — the burst after
+			// EnterGame is still to come, and the EnterGame
+			// timer bounds the wait if it never does.
+			if enteredBeforeBatch {
+				if err := s.CompleteLoginTransition(); err != nil {
+					return err
+				}
 			}
 		case result := <-upCh:
 			if result.err != nil {
