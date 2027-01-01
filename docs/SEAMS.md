@@ -183,6 +183,17 @@ grep -rln 'Named gaps' --include='*.go' internal
 | `dragonfire:breath` | emit/answer | Elvarg breath emits, DragonfireShield absorbs a charge |
 | `lever:teleport`, `ferries:travel` (ask), `archery-competition:score`, `piscarilius-crane:repaired`, `lithic-sceptre:stacks`, `music:air-guitar-unlocked` | answer/ask/emit | Phase 193 entries |
 
+## Seams added/used by Phase 194
+
+| Seam | Side | Where |
+|---|---|---|
+| `ferries:travel` answerer (map + typed payloads via reflection, transcribed route table) | answer | Ferries; quest crossings + Barnaby ask (gap fix) |
+| `ironman:mode` answerer | answer | Ironman; construction/diaries/bankspace ask (gap fix) |
+| `canoes:stored-axe` answerer | answer | Canoes; agentmcp unlocks ask (gap fix) |
+| `ferries:arrived`, `entrana:boarded` | emit | Ferries landings |
+| `ironman:mode-changed`, `display-names:changed`, `makeover:applied`, `fight-pits:champion/-entered`, `intelligence-gathering:delivered`, `crystal-singing:sung`, `loc-teleports:arrived`, `hardcore-world:reset/-transfer` | emit | Phase 194 entries |
+| `makeover-mage:open`, `makeover-mage:unlock-halloween-skins`, `account:skip-onboarding`, `makeover:open`, `loc-teleports:ask`, `item:fill-charges` (scythe) | answer | Phase 194 entries |
+
 ## Known seam limits (named, not hidden)
 
 - Object forPlayer transform resolution is not exposed
@@ -282,3 +293,18 @@ scripts/test-cache.sh --full   # bypass cache, full suite
   Elvarg private-area gate, GiantMole hidden burrow
   phase, Music playlists/jukebox have no Go seam yet.
   None live/phone-verified.
+
+- Phase 194 named gaps: MakeOverMage/Makeover designer
+  interfaces are chatbox-driven (no interface-flag seam);
+  DisplayName registry is in-process, not persisted;
+  PlayerCommands ::changepassword/::thread refuse (no
+  account/HTTP seam); Bonds pouch is chatbox-driven;
+  HardcoreWorld inert unless config enables it; Ironman
+  group/trading/loot restrictions beyond mode+trade gate
+  omitted; GolemCrafting upstream register is empty;
+  encounter cores only (gorilla boulders, KQ cocoons,
+  Fight Pits monster schedule/HUD, gnome catalogue,
+  gang pins, LocTeleports captured warps, key-chest full
+  loot tables, Dizana ammo resolver, scythe secondary
+  hits, crystal ranged-accuracy modifier). None
+  live/phone-verified.

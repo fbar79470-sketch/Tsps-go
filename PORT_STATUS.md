@@ -6,13 +6,13 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 193: small playable batch 9 + gap
-fixes). Current state: content 526/685 upstream entries, quests 198/198
+Last updated: 2027-01-01 (phase 194: small playable batch 10 + gap
+fixes). Current state: content 550/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
 built in and opt-in via GATEWAY_PORT (not yet live-verified),
-~7,798 tests, ~1.2M Go LOC. The phase-by-phase record below is
+~7,810 tests, ~1.2M Go LOC. The phase-by-phase record below is
 append-only history; the newest entries are at the end.
 
 ## What was verified in this run
@@ -12641,3 +12641,47 @@ Elvarg encounter has no private-area canAttack gate;
 GiantMole burrow has no hidden phase, instance is a fee
 prompt; Levers pull without obstacle-runner reach;
 Music playlists/jukebox not driven.
+
+## Phase 194 (2027-01-01): small playable batch 10 + gap fixes
+
+Plan: docs/phases/PHASE194_PLAN.md. Twenty-four entries
+ported Go-native into internal/content/smallbatch
+(batch194*.go), members +24 / F2P +9 in the pinned
+plugin lists (550 members / 222 F2P active), content
+526 -> 550/685: MakeOverMage, GolemCrafting, DisplayName,
+PlayerCommands, Makeover, Bonds, HardcoreWorld, Ironman,
+CreatureCreation, TzhaarFightPits, DemonicGorillas,
+IntelligenceGathering, StealingArtefacts, KalphiteQueen,
+Canoes, LocTeleports, GnomeRestaurant, Ferries,
+CrystalSinging, CrystalArmour, RatBoneWeapons, KeyChests,
+DizanasQuiver, ScytheOfVitur. Ids/data transcribed, no
+verbatim upstream imports.
+
+Gap fixes: Ferries answers ferries:travel (quest
+crossings asked, previously unanswered; transcribed
+65-route table, map + typed payloads); Ironman answers
+ironman:mode (construction/diaries/bankspace asked);
+Canoes answers canoes:stored-axe (agentmcp asked).
+SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build, go vet
+(affected), gofmt clean, gopls per-file check clean
+(all touched files), race clean (smallbatch, cmd/server).
+Full suite once via scripts/test-cache.sh --full, counted
+from ~/workspace/phase194-tests.log: 126 packages ok,
+0 FAIL, 7,810 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps: GolemCrafting upstream register is
+empty (registers inert, as upstream); MakeOverMage/
+Makeover designer interfaces chatbox-driven;
+DisplayName registry in-process not persisted;
+PlayerCommands ::changepassword/::thread refuse;
+Bonds pouch chatbox-driven; HardcoreWorld inert unless
+config enables it; Ironman group/trading/loot beyond
+mode+trade gate omitted; encounter cores only (gorilla
+boulders, KQ cocoons/workers, Fight Pits monster
+schedule/HUD, gnome order catalogue, gang-meeting pins,
+LocTeleports captured warps, key-chest full loot
+tables, Dizana ammo resolver, scythe secondary hits,
+crystal ranged-accuracy modifier).
