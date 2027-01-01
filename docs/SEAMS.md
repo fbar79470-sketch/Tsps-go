@@ -330,3 +330,18 @@ scripts/test-cache.sh --full   # bypass cache, full suite
   minigame, RunePouch bank/loadout views, EquipmentEffects
   accuracy-roll effects and prayer-drain shields). None
   live/phone-verified.
+
+- Phase 196 named gaps: boss/minigame encounter cores only
+  (private instances, HUDs/scoreboards, echo/awakened
+  variants, exact attack rotations/hazard scripts, Zulrah
+  rotations, Sire lungs/tentacle phases, Inferno wave
+  scripts/Zuk supports, grave/preset/Pizazz interfaces
+  chatbox-driven, Sorceress elemental patrols, trawler
+  sea simulation, GnomeBall wingers/ball physics);
+  StrangePlant/DrJekyll register random-event definitions
+  and interactions, but the RandomEvents scheduler is not
+  ported yet, so they do not spawn on their own. Closed:
+  gravestones:state/-pay-fee/-coffer-adjust/-office-take/
+  -makes-grave/-fee, amoxliatl:quest-fight/-won/-defeated,
+  tai-bwo-wannai-cleanup:favour/-add-favour/-spend-favour/
+  -favour-gained. None live/phone-verified.

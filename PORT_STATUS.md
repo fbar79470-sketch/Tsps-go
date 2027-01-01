@@ -12727,3 +12727,45 @@ journal/voucher catalogue, Elnock storage interface,
 Trouble Brewing game loop, balloon flight-controls
 minigame, RunePouch bank/loadout views, EquipmentEffects
 accuracy-roll effects and prayer-drain shields).
+
+## Phase 196 (2027-01-01): small playable batch 12 + gap fixes
+
+Plan: docs/phases/PHASE196_PLAN.md. Twenty-four entries
+ported Go-native into internal/content/smallbatch
+(batch196*.go), members +24 / F2P +4 in the pinned
+plugin lists (598 members / 231 F2P active), content
+574 -> 598/685: GnomeBall, Gravestones, StrangePlant,
+DrJekyll, SorceresssGarden, FishingTrawler,
+AlchemicalHydra, Zalcano, NpcDialogues, PvpMode,
+Amoxliatl, Osten, PyramidPlunder, VolcanicMine,
+Vardorvis, RoguesDen, MageTrainingArena, Scurrius,
+Zulrah, TaiBwoWannaiCleanup, DukeSucellus, Inferno,
+AbyssalSire, KillStreaks. Ids/data transcribed, no
+verbatim upstream imports.
+
+Gap fixes: Gravestones answers gravestones:state/
+-pay-fee/-coffer-adjust/-office-take/-makes-grave/-fee
+(DeathsOffice/ItemsKeptOnDeath asked, previously
+unanswered; PvM deaths store lost items in the grave);
+Amoxliatl answers amoxliatl:quest-fight and emits
+quest-won/-defeated (Heart of Darkness asked/listened);
+TaiBwoWannaiCleanup answers favour/add-favour/
+spend-favour and emits favour-gained (My Arm's asked,
+Karamja diary listened). SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build, go vet
+(affected), gofmt clean, gopls per-file check clean (all
+touched files), race clean (smallbatch, cmd/server).
+Full suite once via scripts/test-cache.sh --full, counted
+from ~/workspace/phase196-tests.log: 126 packages ok,
+0 FAIL, 7,823 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps: encounter/minigame cores only (private
+instances, HUDs/scoreboards, echo/awakened variants,
+exact attack rotations/hazard scripts, Zulrah rotations,
+Sire lungs/tentacles, Inferno wave scripts/Zuk, grave/
+preset/Pizazz interfaces chatbox-driven, elemental
+patrols, trawler sea simulation); StrangePlant/DrJekyll
+register definitions/interactions but the RandomEvents
+scheduler is unported, so they do not spawn alone.
