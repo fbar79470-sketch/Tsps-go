@@ -2,9 +2,10 @@
 
 Design census: `docs/BLOCKCHAIN_CENSUS.md` (2027-01-01). This doc
 records the decisions taken from its open questions and what each
-phase actually built. **Off by default overall** — Phases 1–2 are
+phase actually built. **Off by default overall** — Phases 1–3 are
 a library (`internal/chain`) with no server wiring; nothing runs
-unless a caller constructs a chain (and, for proofs, a verifier).
+unless a caller constructs a chain/node (and, for proofs, a
+verifier) and serves it itself. Phase 4 wires it into the server.
 
 ## Decisions (defaults approved 2027-01-01)
 
@@ -152,11 +153,127 @@ Library only, still no server wiring or networking.
   daemon/submission loop around `Scan`.
 
 
-## Honest limits / gaps after Phase 2
+## Phase 3 — gossip sync, fetch-by-hash, peer exchange (landed)
 
-- No server wiring, no flags, no gossip/sync, no bond-item
-  bridge, no admin views. The verifier is logic + a fetcher
-  interface; nothing fetches, submits or daemonizes yet (Phase 3).
+Library + node logic only, still no `cmd/server` wiring, flags or
+bond-item bridge (Phase 4). `internal/chain/node.go`:
+
+- **Node** (`NewNode(NodeConfig{Identity, Chain, Peers, SelfURL,
+  Dir, ...})`) wraps a `Chain` with an identity, a bounded peer
+  set, a mempool, an orphan/fork store and a content-addressed
+  bundle store. All methods are concurrency-safe; network calls
+  never hold the node lock. With `Dir` set, bundles persist under
+  `Dir/bundles/<envelopeHash>.json` (p2psaves `Bundle` JSON:
+  envelope + events; chain intermediates are refused) and are
+  reloaded + re-verified at construction, and the chain is saved
+  via `SaveChain(Dir)` on every produced/accepted/adopted block
+  (in-memory rollback if the save fails; an existing genesis in
+  `Dir` must match). Without `Dir` everything is in-memory.
+- **Mempool**: `AddTx` dedupes by tx hash, rejects a conflicting
+  (sender, nonce) (first seen wins), bad signatures, reserved/
+  unknown kinds, malformed kind fields, already-included nonces
+  and nonces >1024 ahead of the chain. Balance/stake/window
+  checks are inclusion-time, so a tx funded by an earlier tx can
+  wait. Entries prune when included or after a TTL (default 1h);
+  cap 4096. `ProduceBlock(ts)` (0 = now) greedily selects mempool
+  txs that validate in sequence (multi-pass), signs with the node
+  identity — proposer eligibility is the Phase 1 stake rule —
+  applies, prunes and gossips best-effort; `ProduceBlockLocal`
+  skips gossip. Empty blocks are produced when nothing validates
+  (that is how claim windows advance).
+- **Fork handling + finality enforced**: `AcceptBlock` applies a
+  block extending the head, no-ops a known block, and stashes
+  anything else as an orphan. A connected orphan fork is adopted
+  only if `ChooseFork` picks it (longer wins, tie lower hash)
+  **and** its common ancestor is at or above
+  `FinalizedHeight()`; a fork diverging below finality is dropped
+  and refused with `ErrFinalizedReorg`, a not-yet-longer/missing-
+  parent fork returns `ErrOrphanBlock`. The same finality check
+  runs on sync adoption, recomputed against the head as it stands
+  at adoption time. This closes the Phase 1–2 "finality reported,
+  not enforced" gap for node-mediated adoption (direct
+  `Chain.AddBlock`/`ChooseFork` callers can still do what they
+  want — the node is the enforcement point).
+- **HTTP API** (`Node.Handler()`, signed like p2psaves peer.go —
+  `X-Chain-Signer/Time/Signature` over
+  `METHOD RequestURI time bodyHash`, ±5 min freshness — but
+  **permissionless-by-stake**: any valid signature is accepted,
+  stake is enforced by block/tx validation, not transport):
+  `GET /chain/head`, `GET /chain/headers?from=&to=`,
+  `GET /chain/blocks?from=&to=` (inclusive heights, truncated to
+  512 headers / 32 blocks per response by default),
+  `POST /chain/block`, `POST /chain/tx`,
+  `GET /chain/bundle?envelopeHash=` (local store only),
+  `POST /chain/bundle` (envelope hash + log head/len binding
+  verified; signature/replay judgement is deliberately left to
+  verifiers so a disputable bundle stays fetchable),
+  `GET|POST /chain/peers`. Newly seen blocks/txs/bundles relay to
+  peers except the sender; dedupe terminates relay cycles.
+  Limits: body caps (tx/peers 64 KiB, block 4 MiB, bundle
+  16 MiB), per-signer rate limit (3000/min), bounded
+  mempool/orphans (1024)/bundles (10000)/peers (64); all are
+  `NodeConfig` fields.
+- **Client sync**: `SyncFrom(peerURL)` is headers-first — head,
+  genesis check (mismatch is an error, not a fork), paged headers
+  with chaining verified and finality decided from the common
+  ancestor before block bodies move, paged blocks each verified
+  against its header, full replay validation of the candidate,
+  adoption via the fork/finality rules above. A peer that is not
+  ahead is a no-op; >100k blocks ahead is refused. `SyncPeers`
+  tries every peer and joins failures. `GossipBlock/GossipTx/
+  GossipBundle` push best-effort to all peers.
+- **Fetch-by-hash**: `FetchBundleFromPeer(peer, envelopeHash)`
+  verifies the served envelope hashes to the request and binds
+  its log, then caches it. `Node.FetchBundle(account, profile,
+  seq, envelopeHash)` implements `BundleFetcher` across the local
+  store then all peers, so `Verifier.Scan` works over the
+  network unchanged.
+- **Peer exchange**: `ExchangePeersWith(peer)` merges the peer's
+  advertised list (peers + self when `SelfURL` is set), sends
+  ours, merges the reply; `AddPeer/RemovePeer/Peers/MergePeers`
+  manage the bounded list (http(s) `host[:port]` URLs only, no
+  path/query/userinfo; self is never merged). **No NAT traversal**
+  — peer URLs must be reachable as given (LAN, Tailscale,
+  Yggdrasil, forwarded port), and exchanged URLs are dialed on
+  later gossip/sync, so only exchange with peers whose lists you
+  are willing to dial.
+- **Anchor + verifier helpers**: `SubmitAnchor(bundle, fee)`
+  stores the bundle, builds the anchor via `AnchorForBundle` at
+  the node's next nonce (mempool-aware), mempools it and gossips
+  bundle-then-tx. `RunVerifierOnce(node, verifier)` syncs peers,
+  scans (setting `verifier.Fetcher` to the node if unset),
+  mempools + gossips proof txs, and returns the submitted count
+  with sync/gossip failures joined, not fatal.
+  `RunVerifier(ctx, node, verifier, interval)` is the thin ticker
+  loop around it; Phase 4 owns actually daemonizing it.
+- **Tests** (`node_test.go`, 3-node httptest mesh): transfer
+  gossip + block sync + lagging-node catch-up, longer-fork
+  adoption via orphans and sync, finalized-reorg rejection via
+  both sync and gossip, anchor-on-A / verifier-on-B fetch-by-hash
+  proof end-to-end with payout after block sync, peer exchange +
+  caps, bad-signature/oversize/rate-limit/stranger-signer,
+  mempool dedupe/conflict/expiry/inclusion-prune, bundle-store
+  persistence + log-binding refusal.
+
+
+## Honest limits / gaps after Phase 3
+
+- No server wiring, no flags, no bond-item bridge, no admin
+  views (Phase 4). The node/verifier loop exist as library logic;
+  nothing starts them, binds a port or picks peers yet.
+- Sync is headers-from-genesis + full candidate replay every
+  time (paged, capped, but O(chain) per sync), and gossip relay
+  is synchronous flood with dedupe — fine at friends-and-operators
+  scale, not a scalable propagation layer. No NAT traversal, no
+  peer scoring/banning, no eclipse protection: peer exchange
+  merges claimed URLs (bounded, validated shape) that the node
+  will later dial, and any signer can relay/read within the rate
+  and size limits. Bind the handler on an intended interface
+  (LAN/Tailscale/Yggdrasil) until Phase 5 hardening.
+- Bundle/orphan/mempool stores have caps but no eviction policy:
+  a full bundle store refuses new bundles (fetch still works),
+  and stale finalized-height orphans sit until the orphan cap.
+  Anchor records and bundles are never pruned.
 - Disputed anchors lock their escrow indefinitely until Phase 5
   challenges/slashing exist; there is no resolution path yet, by
   design (refunding a failed bundle would defeat the dispute).
@@ -174,8 +291,8 @@ Library only, still no server wiring or networking.
 - Proposer selection is "anyone staked ≥ minimum may propose" —
   no rotation, weighting or randomness yet; fork choice is
   longest-chain, so two staked proposers can race and the loser
-  reorgs. Finality depth is reported, not enforced against
-  reorgs. A reorg can therefore un-include an anchor/proof pair;
+  reorgs (within the finality depth, now enforced by the node).
+  A shallow reorg can still un-include an anchor/proof pair;
   windows are height-based and replay-deterministic either way.
 - Timestamps are proposer-claimed epoch ms, only checked
   non-decreasing; no drift bound.
@@ -188,6 +305,6 @@ Library only, still no server wiring or networking.
 
 1. ✅ Chain core + genesis + transfers + stake, single-node, tests.
 2. ✅ Anchors + proofs + fee escrow, verifier logic, assignment.
-3. Gossip sync, fetch-by-hash, peer exchange; multi-node test.
+3. ✅ Gossip sync, fetch-by-hash, peer exchange; multi-node test.
 4. Bond bridge + in-game deposit/withdraw.
 5. Challenges/slashing hardening, admin views, docs.

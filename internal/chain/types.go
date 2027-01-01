@@ -1,14 +1,16 @@
 // Package chain is the stake-based bond chain for osrs-go-server
 // (see docs/BLOCKCHAIN.md and docs/BLOCKCHAIN_CENSUS.md): Phase 1
 // chain core (genesis, transfers, stake/unstake, block validation,
-// fork choice, persistence) plus Phase 2 anchors, proofs, fee
-// escrow, verifier assignment and the verifier replay logic.
+// fork choice, persistence), Phase 2 anchors, proofs, fee escrow,
+// verifier assignment and replay logic, and Phase 3 gossip sync,
+// fetch-by-hash and peer exchange (node.go).
 //
 // Fixed genesis supply of milli-bonds (1 bond = 1000 milli-bonds),
 // no minting after genesis. It is library only, off by default: not
 // wired into the server, and nothing here runs unless a caller
-// constructs a Chain (and, for proofs, a Verifier). Gossip, the
-// in-game bond bridge and challenges/slashing are later phases; the
+// constructs a Chain/Node (and, for proofs, a Verifier) and serves
+// it itself. The in-game bond bridge and challenges/slashing are
+// later phases; the
 // challenge tx kind is reserved below and rejected until then.
 //
 // Identities are the Phase 183 p2psaves Ed25519 keypairs: a chain
