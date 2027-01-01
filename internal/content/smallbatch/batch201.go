@@ -187,6 +187,16 @@ func registerEscapeCrystal201(api *plugins.Api) {
 		req["teammates"] = settings.teammates
 		req["delay"] = settings.delay
 	})
+	// Gap fix (Phase 202): anywhere works where a raid
+	// core claims the crystal.
+	api.OnCustomEvent("escape-crystal:anywhere", func(payload any) {
+		req, _ := payload.(map[string]any)
+		if req == nil {
+			return
+		}
+		p, _ := req["player"].(*game.Player)
+		req["allowed"] = escapeAnywhere202(p)
+	})
 	api.OnCustomEvent("escape-crystal:claimed", func(payload any) {
 		req, _ := payload.(map[string]any)
 		if req == nil {

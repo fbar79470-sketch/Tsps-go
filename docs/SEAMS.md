@@ -433,3 +433,12 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | hub `EmitCanBank`/`EmitCanBankItem` from servant banking | ask | construction servants.go; replaces dead `bank:can-bank`/`bank:can-bank-item` custom events that bypassed BankPin |
 | `escape-crystal:settings`/`-claimed` answerers (persisted settings, `::escapecrystal`; claimed inside ToB/CoX/ToA/Fractured Archive cores) | answer | EscapeCrystal (batch191.go + batch201.go); `escape-crystal:anywhere` still unanswered |
 | GameUpdate shutdown consumer (`smallbatch.SetGameUpdateShutdownHook`) | engine | cmd/server/main.go graceful shutdown on countdown zero, beside `GameUpdate:shutdown-due` emit |
+
+## Seams closed by Phase 202 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| encounter instance + boss HUD (`enterInstance202`/`exitInstance202`/`hud202`, batch202.go): per-player PrivateArea over the entry map square, counts-as-main-world until templated raid scenes exist; `boss-hud:show/update/hide` across room progression; walk-out/leave/complete tear down instance + HUD | engine/emit | encounter199 cores (CoX, Fractured Archive, ToB, ToA, Maggot King); interfaces/bosshud.go answers boss-hud:* |
+| `escape-crystal:anywhere` answerer (allowed where a raid core claims the crystal) | answer | EscapeCrystal (batch201.go + batch202.go) |
+| `league:complete-task` listener (deduped persisted `league:tasks-completed`, re-emits `league:task-complete`; no invented points) | listen | LeagueMode (batch199_world.go + batch202.go); slayer-helm assembly + mummy-ablaze emit |
+| `skillcape:has-perk` map-payload answer (`{player, skill, inventory, result}` beside the typed request) | answer | SkillCapes answerPerk (common.go); carried-light FIREMAKING check asks |

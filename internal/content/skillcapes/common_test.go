@@ -134,6 +134,17 @@ func TestHasPerkInventoryAndAnswer(t *testing.T) {
 	if !request.Result {
 		t.Error("answerPerk should leave an already-true result")
 	}
+	// Map payload shape (Phase 202 gap fix).
+	req := map[string]any{"player": p, "skill": "PRAYER", "inventory": true, "result": false}
+	answerPerk(req)
+	if req["result"] != true {
+		t.Error("answerPerk should answer the map payload")
+	}
+	req = map[string]any{"player": p, "skill": "PRAYER", "inventory": false, "result": false}
+	answerPerk(req)
+	if req["result"] != false {
+		t.Error("map payload without inventory flag should not count a carried cape")
+	}
 	answerPerk(nil)
 	answerPerk("not a request")
 }

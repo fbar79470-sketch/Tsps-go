@@ -309,6 +309,23 @@ func hasPerk(p *game.Player, skillKey string, inventory bool) bool {
 // cape (trimmed or not), the max cape and, for the perks they
 // keep, combined max capes answer.
 func answerPerk(payload any) {
+	// Gap fix (Phase 202): the map-payload askers
+	// ({player, skill, inventory, result}, e.g. the
+	// carried-light FIREMAKING check) were never answered;
+	// only the typed request was.
+	if req, ok := payload.(map[string]any); ok {
+		if req["result"] == true {
+			return
+		}
+		player, _ := req["player"].(*game.Player)
+		skill, _ := req["skill"].(string)
+		inventory, _ := req["inventory"].(bool)
+		if player != nil && skill != "" &&
+			hasPerk(player, strings.ToUpper(skill), inventory) {
+			req["result"] = true
+		}
+		return
+	}
 	request, ok := payload.(*game.SkillcapePerkRequest)
 	if !ok || request == nil || request.Player == nil || request.Result {
 		return

@@ -60,6 +60,9 @@ func (e encounter199) start(api *plugins.Api, p *game.Player) {
 	}
 	p.SetAttribute(e.attr+":inside", true)
 	p.SetAttribute(e.attr+":room", 0)
+	// Gap fix (Phase 202): a real instance + boss HUD,
+	// not chat only (batch202.go).
+	enterInstance202(api, p, e.attr, e.label, len(e.rooms), len(e.rooms))
 	p.SendMessage(fmt.Sprintf("You enter %s. First: %s.", e.label, e.rooms[0]))
 	if api != nil {
 		api.EmitCustomEvent(e.attr+":started", map[string]any{"player": p})
@@ -78,11 +81,13 @@ func (e encounter199) advance(api *plugins.Api, p *game.Player) bool {
 	room := attrInt194(p, e.attr+":room") + 1
 	if room < len(e.rooms) {
 		p.SetAttribute(e.attr+":room", room)
+		hud202(api, p, "update", len(e.rooms)-room, len(e.rooms))
 		p.SendMessage(fmt.Sprintf("%s cleared. Next: %s.", e.rooms[room-1], e.rooms[room]))
 		return true
 	}
 	p.SetAttribute(e.attr+":inside", false)
 	p.SetAttribute(e.attr+":room", 0)
+	exitInstance202(p, e.attr)
 	done := killCount195(p, e.attr, e.label)
 	if e.uniqueID > 0 && randFloat199() < e.uniqueAt {
 		give194(p, e.uniqueID, 1)
@@ -123,12 +128,16 @@ func (e encounter199) command(api *plugins.Api, name string) {
 			e.start(api, p)
 		case "next", "advance":
 			e.advance(api, p)
+		case "leave", "exit":
+			p.SetAttribute(e.attr+":room", 0)
+			exitInstance202(p, e.attr)
+			p.SendMessage("You leave " + e.label + ".")
 		default:
 			p.SendMessage(fmt.Sprintf("%s completions: %d. Rooms: %s.",
 				e.label, attrInt194(p, e.attr), strings.Join(e.rooms, ", ")))
 		}
 		return true
-	}, game.RightsNone, e.label+" status/start/next")
+	}, game.RightsNone, e.label+" status/start/next/leave")
 }
 
 // npcDeath199 completes the encounter when its final boss

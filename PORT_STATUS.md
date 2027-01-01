@@ -6,7 +6,7 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 201: gap-fixing batch).
+Last updated: 2027-01-01 (phase 202: gap-fixing batch 2).
 Current state: content 685/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
@@ -13043,3 +13043,42 @@ producer data; escape-crystal:anywhere and book:open
 unanswered; chatbox-driven interfaces, in-process
 registries and Phase 200 engine-owned persistence limits
 stand.
+
+## Phase 202 (2027-01-01): gap-fixing batch 2
+
+Plan: docs/phases/PHASE202_PLAN.md. Census: ~230 named-gap
+clauses remaining after Phase 201, 76 named-gap files, hub
+census 82 literal emit-only event names (149 with helpers,
+mostly notifications). Highest impact fixed: the
+instances/HUD seams plus unanswered asks. Content stays
+685/685. No verbatim upstream imports.
+
+Gap fixes (4 groups): encounter199 cores (CoX, Fractured
+Archive, ToB, ToA, Maggot King) now enter a per-player
+PrivateArea instance (entry map square, counts-as-main-
+world until templated raid scenes exist) and drive the
+boss HUD (boss-hud:show/update/hide; walk-out, ::x leave
+and completion tear both down); EscapeCrystal answers
+escape-crystal:anywhere where a raid claims it; LeagueMode
+listens league:complete-task (deduped persisted task list,
+league:task-complete re-emitted, no invented points);
+SkillCapes answerPerk answers the map-payload
+skillcape:has-perk ask. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build (affected),
+go vet (affected), gofmt clean, gopls per-file check clean
+(all touched files), race clean (smallbatch, skillcapes).
+Full suite once via scripts/test-cache.sh --full, counted
+from ~/workspace/phase202-tests.log: 126 packages ok,
+0 FAIL, 7,860 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~225 named-gap
+clauses): templated raid/minigame scenes (real instance
+coords, spawned bosses, exact rotations/hazards),
+scoreboard HUDs beyond the boss bar, group matchmaking,
+book:open viewer, league:pact-echo-hit and
+combat:consume-charge/-melee-charge sparing (no producer
+data), PvP-world tag term, chatbox-driven interfaces,
+in-process registries, Phase 200 engine-owned persistence
+limits stand.
