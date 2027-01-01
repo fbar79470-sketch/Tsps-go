@@ -381,3 +381,22 @@ scripts/test-cache.sh --full   # bypass cache, full suite
   treasure-trails:mimic-casket, nightmare-zone:imbued,
   nex:frozen-key-assembled/-frozen-door-unsealed/
   -prison-door. None live/phone-verified.
+
+- Phase 199 named gaps: raid/minigame/boss encounter cores
+  only (private instances, HUDs/scoreboards, exact attack
+  rotations/hazard scripts, group matchmaking, bots);
+  LeagueMode profile/task/relic/region core, not the full
+  task catalogue; Clans/ClanWars chat-channel cores (no
+  clan-tab packet seam); CrossFloor/VoiceChat/
+  FreeMovement policy/signalling/step cores (no
+  visibility/audio/client-input seam; first two
+  default-off upstream and here); SpecialAttacks catalogue
+  over the engine special-attack system;
+  OfflineQuestHelper in-process plugin messages (no bridge
+  seam); Characters registry in-process. Closed:
+  random-events:list/-start/-definitions, tob:has-completion/
+  -bmr-start/-completed, lumbridge-guide:amulet-status,
+  barbarian-training:smithing, barbarian_herblore[:started],
+  forestry:event-spawned/-completed (ForestryMembers
+  listens). Remaining 15 upstream entries are
+  engine/persistence/tool. None live/phone-verified.

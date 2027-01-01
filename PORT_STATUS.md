@@ -12868,3 +12868,60 @@ bonus tables core rolls; loot-key contents
 attribute-tracked, not item-meta; blast-furnace machinery
 jobs and foundry temperature tools simplified to the
 smelt/sword cores.
+
+## Phase 199 (2027-01-01): small playable batch 15 + gap fixes
+
+Plan: docs/phases/PHASE199_PLAN.md. Twenty-four entries
+ported Go-native into internal/content/smallbatch
+(batch199*.go), 24 registered / members active +22 /
+F2P active +9 in the pinned plugin lists (668 members /
+251 F2P active; CrossFloor and VoiceChat disabled by
+default upstream and here), content 646 -> 670/685:
+BarbarianTraining, BountyHunter, ClanWars, Clans,
+ForestryMembers, OfflineQuestHelper, RandomEvents,
+SpecialAttacks, ChambersOfXeric, FracturedArchive,
+GuardiansOfTheRift, TheatreOfBlood, TombsOfAmascut,
+MaggotKing, MoonsOfPeril, Wintertodt, LastManStanding,
+LeagueMode, SoulWars, FreeToPlay, Characters, CrossFloor,
+VoiceChat, FreeMovement. Ids/data transcribed, no
+verbatim upstream imports. Remaining 15 are
+engine/persistence/tool entries (several already live as
+engine code): ArceuusQuestLock, Authoring.CacheEditor,
+Autosave, Catalog.CacheEditor, DefinitionArchives,
+EditModeApi, ElementalSpells, IndexedDbPlayerPersistence,
+ItemDefinitionLoader, JsonPlayerPersistence, NpcSpawns,
+ProceduralRegionStream, Reanimation,
+SqlitePlayerPersistence, StressTestBots.
+
+Gap fixes: RandomEvents answers random-events:list/-start
+(rotten-potato chooser asked, previously unanswered) and
+collects random-events:definitions; TheatreOfBlood
+answers tob:has-completion (A Night at the Theatre asked,
+fail-closed), listens tob:bmr-start (The Blood Moon Rises
+emitted) and emits tob:completed; GuardiansOfTheRift
+answers lumbridge-guide:amulet-status (no handler before);
+BarbarianTraining sets barbarian-training:smithing and
+barbarian_herblore[:started] (smithing/herblore read
+them); ForestryMembers listens forestry:event-spawned/
+-completed. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build, go vet
+(affected), gofmt clean, gopls per-file check clean
+(all touched files), race clean (smallbatch, cmd/server).
+Full suite once via scripts/test-cache.sh --full, counted
+from ~/workspace/phase199-tests.log: 126 packages ok,
+0 FAIL, 7,843 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps: raid/minigame/boss encounter cores only
+(private instances, HUDs/scoreboards, exact attack
+rotations/hazard scripts, group matchmaking, bots);
+LeagueMode is the profile/task/relic/region core, not the
+full task catalogue; Clans/ClanWars chat-channel cores
+(no clan-tab packet seam); CrossFloor/VoiceChat/
+FreeMovement register policy/signalling/step-validation
+cores (no visibility/audio/client-input seam yet, first
+two default-off); SpecialAttacks is the catalogue over
+the already-live engine special-attack system;
+OfflineQuestHelper answers plugin messages in-process
+(no bridge process seam); Characters registry in-process.
