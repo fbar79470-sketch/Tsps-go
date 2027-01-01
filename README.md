@@ -12,7 +12,7 @@ RuneScape assets belong to their respective owners. Cache data is never
 bundled: the server downloads the cache at runtime from the OpenRS2
 archive (https://archive.openrs2.org).
 
-## Status (2026-12-27, phase 167)
+## Status (2027-01-01, phase 184)
 
 Playable core complete; content porting ongoing.
 
@@ -21,8 +21,8 @@ Playable core complete; content porting ongoing.
 | Engine systems | 11/11 |
 | Skills | 23/23 classic skills |
 | Combat | PvE complete (melee/ranged/magic formulas, 4 spellbooks, autocast, 30 prayers, specials, poison/venom, skulls, death item-loss, NPC drops, Slayer gate, dragonfire) |
-| Content entries | 329/685 upstream plugin entries |
-| Quests | 195/193 catalogue (193 registered; 5 newer upstream quests remain, denominator stale) |
+| Content entries | 330/685 upstream plugin entries |
+| Quests | 198/198 registered (all upstream quests; standing catalogue count 200) |
 | Achievement diaries | 12/12 |
 | Areas | 53/53 |
 | Combat Achievements | 655 tasks |

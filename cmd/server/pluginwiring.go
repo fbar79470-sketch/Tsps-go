@@ -34,6 +34,7 @@ import (
 	_ "osrs-go-server/internal/content/desert"
 	_ "osrs-go-server/internal/content/doors"
 	_ "osrs-go-server/internal/content/dragons"
+	_ "osrs-go-server/internal/content/drakansmedallion"
 	"osrs-go-server/internal/content/duelarena"
 	_ "osrs-go-server/internal/content/dwarfcannon"
 	"osrs-go-server/internal/content/eagletransport"

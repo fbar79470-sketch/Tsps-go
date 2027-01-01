@@ -6,10 +6,10 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2026-12-27 (phase 169: 5 more quests). Current
-state: content 329/685 upstream entries, quests 195/193 catalogue
-(193 registered, 5 newer upstream quests remain; denominator
-stale), diaries 12/12,
+Last updated: 2027-01-01 (phase 184: final 5 quests). Current
+state: content 330/685 upstream entries, quests 198/198
+registered (all upstream quests; standing catalogue count 200),
+diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
 built in and opt-in via GATEWAY_PORT (not yet live-verified),
 ~7,548 tests, ~1.2M Go LOC. The phase-by-phase record below is
@@ -12165,3 +12165,22 @@ jav_config param=12=2, worldlist 2 worlds). ONE full suite as
 actually ran (~/workspace/phase175-tests.log; first run
 restart-interrupted and void, rerun in full): exit 0, 119
 packages ok, 7,568 top-level + 1,567 subtests pass, 0 fail.
+
+Phase 184 (2027-01-01) — Final 5 quests, resumed from the
+paused Phase 170/184 partials at Tyler's queue: Recipe for
+Disaster, Sins of the Father, Song of the Elves, The Blood
+Moon Rises, Desert Treasure II registered (193 -> 198/198,
+all upstream quests; standing catalogue count 200 stale),
+plus DrakansMedallion so the Sins Darkmeyer teleport reward
+is reachable (content 329 -> 330/685). Census in
+docs/phases/PHASE184_PLAN.md. Named gaps stand in each file
+header: instanced set pieces (DT2 chapters, Song/Blood
+PrivateAreas, Sins cutscenes) compressed to transcript
+progression + spawned/world bosses; RFD pets/swamp
+producers missing (handlers inert), no onCanSpawnNpc;
+medallion worn/submenu clicks need live verification.
+Transcribed/cache-read, no verbatim imports. Verification:
+build/vet/gofmt clean, CGO-free build clean, race clean
+quests+drakansmedallion, ONE full suite -p 1 as actually ran
+(~/workspace/phase184-tests.log): exit 0, 125 packages ok,
+7,658 top-level pass, 0 fail. Not live/phone-verified.
