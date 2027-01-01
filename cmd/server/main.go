@@ -10,6 +10,8 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"osrs-go-server/internal/content/smallbatch"
 )
 
 func main() {
@@ -105,6 +107,16 @@ func run() error {
 		Addr:    fmt.Sprintf(":%d", port),
 		Handler: srv.Handler(),
 	}
+	// GameUpdate's countdown reaching zero runs the same
+	// graceful shutdown as a signal (Phase 201).
+	gameUpdateDue := make(chan struct{}, 1)
+	smallbatch.SetGameUpdateShutdownHook(func() {
+		select {
+		case gameUpdateDue <- struct{}{}:
+		default:
+		}
+	})
+	defer smallbatch.SetGameUpdateShutdownHook(nil)
 	srv.Start()
 	log.Printf("[server] %s started: revision %d, tick %d ms, listening on :%d", srv.WorldName(), srv.Revision(), srv.tickRateMs, port)
 	log.Printf("[server] NOTE: movement + collision, NPC drivers, combat, shops, trading, and the interface runtime are wired (walk clicks route and step with real map collision; NPCs wander, aggress, and fight with hitsplat sync; shops open, buy, and sell; players trade; interfaces open, dispatch clicks to content, and close on movement); the only plugin content is the date_minutes varp sender. See PORT_STATUS.md.")
@@ -126,6 +138,8 @@ func run() error {
 		return fmt.Errorf("serving: %w", err)
 	case got := <-sig:
 		log.Printf("[shutdown] caught %s, shutting down", got)
+	case <-gameUpdateDue:
+		log.Printf("[shutdown] game update due, shutting down")
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)

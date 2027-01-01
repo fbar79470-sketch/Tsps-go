@@ -135,7 +135,30 @@ var LeagueModePlugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		instance.remember("LeagueMode", api)
+		api.PersistAttribute(leagueTypeAttr201, 0)
 		api.PersistAttribute("league:points", 0)
+		api.OnPlayerLogin(func(event *plugins.PlayerLoginEvent) {
+			if event == nil || event.Player == nil {
+				return
+			}
+			p := event.Player
+			if p.Profile == leagueProfileName201 &&
+				attrInt194(p, leagueTypeAttr201) == 0 {
+				p.SetAttribute(leagueTypeAttr201, leagueDefault201)
+			}
+		})
+		// Gap fix (Phase 201): the Wilderness map-flags
+		// varp asks world:map-flags; a league character
+		// adds the league-world bit.
+		api.OnCustomEvent("world:map-flags", func(payload any) {
+			req, _ := payload.(map[string]any)
+			if req == nil {
+				return
+			}
+			if p, _ := req["player"].(*game.Player); leagueOf201(p) != 0 {
+				req["flags"] = attrNumber(req["flags"]) | leagueMapFlag201
+			}
+		})
 		api.PersistAttribute("league:regions", "")
 		api.PersistAttribute("league:relics", "")
 		// Inert off the league profile, as upstream: the
@@ -188,6 +211,19 @@ var LeagueModePlugin = plugins.Plugin{
 			}
 			return true
 		}, game.RightsNone, "League status/unlock/task")
+		// Gap fix (Phase 201): league:profile askers
+		// (DevilsElement, the Leagues VI weapons,
+		// FangOfTheHound) read the league number; unanswered
+		// they stayed inert on league characters.
+		api.OnCustomEvent("league:profile", func(payload any) {
+			req, _ := payload.(map[string]any)
+			if req == nil {
+				return
+			}
+			if p, _ := req["player"].(*game.Player); p != nil {
+				answerLeagueProfile201(req, p)
+			}
+		})
 		api.OnCustomEvent("league:points", func(payload any) {
 			req, _ := payload.(map[string]any)
 			if req == nil {

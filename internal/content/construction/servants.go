@@ -1283,20 +1283,17 @@ func (s *shared) isBones(itemID int) bool {
 	return false
 }
 
-// bankRefusesItem reports whether the bank refuses an item
-// (the "bank-pin:guard" / emitCanBankItem answerers). No
-// producer answers in Go yet, so nothing is refused.
+// bankRefusesItem reports whether the bank refuses an item,
+// through the hub emitCanBankItem gate (Phase 201: this
+// previously emitted a custom event nobody answered, so
+// servant banking bypassed the gate). An undecided gate
+// passes.
 func (s *shared) bankRefusesItem(p *game.Player, itemID int) bool {
 	if s == nil || s.api == nil || p == nil {
 		return false
 	}
-	// The emitCanBankItem gate is emit-only in Go: an
-	// unanswered gate passes (the same fail-open as the
-	// bank-pin guard below).
-	req := map[string]any{"player": p, "itemId": itemID, "refused": false}
-	s.api.EmitCustomEvent("bank:can-bank-item", req)
-	refused, _ := req["refused"].(bool)
-	return refused
+	answer := s.api.EmitCanBankItem(p, game.NewItem(itemID, 1), false)
+	return answer != nil && !*answer
 }
 
 // bankPinLocked emits the bank-PIN guard for a servant bank
@@ -1312,17 +1309,16 @@ func (s *shared) bankPinLocked(p *game.Player, feature string) bool {
 	return locked
 }
 
-// canBank reports whether the player may bank right now
-// (Servants.Construction.js emitCanBank). Unanswered it
-// passes.
+// canBank reports whether the player may bank right now,
+// through the hub emitCanBank gate (Phase 201: previously a
+// custom event nobody answered, bypassing BankPin). An
+// undecided gate passes.
 func (s *shared) canBank(p *game.Player) bool {
 	if s == nil || s.api == nil || p == nil {
 		return true
 	}
-	req := map[string]any{"player": p, "allowed": true}
-	s.api.EmitCustomEvent("bank:can-bank", req)
-	allowed, _ := req["allowed"].(bool)
-	return allowed
+	answer := s.api.EmitCanBank(p, "servant")
+	return answer == nil || *answer
 }
 
 // startServantTask sends the servant on an errand

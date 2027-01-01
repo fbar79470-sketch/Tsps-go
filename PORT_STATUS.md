@@ -6,13 +6,13 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 195: small playable batch 11 + gap
-fixes). Current state: content 574/685 upstream entries, quests 198/198
+Last updated: 2027-01-01 (phase 201: gap-fixing batch).
+Current state: content 685/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
 built in and opt-in via GATEWAY_PORT (not yet live-verified),
-~7,817 tests, ~1.2M Go LOC. The phase-by-phase record below is
+~7,856 tests, ~1.2M Go LOC. The phase-by-phase record below is
 append-only history; the newest entries are at the end.
 
 ## What was verified in this run
@@ -12993,3 +12993,53 @@ overlay save needs CACHE_EDITOR_OVERLAY_FILE; EditModeApi
 landscape/map-plan/template resources not ported;
 ProceduralRegionStream generates plans but does not stream
 terrain/object packs to the client (no Go pack encoder).
+
+## Phase 201 (2027-01-01): gap-fixing batch
+
+Plan: docs/phases/PHASE201_PLAN.md. Census: PORT_STATUS
+inert paragraphs (Phases 185-200), docs/SEAMS.md known
+limits, per-file "Named gaps" headers (76 files, ~239
+named-gap clauses). Highest-impact class fixed: unanswered
+asks whose answerer core had landed without wiring the
+seam, plus one gate bypass. Content stays 685/685. Ids/
+thresholds transcribed, no verbatim upstream imports.
+
+Gap fixes (11 asks, 9 groups): LeagueMode answers
+league:profile (league number, default 6 on the league
+profile; DevilsElement and the Leagues VI weapons live on
+league characters) and world:map-flags league bit;
+TombsOfAmascut answers toa:in-tombs (both payload keys;
+Keris/Tumeken in-tombs bonuses fire); Colosseum answers
+colosseum:has-rank from best/current Glory and its title
+table is corrected to the rank table (Rookie..Grand
+Champion); Ironman answers account:chat-icon and
+ironman:set-mode, emits account:refresh-chat-icons on
+mode change; construction servant banking asks the hub
+EmitCanBank/EmitCanBankItem gates instead of dead custom
+events (BankPin no longer bypassed); EscapeCrystal owns
+persisted settings (::escapecrystal) and answers
+escape-crystal:settings/-claimed (claimed inside raid
+cores); cmd/server consumes GameUpdate shutdown-due via
+smallbatch.SetGameUpdateShutdownHook and runs graceful
+shutdown. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build (affected
+packages; full CGO0 build OOM-killed compiling quests
+under parallel load, as Phase 200), go vet (affected),
+gofmt clean, gopls per-file check clean (all touched
+files), race clean (smallbatch), affected package tests
+pass (smallbatch, construction). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase201-tests.log: 126 packages ok, 0 FAIL,
+7,856 top-level PASS + 1,567 subtests, 9 SKIP. Not
+live/phone-verified.
+
+Inert/named gaps remaining (estimate ~230 named-gap
+clauses): encounter/minigame cores still lack private
+instances, HUDs/scoreboards, exact attack rotations/
+hazard scripts and group matchmaking; league:pact-echo-hit
+and combat:consume-charge/-melee-charge sparing have no
+producer data; escape-crystal:anywhere and book:open
+unanswered; chatbox-driven interfaces, in-process
+registries and Phase 200 engine-owned persistence limits
+stand.

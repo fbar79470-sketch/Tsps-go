@@ -504,18 +504,12 @@ func colosseumGlory198(wave, modifiers int, noDamage bool) int {
 }
 
 func colosseumTitle198(glory int) string {
-	switch {
-	case glory >= 40000:
-		return "Champion"
-	case glory >= 20000:
-		return "Hero"
-	case glory >= 10000:
-		return "Gladiator"
-	case glory >= 2000:
-		return "Brawler"
-	default:
-		return "Fighter"
+	for _, row := range colosseumRanks201 {
+		if glory >= row.glory {
+			return row.title
+		}
 	}
+	return "Rookie"
 }
 
 var ColosseumPlugin = plugins.Plugin{
@@ -527,6 +521,18 @@ var ColosseumPlugin = plugins.Plugin{
 		api.PersistAttribute("colosseum:best-glory", 0)
 		api.PersistAttribute("colosseum:sol-kills", 0)
 		api.PersistAttribute("colosseum:introduced", false)
+		// Gap fix (Phase 201): jewellery destinations and
+		// respawn points ask colosseum:has-rank; answer
+		// from best Glory (current run Glory counts too).
+		api.OnCustomEvent("colosseum:has-rank", func(payload any) {
+			req, _ := payload.(map[string]any)
+			if req == nil {
+				return
+			}
+			p, _ := req["player"].(*game.Player)
+			rank, _ := req["rank"].(string)
+			req["reached"] = colosseumHasRank201(p, rank)
+		})
 		startRun := func(p *game.Player) bool {
 			p.SetAttribute("colosseum:wave", 1)
 			p.SetAttribute("colosseum:glory", 0)

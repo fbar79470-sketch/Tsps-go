@@ -282,6 +282,21 @@ var TombsOfAmascutPlugin = plugins.Plugin{
 		toa199.register(api, "Tombs of Amascut", "Enter")
 		toa199.command(api, "toa")
 		toa199.npcDeath(api, "warden")
+		// Gap fix (Phase 201): Keris and Tumeken's shadow
+		// ask toa:in-tombs (keys "inside" / "inTombs");
+		// answer from the raid core's inside flag.
+		api.OnCustomEvent("toa:in-tombs", func(payload any) {
+			req, _ := payload.(map[string]any)
+			if req == nil {
+				return
+			}
+			inside := false
+			if p, _ := req["player"].(*game.Player); p != nil {
+				inside = attrBool194(p, toa199.attr+":inside")
+			}
+			req["inside"] = inside
+			req["inTombs"] = inside
+		})
 	},
 }
 

@@ -419,3 +419,17 @@ scripts/test-cache.sh --full   # bypass cache, full suite
   customItems/definitionArchives/customDefinitions login
   sends, definition-archives:install, Mobile.registered
   race. Content 685/685. None live/phone-verified.
+
+## Seams closed by Phase 201 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `league:profile` answerer (league number 1-6, default 6 on the league profile, nil otherwise; points/regions/relics alongside) | answer | LeagueMode (batch199_world.go + batch201.go); DevilsElement, NaturesRecurve, VsHelm, KingsBarrage, DrygoreBlowpipe, FangOfTheHound askers now live on league characters |
+| `world:map-flags` league bit (1073741824) | answer | LeagueMode; Wilderness map-flags varp asks |
+| `toa:in-tombs` answerer (both `inside` and `inTombs` keys, raid-core inside flag) | answer | TombsOfAmascut (batch199_raids.go); Keris + Tumeken's shadow ask |
+| `colosseum:has-rank` answerer (Glory rank table in batch201.go; best or current-run Glory) | answer | Colosseum (batch198_world.go); jewellery box/jewellery/respawn ask. Title table corrected to the same ranks (Rookie..Grand Champion) |
+| `account:chat-icon` answerer (mode icons 2/3/10/41/42/43) + `account:refresh-chat-icons` emit on mode change | answer/emit | Ironman (batch194.go); StaffCrowns asks/listens |
+| `ironman:set-mode` answerer (`handled`) | answer | Ironman; league login (batch8a) asks |
+| hub `EmitCanBank`/`EmitCanBankItem` from servant banking | ask | construction servants.go; replaces dead `bank:can-bank`/`bank:can-bank-item` custom events that bypassed BankPin |
+| `escape-crystal:settings`/`-claimed` answerers (persisted settings, `::escapecrystal`; claimed inside ToB/CoX/ToA/Fractured Archive cores) | answer | EscapeCrystal (batch191.go + batch201.go); `escape-crystal:anywhere` still unanswered |
+| GameUpdate shutdown consumer (`smallbatch.SetGameUpdateShutdownHook`) | engine | cmd/server/main.go graceful shutdown on countdown zero, beside `GameUpdate:shutdown-due` emit |

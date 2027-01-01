@@ -1306,6 +1306,7 @@ var EscapeCrystalPlugin = plugins.Plugin{
 	Description: "The escape crystal: its Teleport option, and Auto-afk or the ring of life firing on a hit, outside the raids that claim it.",
 	Register: func(api *plugins.Api) {
 		instance.remember("EscapeCrystal", api)
+		registerEscapeCrystal201(api)
 		api.OnPlayerLogin(func(event *plugins.PlayerLoginEvent) {
 			if event != nil && event.Player != nil {
 				escapeLoginCycles191.Store(event.Player, cycle190("EscapeCrystal"))

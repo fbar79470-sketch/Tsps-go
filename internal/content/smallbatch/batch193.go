@@ -238,6 +238,7 @@ func startGameUpdate193(seconds int, id any, onCancel func(string)) {
 			gameUpdate193.mu.Unlock()
 			instance.emit("GameUpdate", "GameUpdate:shutdown-due",
 				map[string]any{})
+			runGameUpdateShutdownHook201()
 			return
 		}
 		schedule193("GameUpdate", 2, tick)

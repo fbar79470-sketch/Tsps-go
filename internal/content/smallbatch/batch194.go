@@ -1186,6 +1186,9 @@ func setIronmanMode194(p *game.Player, mode string) {
 	instance.emit("Ironman", "ironman:mode-changed", map[string]any{
 		"player": p, "mode": ironmanMode194(p),
 	})
+	// StaffCrowns re-applies icons on this event (Phase 201).
+	instance.emit("Ironman", "account:refresh-chat-icons",
+		map[string]any{"player": p})
 }
 
 var IronmanPlugin = plugins.Plugin{
@@ -1197,6 +1200,37 @@ var IronmanPlugin = plugins.Plugin{
 		api.PersistAttribute(hardcoreDeadAttr194, false)
 		// Gap fix: ironman:mode askers (construction, diaries,
 		// bankspace) now get the persisted mode.
+		// Gap fix (Phase 201): StaffCrowns asks
+		// account:chat-icon; answer the mode's icon.
+		api.OnCustomEvent("account:chat-icon", func(payload any) {
+			req, ok := payload.(map[string]any)
+			if !ok {
+				return
+			}
+			p, _ := req["player"].(*game.Player)
+			if icon, ok := ironmanChatIcon201(p); ok {
+				req["icon"] = icon
+			}
+		})
+		// Gap fix (Phase 201): game modes ask
+		// ironman:set-mode to force a mode (league login
+		// applies Ironman); handled says it did.
+		api.OnCustomEvent("ironman:set-mode", func(payload any) {
+			req, ok := payload.(map[string]any)
+			if !ok {
+				return
+			}
+			p, _ := req["player"].(*game.Player)
+			mode, _ := req["mode"].(string)
+			if p == nil {
+				return
+			}
+			if _, known := ironmanModes194[mode]; !known {
+				return
+			}
+			setIronmanMode194(p, mode)
+			req["handled"] = true
+		})
 		api.OnCustomEvent("ironman:mode", func(payload any) {
 			req, ok := payload.(map[string]any)
 			if !ok {
