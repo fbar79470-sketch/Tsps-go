@@ -420,6 +420,7 @@ func installPluginWorldSeams(hub *plugins.Hub, world *game.World) {
 		}
 	}, world.Players().All)
 	hub.SetCycleSource(world.ProcessCycle)
+	hub.SetWorldPlayersSource(world.Players().All)
 	hub.SetActiveRegionSnapshotSource(world.ActiveRegionSnapshot)
 	world.Hooks.OnActiveRegionsUpdated = func(snapshot game.ActiveRegionSnapshot) {
 		hub.EmitActiveRegionsUpdated(snapshot)

@@ -23,7 +23,9 @@
 // in batch187_items.go; Chests, Caique, SwampBubbles,
 // Tyss, RuniteGolem, Bartenders, Signposts,
 // PlayerOnlineTimer, Monster Inspect in
-// batch187_world.go.
+// batch187_world.go. Phase 188
+// (docs/phases/PHASE188_PLAN.md), twenty-four more in
+// batch188.go, batch188_items.go and batch188_world.go.
 // Transcribed/reimplemented from tsps-main server/plugins;
 // item ids transcribed from upstream ItemIdentifiers. No
 // verbatim imports (the Ava's interference gameval list is
@@ -135,6 +137,30 @@ func init() {
 	plugins.Register(SignpostsPlugin)
 	plugins.Register(PlayerOnlineTimerPlugin)
 	plugins.Register(MonsterInspectPlugin)
+	plugins.Register(AggressionTogglePlugin)
+	plugins.Register(SaveEventsPlugin)
+	plugins.Register(RetributionPlugin)
+	plugins.Register(PvpStatisticsPlugin)
+	plugins.Register(ExactMoveCommandPlugin)
+	plugins.Register(HeadbarColourCommandsPlugin)
+	plugins.Register(TableItemsPlugin)
+	plugins.Register(WysonPlugin)
+	plugins.Register(WineOfZamorakPlugin)
+	plugins.Register(DairyCowPlugin)
+	plugins.Register(BerryBushesPlugin)
+	plugins.Register(NoteExchangePlugin)
+	plugins.Register(RejuvenationPoolPlugin)
+	plugins.Register(PegasianBootsPlugin)
+	plugins.Register(AvernicTreadsPlugin)
+	plugins.Register(MithrilSeedsPlugin)
+	plugins.Register(HoopSnakePlugin)
+	plugins.Register(WeaponPoisonPlugin)
+	plugins.Register(OrnateMaulHandlePlugin)
+	plugins.Register(GiantsoulAmuletPlugin)
+	plugins.Register(CrystalHalberdPlugin)
+	plugins.Register(ArclightPlugin)
+	plugins.Register(PennantPlugin)
+	plugins.Register(SoulreaperAxePlugin)
 }
 
 func wornID(p *game.Player, slot int) int {

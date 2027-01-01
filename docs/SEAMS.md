@@ -94,17 +94,37 @@ grep -rln 'Named gaps' --include='*.go' internal
 | `arceuus:is-spellbook-unlocked` | ask | Tyss answers; no Go asker yet |
 | `caique:pecked`, `swamp-bubbles:gas-collected`, `tyss:spellbook-switched`, `runite-golem:mined`, `elven-teleport-crystal:teleported` | emit | Phase 187 entries |
 
+## Seams added/used by Phase 188
+
+| Seam | Side | Where |
+|---|---|---|
+| `onNpcAggressionTolerance` hub family (`Api.OnNpcAggressionTolerance`, `Hub.EmitNpcAggressionTolerance`, `game.Hooks.OnNpcAggressionTolerance`) | hook | plugins/aggression.go; AggressionToggle answers; area override still wins |
+| `CanAttackEvent.Message` + denial-message store (`Hub.EmitCanAttackDecision`, `game.Hooks.OnCanAttackDecision`, `game.TakePluginDenialMessage`) | hook | refusal line spoken once on the chosen attack; SkullPrevention/BountyHunterWeapons migrated |
+| `Api.WorldPlayers()` (`Hub.SetWorldPlayersSource`) | engine | plugins/worldplayers.go; AttackDummies viewers, Retribution targets |
+| `Api.MembersWorld()` | engine | Wyson mole trade, NoteExchange members merchants |
+| `persistence:save` | ask | SaveEvents answers via `game.Hooks.RequestSave`; PvpStatistics asks |
+| `player:dying` (`game.PlayerDyingEvent`) | emit | Retribution + PvpStatistics listen (killer is `*Player` only) |
+| `combat:melee-charge`, `combat:consume-charge` | ask | CrystalHalberd/Arclight ask; no Go answerer yet |
+| `bottomless-milk:fillable`, `bottomless-milk:add-milk` | ask | DairyCow asks; no answerer until BottomlessMilkBucket |
+| `retribution:trigger`, `collection-log:is-item`, `quest:is-started` | ask | Retribution/SaveEvents/DairyCow ask |
+| `pvp:stats`, `pvp:count-stats`, `pvp:stats-changed` | ask/emit | PvpStatistics |
+| `giantsoul-amulet:teleported`, `rejuvenation-pool:restored`, `pennant:crystal-acorn` | emit | Phase 188 entries |
+| `magic:telekinetic-grab-cast`, `ground-items:reward` | listen | WineOfZamorak handlers await Go emitters |
+
 ## Known seam limits (named, not hidden)
 
-- `OnCanAttack` has no message field: refusal lines are
-  sent by the content only on method-carrying
-  (chosen-attack) checks; secondary checks stay silent.
-- No world-players broadcast seam for plugins:
-  AttackDummies' defend animation goes to the hitter
-  only (upstream: viewers within 15 tiles).
 - Object forPlayer transform resolution is not exposed
   to smallbatch: SandPits' Chart-landmark exclusion reads
   base cache definition actions.
+- No NPC headbar state and no exact-move visual seam:
+  HeadbarColourCommands' fill shows nothing,
+  ExactMoveCommand glide/snap both plain-move
+  (`::ifcolour` is live).
+- No world NPC list for plugins: WineOfZamorak guards
+  and Retribution NPC targets read `Player.LocalNPCs()`.
+- SaveEvents has no GE-value term (no definition
+  surface); PvpStatistics counts an NPC killer as an
+  other death (`PlayerDyingEvent.Killer` is `*Player`).
 
 ## Test-result caching workflow
 

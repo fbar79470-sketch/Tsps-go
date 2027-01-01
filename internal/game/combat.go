@@ -2042,6 +2042,11 @@ func (c *Combat) handleAttackDenied(response CanAttackResponse, target *Mobile, 
 		fighter.SendMessage("Magic has been disabled in this duel!")
 	case CanAttackTargetIsImmune:
 		fighter.SendMessage("This npc is currently immune to attacks.")
+	case CanAttackCantAttackInArea:
+		// Phase 188: the refusing hook's line, once.
+		if message := TakePluginDenialMessage(c.owner); message != "" && fighter.IsPlayer() {
+			fighter.SendMessage(message)
+		}
 	}
 	c.cancelIfCurrent(target, generation)
 }

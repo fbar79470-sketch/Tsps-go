@@ -2,6 +2,7 @@ package game
 
 import (
 	"math"
+	"sync"
 
 	"osrs-go-server/internal/definition"
 )
@@ -566,6 +567,7 @@ func CanAttackPermission(attacker, target *Mobile, skipTargetValidation bool, me
 }
 
 func canAttackPermission(attacker, target *Mobile, skipTargetValidation bool, method CombatMethod) CanAttackResponse {
+	clearPluginDenialMessage(attacker)
 	if !skipTargetValidation && !ValidTarget(attacker, target) {
 		return CanAttackInvalidTarget
 	}
@@ -690,10 +692,48 @@ func canAttackPermission(attacker, target *Mobile, skipTargetValidation bool, me
 // in the hub emit the coordinator wires onto OnCanAttack
 // (plugins.EmitCanAttack); this helper only routes to the seam.
 func emitCanAttack(attacker, target *Mobile, method CombatMethod) *bool {
+	if Hooks.OnCanAttackDecision != nil {
+		allow, message := Hooks.OnCanAttackDecision(attacker, target, method)
+		if allow != nil && !*allow && message != "" {
+			pluginDenialMessages.Lock()
+			if pluginDenialMessages.byAttacker == nil {
+				pluginDenialMessages.byAttacker = map[*Mobile]string{}
+			}
+			pluginDenialMessages.byAttacker[attacker] = message
+			pluginDenialMessages.Unlock()
+		}
+		return allow
+	}
 	if Hooks.OnCanAttack != nil {
 		return Hooks.OnCanAttack(attacker, target, method)
 	}
 	return nil
+}
+
+// pluginDenialMessages is CombatFactory.pluginDenialMessages
+// (Phase 188 gap fix): the refusing hook's line from the
+// attacker's last permission check. Every check clears it
+// first, so a passive/secondary check never leaves it
+// behind; the chosen-attack denial path takes it once.
+var pluginDenialMessages = struct {
+	sync.Mutex
+	byAttacker map[*Mobile]string
+}{byAttacker: map[*Mobile]string{}}
+
+func clearPluginDenialMessage(attacker *Mobile) {
+	pluginDenialMessages.Lock()
+	delete(pluginDenialMessages.byAttacker, attacker)
+	pluginDenialMessages.Unlock()
+}
+
+// TakePluginDenialMessage is takePluginDenialMessage
+// (CombatFactory.ts): the stored line, once.
+func TakePluginDenialMessage(attacker *Mobile) string {
+	pluginDenialMessages.Lock()
+	defer pluginDenialMessages.Unlock()
+	message := pluginDenialMessages.byAttacker[attacker]
+	delete(pluginDenialMessages.byAttacker, attacker)
+	return message
 }
 
 // CanAttackByPolicy is CombatFactory.canAttackByPolicy: the
@@ -703,6 +743,7 @@ func emitCanAttack(attacker, target *Mobile, method CombatMethod) *bool {
 // area canAttack hook may deny; the global hook may deny;
 // with no opinion, PvP is denied and PvE allowed.
 func CanAttackByPolicy(attacker, target *Mobile, method CombatMethod) CanAttackResponse {
+	clearPluginDenialMessage(attacker)
 	attackerCombatant := combatantFor(attacker)
 	targetCombatant := combatantFor(target)
 	if attackerCombatant.IsPlayer() && targetCombatant.IsPlayer() &&

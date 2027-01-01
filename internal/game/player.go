@@ -1202,10 +1202,12 @@ func (p *Player) Process(cycle int64) {
 // multi-combat. A nil areaManager (a standalone Player with
 // no World) yields the zero env, whose documented
 // degenerations apply (no wilderness, area-only multi).
-// The EmitNpcAggressionTolerance hook stays nil:
-// onNpcAggressionTolerance has no hub surface yet.
+// Phase 188: the tolerance emit rides the
+// Hooks.OnNpcAggressionTolerance seam (hub family in
+// plugins/aggression.go, wired in cmd/server).
 func (p *Player) aggressionEnv() AggressionEnv {
 	var env AggressionEnv
+	env.EmitNpcAggressionTolerance = Hooks.OnNpcAggressionTolerance
 	if p.areaManager == nil {
 		return env
 	}

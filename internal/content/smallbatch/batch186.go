@@ -104,11 +104,10 @@ var SkullPreventionPlugin = plugins.Plugin{
 	},
 }
 
-// blockSkullAttack is upstream blockSkullAttack. The Go
-// can-attack event has no message field for the core to
-// speak once per click, so the line is sent here only on
-// method-carrying checks (the chosen attack); area-attack
-// bystander and passive checks (method nil) stay silent.
+// blockSkullAttack is upstream blockSkullAttack. Phase
+// 188: the line rides CanAttackEvent.Message, spoken by
+// the core once on the chosen attack; area-attack
+// bystander and passive checks stay silent.
 func blockSkullAttack(event *plugins.CanAttackEvent) {
 	if event == nil || event.Attacker == nil || event.Target == nil {
 		return
@@ -126,9 +125,7 @@ func blockSkullAttack(event *plugins.CanAttackEvent) {
 		return
 	}
 	event.Allow = plugins.BoolPtr(false)
-	if event.Method != nil {
-		attacker.SendMessage(skullPreventionMessage)
-	}
+	event.Message = skullPreventionMessage
 }
 
 // --- BountyHunterWeapons ------------------------------------------
@@ -160,8 +157,8 @@ var BountyHunterWeaponsPlugin = plugins.Plugin{
 // restrictBountyHunterWeapon is upstream restrictWeapon:
 // the area answerers (construction combat rings, FFA) reply
 // to bounty-hunter:weapon-area; unanswered means refused.
-// The refusal line follows the SkullPrevention shape (sent
-// here, method-carrying checks only).
+// The refusal line rides CanAttackEvent.Message (Phase
+// 188), spoken once on the chosen attack.
 func restrictBountyHunterWeapon(event *plugins.CanAttackEvent) {
 	if event == nil || event.Attacker == nil {
 		return
@@ -184,9 +181,7 @@ func restrictBountyHunterWeapon(event *plugins.CanAttackEvent) {
 		return
 	}
 	event.Allow = plugins.BoolPtr(false)
-	if event.Method != nil {
-		attacker.SendMessage(bountyHunterWeaponMessage)
-	}
+	event.Message = bountyHunterWeaponMessage
 }
 
 // --- DesertTreasureScoreboards ------------------------------------

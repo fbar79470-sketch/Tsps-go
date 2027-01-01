@@ -78,6 +78,17 @@ func (h *Hub) Catalog() []CatalogPlugin {
 // MembersWorld reports the hub's boot-time members-world flag.
 func (h *Hub) MembersWorld() bool { return h.membersWorld }
 
+// MembersWorld reports whether this plugin is running on a
+// members world (Phase 188: Wyson's mole trade and the
+// members note-exchange merchants read it; upstream reads
+// world.membersWorld).
+func (a *Api) MembersWorld() bool {
+	if a == nil || a.hub == nil {
+		return false
+	}
+	return a.hub.MembersWorld()
+}
+
 // CheckConfigValue is checkConfigValue exported for the WorldAdmin
 // plan validation: "" when value satisfies decl, else the TS error
 // message.

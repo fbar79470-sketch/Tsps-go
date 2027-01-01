@@ -331,6 +331,20 @@ type CombatHooks struct {
 	// OnCanAttack).
 	OnCanAttack func(attacker, target *Mobile, method CombatMethod) *bool
 
+	// OnCanAttackDecision is emitCanAttackDecision
+	// (PluginManager.ts:1398-1420, Phase 188 gap fix): the
+	// same gate, also returning the refusing hook's
+	// message. When set it wins over OnCanAttack; the
+	// message is stored for TakePluginDenialMessage.
+	OnCanAttackDecision func(attacker, target *Mobile, method CombatMethod) (*bool, string)
+
+	// OnNpcAggressionTolerance is emitNpcAggressionTolerance
+	// (PluginManager.ts:1878-1899, Phase 188 gap fix):
+	// true keeps the NPC aggressive despite tolerance,
+	// false lets tolerance apply, nil is no opinion. Wired
+	// in cmd/server/combatwiring.go; aggressionEnv reads it.
+	OnNpcAggressionTolerance func(player *Player, npc *NPC) *bool
+
 	// ModifyIncomingDamage is the plugin incoming-damage
 	// modifier (CombatFactory.applyIncomingHitDamage, players
 	// only): it adjusts damage after Elysian reduction.

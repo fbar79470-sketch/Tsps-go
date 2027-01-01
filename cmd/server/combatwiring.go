@@ -280,6 +280,20 @@ func InstallCombatHooks(hub *plugins.Hub, world *game.World) {
 		hub.EmitCustomEvent("combat:damage-applied", e)
 	}
 	game.Hooks.OnCanAttack = canAttackAdapter(hub)
+	// Phase 188 gap fixes: decision form (denial message)
+	// and the aggression-tolerance family.
+	game.Hooks.OnCanAttackDecision = func(attacker, target *game.Mobile, method game.CombatMethod) (*bool, string) {
+		if hub == nil {
+			return nil, ""
+		}
+		return hub.EmitCanAttackDecision(attacker, target, method)
+	}
+	game.Hooks.OnNpcAggressionTolerance = func(player *game.Player, npc *game.NPC) *bool {
+		if hub == nil {
+			return nil
+		}
+		return hub.EmitNpcAggressionTolerance(player, npc)
+	}
 	game.Hooks.ModifyIncomingDamage = func(target *game.Mobile, hit *game.HitDamage, damage int) *int {
 		return hub.EmitIncomingDamageModifier(target, hit, damage)
 	}

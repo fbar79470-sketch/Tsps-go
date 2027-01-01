@@ -6,8 +6,8 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 187: small playable batch 3 + gap
-fixes). Current state: content 382/685 upstream entries, quests 198/198
+Last updated: 2027-01-01 (phase 188: small playable batch 4 + gap
+fixes). Current state: content 406/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
@@ -12327,3 +12327,55 @@ Inspect stats reuse Lunar MonsterStats and 30.5 XP
 truncates to 30; Killerwatt max-hit list has no Go
 surface (Wiki fallbacks); Canifis wolf HP preserves
 missing HP vs human max.
+
+## Phase 188 (2027-01-01): small playable batch 4 + gap fixes
+
+Plan: docs/phases/PHASE188_PLAN.md. Census refreshed
+(321 not loaded by filename, ~311 truly absent after
+renames). Twenty-four entries ported Go-native into
+internal/content/smallbatch (batch188*.go), members +11 /
+F2P +13 in the pinned plugin lists, content 382 ->
+406/685: AggressionToggle, SaveEvents, Retribution,
+PvpStatistics, ExactMoveCommand, HeadbarColourCommands,
+TableItems, Wyson, WineOfZamorak, DairyCow, BerryBushes,
+NoteExchange, RejuvenationPool, PegasianBoots,
+AvernicTreads, MithrilSeeds, HoopSnake, WeaponPoison,
+OrnateMaulHandle, GiantsoulAmulet, CrystalHalberd,
+Arclight, Pennant, SoulreaperAxe (component Inspect/
+assembly only; the Behead special is a separate unit).
+Ids/data transcribed, no verbatim upstream imports.
+
+Gap fixes: onNpcAggressionTolerance hub family
+(plugins/aggression.go; area override still wins, so
+::aggro works standalone); CanAttackEvent.Message with
+the core denial-message store (spoken once on the
+chosen attack; SkullPrevention/BountyHunterWeapons
+migrated off direct sends); Api.WorldPlayers broadcast
+seam (AttackDummies defend animation now reaches
+viewers within 15 tiles; Retribution targets). Also
+Api.MembersWorld for Wyson/NoteExchange. SEAMS.md
+updated; its first two known limits are closed.
+
+Verified: go build ./..., CGO_ENABLED=0 build, go vet
+(affected), gofmt clean, gopls per-file check clean
+(batch188*.go, plugins/aggression.go,
+plugins/worldplayers.go, plugins/combat.go,
+game/combat_factory.go), race clean (smallbatch,
+plugins, game, cmd/server). Full suite once, counted
+from ~/workspace/phase188-tests.log: 126 packages ok,
+0 FAIL, 7,720 top-level PASS + 1,567 subtests, 10 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps: ExactMove glide is a plain move and
+Headbar fill shows nothing (no exact-move visual / NPC
+headbar state in Go; ::ifcolour live); SaveEvents has
+no GE-value term; PvpStatistics counts an NPC killer
+as an other death; WineOfZamorak telegrab
+(magic:telekinetic-grab-cast) and noted-wine
+(ground-items:reward) handlers await Go emitters, and
+guards/Retribution NPCs read Player.LocalNPCs (no
+world NPC list); DairyCow bottomless-milk asks await
+BottomlessMilkBucket; SoulreaperAxe special/stacks not
+ported; cache-gameval entries (Soulreaper components,
+BerryBushes/MithrilSeeds animations) fall through
+without cache definitions.

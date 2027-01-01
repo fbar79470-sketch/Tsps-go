@@ -328,13 +328,32 @@ func hitDummy(event *plugins.ObjectInteractionEvent) bool {
 	instance.emit("AttackDummies", "dummies:hit", map[string]any{
 		"player": p, "objectId": event.ObjectID,
 	})
-	if cacheDefs != nil && p.Session != nil {
+	if cacheDefs != nil {
 		if seq, ok, err := cacheDefs.GetSeqId("varrock_heavybag_defend"); err == nil && ok {
-			if sender, ok := p.Session.(packetSender); ok {
-				loc := event.Object.Location()
-				sender.SendPacket(protocol.EncodeLocAnim(
-					event.Object.ID(), loc.X, loc.Y, loc.Z,
-					event.Object.Type(), event.Object.Face(), seq))
+			loc := event.Object.Location()
+			packet := protocol.EncodeLocAnim(
+				event.Object.ID(), loc.X, loc.Y, loc.Z,
+				event.Object.Type(), event.Object.Face(), seq)
+			// Phase 188 gap fix: upstream sends the defend
+			// animation to viewers within 15 tiles, not
+			// only the hitter (Api.WorldPlayers seam).
+			viewers := []*game.Player{p}
+			if api := instance.apis["AttackDummies"]; api != nil {
+				if players := api.WorldPlayers(); players != nil {
+					viewers = players
+				}
+			}
+			for _, viewer := range viewers {
+				if viewer == nil || viewer.Session == nil {
+					continue
+				}
+				at := viewer.Location()
+				if at.Z != loc.Z || abs188(at.X-loc.X) > 15 || abs188(at.Y-loc.Y) > 15 {
+					continue
+				}
+				if sender, ok := viewer.Session.(packetSender); ok {
+					sender.SendPacket(packet)
+				}
 			}
 		}
 	}

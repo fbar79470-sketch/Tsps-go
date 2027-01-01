@@ -1,6 +1,7 @@
 package smallbatch
 
 import (
+	"strings"
 	"testing"
 
 	"osrs-go-server/internal/content/npcdrops"
@@ -56,12 +57,13 @@ func TestSkullPrevention(t *testing.T) {
 	if event.Allow == nil || *event.Allow {
 		t.Fatal("skulling attack not refused")
 	}
-	if !fs.has("getting skulled") {
-		t.Fatalf("no refusal message: %v", fs.messages)
+	if !strings.Contains(event.Message, "getting skulled") {
+		t.Fatalf("no refusal message: %q", event.Message)
 	}
-	// Secondary check (no method): refused silently.
+	// Secondary check (no method): refused; the line rides
+	// event.Message and the core never speaks it here.
 	fs.messages = nil
-	event.Allow, event.Method = nil, nil
+	event.Allow, event.Method, event.Message = nil, nil, ""
 	blockSkullAttack(event)
 	if event.Allow == nil || *event.Allow || len(fs.messages) != 0 {
 		t.Fatal("secondary check not silent refusal")
@@ -69,7 +71,7 @@ func TestSkullPrevention(t *testing.T) {
 }
 
 func TestBountyHunterWeapons(t *testing.T) {
-	attacker, fs := testPlayer()
+	attacker, _ := testPlayer()
 	target, _ := testPlayer()
 	attacker.GetCombat()
 	target.GetCombat()
@@ -86,8 +88,8 @@ func TestBountyHunterWeapons(t *testing.T) {
 	if event.Allow == nil || *event.Allow {
 		t.Fatal("BH weapon not refused outside permitted areas")
 	}
-	if !fs.has("permitted PvP minigames") {
-		t.Fatalf("no refusal message: %v", fs.messages)
+	if !strings.Contains(event.Message, "permitted PvP minigames") {
+		t.Fatalf("no refusal message: %q", event.Message)
 	}
 }
 

@@ -669,6 +669,10 @@ type hookRegistry struct {
 	playerDealtDamage      []hookEntry[*PlayerDealtDamageEvent]
 	combatAttackDistance   []hookEntry[*CombatAttackDistanceEvent]
 	canAttack              []hookEntry[*CanAttackEvent]
+	// NPC aggression-tolerance hooks (see aggression.go,
+	// Phase 188): the first-answer gate the aggression
+	// pass consults when tolerance would calm an NPC.
+	npcAggressionTolerance []hookEntry[*NpcAggressionToleranceEvent]
 	canTeleport            []hookEntry[*CanTeleportEvent]
 	// NPC-route hooks (see npcroute.go): one list, in
 	// registration order; TS runs every hook, then clamps

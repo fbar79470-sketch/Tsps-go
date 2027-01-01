@@ -88,6 +88,11 @@ type Hub struct {
 	// world's index before ticking starts.
 	activeRegionSnapshotSource func() game.ActiveRegionSnapshot
 
+	// worldPlayersSource answers Api.WorldPlayers
+	// (worldplayers.go, Phase 188), installed by the
+	// coordinator from the world player list.
+	worldPlayersSource func() []*game.Player
+
 	// buttonClicks is the simple-click button registry
 	// (buttons.go), created in NewHub. It lives beside the
 	// hook registry rather than inside it because hooks.go

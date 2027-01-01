@@ -531,6 +531,11 @@ type CanAttackEvent struct {
 	Target   *game.Mobile
 	Method   game.CombatMethod
 	Allow    *bool
+	// Message is the refusing hook's line (Phase 188 gap
+	// fix; TS event.message): the core speaks it once on
+	// the chosen attack, secondary/passive checks stay
+	// silent. Reset before each hook with Allow.
+	Message string
 }
 
 // PlayerOptionRouteEventName is the custom-event name for the
@@ -1561,10 +1566,26 @@ func (h *Hub) EmitCanAttack(attacker, target *game.Mobile, method game.CombatMet
 	if h == nil || h.hooks == nil {
 		return nil
 	}
+	allow, _ := h.EmitCanAttackDecision(attacker, target, method)
+	return allow
+}
+
+// EmitCanAttackDecision is emitCanAttackDecision
+// (PluginManager.ts:1398-1420, Phase 188): EmitCanAttack
+// plus the refusing hook's Message ("" unless a hook
+// denied with one).
+func (h *Hub) EmitCanAttackDecision(attacker, target *game.Mobile, method game.CombatMethod) (*bool, string) {
+	if h == nil || h.hooks == nil {
+		return nil, ""
+	}
 	event := &CanAttackEvent{Attacker: attacker, Target: target, Method: method}
-	return runAllowVetoGate(h.Logger(), "can_attack", h.hooks.snapshotCanAttack(), event,
-		func(e *CanAttackEvent) { e.Allow = nil },
+	allow := runAllowVetoGate(h.Logger(), "can_attack", h.hooks.snapshotCanAttack(), event,
+		func(e *CanAttackEvent) { e.Allow = nil; e.Message = "" },
 		func(e *CanAttackEvent) *bool { return e.Allow })
+	if allow != nil && !*allow {
+		return allow, event.Message
+	}
+	return allow, ""
 }
 
 // EmitNpcAttackOption runs an NPC's combat option through the
