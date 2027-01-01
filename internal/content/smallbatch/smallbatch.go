@@ -28,7 +28,9 @@
 // batch188.go, batch188_items.go and batch188_world.go.
 // Phase 189 (docs/phases/PHASE189_PLAN.md), twenty-four
 // more in batch189.go, batch189_items.go and
-// batch189_world.go.
+// batch189_world.go. Phase 190
+// (docs/phases/PHASE190_PLAN.md), twenty-four more in
+// batch190.go, batch190_items.go and batch190_world.go.
 // Transcribed/reimplemented from tsps-main server/plugins;
 // item ids transcribed from upstream ItemIdentifiers. No
 // verbatim imports (the Ava's interference gameval list is
@@ -188,6 +190,30 @@ func init() {
 	plugins.Register(ZahurPlugin)
 	plugins.Register(BankDepositBoothPlugin)
 	plugins.Register(ApothecaryPlugin)
+	plugins.Register(AnimationStallsPlugin)
+	plugins.Register(NaturesRecurvePlugin)
+	plugins.Register(EclipseAtlatlPlugin)
+	plugins.Register(FrostweaverPlugin)
+	plugins.Register(VsHelmPlugin)
+	plugins.Register(DrygoreBlowpipePlugin)
+	plugins.Register(KingsBarragePlugin)
+	plugins.Register(ChinchompasPlugin)
+	plugins.Register(RingOfSufferingPlugin)
+	plugins.Register(SalamandersPlugin)
+	plugins.Register(SerpentineHelmPlugin)
+	plugins.Register(RingOfEndurancePlugin)
+	plugins.Register(AmuletOfBloodFuryPlugin)
+	plugins.Register(GiantEggSacPlugin)
+	plugins.Register(SulphurNaguaPlugin)
+	plugins.Register(UndeadDruidsPlugin)
+	plugins.Register(SkeletalWyvernPlugin)
+	plugins.Register(WyrmsPlugin)
+	plugins.Register(CamdozaalGolemsPlugin)
+	plugins.Register(ShiloCartPlugin)
+	plugins.Register(CountDraynorPlugin)
+	plugins.Register(SirVyvinPlugin)
+	plugins.Register(SirReniteePlugin)
+	plugins.Register(PlayerHitSoundsPlugin)
 }
 
 func wornID(p *game.Player, slot int) int {

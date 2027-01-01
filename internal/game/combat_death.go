@@ -56,6 +56,9 @@ const PlayerDyingEventName = "player:dying"
 type PlayerDyingEvent struct {
 	Player *Player
 	Killer *Player
+	// KillerNPC is the most recent NPC damager, when the
+	// killer was not a player (Phase 190 gap fix).
+	KillerNPC *NPC
 }
 
 // DecrementHealth is Mobile.decrementHealth: apply one
@@ -199,6 +202,8 @@ func (c *Combat) beginDeath() {
 	// list — skipped (no world reference from combat).
 	c.deathDamagers = c.RecentDamagers()
 	c.deathLastDamager = c.LastDamager()
+	c.deathLastDamagerWeaponID = c.lastDamagerWeaponID
+	c.deathKillerNPC = c.lastNpcDamager
 	c.deathKiller = c.GetKiller(true)
 	c.deathMessage = before.Message
 	if c.deathMessage == "" {
@@ -247,7 +252,7 @@ func (c *Combat) beginDeath() {
 			c.owner.PerformAnimation(DeathAnimationID, 0)
 			if player.EmitCustomEvent != nil {
 				player.EmitCustomEvent(PlayerDyingEventName, &PlayerDyingEvent{
-					Player: player, Killer: c.deathKiller,
+					Player: player, Killer: c.deathKiller, KillerNPC: c.deathKillerNPC,
 				})
 			}
 		}
@@ -404,13 +409,14 @@ func (c *Combat) respawnPlayerInner(player *Player) {
 	handled := false
 	if Hooks.OnPlayerDeath != nil {
 		handled = Hooks.OnPlayerDeath(&CombatDeathEvent{
-			Victim:       c.owner,
-			Killer:       killer,
-			Damagers:     c.deathDamagers,
-			LastDamager:  c.deathLastDamager,
-			Location:     deathPosition,
-			ItemsLost:    loseItems,
-			HasItemsLost: true,
+			Victim:              c.owner,
+			Killer:              killer,
+			Damagers:            c.deathDamagers,
+			LastDamager:         c.deathLastDamager,
+			LastDamagerWeaponID: c.deathLastDamagerWeaponID,
+			Location:            deathPosition,
+			ItemsLost:           loseItems,
+			HasItemsLost:        true,
 		})
 	}
 	// Every observer hears the death, whichever death hook took it.
@@ -475,11 +481,12 @@ func (c *Combat) defaultRespawn(player *Player) {
 // is skipped (content).
 func (c *Combat) dispatchNpcDeath(npc *NPC) {
 	event := &CombatDeathEvent{
-		Victim:      c.owner,
-		Killer:      c.deathKiller,
-		Damagers:    c.deathDamagers,
-		LastDamager: c.deathLastDamager,
-		Location:    c.owner.Location(),
+		Victim:              c.owner,
+		Killer:              c.deathKiller,
+		Damagers:            c.deathDamagers,
+		LastDamager:         c.deathLastDamager,
+		LastDamagerWeaponID: c.deathLastDamagerWeaponID,
+		Location:            c.owner.Location(),
 	}
 	if c.deathKiller != nil && Hooks.OnNpcDeath != nil {
 		Hooks.OnNpcDeath(event)

@@ -233,7 +233,7 @@
 // cycle, plus the CombatMethod/Hit types (Worker 2 follow-up,
 // outside the Phase 16 contracts):
 // `onPlayerHitModify`, `onAttackTiming`,
-// `onAnimationStall`, `onAttackSpeed`,
+// `onAttackSpeed`,
 // `onNpcAggressionTolerance`.
 // (`onCombatHitPrepare`, `onCombatHitRoll`, `onCombatHitDamage`,
 // `onCombatHitResolved`, `onPlayerDealtDamage` (phase 131), and
@@ -673,7 +673,10 @@ type hookRegistry struct {
 	// Phase 188): the first-answer gate the aggression
 	// pass consults when tolerance would calm an NPC.
 	npcAggressionTolerance []hookEntry[*NpcAggressionToleranceEvent]
-	canTeleport            []hookEntry[*CanTeleportEvent]
+	// Animation-stall hooks (see animationstall.go,
+	// Phase 190): run-all, mutating the event.
+	animationStall []hookEntry[*game.AnimationStallEvent]
+	canTeleport    []hookEntry[*CanTeleportEvent]
 	// NPC-route hooks (see npcroute.go): one list, in
 	// registration order; TS runs every hook, then clamps
 	// the range (PluginManager.ts:1235-1243).

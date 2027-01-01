@@ -6,13 +6,13 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 189: small playable batch 5 + gap
-fixes). Current state: content 430/685 upstream entries, quests 198/198
+Last updated: 2027-01-01 (phase 190: small playable batch 6 + gap
+fixes). Current state: content 454/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
 built in and opt-in via GATEWAY_PORT (not yet live-verified),
-~7,742 tests, ~1.2M Go LOC. The phase-by-phase record below is
+~7,752 tests, ~1.2M Go LOC. The phase-by-phase record below is
 append-only history; the newest entries are at the end.
 
 ## What was verified in this run
@@ -12432,3 +12432,61 @@ inventory refresh; AscensionCrossbows right animation
 sent after ranged Start (may send both packets);
 MaxGear worn gear banks to tab 0; Burns cycle reads
 the core cycle (0 without api).
+
+## Phase 190 (2027-01-01): small playable batch 6 + gap fixes
+
+Plan: docs/phases/PHASE190_PLAN.md. Twenty-four entries
+ported Go-native into internal/content/smallbatch
+(batch190*.go), members +24 / F2P +4 in the pinned
+plugin lists (454 members / 193 F2P active), content
+430 -> 454/685: AnimationStalls, NaturesRecurve,
+EclipseAtlatl, Frostweaver, VsHelm, DrygoreBlowpipe,
+KingsBarrage, Chinchompas, RingOfSuffering,
+Salamanders, SerpentineHelm, RingOfEndurance,
+AmuletOfBloodFury, GiantEggSac, SulphurNagua,
+UndeadDruids, SkeletalWyvern, Wyrms, CamdozaalGolems,
+ShiloCart, CountDraynor, SirVyvin, SirRenitee,
+PlayerHitSounds. Ids/data transcribed, no verbatim
+upstream imports.
+
+Gap fixes: onAnimationStall hook family
+(game.Hooks.OnAnimationStall + Api.OnAnimationStall,
+consulted in OnAnimationStarted; AnimationStalls row
+table empty as upstream); NpcDeathEvent
+LastDamagerWeaponID captured at damage time (Keris
+heal reads it, not the worn weapon);
+PlayerDyingEvent KillerNPC carries the last NPC
+damager (PvpStatistics eligibility carries it;
+counting unchanged, upstream counts NPC kills as
+other deaths). Supporting seam: combat-special:cost
+wired over Hooks.SpecialAttackCost with a check/drain
+phase carrier (VsHelm free special spent only on
+drain). SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build, go vet
+(affected), gofmt clean, gopls per-file check clean
+(all touched files), race clean (smallbatch, plugins,
+game, cmd/server). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase190-tests.log: 126 packages ok,
+0 FAIL, 7,752 top-level PASS + 1,567 subtests, 10 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps: league-gated entries
+(NaturesRecurve, VsHelm, KingsBarrage,
+DrygoreBlowpipe) inert until LeagueMode answers
+league:profile/pact-echo-hit; weapon profiles
+(atlatl/barrage/drygore animation/projectile, King's
+barrage impact graphics) have no Go registry;
+combat:bolt-proc-chance / combat:extra-hit /
+combat:ranged-ice-* and eclipse-atlatl:full-set /
+serpentine-helm:protection have no Go askers yet;
+GiantEggSac cut-open awaits a league:near-bank
+answerer (Remove-eggs/Check/bank Empty live);
+CountDraynor is an owner-only spawn without the
+PrivateArea canAttack gate, and NPC combat-XP
+multipliers (nagua 1.05, Count 0.025) plus Count's
+garlic stat override have no Go seam; Camdozaal
+golem ids resolve through the cache (cache-less
+Awaken refuses); PlayerHitSounds reflected damage
+awaits a combat:reflected-damage emitter.

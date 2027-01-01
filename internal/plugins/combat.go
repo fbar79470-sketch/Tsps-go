@@ -263,10 +263,13 @@ type NpcDeathEvent struct {
 	// kill trigger reads it (the live Combat.LastDamager
 	// reads nil once the damage map clears).
 	LastDamager *game.Player
-	NPC         *game.NPC
-	NpcID       int
-	Location    game.Location
-	Remains     *NpcDeathRemains
+	// LastDamagerWeaponID is the weapon worn when the
+	// last damage landed (-1 none; Phase 190).
+	LastDamagerWeaponID int
+	NPC                 *game.NPC
+	NpcID               int
+	Location            game.Location
+	Remains             *NpcDeathRemains
 }
 
 // NpcAttackOptionEvent is the payload of the onNpcAttackOption hooks.

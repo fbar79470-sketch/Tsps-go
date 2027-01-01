@@ -363,11 +363,17 @@ func CombatSpecialByID(id string) *CombatSpecial {
 // the per-item override, then the drain amount
 // (CombatSpecial.cost).
 func (s *CombatSpecial) Cost(player *Player, itemID int) int {
+	return s.CostPhase(player, itemID, "check")
+}
+
+// CostPhase is Cost with the phase carrier ("check"/"drain")
+// for Hooks.SpecialAttackCost.
+func (s *CombatSpecial) CostPhase(player *Player, itemID int, phase string) int {
 	if s == nil {
 		return 0
 	}
 	if Hooks.SpecialAttackCost != nil {
-		if cost := Hooks.SpecialAttackCost(player, s); cost != nil {
+		if cost := Hooks.SpecialAttackCost(player, s, phase); cost != nil {
 			return *cost
 		}
 	}

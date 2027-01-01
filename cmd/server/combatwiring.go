@@ -84,7 +84,7 @@ import (
 // for nil) because their hub families stay table-only this
 // phase — OnPlayerBeforeDeath, OnAttackTiming,
 // OnAttackSpeed, ManipulateHit, CanAttack, CheckAmmo,
-// DecrementAmmo, AmmoRecoveryPercent, SpecialAttackCost,
+// DecrementAmmo, AmmoRecoveryPercent,
 // ModifyMagicMaxHit, ModifyMagicHitBounds,
 // ModifyRangedMaxHit, ModifyDefenceRoll, ModifyAccuracyOutcome,
 // AccuracyScale, OnPlayerRespawn, QueueDelayedDamage,
@@ -287,6 +287,29 @@ func InstallCombatHooks(hub *plugins.Hub, world *game.World) {
 			return nil, ""
 		}
 		return hub.EmitCanAttackDecision(attacker, target, method)
+	}
+	game.Hooks.OnAnimationStall = func(e *game.AnimationStallEvent) {
+		if hub != nil {
+			hub.EmitAnimationStall(e)
+		}
+	}
+	// Phase 190: combat-special:cost (VsHelm's stored free
+	// special). Phase distinguishes affordability checks from
+	// the drain that spends it.
+	game.Hooks.SpecialAttackCost = func(player *game.Player, special *game.CombatSpecial, phase string) *int {
+		if hub == nil {
+			return nil
+		}
+		req := map[string]any{"player": player, "special": special, "phase": phase, "cost": nil}
+		hub.EmitCustomEvent("combat-special:cost", req)
+		switch cost := req["cost"].(type) {
+		case int:
+			return &cost
+		case float64:
+			v := int(cost)
+			return &v
+		}
+		return nil
 	}
 	game.Hooks.OnNpcAggressionTolerance = func(player *game.Player, npc *game.NPC) *bool {
 		if hub == nil {
@@ -643,12 +666,13 @@ func npcDeathAdapter(hub *plugins.Hub, world *game.World) func(*game.CombatDeath
 			return
 		}
 		ev := &plugins.NpcDeathEvent{
-			Killer:      e.Killer,
-			Damagers:    e.Damagers,
-			LastDamager: e.LastDamager,
-			NPC:         npc,
-			NpcID:       npc.ContentID(),
-			Location:    e.Location,
+			Killer:              e.Killer,
+			Damagers:            e.Damagers,
+			LastDamager:         e.LastDamager,
+			LastDamagerWeaponID: e.LastDamagerWeaponID,
+			NPC:                 npc,
+			NpcID:               npc.ContentID(),
+			Location:            e.Location,
 		}
 		hub.EmitNpcDeath(ev)
 		if ev.Remains != nil && ev.Remains.Ticks > 0 {

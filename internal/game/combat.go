@@ -78,6 +78,14 @@ type Combat struct {
 	hitQueue    *HitQueue
 	damageMap   map[*Player]*HitDamageCache
 	lastDamager *Player
+	// lastDamagerWeaponID is the worn weapon of the most
+	// recent player damager, captured in AddDamage (Phase
+	// 190 gap fix: the death event's lastDamagerWeaponId;
+	// -1 when none or unarmed).
+	lastDamagerWeaponID int
+	// lastNpcDamager is the most recent NPC damager (Phase
+	// 190 gap fix: PlayerDyingEvent.KillerNPC).
+	lastNpcDamager *NPC
 	// lastAttackCycle stamps the last applyAttacker call
 	// (TickStopwatch.reset); the attacker expires 10 ticks
 	// after it.
@@ -217,6 +225,10 @@ type Combat struct {
 	// is cleared, so the death event must carry the
 	// capture — Death Charge's kill trigger reads it).
 	deathLastDamager *Player
+	// deathLastDamagerWeaponID / deathKillerNPC: the Phase
+	// 190 captures beside deathLastDamager.
+	deathLastDamagerWeaponID int
+	deathKillerNPC           *NPC
 
 	// remainsNPC / remainsTicksLeft / remainsAdvanceCycle: the
 	// deferred removal for a death whose hook set Remains
@@ -300,6 +312,8 @@ func NewCombat(owner *Mobile) *Combat {
 		manualMovementUntilCycle:  -1,
 		unreachableDistance:       -1,
 		measureAnimationCycle:     -1,
+		lastDamagerWeaponID:       -1,
+		deathLastDamagerWeaponID:  -1,
 		fightType:                 UnarmedPunch,
 		autoRetaliate:             true,
 		specialPercentage:         100,
@@ -1030,10 +1044,19 @@ func (c *Combat) AddDamage(entity *Mobile, amount int) {
 	}
 	fighter := combatantFor(entity)
 	if !fighter.IsPlayer() {
+		if npc := entity.AsNPC(); npc != nil {
+			c.lastNpcDamager = npc
+		}
 		return
 	}
 	player := fighter.Player()
 	c.lastDamager = player
+	c.lastDamagerWeaponID = -1
+	if player.Equipment() != nil {
+		if weapon := player.Equipment().ItemAt(WeaponSlot); weapon.IsValid() {
+			c.lastDamagerWeaponID = weapon.ID()
+		}
+	}
 	if c.damageMap == nil {
 		c.damageMap = map[*Player]*HitDamageCache{}
 	}
@@ -1304,7 +1327,7 @@ func (c *Combat) DrainSpecial(amount int) {
 			if weapon := fighter.Equipment().GetWeapon(); weapon.IsValid() {
 				weaponID = weapon.ID()
 			}
-			cost = special.Cost(fighter.Player(), weaponID)
+			cost = special.CostPhase(fighter.Player(), weaponID, "drain")
 		}
 	}
 	c.specialPercentage -= cost
@@ -1353,9 +1376,10 @@ func SetSequenceStallSource(source func(animationID int) int) {
 // started (Combat.onAnimationStarted): only an armed
 // swing's animation, only for players, capped at 5 ticks,
 // a partial stall holding hits. The emitAnimationStall
-// hook (which lets content change kind/ticks) is NOT
-// ported: no hook field exists for it. Content-declared
-// full stalls use SetAnimationStall.
+// hook (Hooks.OnAnimationStall, Phase 190 gap fix) may
+// change kind/ticks/holdsHits; kind "none" or ticks <= 0
+// stores no stall, kind "full" stores a full stall.
+// Content-declared full stalls also use SetAnimationStall.
 func (c *Combat) OnAnimationStarted(animationID int) {
 	if c.measureAnimationCycle != combatCycle() {
 		return
@@ -1363,23 +1387,33 @@ func (c *Combat) OnAnimationStarted(animationID int) {
 	if !combatantFor(c.owner).IsPlayer() {
 		return
 	}
-	if sequenceStallTicks == nil {
-		return
+	ticks := 0
+	if sequenceStallTicks != nil {
+		ticks = sequenceStallTicks(animationID)
 	}
-	ticks := sequenceStallTicks(animationID)
 	if ticks < 0 {
 		ticks = 0
 	}
 	if ticks > MaxAnimationStallTicks {
 		ticks = MaxAnimationStallTicks
 	}
-	if ticks <= 0 {
+	event := &AnimationStallEvent{
+		Player: combatantFor(c.owner).Player(), AnimationID: animationID,
+		Ticks: ticks, Kind: "partial", HoldsHits: true,
+	}
+	if Hooks.OnAnimationStall != nil {
+		Hooks.OnAnimationStall(event)
+	}
+	if event.Kind == "none" || event.Ticks <= 0 {
 		c.stallSet = false
 		return
 	}
-	c.stallUntilCycle = combatCycle() + int64(ticks)
-	c.stallFull = false
-	c.stallHoldsHits = true
+	if event.Ticks > MaxContentAnimationStallTicks {
+		event.Ticks = MaxContentAnimationStallTicks
+	}
+	c.stallUntilCycle = combatCycle() + int64(event.Ticks)
+	c.stallFull = event.Kind == "full"
+	c.stallHoldsHits = event.HoldsHits
 	c.stallSet = true
 }
 

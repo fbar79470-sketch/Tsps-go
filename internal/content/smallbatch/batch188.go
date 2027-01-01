@@ -21,9 +21,9 @@ package smallbatch
 // headbar state in Go; ::ifcolour is live). SaveEvents'
 // valuable check has no GE-value definition surface, so
 // it reads the collection-log answer and the discard
-// tradeable/dropable terms only. PvpStatistics reads
-// PlayerDyingEvent's *Player killer, so an NPC killer
-// counts as an other death (bot killers/kills do count).
+// tradeable/dropable terms only. PvpStatistics counts
+// an NPC killer as an other death (upstream);
+// PlayerDyingEvent.KillerNPC carries it since Phase 190.
 
 import (
 	"math"
@@ -479,7 +479,7 @@ func recordPvpDeath188(payload any) {
 	if !victimReal && !killerReal {
 		return
 	}
-	eligibility := map[string]any{"killer": killer, "victim": victim, "allow": true}
+	eligibility := map[string]any{"killer": killer, "killerNpc": event.KillerNPC, "victim": victim, "allow": true}
 	instance.emit("PvpStatistics", "pvp:count-stats", eligibility)
 	if allow, _ := eligibility["allow"].(bool); !allow {
 		return

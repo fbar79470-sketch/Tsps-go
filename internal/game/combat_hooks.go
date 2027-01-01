@@ -38,6 +38,10 @@ type CombatDeathEvent struct {
 	// map clears (NPCDeathTask.ts:42; Death Charge reads
 	// it — Combat.LastDamager reads nil after the clear).
 	LastDamager *Player
+	// LastDamagerWeaponID is the weapon the last damager
+	// wore when the damage landed (-1 none/unarmed; Phase
+	// 190 gap fix, Keris sun-partisan heal).
+	LastDamagerWeaponID int
 	// Location is the victim's tile at death.
 	Location Location
 	// Remains, when set by a hook, names a remains object:
@@ -186,6 +190,18 @@ type AttackTimingResult struct {
 // AttackSpeedEvent is PluginAttackSpeedEvent (Combat.ts
 // emitAttackSpeed): the attack speed a swing will use. Speed
 // is mutable and floors at 1.
+// AnimationStallEvent is the onAnimationStall payload
+// (PluginAnimationStallEvent): core measured the swing
+// seq; a hook may change Kind ("none"/"partial"/"full"),
+// Ticks and HoldsHits before the stall is stored.
+type AnimationStallEvent struct {
+	Player      *Player
+	AnimationID int
+	Ticks       int
+	Kind        string
+	HoldsHits   bool
+}
+
 type AttackSpeedEvent struct {
 	Attacker   *Mobile
 	Target     *Mobile
@@ -289,6 +305,9 @@ type CombatHooks struct {
 	OnAttackTiming func(attacker, target *Mobile, method CombatMethod, newTarget bool) *AttackTimingResult
 	// OnAttackSpeed fires the attack-speed event.
 	OnAttackSpeed func(e *AttackSpeedEvent)
+	// OnAnimationStall fires the animation-stall event
+	// (Phase 190 gap fix; emitAnimationStall).
+	OnAnimationStall func(e *AnimationStallEvent)
 	// OnCombatAttackStarted / OnCombatAttackFinished fire the
 	// combat:attack-started / combat:attack-finished custom
 	// events around a swing (Combat.ts executeAttack).
@@ -385,9 +404,13 @@ type CombatHooks struct {
 	ExtendSkull func(player *Player, seconds int)
 
 	// SpecialAttackCost is the plugin special-cost event
-	// (CombatSpecial.cost): the energy cost override for a
-	// special. Nil means the definition drain amount.
-	SpecialAttackCost func(player *Player, special *CombatSpecial) *int
+	// (CombatSpecial.cost, "combat-special:cost"): the energy
+	// cost override for a special. Phase is "check" for
+	// affordability reads and "drain" at DrainSpecial, so a
+	// stored free special (VsHelm, Phase 190) is spent only
+	// when energy actually drains. Nil means the definition
+	// drain amount.
+	SpecialAttackCost func(player *Player, special *CombatSpecial, phase string) *int
 
 	// SpellDisabled is the onSpellDisabled first-answer gate
 	// (PluginManager.emitSpellDisabled,

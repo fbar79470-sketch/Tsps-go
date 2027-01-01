@@ -103,7 +103,7 @@ grep -rln 'Named gaps' --include='*.go' internal
 | `Api.WorldPlayers()` (`Hub.SetWorldPlayersSource`) | engine | plugins/worldplayers.go; AttackDummies viewers, Retribution targets |
 | `Api.MembersWorld()` | engine | Wyson mole trade, NoteExchange members merchants |
 | `persistence:save` | ask | SaveEvents answers via `game.Hooks.RequestSave`; PvpStatistics asks |
-| `player:dying` (`game.PlayerDyingEvent`) | emit | Retribution + PvpStatistics listen (killer is `*Player` only) |
+| `player:dying` (`game.PlayerDyingEvent`) | emit | Retribution + PvpStatistics listen (KillerNPC since Phase 190) |
 | `combat:melee-charge`, `combat:consume-charge` | ask | CrystalHalberd/Arclight ask; no Go answerer yet |
 | `bottomless-milk:fillable`, `bottomless-milk:add-milk` | ask | DairyCow asks; no answerer until BottomlessMilkBucket |
 | `retribution:trigger`, `collection-log:is-item`, `quest:is-started` | ask | Retribution/SaveEvents/DairyCow ask |
@@ -125,6 +125,22 @@ grep -rln 'Named gaps' --include='*.go' internal
 | `bottomless-milk:holds` / `spend` / `fillable` / `add-milk` | answer | BottomlessMilkBucket; DairyCow/quests ask |
 | `slayer:task-kill` XP, `toa:in-tombs`, `camulet:teleported`, `lady-of-the-waves:sailed`, `apothecary:strength-potion-made` | answer/ask/emit | Phase 189 entries |
 
+## Seams added/used by Phase 190
+
+| Seam | Side | Where |
+|---|---|---|
+| `onAnimationStall` hub family (`Api.OnAnimationStall`, `Hub.EmitAnimationStall`, `game.Hooks.OnAnimationStall`, `game.AnimationStallEvent`) | hook | plugins/animationstall.go; consulted in OnAnimationStarted (kind none/partial/full, ticks, holdsHits); AnimationStalls answers (empty table, as upstream) (gap fix) |
+| `NpcDeathEvent.LastDamagerWeaponID` (damage-time worn weapon, death capture) | emit | game/combat.go + combat_death.go; Keris heal reads it (gap fix) |
+| `PlayerDyingEvent.KillerNPC` (last NPC damager) | emit | game/combat_death.go; PvpStatistics eligibility carries it, counting unchanged (gap fix) |
+| `combat-special:cost` (`Hooks.SpecialAttackCost` phase carrier check/drain, `CombatSpecial.CostPhase`) | ask | cmd/server/combatwiring.go emits; VsHelm answers, spent only on drain |
+| `league:profile`, `league:pact-echo-hit`, `slayer:helmet` | ask/answer | NaturesRecurve/VsHelm/KingsBarrage/DrygoreBlowpipe; inert until LeagueMode |
+| `equipment:effects` set texts 42/43, `eclipse-atlatl:full-set`, `serpentine-helm:protection` | answer | Frostweaver/EclipseAtlatl/SerpentineHelm; no Go askers for the queries yet |
+| `combat:bolt-proc-chance`, `combat:extra-hit`, `combat:ranged-ice-*` | answer | KingsBarrage; no Go askers yet, ice answered inline |
+| `potions:stamina-effect` (`consumables.PotionsStaminaEffectRequest`), run-energy drain modifier, `equipment:changed` | answer | RingOfEndurance doubling/halving/passive |
+| `bank:inventory-op` (`game.BankInventoryOpEvent`), `league:near-bank` | listen/ask | GiantEggSac bank Empty live; cut-open awaits near-bank answerer |
+| `camdozaal:area-process/enter/leave`, `shilo-cart:arrived`, `sir-renitee:crest-changed/identified`, `blood-fury:created` | emit | Phase 190 entries |
+| `settings:option-chosen`, `bestiary:encounters`, `ladders:climb` claim | listen/answer | PlayerHitSounds; CountDraynor |
+
 ## Known seam limits (named, not hidden)
 
 - Object forPlayer transform resolution is not exposed
@@ -135,8 +151,9 @@ grep -rln 'Named gaps' --include='*.go' internal
   ExactMoveCommand glide/snap both plain-move
   (`::ifcolour` is live).
 - Keris sun-partisan accuracy/heal ask `toa:in-tombs`
-  (no Go answerer until Tombs of Amascut) and the kill
-  heal reads the worn weapon (no lastDamagerWeaponId);
+  (no Go answerer until Tombs of Amascut); the kill heal
+  reads `NpcDeathEvent.LastDamagerWeaponID` since
+  Phase 190;
   BlightedSpellSacks' PvP-world tag term is unanswered;
   GoadingPotion goads from LocalNPCs with no
   projectile-ray check; LadyOfTheWaves' league
@@ -146,7 +163,16 @@ grep -rln 'Named gaps' --include='*.go' internal
   item name only.
 - SaveEvents has no GE-value term (no definition
   surface); PvpStatistics counts an NPC killer as an
-  other death (`PlayerDyingEvent.Killer` is `*Player`).
+  other death (upstream behaviour; `KillerNPC` is carried
+  on `PlayerDyingEvent` since Phase 190).
+- League-gated Phase 190 entries (NaturesRecurve,
+  VsHelm, KingsBarrage, DrygoreBlowpipe) are inert until
+  LeagueMode answers `league:profile`; GiantEggSac
+  cut-open awaits a `league:near-bank` answerer;
+  PlayerHitSounds reflected damage awaits a
+  `combat:reflected-damage` emitter; NPC combat-XP
+  multipliers and CountDraynor's garlic stat override /
+  PrivateArea canAttack gate have no Go seam.
 
 ## Test-result caching workflow
 

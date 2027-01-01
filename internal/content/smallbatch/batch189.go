@@ -14,9 +14,9 @@ package smallbatch
 // imports.
 //
 // Named gaps: Keris sun-partisan accuracy/heal ask
-// toa:in-tombs (no Go answerer until Tombs of Amascut) and
-// the kill heal reads the worn weapon (NpcDeathEvent has
-// no lastDamagerWeaponId); BlightedSpellSacks' PvP-world
+// toa:in-tombs (no Go answerer until Tombs of Amascut)
+// (kill heal lastDamagerWeaponId landed Phase 190);
+// BlightedSpellSacks' PvP-world
 // tag term is unanswered (no world-tag seam);
 // GoadingPotion goads from LocalNPCs with no
 // projectile-ray check; LadyOfTheWaves' league
@@ -442,7 +442,7 @@ var KerisPlugin = plugins.Plugin{
 				return
 			}
 			p := event.LastDamager
-			if !p.IsRegistered() || !kerisSun189[wornID(p, game.WeaponSlot)] || !inTombs189(p) {
+			if !p.IsRegistered() || !kerisSun189[event.LastDamagerWeaponID] || !inTombs189(p) {
 				return
 			}
 			if p.Skills() == nil || p.Skills().CurrentLevel(game.SkillPrayer) < 5 {
