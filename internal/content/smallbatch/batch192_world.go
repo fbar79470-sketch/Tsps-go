@@ -1134,36 +1134,36 @@ var ZoryasTomePlugin = plugins.Plugin{
 			zoryas192State.Unlock()
 		})
 		// Accuracy/damage boosts for special and buffed casts
-		// ride the magic roll events when present.
-		boost := func(payload any, field string, numerator, denominator int) {
-			req, ok := payload.(map[string]any)
-			if !ok {
-				return
-			}
-			p, _ := req["attacker"].(*game.Player)
+		// ride the magic roll events (Phase 200 gap fix: the
+		// engine now emits both, typed).
+		boostKind := func(p *game.Player) bool {
 			if p == nil {
-				if mobile, ok := req["attacker"].(*game.Mobile); ok && mobile != nil {
-					p = mobile.AsPlayer()
-				}
-			}
-			if p == nil {
-				return
+				return false
 			}
 			zoryas192State.Lock()
 			kind := zoryas192State.casts[p]
 			zoryas192State.Unlock()
-			if kind != "special" && kind != "buffed" {
-				return
-			}
-			if value := attrNumber(req[field]); value > 0 {
-				req[field] = value * numerator / denominator
-			}
+			return kind == "special" || kind == "buffed"
 		}
 		api.OnCustomEvent("combat:magic-max-hit", func(payload any) {
-			boost(payload, "maxHit", 16, 10)
+			req, ok := payload.(*game.MagicMaxHitPayload)
+			if !ok || req == nil || req.Attacker == nil ||
+				!boostKind(req.Attacker.AsPlayer()) {
+				return
+			}
+			if req.MaxHit > 0 {
+				req.MaxHit = req.MaxHit * 16 / 10
+			}
 		})
 		api.OnCustomEvent("combat:magic-attack-roll-modify", func(payload any) {
-			boost(payload, "attackRoll", 25, 10)
+			req, ok := payload.(*game.MagicAttackRollPayload)
+			if !ok || req == nil || req.Attacker == nil ||
+				!boostKind(req.Attacker.AsPlayer()) {
+				return
+			}
+			if req.AttackRoll > 0 {
+				req.AttackRoll = req.AttackRoll * 25 / 10
+			}
 		})
 	},
 }

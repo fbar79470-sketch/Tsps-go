@@ -57,14 +57,11 @@ import (
 // processes read while this one writes.
 //
 // GAPS (NOT STARTED, absent — nothing here pretends otherwise):
-//   - listSnapshots / restoreSnapshot (PlayerPersistence.ts
-//     listSnapshots/restoreSnapshot; SqlitePlayerPersistence
-//     .plugin.js:256-279): no Go API surface exists for them. The
-//     history rows this store writes are in the TS shape, so a future
-//     port reads them directly.
 //   - Pending restores (pendingRestores, SqlitePlayerPersistence
 //     .plugin.js:67, 218-223, 262-269): a rollback of an online player
 //     has no representation here; Save always writes the given save.
+//     listSnapshots / restoreSnapshot's offline half landed in
+//     Phase 200 (ListSnapshots / RestoreSnapshot below).
 //   - Legacy JSON import (importLegacySaves,
 //     SqlitePlayerPersistence.plugin.js:316-372, env-gated by
 //     PLAYER_SAVE_IMPORT_LEGACY_JSON and disabled by default): never
@@ -618,4 +615,120 @@ func (s *SQLiteStore) SaveKeys() ([]string, error) {
 		return nil, fmt.Errorf("persist: listing save keys: %w", err)
 	}
 	return out, nil
+}
+
+// SaveSnapshot is one history copy's listing row
+// (SqliteSaveHistory.list: { id, savedAt, reason, bytes }).
+type SaveSnapshot struct {
+	ID      int64
+	SavedAt string
+	Reason  string
+	Bytes   int
+}
+
+// ListSnapshots is listSnapshots
+// (SqlitePlayerPersistence.plugin.js:256-259, Phase 200):
+// the player's history copies, newest first.
+func (s *SQLiteStore) ListSnapshots(username string, limit int, profile Profile) ([]SaveSnapshot, error) {
+	if !profile.Valid() {
+		return nil, fmt.Errorf("persist: unknown profile %q", string(profile))
+	}
+	if limit <= 0 {
+		limit = 15
+	}
+	key := StorageKey(username, profile)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	rows, err := s.db.Query(`
+		SELECT id, saved_at, reason, length(save_gz) FROM player_save_history
+		WHERE username = ? ORDER BY saved_at DESC, id DESC LIMIT ?
+	`, key, limit)
+	if err != nil {
+		return nil, fmt.Errorf("persist: listing snapshots for %q: %w", key, err)
+	}
+	defer rows.Close()
+	var out []SaveSnapshot
+	for rows.Next() {
+		var snap SaveSnapshot
+		if err := rows.Scan(&snap.ID, &snap.SavedAt, &snap.Reason, &snap.Bytes); err != nil {
+			return nil, fmt.Errorf("persist: listing snapshots for %q: %w", key, err)
+		}
+		out = append(out, snap)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("persist: listing snapshots for %q: %w", key, err)
+	}
+	return out, nil
+}
+
+// RestoreSnapshot is restoreSnapshot's offline half
+// (SqlitePlayerPersistence.plugin.js:262-278, Phase 200):
+// the current save goes into history as "pre-rollback", the
+// copy becomes the row, and the copy is recorded again as
+// "rollback", all in one transaction. A missing copy is
+// (nil, nil). The online pending-restore half stays a named
+// gap: callers must not restore an online player (the
+// save-history seam refuses online targets).
+func (s *SQLiteStore) RestoreSnapshot(username string, id int64, profile Profile) (*SaveSnapshot, error) {
+	if !profile.Valid() {
+		return nil, fmt.Errorf("persist: unknown profile %q", string(profile))
+	}
+	key := StorageKey(username, profile)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var snap SaveSnapshot
+	var gz []byte
+	err := s.db.QueryRow(`
+		SELECT id, saved_at, reason, length(save_gz), save_gz FROM player_save_history
+		WHERE username = ? AND id = ?
+	`, key, id).Scan(&snap.ID, &snap.SavedAt, &snap.Reason, &snap.Bytes, &gz)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("persist: reading snapshot %d for %q: %w", id, key, err)
+	}
+	reader, err := gzip.NewReader(bytes.NewReader(gz))
+	if err != nil {
+		return nil, fmt.Errorf("persist: snapshot %d for %q is not gzipped: %w", id, key, err)
+	}
+	restored, err := io.ReadAll(reader)
+	if err != nil {
+		return nil, fmt.Errorf("persist: reading snapshot %d for %q: %w", id, key, err)
+	}
+	savedAt := time.Now().UTC().Format(isoMillis)
+	tx, err := s.db.Begin()
+	if err != nil {
+		return nil, fmt.Errorf("persist: restoring snapshot %d for %q: %w", id, key, err)
+	}
+	var current string
+	err = tx.QueryRow("SELECT save_json FROM player_saves WHERE username = ?", key).Scan(&current)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		_ = tx.Rollback()
+		return nil, fmt.Errorf("persist: restoring snapshot %d for %q: %w", id, key, err)
+	}
+	if err == nil {
+		if err := recordHistory(tx, key, []byte(current), "pre-rollback", savedAt); err != nil {
+			_ = tx.Rollback()
+			return nil, fmt.Errorf("persist: recording pre-rollback for %q: %w", key, err)
+		}
+	}
+	if _, err := tx.Exec(`
+		INSERT INTO player_saves (username, save_json, updated_at)
+		VALUES (?, ?, ?)
+		ON CONFLICT(username) DO UPDATE SET
+		  save_json = excluded.save_json,
+		  updated_at = excluded.updated_at
+	`, key, string(restored), savedAt); err != nil {
+		_ = tx.Rollback()
+		return nil, fmt.Errorf("persist: restoring snapshot %d for %q: %w", id, key, err)
+	}
+	if err := recordHistory(tx, key, restored, "rollback", savedAt); err != nil {
+		_ = tx.Rollback()
+		return nil, fmt.Errorf("persist: recording rollback for %q: %w", key, err)
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("persist: restoring snapshot %d for %q: %w", id, key, err)
+	}
+	return &snap, nil
 }

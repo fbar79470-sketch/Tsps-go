@@ -1,6 +1,9 @@
 package game
 
-import "sync"
+import (
+	"sync"
+	"sync/atomic"
+)
 
 // Entity is the foundation core of game/entity/Entity.ts: an index in its
 // world list, a world location, and the current area reference
@@ -161,7 +164,10 @@ type Mobile struct {
 	// cleared by ResetUpdating.
 	slotGraphics map[int]*Graphic
 
-	registered bool
+	// registered is atomic: login-time content hooks read it
+	// off the tick goroutine while MobileList writes it on
+	// the tick (Phase 200 race fix).
+	registered int32
 
 	// onMoved fires from SetLocation when the mobile is
 	// registered and its tile changed — the Go form of TS
@@ -231,7 +237,7 @@ func (m *Mobile) Location() Location { return m.Loc }
 func (m *Mobile) SetLocation(loc Location) {
 	prev := m.Loc
 	m.Loc = loc
-	if m.registered && m.onMoved != nil && !prev.Equals(loc) {
+	if m.IsRegistered() && m.onMoved != nil && !prev.Equals(loc) {
 		m.onMoved(prev, loc)
 	}
 }
@@ -270,11 +276,17 @@ func (m *Mobile) SetRunningDirection(d Direction) {
 
 // IsRegistered reports whether the entity currently holds a MobileList
 // slot. Mobile.ts:831-833 (isRegistered).
-func (m *Mobile) IsRegistered() bool { return m.registered }
+func (m *Mobile) IsRegistered() bool { return atomic.LoadInt32(&m.registered) != 0 }
 
 // SetRegistered sets the registration state. Called only by MobileList.
 // Mobile.ts:835-837 (setRegistered).
-func (m *Mobile) SetRegistered(registered bool) { m.registered = registered }
+func (m *Mobile) SetRegistered(registered bool) {
+	if registered {
+		atomic.StoreInt32(&m.registered, 1)
+	} else {
+		atomic.StoreInt32(&m.registered, 0)
+	}
+}
 
 // PoisonDamage returns the live poison severity, or the
 // venom damage when venomed (Mobile.ts:550,

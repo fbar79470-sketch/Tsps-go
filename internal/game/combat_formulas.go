@@ -21,14 +21,15 @@ import "math"
 // equipment effects, and land in attackMagicRoll /
 // GetMagicHitBounds through the spell's optional interfaces
 // (Phase 63, combat_spells_arceuus.go). The
-// combat:magic-attack-roll(-modify) and modifyRangedAttackRoll
-// plugin events are likewise skipped (no hook fields);
-// combat:magic-base-max-hit is emitted from GetMagicHitBounds
-// (Phase 189 gap fix);
+// modifyRangedAttackRoll is likewise skipped (no hook field);
+// combat:magic-base-max-hit and combat:magic-max-hit are
+// emitted from GetMagicHitBounds (Phase 189 / 200 gap fixes),
+// combat:magic-attack-roll(-modify) from attackMagicRoll
+// (Phase 200);
 // combat:magic-defence-roll is emitted from SpecialRolls
 // (Phase 187 gap fix); the
-// combat:defence-roll, combat:accuracy-rolled,
-// combat:magic-max-hit, and combat:magic-hit-bounds events are
+// combat:defence-roll, combat:accuracy-rolled, and
+// combat:magic-hit-bounds events are
 // exposed through Hooks (see combat_hooks.go).
 
 // ---- Effective-level / magic-damage modifier registries ----
@@ -83,14 +84,45 @@ func RegisterMagicDamageBonusModifier(fn MagicDamageBonusModifier) {
 // event (DamageFormulas.ts getMagicMaxhit): the declared
 // spell max hit before the magic damage bonus, which a
 // handler may replace (SlayersStaff scales Magic Dart by
-// Magic level; ChaosGauntlets/ElementalSpells later).
-// Handlers must be pure apart from setting MaxHit: the
-// formula also runs for display.
+// Magic level; ElementalSpells adds its family-scaling delta
+// against OriginalMaxHit, Phase 200). Handlers must be pure
+// apart from setting MaxHit: the formula also runs for
+// display.
 type MagicBaseMaxHitPayload struct {
-	Attacker *Mobile
-	Target   *Mobile
-	Spell    CombatSpell
-	MaxHit   int
+	Attacker       *Mobile
+	Target         *Mobile
+	Spell          CombatSpell
+	OriginalMaxHit int
+	MaxHit         int
+}
+
+// MagicMaxHitPayload is the "combat:magic-max-hit" event
+// (DamageFormulas.ts getMagicHitBounds, Phase 200): the max
+// hit after the magic damage bonus, demonbane and hit
+// modifiers, which a handler may replace (ElementalSpells
+// weakness, Zorya's tome). BaseMaxHit is the post-base-event
+// value before the damage bonus. Handlers must be pure apart
+// from setting MaxHit.
+type MagicMaxHitPayload struct {
+	Attacker   *Mobile
+	Target     *Mobile
+	Spell      CombatSpell
+	BaseMaxHit int
+	MaxHit     int
+}
+
+// MagicAttackRollPayload is the "combat:magic-attack-roll"
+// and "combat:magic-attack-roll-modify" event
+// (AccuracyFormulasDpsCalc.ts attackMagicRoll, Phase 200):
+// BaseAttackRoll is the raw effective-level roll before
+// percent/trait/demonbane scaling; a handler may replace
+// AttackRoll. Handlers must be pure apart from that.
+type MagicAttackRollPayload struct {
+	Attacker       *Mobile
+	Target         *Mobile
+	Spell          CombatSpell
+	BaseAttackRoll int
+	AttackRoll     int
 }
 
 // MagicHitBoundsPayload is the "combat:magic-hit-bounds"
@@ -677,11 +709,13 @@ func defenseMagicRoll(defender Combatant) int {
 
 // attackMagicRoll is attackMagicRoll: the effective magic level
 // times (magic attack bonus + 64), then the accuracy traits,
-// then the demonbane accuracy multiplier. The magic accuracy
-// percent modifiers and combat:magic-attack-roll events are
-// skipped (see the file header).
+// then the demonbane accuracy multiplier, then the
+// combat:magic-attack-roll-modify / combat:magic-attack-roll
+// events (Phase 200 gap fix; the percent modifiers stay
+// skipped, see the file header).
 func attackMagicRoll(attacker Combatant) int {
-	attRoll := effectiveMagicLevel(attacker) * (attacker.AttackBonus(BonusAttackMagic) + 64)
+	baseAttRoll := effectiveMagicLevel(attacker) * (attacker.AttackBonus(BonusAttackMagic) + 64)
+	attRoll := baseAttRoll
 	attRoll = applyRollModifiers(attacker,
 		applyAccuracyTraits(int(math.Floor(float64(attRoll))), attacker, CombatTypeMagic, ActiveTraitsFor(attacker)),
 		magicAccuracyModifiers)
@@ -700,6 +734,23 @@ func attackMagicRoll(attacker Combatant) int {
 				}
 				attRoll = scaleSpecial(attRoll, demonbane.DemonbaneAccuracyMultiplier(attacker, target))
 			}
+		}
+	}
+	if attacker.Mobile() != nil {
+		target := attacker.Mobile().GetCombat().Target()
+		payload := &MagicAttackRollPayload{
+			Attacker: attacker.Mobile(), Target: target,
+			Spell:          attacker.Mobile().GetCombat().SelectedSpell(),
+			BaseAttackRoll: baseAttRoll, AttackRoll: attRoll,
+		}
+		emitCustomEvent(attacker.Mobile(), target, "combat:magic-attack-roll-modify", payload)
+		if payload.AttackRoll >= 0 {
+			attRoll = payload.AttackRoll
+		}
+		payload.AttackRoll = attRoll
+		emitCustomEvent(attacker.Mobile(), target, "combat:magic-attack-roll", payload)
+		if payload.AttackRoll >= 0 {
+			attRoll = payload.AttackRoll
 		}
 	}
 	return attRoll
@@ -1184,13 +1235,15 @@ func GetMagicHitBounds(attacker Combatant, spellOverride CombatSpell, targetOver
 	// skipped (charge spells carry their own max hit).
 	if spell != nil && attacker.Mobile() != nil {
 		payload := &MagicBaseMaxHitPayload{
-			Attacker: attacker.Mobile(), Target: target, Spell: spell, MaxHit: maxHit,
+			Attacker: attacker.Mobile(), Target: target, Spell: spell,
+			OriginalMaxHit: maxHit, MaxHit: maxHit,
 		}
 		emitCustomEvent(attacker.Mobile(), target, "combat:magic-base-max-hit", payload)
 		if payload.MaxHit >= 0 {
 			maxHit = payload.MaxHit
 		}
 	}
+	baseMaxHit := maxHit
 	maxHit = ApplyMagicDamageBonus(attacker, maxHit)
 	// Demonbane damage (DamageFormulas.ts:232-235): after
 	// applyMagicDamageBonus, before applyMagicHitModifiers
@@ -1209,6 +1262,19 @@ func GetMagicHitBounds(attacker Combatant, spellOverride CombatSpell, targetOver
 		}
 	}
 	maxHit = applyRollModifiers(attacker, maxHit, magicHitModifiers)
+	// combat:magic-max-hit (Phase 200 gap fix): emitted where
+	// TS emits it, after the damage bonus/demonbane/modifiers;
+	// Zorya's tome and ElementalSpells weakness listen.
+	if spell != nil && attacker.Mobile() != nil {
+		payload := &MagicMaxHitPayload{
+			Attacker: attacker.Mobile(), Target: target, Spell: spell,
+			BaseMaxHit: baseMaxHit, MaxHit: maxHit,
+		}
+		emitCustomEvent(attacker.Mobile(), target, "combat:magic-max-hit", payload)
+		if payload.MaxHit >= 0 {
+			maxHit = payload.MaxHit
+		}
+	}
 	if Hooks.ModifyMagicMaxHit != nil {
 		if modified := Hooks.ModifyMagicMaxHit(attacker.Mobile(), target, maxHit); modified != nil && *modified >= 0 {
 			maxHit = *modified

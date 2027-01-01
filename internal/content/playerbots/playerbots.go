@@ -621,7 +621,11 @@ type state struct {
 	pvpQueue   []int // hotspot indexes awaiting spawn
 	pvpSpawned int
 
-	// Slice 5 state.
+	// Slice 5 state. stressEnabled is set by the
+	// StressTestBots plugin's own registration (Phase 200
+	// split): disabling that entry disables stress bots even
+	// when STRESS_TEST_BOT_COUNT is set.
+	stressEnabled bool
 	stressWant    int
 	stressSpawned int
 	stepCursor    int
@@ -656,10 +660,38 @@ func SetSpawnSeam(spawn func(username string, loc game.Location) *game.Player, p
 // SetLogger installs the boot/status logger.
 func SetLogger(logf func(format string, args ...any)) { shared.logf = logf }
 
-func init() { plugins.Register(Plugin) }
+func init() {
+	plugins.Register(Plugin)
+	plugins.Register(StressTestBotsPlugin)
+}
 
 // Plugin is the registered PlayerBots plugin value.
 var Plugin = shared.plugin()
+
+// StressTestBotsPlugin is StressTestBots, split out of the
+// PlayerBots registration in Phase 200: registering it arms
+// the stress spawner (still off unless STRESS_TEST_BOT_COUNT
+// is set, as upstream's --stressTest flag gates it).
+var StressTestBotsPlugin = shared.stressTestBotsPlugin()
+
+func (s *state) stressTestBotsPlugin() plugins.Plugin {
+	return plugins.Plugin{
+		Name:        "StressTestBots",
+		Description: "Spawns many equipped bots that walk, chat and emote to load-test player updates. Only runs with STRESS_TEST_BOT_COUNT set.",
+		Register: func(api *plugins.Api) {
+			s.stressEnabled = true
+			api.OnCustomEvent("stress-test-bots:status", func(payload any) {
+				req, _ := payload.(map[string]any)
+				if req == nil {
+					return
+				}
+				req["enabled"] = s.stressEnabled
+				req["want"] = s.stressWant
+				req["spawned"] = s.stressSpawned
+			})
+		},
+	}
+}
 
 func (s *state) plugin() plugins.Plugin {
 	return plugins.Plugin{
@@ -716,7 +748,9 @@ func (s *state) log(format string, args ...any) {
 // start reads config, builds providers, and schedules the
 // brain tick. Disabled (default) is a no-op.
 func (s *state) start() {
-	s.stressWant = stressBotCount(s.getenv)
+	if s.stressEnabled {
+		s.stressWant = stressBotCount(s.getenv)
+	}
 	if s.stressWant > 0 {
 		s.log("playerbots: stress-test bots requested: %d", s.stressWant)
 		s.ensureTask()

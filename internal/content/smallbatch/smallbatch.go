@@ -435,6 +435,18 @@ func init() {
 	plugins.Register(CrossFloorPlugin)
 	plugins.Register(VoiceChatPlugin)
 	plugins.Register(FreeMovementPlugin)
+	plugins.Register(ElementalSpellsPlugin)
+	plugins.Register(AutosavePlugin)
+	plugins.Register(JsonPlayerPersistencePlugin)
+	plugins.Register(SqlitePlayerPersistencePlugin)
+	plugins.Register(IndexedDbPlayerPersistencePlugin)
+	plugins.Register(NpcSpawnsPlugin)
+	plugins.Register(ItemDefinitionLoaderPlugin)
+	plugins.Register(DefinitionArchivesPlugin)
+	plugins.Register(CacheEditorCatalogPlugin)
+	plugins.Register(CacheEditorAuthoringPlugin)
+	plugins.Register(EditModeApiPlugin)
+	plugins.Register(ProceduralRegionStreamPlugin)
 }
 
 func wornID(p *game.Player, slot int) int {

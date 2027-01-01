@@ -218,6 +218,8 @@ var shared = newArceuus()
 
 func init() {
 	plugins.Register(Plugin)
+	plugins.Register(QuestLockPlugin)
+	plugins.Register(ReanimationPlugin)
 }
 
 // Plugin is the registered Arceuus plugin value. Members:
@@ -225,10 +227,21 @@ func init() {
 // non-Normal books are members-only).
 var Plugin = shared.plugin()
 
+// QuestLockPlugin is ArceuusQuestLock, split out of the
+// Arceuus registration in Phase 200: it owns the
+// onSpellDisabled A Kingdom Divided lock (questlock.go).
+// No members flag upstream.
+var QuestLockPlugin = shared.questLockPlugin()
+
+// ReanimationPlugin is Reanimation, split out in Phase 200:
+// it owns the Prayer-XP kill reward and the Zealot's-robes
+// head-consumed answer (reanimation.go). Members upstream.
+var ReanimationPlugin = shared.reanimationPlugin()
+
 func (a *arceuus) plugin() plugins.Plugin {
 	return plugins.Plugin{
 		Name:        "Arceuus",
-		Description: "The Arceuus spellbook self-casts and reanimations: Ward, Mark of Darkness, corruption, offerings, Death Charge, Degrime, Shadow Veil, Vile Vigour, the Resurrect thralls, the ensouled-head reanimations with their Prayer XP reward and Zealot's robes, and the A Kingdom Divided lock.",
+		Description: "The Arceuus spellbook self-casts and reanimations: Ward, Mark of Darkness, corruption, offerings, Death Charge, Degrime, Shadow Veil, Vile Vigour, the Resurrect thralls and the ensouled-head reanimation casts.",
 		Members:     true,
 		Register: func(api *plugins.Api) {
 			a.api = api
@@ -238,23 +251,46 @@ func (a *arceuus) plugin() plugins.Plugin {
 	}
 }
 
-// register wires the hooks: the onSpellCast self-cast route
-// (the Resurrect thralls ride it), the onSpellOnItem
-// reanimation route, the "reanimation:head-consumed"
-// Zealot's robes answer, the onSpellDisabled A Kingdom
-// Divided lock, the onNpcDeath Death Charge trigger and
-// reanimation Prayer XP reward, the startup task, and the
-// engine's accurate-hit corruption seam. The seam assignment
-// is the Load-time wiring the engine reads at call time
-// (combat_hitqueue.go notifyAccuratePlayerHit reads
-// Hooks.OnAccuratePlayerHit per hit, never a snapshot).
+func (a *arceuus) questLockPlugin() plugins.Plugin {
+	return plugins.Plugin{
+		Name:        "ArceuusQuestLock",
+		Description: "Blocks the Arceuus combat and utility spells until A Kingdom Divided is done, except Ghostly Grasp, Inferior Demonbane, teleports and reanimation.",
+		Register: func(api *plugins.Api) {
+			a.api = api
+			a.emit = api.EmitCustomEvent
+			api.OnSpellDisabled(a.lockArceuusSpell)
+		},
+	}
+}
+
+func (a *arceuus) reanimationPlugin() plugins.Plugin {
+	return plugins.Plugin{
+		Name:        "Reanimation",
+		Description: "Gives Prayer XP to the caster who kills a creature reanimated by an Arceuus ensouled-head spell.",
+		Members:     true,
+		Register: func(api *plugins.Api) {
+			a.api = api
+			a.emit = api.EmitCustomEvent
+			api.OnCustomEvent(headConsumedEvent, a.onHeadConsumed)
+			api.OnNpcDeath(a.rewardReanimationKill)
+		},
+	}
+}
+
+// register wires the Arceuus hooks: the onSpellCast self-cast
+// route (the Resurrect thralls ride it), the onSpellOnItem
+// reanimation route, the onNpcDeath Death Charge trigger, the
+// startup task, and the engine's accurate-hit corruption
+// seam. The seam assignment is the Load-time wiring the
+// engine reads at call time (combat_hitqueue.go
+// notifyAccuratePlayerHit reads Hooks.OnAccuratePlayerHit
+// per hit, never a snapshot). The quest lock and the
+// reanimation reward register under their own upstream
+// entries (QuestLockPlugin / ReanimationPlugin, Phase 200).
 func (a *arceuus) register(api *plugins.Api) {
 	api.OnSpellCast(a.handleSpellCast)
 	api.OnSpellOnItem(a.castReanimationOnItem)
-	api.OnCustomEvent(headConsumedEvent, a.onHeadConsumed)
-	api.OnSpellDisabled(a.lockArceuusSpell)
 	api.OnNpcDeath(a.onNpcDeath)
-	api.OnNpcDeath(a.rewardReanimationKill)
 	api.OnServerStartup(func(*plugins.ServerLifecycleEvent) { a.ensureTask() })
 	game.Hooks.OnAccuratePlayerHit = a.applyCorruption
 }

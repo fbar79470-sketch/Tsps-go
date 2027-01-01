@@ -321,6 +321,7 @@ func buildServer(opts Options) (*Server, error) {
 	}
 
 	var saves persist.SaveStore
+	var sqliteStore *persist.SQLiteStore
 	switch {
 	case mw.saveClient != nil:
 		// Central saves override --save-backend.
@@ -334,7 +335,8 @@ func buildServer(opts Options) (*Server, error) {
 		// resolvedPath precedent as LegacySaveDir. A failure to
 		// open the database fails the boot: a present-but-unusable
 		// backend must not silently serve a different store.
-		sqliteStore, err := persist.NewSQLiteStore(env.PlayerSaveDatabasePath)
+		var err error
+		sqliteStore, err = persist.NewSQLiteStore(env.PlayerSaveDatabasePath)
 		if err != nil {
 			return nil, fmt.Errorf("opening SQLite save database: %w", err)
 		}
@@ -632,6 +634,9 @@ func buildServer(opts Options) (*Server, error) {
 	// rights on new-character saves (NetworkBuilder.ts:1670).
 	intervalTicks, minIntervalTicks := autosaveIntervalsFromEnv()
 	coordinator := newSaveCoordinator(saves, world, logger, tickRateMs, intervalTicks, minIntervalTicks)
+	// Phase 200: persistence/edit-mode plugin seams.
+	installBatch200Seams(opts, mw.saveClient != nil, env, world, worldDef,
+		intervalTicks, minIntervalTicks, sqliteStore)
 	adapter.saves = coordinator
 	adapter.tickTasks = &tickTaskQueue{}
 	adapter.devUsernames = env.DevUsernames

@@ -255,6 +255,10 @@ func TestMagicDefenceRollEvent187(t *testing.T) {
 	resetCombatHooks(t)
 	seen := 0
 	attacker.EmitCustomEvent = func(name string, payload any) {
+		if name == "combat:magic-attack-roll-modify" ||
+			name == "combat:magic-attack-roll" {
+			return // Phase 200 emits, not this test's subject.
+		}
 		if name != "combat:magic-defence-roll" {
 			t.Errorf("event = %q", name)
 			return

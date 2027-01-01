@@ -400,3 +400,22 @@ scripts/test-cache.sh --full   # bypass cache, full suite
   forestry:event-spawned/-completed (ForestryMembers
   listens). Remaining 15 upstream entries are
   engine/persistence/tool. None live/phone-verified.
+
+- Phase 200 named gaps: persistence backend choice,
+  autosave scheduling and NPC spawn loading stay
+  engine-owned (the Autosave/Json/Sqlite/IndexedDb/NpcSpawns
+  entries answer status; disabling them does not switch or
+  stop the engine system); IndexedDB sync bridge absent
+  (PBKDF2 core in persist, inert outside BROWSER_HOST);
+  online pending snapshot restores refused; custom-model
+  pipeline/sampled-animation packets absent; cache-editor
+  asset upload/extract/library + used-by index not ported,
+  overlay save env-gated; EditModeApi landscape/map-plan/
+  template resources not ported; ProceduralRegionStream
+  plan generation only, no client pack streaming. Closed:
+  save-history:list/-restore, combat:magic-max-hit,
+  combat:magic-attack-roll(-modify), OriginalMaxHit,
+  elemental-spells:element/-weakness (weakness calc),
+  customItems/definitionArchives/customDefinitions login
+  sends, definition-archives:install, Mobile.registered
+  race. Content 685/685. None live/phone-verified.

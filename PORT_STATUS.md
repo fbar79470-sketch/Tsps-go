@@ -12925,3 +12925,71 @@ two default-off); SpecialAttacks is the catalogue over
 the already-live engine special-attack system;
 OfflineQuestHelper answers plugin messages in-process
 (no bridge process seam); Characters registry in-process.
+
+## Phase 200 (2027-01-01): engine/persistence/tool batch + gap fixes
+
+Plan: docs/phases/PHASE200_PLAN.md. The last 15 upstream
+entries, content 670 -> 685/685 (members active 668 -> 683,
+F2P active 251 -> 265; only Reanimation is members upstream):
+ArceuusQuestLock, CacheEditorAuthoring, Autosave,
+CacheEditorCatalog, DefinitionArchives, EditModeApi,
+Elemental Spells, IndexedDbPlayerPersistence,
+ItemDefinitionLoader, JsonPlayerPersistence, NpcSpawns,
+ProceduralRegionStream, Reanimation,
+SqlitePlayerPersistence, StressTestBots. Ids/data
+transcribed, no verbatim upstream imports.
+
+Dispositions: ArceuusQuestLock/Reanimation split out of the
+Arceuus registration (own hooks, no double registration);
+StressTestBots split out of PlayerBots (arms the spawner,
+still STRESS_TEST_BOT_COUNT-gated off by default). Autosave/
+Json/Sqlite/IndexedDb/NpcSpawns register over the live
+engine systems and answer status queries (backend choice and
+autosave scheduling stay engine-owned); Sqlite gains
+ListSnapshots/RestoreSnapshot and answers
+save-history:list/-restore. ItemDefinitionLoader and
+DefinitionArchives add their missing login dataset sends;
+DefinitionArchives wires definition-archives:install.
+Elemental Spells implements family scaling, matching-amulet
++2, fragment absorption and elemental weakness. Catalog
+serves the read-only cache-editor endpoints + login
+customDefinitions; Authoring is the loopback writable
+service behind CACHE_EDITOR_ENABLED=1; EditModeApi serves
+the dev-only world endpoint; ProceduralRegionStream
+registers the owner commands over a deterministic seeded
+generator core.
+
+Gap fixes: save-history:list/-restore answered (SaveHistory
+asked since Phase 198); engine emits combat:magic-max-hit
+and combat:magic-attack-roll(-modify) (Zorya's tome
+listened, nobody emitted; handler now typed) and
+OriginalMaxHit on combat:magic-base-max-hit; Elemental
+Spells emits elemental-spells:element/-weakness for the
+weakness calc; Mobile.registered is atomic (login hooks
+read it off-tick; race found by cmd/server -race).
+SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build, go vet
+(affected), gofmt clean, gopls per-file check (one test
+diagnostic, fixed), race clean (smallbatch, persist,
+arceuus, playerbots; cmd/server -race: the registered race
+fixed, TestShutdownEngineDrivenSavesWalkedPosition walk
+timeout remains under race load, known flake). Full suite
+once via scripts/test-cache.sh --full, counted from
+~/workspace/phase200-tests.log: 124 packages ok, quests
+compile OOM-killed in-suite and rerun ok alone (493 PASS),
+internal/game TestEngineTicksAtRate timing flake rerun
+pass; 7,849 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps: persistence backend/scheduling and NPC
+spawn loading stay engine-owned (disabling those entries
+does not switch/stop them); IndexedDB has no sync bridge in
+the Go host (PBKDF2 core only, inert outside browser-host);
+online pending restores refused; custom-model pipeline and
+sampled-animation packets absent; cache-editor asset
+upload/extract/library and used-by index not ported,
+overlay save needs CACHE_EDITOR_OVERLAY_FILE; EditModeApi
+landscape/map-plan/template resources not ported;
+ProceduralRegionStream generates plans but does not stream
+terrain/object packs to the client (no Go pack encoder).
