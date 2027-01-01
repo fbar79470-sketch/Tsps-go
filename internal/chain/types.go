@@ -1,15 +1,15 @@
-// Package chain is Blockchain Phase 1: the single-node core of a
-// stake-based bond chain for osrs-go-server (see docs/BLOCKCHAIN.md
-// and docs/BLOCKCHAIN_CENSUS.md).
+// Package chain is the stake-based bond chain for osrs-go-server
+// (see docs/BLOCKCHAIN.md and docs/BLOCKCHAIN_CENSUS.md): Phase 1
+// chain core (genesis, transfers, stake/unstake, block validation,
+// fork choice, persistence) plus Phase 2 anchors, proofs, fee
+// escrow, verifier assignment and the verifier replay logic.
 //
 // Fixed genesis supply of milli-bonds (1 bond = 1000 milli-bonds),
-// no minting after genesis. Phase 1 is library only: genesis,
-// transfers, stake/unstake, block validation, fork choice and
-// persistence. It is not wired into the server and nothing here runs
-// unless a caller constructs a Chain. Anchor/proof/challenge
-// transactions, gossip, the verifier market and the in-game bond
-// bridge are later phases; their tx kinds are reserved below and
-// rejected by validation until then.
+// no minting after genesis. It is library only, off by default: not
+// wired into the server, and nothing here runs unless a caller
+// constructs a Chain (and, for proofs, a Verifier). Gossip, the
+// in-game bond bridge and challenges/slashing are later phases; the
+// challenge tx kind is reserved below and rejected until then.
 //
 // Identities are the Phase 183 p2psaves Ed25519 keypairs: a chain
 // account is a hex Ed25519 public key, the same key a world signs
@@ -39,17 +39,18 @@ const FormatVersion = 1
 // anchor fees can be fractions of a whole in-game bond item.
 const MilliPerBond = 1000
 
-// TxKind identifies a transaction. Anchor, proof and challenge are
-// reserved for later phases and rejected by Phase 1 validation.
+// TxKind identifies a transaction. Challenge is reserved for
+// Phase 5 and rejected by validation until then.
 type TxKind string
 
 const (
-	TxTransfer  TxKind = "transfer"
-	TxStake     TxKind = "stake"
-	TxUnstake   TxKind = "unstake"
-	TxAnchor    TxKind = "anchor"    // reserved, Phase 2
-	TxProof     TxKind = "proof"     // reserved, Phase 2
-	TxChallenge TxKind = "challenge" // reserved, Phase 5
+	TxTransfer     TxKind = "transfer"
+	TxStake        TxKind = "stake"
+	TxUnstake      TxKind = "unstake"
+	TxAnchor       TxKind = "anchor"
+	TxProof        TxKind = "proof"
+	TxExpireAnchor TxKind = "expire-anchor"
+	TxChallenge    TxKind = "challenge" // reserved, Phase 5
 )
 
 // Params are the chain policy knobs, fixed in genesis. Changing any
@@ -69,18 +70,68 @@ type Params struct {
 	// FinalityDepth is how many blocks behind the head a block is
 	// considered finalized for fork-choice purposes.
 	FinalityDepth uint64 `json:"finalityDepth"`
+	// AssignmentK is how many staked verifiers are assigned to each
+	// anchor (Phase 2). Zero means DefaultAssignmentK, so a Phase 1
+	// genesis JSON (which has no such field) keeps its hash and
+	// signature and simply takes the defaults.
+	AssignmentK uint64 `json:"assignmentK,omitempty"`
+	// ClaimWindowBlocks is how many blocks after anchor inclusion
+	// only the assigned verifiers may proof it; after that any
+	// staked verifier may. Zero means DefaultClaimWindowBlocks.
+	ClaimWindowBlocks uint64 `json:"claimWindowBlocks,omitempty"`
+	// AnchorExpiryBlocks is the height offset from anchor inclusion
+	// at which an unproofed, undisputed anchor may be expired for a
+	// fee refund minus burn. Zero means DefaultAnchorExpiryBlocks.
+	AnchorExpiryBlocks uint64 `json:"anchorExpiryBlocks,omitempty"`
 }
 
-// DefaultParams returns the policy defaults Tyler approved for
-// Phase 1: 1,000,000 bonds total, 10 milli minimum anchor fee, 10%
-// burn, 1000 milli (1 bond) minimum stake, finality depth 6.
+// Phase 2 assignment / window defaults (documented in
+// docs/BLOCKCHAIN.md). They are genesis Params like the rest; the
+// constants are what a zero Params field means.
+const (
+	DefaultAssignmentK        = 3
+	DefaultClaimWindowBlocks  = 20
+	DefaultAnchorExpiryBlocks = 200
+)
+
+// AssignmentKOrDefault, ClaimWindowOrDefault and ExpiryOrDefault
+// resolve the zero-means-default Params fields above.
+func (p Params) AssignmentKOrDefault() uint64 {
+	if p.AssignmentK == 0 {
+		return DefaultAssignmentK
+	}
+	return p.AssignmentK
+}
+
+func (p Params) ClaimWindowOrDefault() uint64 {
+	if p.ClaimWindowBlocks == 0 {
+		return DefaultClaimWindowBlocks
+	}
+	return p.ClaimWindowBlocks
+}
+
+func (p Params) ExpiryOrDefault() uint64 {
+	if p.AnchorExpiryBlocks == 0 {
+		return DefaultAnchorExpiryBlocks
+	}
+	return p.AnchorExpiryBlocks
+}
+
+// DefaultParams returns the approved policy defaults: 1,000,000
+// bonds total, 10 milli minimum anchor fee, 10% burn, 1000 milli
+// (1 bond) minimum stake, finality depth 6, and the Phase 2
+// assignment defaults (k=3, 20-block claim window, 200-block
+// anchor expiry).
 func DefaultParams() Params {
 	return Params{
-		SupplyMilli:       1_000_000 * MilliPerBond,
-		MinAnchorFeeMilli: 10,
-		BurnBps:           1000,
-		MinStakeMilli:     1000,
-		FinalityDepth:     6,
+		SupplyMilli:        1_000_000 * MilliPerBond,
+		MinAnchorFeeMilli:  10,
+		BurnBps:            1000,
+		MinStakeMilli:      1000,
+		FinalityDepth:      6,
+		AssignmentK:        DefaultAssignmentK,
+		ClaimWindowBlocks:  DefaultClaimWindowBlocks,
+		AnchorExpiryBlocks: DefaultAnchorExpiryBlocks,
 	}
 }
 
@@ -97,6 +148,17 @@ func (p Params) Validate() error {
 	}
 	if p.MinStakeMilli > p.SupplyMilli {
 		return fmt.Errorf("chain: min stake %d exceeds supply %d", p.MinStakeMilli, p.SupplyMilli)
+	}
+	if p.AssignmentK > 10_000 {
+		return fmt.Errorf("chain: assignmentK %d is absurd", p.AssignmentK)
+	}
+	if p.ClaimWindowBlocks > 10_000_000 || p.AnchorExpiryBlocks > 10_000_000 {
+		return fmt.Errorf("chain: claim window / anchor expiry %d/%d blocks is absurd",
+			p.ClaimWindowBlocks, p.AnchorExpiryBlocks)
+	}
+	if p.ExpiryOrDefault() <= p.ClaimWindowOrDefault() {
+		return fmt.Errorf("chain: anchor expiry %d must exceed claim window %d",
+			p.ExpiryOrDefault(), p.ClaimWindowOrDefault())
 	}
 	return nil
 }
@@ -215,13 +277,95 @@ func (g *Genesis) Hash() (string, error) {
 // Nonce is per-sender sequential starting at 0; a replayed or
 // skipped nonce is rejected. To is set only for transfers;
 // stake/unstake move between the sender's own balance and stake.
+//
+// Phase 2 fields (all omitempty, after Nonce): anchor txs set the
+// Account..ClaimedStateRoot group and carry the fee in AmountMilli;
+// proof txs set AnchorID/ReproducedStateRoot/ViolationCount with a
+// zero amount; expire-anchor sets only AnchorID, zero amount. The
+// omitempty placement keeps Phase 1 transfer/stake/unstake canonical
+// bytes — and therefore their signatures and hashes — byte-identical
+// to Phase 1. Validation rejects fields set outside their kind, so
+// the canonical form has exactly one meaning per kind.
 type Tx struct {
 	Kind        TxKind `json:"kind"`
 	From        string `json:"from"` // hex Ed25519 public key
 	To          string `json:"to,omitempty"`
 	AmountMilli uint64 `json:"amountMilli"`
 	Nonce       uint64 `json:"nonce"`
-	Signature   string `json:"signature"` // hex, by From
+
+	// Anchor fields (TxAnchor only). Account/Profile/EnvelopeSeq
+	// identify the p2psaves envelope being anchored; EnvelopeHash
+	// and LogHead/LogLen bind the exact bundle; ClaimedStateRoot is
+	// the payer's ReplayStateRoot claim a verifier reproduces.
+	Account          string `json:"account,omitempty"` // normalized username
+	Profile          string `json:"profile,omitempty"` // persist profile
+	EnvelopeSeq      uint64 `json:"envelopeSeq,omitempty"`
+	EnvelopeHash     string `json:"envelopeHash,omitempty"` // hex hash
+	LogHead          string `json:"logHead,omitempty"`      // hex hash, "" iff LogLen 0
+	LogLen           uint64 `json:"logLen,omitempty"`
+	ClaimedStateRoot string `json:"claimedStateRoot,omitempty"` // hex hash
+
+	// Proof / expire fields. AnchorID is the anchor tx hash (see
+	// AnchorID). ReproducedStateRoot and ViolationCount are the
+	// verifier's replay outcome (TxProof only).
+	AnchorID            string `json:"anchorId,omitempty"`
+	ReproducedStateRoot string `json:"reproducedStateRoot,omitempty"`
+	ViolationCount      uint64 `json:"violationCount,omitempty"`
+
+	Signature string `json:"signature"` // hex, by From
+}
+
+// AnchorRequest is the anchor payload for AnchorTx: the envelope
+// identity plus the claimed replay root. FeeMilli is escrowed from
+// the payer (Tx.From) on inclusion.
+type AnchorRequest struct {
+	Account          string
+	Profile          string
+	EnvelopeSeq      uint64
+	EnvelopeHash     string
+	LogHead          string
+	LogLen           uint64
+	ClaimedStateRoot string
+	FeeMilli         uint64
+}
+
+// AnchorTx builds an unsigned anchor; sign it with SignTx. The
+// anchor's identity once signed is AnchorID(tx).
+func AnchorTx(from string, req AnchorRequest, nonce uint64) Tx {
+	return Tx{
+		Kind: TxAnchor, From: from, AmountMilli: req.FeeMilli, Nonce: nonce,
+		Account: req.Account, Profile: req.Profile, EnvelopeSeq: req.EnvelopeSeq,
+		EnvelopeHash: req.EnvelopeHash, LogHead: req.LogHead, LogLen: req.LogLen,
+		ClaimedStateRoot: req.ClaimedStateRoot,
+	}
+}
+
+// ProofTx builds an unsigned proof for anchorID: the verifier's
+// reproduced replay root and violation count. Zero amount — the fee
+// comes out of the anchor's escrow, not the verifier.
+func ProofTx(from, anchorID, reproducedStateRoot string, violationCount, nonce uint64) Tx {
+	return Tx{
+		Kind: TxProof, From: from, Nonce: nonce,
+		AnchorID: anchorID, ReproducedStateRoot: reproducedStateRoot,
+		ViolationCount: violationCount,
+	}
+}
+
+// ExpireAnchorTx builds an unsigned expiry for anchorID. Anyone may
+// send it once the anchor is past its expiry height; the refund
+// (fee minus burn) goes to the anchor payer, not the sender.
+func ExpireAnchorTx(from, anchorID string, nonce uint64) Tx {
+	return Tx{Kind: TxExpireAnchor, From: from, Nonce: nonce, AnchorID: anchorID}
+}
+
+// AnchorID is an anchor tx's identity: its tx hash. It errors for
+// non-anchor txs so a transfer hash can never be passed off as an
+// anchor reference by mistake.
+func AnchorID(tx Tx) (string, error) {
+	if tx.Kind != TxAnchor {
+		return "", fmt.Errorf("chain: AnchorID of %q tx, want anchor", tx.Kind)
+	}
+	return tx.Hash()
 }
 
 // TransferTx builds an unsigned transfer; sign it with SignTx.

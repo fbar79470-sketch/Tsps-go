@@ -139,10 +139,10 @@ func TestInsufficientFundsAndBadAmounts(t *testing.T) {
 	if _, err := c.AppendBlock(faucet, []Tx{tx}, genesisTs+1000); err == nil {
 		t.Fatal("zero transfer accepted")
 	}
-	// Reserved kinds are rejected in Phase 1.
-	tx = sign(t, faucet, Tx{Kind: TxAnchor, From: faucet.PublicHex(), AmountMilli: 10, Nonce: 0})
+	// Challenge is still reserved (Phase 5).
+	tx = sign(t, faucet, Tx{Kind: TxChallenge, From: faucet.PublicHex(), AmountMilli: 10, Nonce: 0})
 	if _, err := c.AppendBlock(faucet, []Tx{tx}, genesisTs+1000); err == nil || !strings.Contains(err.Error(), "reserved") {
-		t.Fatalf("anchor tx: err=%v, want reserved rejection", err)
+		t.Fatalf("challenge tx: err=%v, want reserved rejection", err)
 	}
 }
 
@@ -419,6 +419,6 @@ func TestSupplyConservationAcrossOps(t *testing.T) {
 		t.Fatalf("stakes alice=%d bob=%d", c.Stake(alice.PublicHex()), c.Stake(bob.PublicHex()))
 	}
 	if c.State().BurnedMilli != 0 {
-		t.Fatalf("burned %d in Phase 1, want 0 (no fees yet)", c.State().BurnedMilli)
+		t.Fatalf("burned %d without anchors, want 0", c.State().BurnedMilli)
 	}
 }

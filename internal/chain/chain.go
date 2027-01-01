@@ -89,6 +89,14 @@ func (c *Chain) Balance(pub string) uint64 { return c.state.Balance(pub) }
 func (c *Chain) Stake(pub string) uint64   { return c.state.Stake(pub) }
 func (c *Chain) Nonce(pub string) uint64   { return c.state.Nonce(pub) }
 
+// Anchor returns a copy of one anchor record; Anchors and
+// OpenAnchors list them sorted by ID (open = awaiting proof or
+// expiry). EscrowMilli is the total fee currently escrowed.
+func (c *Chain) Anchor(id string) (Anchor, bool) { return c.state.Anchor(id) }
+func (c *Chain) Anchors() []Anchor               { return c.state.AnchorsSorted() }
+func (c *Chain) OpenAnchors() []Anchor           { return c.state.OpenAnchors() }
+func (c *Chain) EscrowMilli() uint64             { return c.state.EscrowMilli }
+
 // AppendBlock builds the next block from txs, signs it with the
 // proposer identity, validates it in full and appends it. The txs
 // must already be signed (SignTx). On any error the chain is

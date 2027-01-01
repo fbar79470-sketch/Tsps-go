@@ -5,23 +5,27 @@ import (
 	"fmt"
 	"math/bits"
 	"sort"
+
+	"osrs-go-server/internal/persist"
 )
 
 // State is the chain state after genesis plus some prefix of blocks:
-// milli-bond balances, stakes, per-account next nonces and the
-// burned total. Supply conservation — balances + stakes + burned ==
-// genesis supply — is checked after every block. (Anchor escrow
-// joins the sum in Phase 2.)
+// milli-bond balances, stakes, per-account next nonces, anchor
+// records with their escrowed fees, and the burned total. Supply
+// conservation — balances + stakes + escrow + burned == genesis
+// supply — is checked after every block.
 //
 // A State is bound to its genesis: params, genesis signer and the
 // head it has applied up to are carried internally so ApplyBlock
 // can validate height, prev-hash, timestamp order and proposer
 // eligibility without a separate Chain.
 type State struct {
-	Balances    map[string]uint64 `json:"balances"`
-	Stakes      map[string]uint64 `json:"stakes"`
-	Nonces      map[string]uint64 `json:"nonces"` // next expected nonce per account
-	BurnedMilli uint64            `json:"burnedMilli"`
+	Balances    map[string]uint64  `json:"balances"`
+	Stakes      map[string]uint64  `json:"stakes"`
+	Nonces      map[string]uint64  `json:"nonces"`  // next expected nonce per account
+	Anchors     map[string]*Anchor `json:"anchors"` // anchor ID -> record
+	EscrowMilli uint64             `json:"escrowMilli"`
+	BurnedMilli uint64             `json:"burnedMilli"`
 
 	params        Params
 	genesisSigner string
@@ -46,6 +50,7 @@ func NewState(genesis *Genesis) (*State, error) {
 		Balances:      make(map[string]uint64, len(genesis.Allocations)),
 		Stakes:        map[string]uint64{},
 		Nonces:        map[string]uint64{},
+		Anchors:       map[string]*Anchor{},
 		params:        genesis.Params,
 		genesisSigner: genesis.Signer,
 		headHash:      headHash,
@@ -63,6 +68,11 @@ func (s *State) Clone() *State {
 	clone.Balances = cloneMap(s.Balances)
 	clone.Stakes = cloneMap(s.Stakes)
 	clone.Nonces = cloneMap(s.Nonces)
+	clone.Anchors = make(map[string]*Anchor, len(s.Anchors))
+	for id, anchor := range s.Anchors {
+		copied := anchor.clone()
+		clone.Anchors[id] = &copied
+	}
 	return &clone
 }
 
@@ -93,6 +103,42 @@ func (s *State) Stake(pub string) uint64 { return s.Stakes[pub] }
 // Nonce returns pub's next expected tx nonce.
 func (s *State) Nonce(pub string) uint64 { return s.Nonces[pub] }
 
+// Anchor returns a copy of the anchor record for id.
+func (s *State) Anchor(id string) (Anchor, bool) {
+	anchor, ok := s.Anchors[id]
+	if !ok {
+		return Anchor{}, false
+	}
+	return anchor.clone(), true
+}
+
+// AnchorsSorted returns copies of all anchor records, sorted by ID
+// (the state-root order).
+func (s *State) AnchorsSorted() []Anchor {
+	ids := make([]string, 0, len(s.Anchors))
+	for id := range s.Anchors {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	out := make([]Anchor, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, s.Anchors[id].clone())
+	}
+	return out
+}
+
+// OpenAnchors returns copies of the anchors still awaiting a proof
+// or expiry, sorted by ID. This is the verifier's work list.
+func (s *State) OpenAnchors() []Anchor {
+	var out []Anchor
+	for _, anchor := range s.AnchorsSorted() {
+		if anchor.Status == AnchorOpen {
+			out = append(out, anchor)
+		}
+	}
+	return out
+}
+
 // TotalStaked returns the sum of all stakes.
 func (s *State) TotalStaked() uint64 {
 	var sum uint64
@@ -102,8 +148,10 @@ func (s *State) TotalStaked() uint64 {
 	return sum
 }
 
-// CheckSupply verifies balances + stakes + burned == supply, with
-// overflow treated as a violation rather than wrapping.
+// CheckSupply verifies balances + stakes + escrow + burned ==
+// supply, and that the escrow total equals the sum of per-anchor
+// escrow, with overflow treated as a violation rather than
+// wrapping.
 func (s *State) CheckSupply() error {
 	var sum uint64
 	add := func(v uint64) bool {
@@ -121,11 +169,22 @@ func (s *State) CheckSupply() error {
 			return fmt.Errorf("chain: supply accounting overflow")
 		}
 	}
-	if !add(s.BurnedMilli) {
+	var anchorEscrow uint64
+	for _, anchor := range s.Anchors {
+		var carry uint64
+		anchorEscrow, carry = bits.Add64(anchorEscrow, anchor.EscrowMilli, 0)
+		if carry != 0 {
+			return fmt.Errorf("chain: supply accounting overflow")
+		}
+	}
+	if anchorEscrow != s.EscrowMilli {
+		return fmt.Errorf("chain: escrow total %d != sum of anchor escrow %d", s.EscrowMilli, anchorEscrow)
+	}
+	if !add(s.EscrowMilli) || !add(s.BurnedMilli) {
 		return fmt.Errorf("chain: supply accounting overflow")
 	}
 	if sum != s.params.SupplyMilli {
-		return fmt.Errorf("chain: supply not conserved: balances+stakes+burned=%d, supply=%d", sum, s.params.SupplyMilli)
+		return fmt.Errorf("chain: supply not conserved: balances+stakes+escrow+burned=%d, supply=%d", sum, s.params.SupplyMilli)
 	}
 	return nil
 }
@@ -141,12 +200,17 @@ type stateEntry struct {
 type stateEncoding struct {
 	Entries     []stateEntry `json:"entries"`
 	BurnedMilli uint64       `json:"burnedMilli"`
+	// Anchors and escrow are omitempty so a state with no anchors
+	// encodes — and roots — exactly as it did in Phase 1.
+	Anchors     []Anchor `json:"anchors,omitempty"`
+	EscrowMilli uint64   `json:"escrowMilli,omitempty"`
 }
 
 // StateRoot is the canonical hash of the state: accounts with any
-// nonzero balance, stake or nonce, sorted by pubkey, plus the
-// burned total. Height and head hash are not part of it — the block
-// binds those separately.
+// nonzero balance, stake or nonce, sorted by pubkey, the burned
+// total, and (Phase 2) every anchor record sorted by ID plus the
+// escrow total. Height and head hash are not part of it — the
+// block binds those separately.
 func (s *State) StateRoot() (string, error) {
 	seen := map[string]bool{}
 	var pubs []string
@@ -167,6 +231,8 @@ func (s *State) StateRoot() (string, error) {
 		}
 		enc.Entries = append(enc.Entries, e)
 	}
+	enc.Anchors = s.AnchorsSorted()
+	enc.EscrowMilli = s.EscrowMilli
 	data, err := json.Marshal(&enc)
 	if err != nil {
 		return "", err
@@ -221,7 +287,7 @@ func (s *State) applyBlock(block *Block, checkProposerSig, checkRoot bool) error
 
 	next := s.Clone()
 	for i := range block.Txs {
-		if err := next.applyTx(&block.Txs[i]); err != nil {
+		if err := next.applyTx(&block.Txs[i], block.Height); err != nil {
 			return fmt.Errorf("chain: block %d tx %d: %w", block.Height, i, err)
 		}
 	}
@@ -268,11 +334,13 @@ func (s *State) checkProposerEligible(proposer string) error {
 }
 
 // applyTx applies one tx to s, which the caller has already cloned
-// for atomicity. Every check runs before any mutation for that tx.
-func (s *State) applyTx(tx *Tx) error {
+// for atomicity, at the given block height (anchor windows and
+// expiry are height-based). Every check runs before any mutation
+// for that tx.
+func (s *State) applyTx(tx *Tx, height uint64) error {
 	switch tx.Kind {
-	case TxTransfer, TxStake, TxUnstake:
-	case TxAnchor, TxProof, TxChallenge:
+	case TxTransfer, TxStake, TxUnstake, TxAnchor, TxProof, TxExpireAnchor:
+	case TxChallenge:
 		return fmt.Errorf("tx kind %q is reserved for a later phase", tx.Kind)
 	default:
 		return fmt.Errorf("unknown tx kind %q", tx.Kind)
@@ -280,49 +348,262 @@ func (s *State) applyTx(tx *Tx) error {
 	if _, err := canonicalPubHex(tx.From); err != nil {
 		return fmt.Errorf("tx from: %w", err)
 	}
-	if tx.AmountMilli == 0 {
-		return fmt.Errorf("tx amount must be positive")
-	}
 	if err := tx.VerifySignature(); err != nil {
 		return err
 	}
 	if want := s.Nonces[tx.From]; tx.Nonce != want {
 		return fmt.Errorf("tx nonce %d from %s, want %d", tx.Nonce, tx.From, want)
 	}
+	// Field discipline: each kind sets exactly its own fields, so
+	// the signed canonical form cannot smuggle a second meaning.
+	anchorFields := tx.Account != "" || tx.Profile != "" || tx.EnvelopeSeq != 0 ||
+		tx.EnvelopeHash != "" || tx.LogHead != "" || tx.LogLen != 0 || tx.ClaimedStateRoot != ""
+	proofFields := tx.AnchorID != "" || tx.ReproducedStateRoot != "" || tx.ViolationCount != 0
 
 	switch tx.Kind {
+	case TxTransfer, TxStake, TxUnstake:
+		if tx.AmountMilli == 0 {
+			return fmt.Errorf("tx amount must be positive")
+		}
+		if anchorFields || proofFields {
+			return fmt.Errorf("%s tx must not set anchor/proof fields", tx.Kind)
+		}
+	case TxAnchor:
+		if tx.To != "" || proofFields {
+			return fmt.Errorf("anchor tx must not set to/proof fields")
+		}
+	case TxProof:
+		if tx.To != "" || anchorFields {
+			return fmt.Errorf("proof tx must not set to/anchor fields")
+		}
+		if tx.AmountMilli != 0 {
+			return fmt.Errorf("proof tx amount must be zero (fee comes from escrow)")
+		}
+	case TxExpireAnchor:
+		if tx.To != "" || anchorFields || tx.ReproducedStateRoot != "" || tx.ViolationCount != 0 {
+			return fmt.Errorf("expire-anchor tx must set only anchorId")
+		}
+		if tx.AmountMilli != 0 {
+			return fmt.Errorf("expire-anchor tx amount must be zero (refund goes to the payer)")
+		}
+	}
+
+	var err error
+	switch tx.Kind {
 	case TxTransfer:
-		if _, err := canonicalPubHex(tx.To); err != nil {
-			return fmt.Errorf("tx to: %w", err)
-		}
-		if s.Balances[tx.From] < tx.AmountMilli {
-			return fmt.Errorf("insufficient balance: %s has %d, sends %d", tx.From, s.Balances[tx.From], tx.AmountMilli)
-		}
-		s.Balances[tx.From] -= tx.AmountMilli
-		credit, carry := bits.Add64(s.Balances[tx.To], tx.AmountMilli, 0)
-		if carry != 0 {
-			return fmt.Errorf("balance overflow crediting %s", tx.To)
-		}
-		s.Balances[tx.To] = credit
+		err = s.applyTransfer(tx)
 	case TxStake:
-		if tx.To != "" {
-			return fmt.Errorf("stake tx must not set to")
-		}
+		err = s.applyStake(tx, true)
+	case TxUnstake:
+		err = s.applyStake(tx, false)
+	case TxAnchor:
+		err = s.applyAnchor(tx, height)
+	case TxProof:
+		err = s.applyProof(tx, height)
+	case TxExpireAnchor:
+		err = s.applyExpireAnchor(tx, height)
+	}
+	if err != nil {
+		return err
+	}
+	s.Nonces[tx.From]++
+	return nil
+}
+
+func (s *State) applyTransfer(tx *Tx) error {
+	if _, err := canonicalPubHex(tx.To); err != nil {
+		return fmt.Errorf("tx to: %w", err)
+	}
+	if s.Balances[tx.From] < tx.AmountMilli {
+		return fmt.Errorf("insufficient balance: %s has %d, sends %d", tx.From, s.Balances[tx.From], tx.AmountMilli)
+	}
+	credit, carry := bits.Add64(s.Balances[tx.To], tx.AmountMilli, 0)
+	if tx.To != tx.From && carry != 0 {
+		return fmt.Errorf("balance overflow crediting %s", tx.To)
+	}
+	s.Balances[tx.From] -= tx.AmountMilli
+	if tx.To == tx.From {
+		credit = s.Balances[tx.To] + tx.AmountMilli
+	}
+	s.Balances[tx.To] = credit
+	return nil
+}
+
+// applyStake moves amount balance->stake (stake=true) or back.
+func (s *State) applyStake(tx *Tx, stake bool) error {
+	if tx.To != "" {
+		return fmt.Errorf("%s tx must not set to", tx.Kind)
+	}
+	if stake {
 		if s.Balances[tx.From] < tx.AmountMilli {
 			return fmt.Errorf("insufficient balance to stake: %s has %d, stakes %d", tx.From, s.Balances[tx.From], tx.AmountMilli)
 		}
 		s.Balances[tx.From] -= tx.AmountMilli
 		s.Stakes[tx.From] += tx.AmountMilli
-	case TxUnstake:
-		if tx.To != "" {
-			return fmt.Errorf("unstake tx must not set to")
-		}
+	} else {
 		if s.Stakes[tx.From] < tx.AmountMilli {
 			return fmt.Errorf("insufficient stake to unstake: %s has %d, unstakes %d", tx.From, s.Stakes[tx.From], tx.AmountMilli)
 		}
 		s.Stakes[tx.From] -= tx.AmountMilli
 		s.Balances[tx.From] += tx.AmountMilli
 	}
-	s.Nonces[tx.From]++
+	return nil
+}
+
+// applyAnchor escrows the fee and records the anchor with its
+// assigned-verifier snapshot. The snapshot reads stakes as they
+// stand when the anchor tx is applied — earlier txs in the same
+// block count, later ones do not; replay reproduces it exactly.
+func (s *State) applyAnchor(tx *Tx, height uint64) error {
+	if tx.Account == "" || persist.NormalizeUsername(tx.Account) != tx.Account {
+		return fmt.Errorf("anchor account %q is not a normalized username", tx.Account)
+	}
+	if !persist.Profile(tx.Profile).Valid() {
+		return fmt.Errorf("anchor profile %q invalid", tx.Profile)
+	}
+	if tx.EnvelopeSeq == 0 {
+		return fmt.Errorf("anchor envelopeSeq must be positive")
+	}
+	if !validHashHex(tx.EnvelopeHash) {
+		return fmt.Errorf("anchor envelopeHash %q is not a hex hash", tx.EnvelopeHash)
+	}
+	if !validHashHex(tx.ClaimedStateRoot) {
+		return fmt.Errorf("anchor claimedStateRoot %q is not a hex hash", tx.ClaimedStateRoot)
+	}
+	if tx.LogLen == 0 && tx.LogHead != "" {
+		return fmt.Errorf("anchor logHead set with logLen 0")
+	}
+	if tx.LogLen > 0 && !validHashHex(tx.LogHead) {
+		return fmt.Errorf("anchor logHead %q is not a hex hash", tx.LogHead)
+	}
+	if tx.AmountMilli < s.params.MinAnchorFeeMilli {
+		return fmt.Errorf("anchor fee %d below minimum %d", tx.AmountMilli, s.params.MinAnchorFeeMilli)
+	}
+	if tx.AmountMilli == 0 {
+		return fmt.Errorf("anchor fee must be positive")
+	}
+	if s.Balances[tx.From] < tx.AmountMilli {
+		return fmt.Errorf("insufficient balance for anchor fee: %s has %d, fee %d", tx.From, s.Balances[tx.From], tx.AmountMilli)
+	}
+	// One anchor per envelope, ever: a second anchor for the same
+	// (account, profile, envelopeSeq) is a replay/double-fee, even
+	// if the first proofed, disputed or expired.
+	for _, existing := range s.Anchors {
+		if existing.Account == tx.Account && existing.Profile == tx.Profile &&
+			existing.EnvelopeSeq == tx.EnvelopeSeq {
+			return fmt.Errorf("duplicate anchor for %s/%s seq %d (existing %s, status %s)",
+				tx.Account, tx.Profile, tx.EnvelopeSeq, existing.ID, existing.Status)
+		}
+	}
+	id, err := AnchorID(*tx)
+	if err != nil {
+		return err
+	}
+	if _, exists := s.Anchors[id]; exists {
+		return fmt.Errorf("duplicate anchor id %s", id)
+	}
+	if s.Anchors == nil {
+		s.Anchors = map[string]*Anchor{}
+	}
+	s.Balances[tx.From] -= tx.AmountMilli
+	s.EscrowMilli += tx.AmountMilli
+	s.Anchors[id] = &Anchor{
+		ID: id, Payer: tx.From,
+		Account: tx.Account, Profile: tx.Profile, EnvelopeSeq: tx.EnvelopeSeq,
+		EnvelopeHash: tx.EnvelopeHash, LogHead: tx.LogHead, LogLen: tx.LogLen,
+		ClaimedStateRoot: tx.ClaimedStateRoot,
+		FeeMilli:         tx.AmountMilli, EscrowMilli: tx.AmountMilli,
+		IncludedHeight: height,
+		Assigned:       AssignedVerifiers(id, tx.From, s.Stakes, s.params),
+		Status:         AnchorOpen,
+	}
+	return nil
+}
+
+// applyProof settles or disputes an open anchor. The prover must
+// be staked at least the minimum at proof time (assignment alone
+// is not enough if they have since unstaked), must not be the
+// payer, and during the claim window must be in the assigned
+// snapshot; after the window any staked verifier may claim. A
+// reproduced root equal to the claim with no violations proofs the
+// anchor: burn slice destroyed, remainder of the fee to the
+// prover. Anything else disputes it: escrow stays locked, prover
+// and outcome recorded for Phase 5 challenges/slashing.
+func (s *State) applyProof(tx *Tx, height uint64) error {
+	if !validHashHex(tx.AnchorID) {
+		return fmt.Errorf("proof anchorId %q is not a hex hash", tx.AnchorID)
+	}
+	if !validHashHex(tx.ReproducedStateRoot) {
+		return fmt.Errorf("proof reproducedStateRoot %q is not a hex hash", tx.ReproducedStateRoot)
+	}
+	anchor, ok := s.Anchors[tx.AnchorID]
+	if !ok {
+		return fmt.Errorf("proof for unknown anchor %s", tx.AnchorID)
+	}
+	if anchor.Status != AnchorOpen {
+		return fmt.Errorf("proof for anchor %s in status %s, want open", tx.AnchorID, anchor.Status)
+	}
+	if height <= anchor.IncludedHeight {
+		return fmt.Errorf("proof for anchor %s in its inclusion block %d; proofs land in a later block",
+			tx.AnchorID, anchor.IncludedHeight)
+	}
+	if height >= anchor.ExpiryHeight(s.params) {
+		return fmt.Errorf("proof for anchor %s at height %d, expiry height %d reached",
+			tx.AnchorID, height, anchor.ExpiryHeight(s.params))
+	}
+	if tx.From == anchor.Payer {
+		return fmt.Errorf("anchor payer %s cannot proof its own anchor", tx.From)
+	}
+	if s.Stakes[tx.From] < s.params.MinStakeMilli {
+		return fmt.Errorf("prover %s stake %d below minimum %d", tx.From, s.Stakes[tx.From], s.params.MinStakeMilli)
+	}
+	if height <= anchor.ClaimWindowEnd(s.params) && !anchor.IsAssigned(tx.From) {
+		return fmt.Errorf("prover %s not assigned to anchor %s during claim window (ends height %d)",
+			tx.From, tx.AnchorID, anchor.ClaimWindowEnd(s.params))
+	}
+
+	anchor.Prover = tx.From
+	anchor.ReproducedStateRoot = tx.ReproducedStateRoot
+	anchor.ViolationCount = tx.ViolationCount
+	anchor.ResolvedHeight = height
+	if tx.ViolationCount == 0 && tx.ReproducedStateRoot == anchor.ClaimedStateRoot {
+		burn := burnFor(anchor.FeeMilli, s.params)
+		s.EscrowMilli -= anchor.EscrowMilli
+		anchor.EscrowMilli = 0
+		s.BurnedMilli += burn
+		s.Balances[tx.From] += anchor.FeeMilli - burn
+		anchor.Status = AnchorProofed
+	} else {
+		// Disputed: escrow untouched, fee neither paid nor refunded.
+		anchor.Status = AnchorDisputed
+	}
+	return nil
+}
+
+// applyExpireAnchor refunds an open anchor past its expiry height:
+// burn slice destroyed, remainder back to the payer. Anyone may
+// send it. Disputed anchors cannot expire (see AnchorStatus).
+func (s *State) applyExpireAnchor(tx *Tx, height uint64) error {
+	if !validHashHex(tx.AnchorID) {
+		return fmt.Errorf("expire-anchor anchorId %q is not a hex hash", tx.AnchorID)
+	}
+	anchor, ok := s.Anchors[tx.AnchorID]
+	if !ok {
+		return fmt.Errorf("expire for unknown anchor %s", tx.AnchorID)
+	}
+	if anchor.Status != AnchorOpen {
+		return fmt.Errorf("expire for anchor %s in status %s, want open", tx.AnchorID, anchor.Status)
+	}
+	if height < anchor.ExpiryHeight(s.params) {
+		return fmt.Errorf("anchor %s expires at height %d, current height %d",
+			tx.AnchorID, anchor.ExpiryHeight(s.params), height)
+	}
+	burn := burnFor(anchor.FeeMilli, s.params)
+	s.EscrowMilli -= anchor.EscrowMilli
+	anchor.EscrowMilli = 0
+	s.BurnedMilli += burn
+	s.Balances[anchor.Payer] += anchor.FeeMilli - burn
+	anchor.Status = AnchorExpired
+	anchor.ResolvedHeight = height
 	return nil
 }
