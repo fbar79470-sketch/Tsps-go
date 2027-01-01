@@ -12769,3 +12769,48 @@ preset/Pizazz interfaces chatbox-driven, elemental
 patrols, trawler sea simulation); StrangePlant/DrJekyll
 register definitions/interactions but the RandomEvents
 scheduler is unported, so they do not spawn alone.
+
+## Phase 197 (2027-01-01): small playable batch 13 + gap fixes
+
+Plan: docs/phases/PHASE197_PLAN.md. Twenty-four entries
+ported Go-native into internal/content/smallbatch
+(batch197*.go), members +24 / F2P +2 in the pinned
+plugin lists (622 members / 233 F2P active), content
+598 -> 622/685: TempleTrekking, BrimhavenAgilityArena,
+The Whisperer, PhantomMuspah, Quetzals, DiaryRewards,
+ArceuusLibrary, MasteringMixology, Vorkath,
+GemstoneCrab, BarbarianAssault, Yama, WildernessBosses,
+Hueycoatl, Araxxor, RoyalTitans, HallowedSepulchre,
+StorageItems, Nightmare, Tempoross, DoomOfMokhaiotl,
+ChuggingBarrel, Gauntlet, Pets. Ids/data transcribed,
+no verbatim upstream imports.
+
+Gap fixes: Pets answers pets:definitions/-current/-award/
+-skilling-roll/-owns/-summon/-release (construction,
+treasure trails, mining/woodcutting, quests asked,
+previously unanswered); StorageItems answers
+storage:room/-gather/-amount/-take/-contents (gathering
+skills asked); ArceuusLibrary answers
+arceuus-library:shelf-claim (Bear Your Soul asked) and
+emits arceuus-library:book-handed-in (Kourend diary
+listened); BarbarianAssault emits
+barbarian-assault:wave-complete/-granite-body-bought
+(Kandarin diary listened). SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build, go vet
+(affected), gofmt clean, gopls per-file check clean (all
+touched files), race clean (smallbatch, cmd/server).
+Full suite once via scripts/test-cache.sh --full, counted
+from ~/workspace/phase197-tests.log: 126 packages ok,
+0 FAIL, 7,830 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps: encounter/minigame cores only (private
+instances, HUDs/scoreboards, echo/awakened variants
+beyond the orb gate, exact attack rotations/hazard
+scripts, group matchmaking, Gauntlet maze generation,
+Tempoross sea simulation); quetzal flight is a teleport
+core; diary/mixology/chugging/pet interfaces
+chatbox-driven; library layout rotates daily; pet
+catalogue is the core table (metamorphosis by family,
+dialogue transcripts omitted).

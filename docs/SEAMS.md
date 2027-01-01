@@ -345,3 +345,18 @@ scripts/test-cache.sh --full   # bypass cache, full suite
   -makes-grave/-fee, amoxliatl:quest-fight/-won/-defeated,
   tai-bwo-wannai-cleanup:favour/-add-favour/-spend-favour/
   -favour-gained. None live/phone-verified.
+
+- Phase 197 named gaps: boss/minigame encounter cores only
+  (private instances, HUDs/scoreboards, echo/awakened
+  variants beyond the orb gate, exact attack
+  rotations/hazard scripts, group matchmaking, Gauntlet
+  maze generation, Tempoross sea simulation); quetzal
+  flight is a teleport core, diary/mixology/chugging/pet
+  interfaces chatbox-driven, library layout rotates daily,
+  pet catalogue is the core table (metamorphosis by
+  family, dialogue transcripts omitted). Closed:
+  pets:definitions/-current/-award/-skilling-roll/-owns/
+  -summon/-release, storage:room/-gather/-amount/-take/
+  -contents, arceuus-library:shelf-claim/-book-handed-in,
+  barbarian-assault:wave-complete/-granite-body-bought.
+  None live/phone-verified.
