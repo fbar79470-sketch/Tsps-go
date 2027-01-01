@@ -6,13 +6,13 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 194: small playable batch 10 + gap
-fixes). Current state: content 550/685 upstream entries, quests 198/198
+Last updated: 2027-01-01 (phase 195: small playable batch 11 + gap
+fixes). Current state: content 574/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
 built in and opt-in via GATEWAY_PORT (not yet live-verified),
-~7,810 tests, ~1.2M Go LOC. The phase-by-phase record below is
+~7,817 tests, ~1.2M Go LOC. The phase-by-phase record below is
 append-only history; the newest entries are at the end.
 
 ## What was verified in this run
@@ -12685,3 +12685,45 @@ schedule/HUD, gnome order catalogue, gang-meeting pins,
 LocTeleports captured warps, key-chest full loot
 tables, Dizana ammo resolver, scythe secondary hits,
 crystal ranged-accuracy modifier).
+
+## Phase 195 (2027-01-01): small playable batch 11 + gap fixes
+
+Plan: docs/phases/PHASE195_PLAN.md. Twenty-four entries
+ported Go-native into internal/content/smallbatch
+(batch195*.go), members +24 / F2P +5 in the pinned
+plugin lists (574 members / 227 F2P active), content
+550 -> 574/685: ShadesOfMortton, CorporealBeast,
+TzhaarFightCaves, DagannothKings, WildernessChests,
+PartyRoom, ThermonuclearSmokeDevil, ShellbaneGryphon,
+Revenants, TheMess, Sarachnis, AdventurePaths,
+ImpetuousImpulses, TroubleBrewing, Skotizo,
+BalloonTransport, TzHaarKetRak, MadAngel, RunePouch,
+GrotesqueGuardians, TormentedDemons, Kraken, Leviathan,
+EquipmentEffects. Ids/data transcribed, no verbatim
+upstream imports.
+
+Gap fixes: BalloonTransport answers
+balloon-transport:can-pay (Enlightened Journey asked,
+previously unanswered; stored logs count, never a mix)
+and balloon-transport:quest-flight (same quest; flies,
+spends fuel, emits flight-landed + passenger-arrival for
+the quest/diaries); TzhaarFightCaves emits
+fight-caves:entered (Karamja diary listened, nothing
+emitted it). SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build, go vet
+(affected), gofmt clean, gopls per-file check clean (all
+touched files), race clean (smallbatch, cmd/server).
+Full suite once via scripts/test-cache.sh --full, counted
+from ~/workspace/phase195-tests.log: 126 packages ok,
+0 FAIL, 7,817 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps: encounter cores only (private
+instances, HUDs/scoreboards, echo variants, exact attack
+rotations/hazard scripts, Fight Cave healer second wave,
+Party Room balloon ground items, Adventure Paths
+journal/voucher catalogue, Elnock storage interface,
+Trouble Brewing game loop, balloon flight-controls
+minigame, RunePouch bank/loadout views, EquipmentEffects
+accuracy-roll effects and prayer-drain shields).

@@ -194,6 +194,17 @@ grep -rln 'Named gaps' --include='*.go' internal
 | `ironman:mode-changed`, `display-names:changed`, `makeover:applied`, `fight-pits:champion/-entered`, `intelligence-gathering:delivered`, `crystal-singing:sung`, `loc-teleports:arrived`, `hardcore-world:reset/-transfer` | emit | Phase 194 entries |
 | `makeover-mage:open`, `makeover-mage:unlock-halloween-skins`, `account:skip-onboarding`, `makeover:open`, `loc-teleports:ask`, `item:fill-charges` (scythe) | answer | Phase 194 entries |
 
+## Seams added/used by Phase 195
+
+| Seam | Side | Where |
+|---|---|---|
+| `balloon-transport:can-pay` answerer (stored logs count, never a mix) | answer | BalloonTransport; Enlightened Journey asks (gap fix) |
+| `balloon-transport:quest-flight` answerer | answer | BalloonTransport flies Taverley<->Entrana, spends fuel (gap fix) |
+| `balloon-transport:flight-landed`, `balloon-transport:passenger-arrival` | emit | BalloonTransport landings; quest + Ardougne/Varrock diaries listen |
+| `fight-caves:entered` | emit | TzhaarFightCaves entry; Karamja diary listens (gap fix) |
+| `salve:applies`, `stats:hitpoints-regen`, `magic:hit-effects-applied`, `adventure-paths:state`, `trouble-brewing:completed`, `tormented-demons:killed` | answer/emit | Phase 195 entries |
+| `RegisterSpellRuneSource` (rune pouch) | engine | RunePouch supplies spell runes from stored slots |
+
 ## Known seam limits (named, not hidden)
 
 - Object forPlayer transform resolution is not exposed
@@ -307,4 +318,15 @@ scripts/test-cache.sh --full   # bypass cache, full suite
   gang pins, LocTeleports captured warps, key-chest full
   loot tables, Dizana ammo resolver, scythe secondary
   hits, crystal ranged-accuracy modifier). None
+  live/phone-verified.
+
+- Phase 195 named gaps: boss/minigame encounter cores only
+  (private instances, HUDs/scoreboards, echo variants,
+  exact attack rotations/hazard scripts, Fight Cave healer
+  second wave, Sarachnis spawn thresholds tracked by helper
+  only, Party Room balloon ground items, Adventure Paths
+  journal/voucher catalogue, Elnock storage interface,
+  Trouble Brewing game loop, balloon flight-controls
+  minigame, RunePouch bank/loadout views, EquipmentEffects
+  accuracy-roll effects and prayer-drain shields). None
   live/phone-verified.
