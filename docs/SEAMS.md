@@ -171,6 +171,18 @@ grep -rln 'Named gaps' --include='*.go' internal
 | `elemental-tomes:bank-charge-targets`, `item:fill-charges` | answer | ElementalTomes + charge weapons |
 | combat method resolvers (Venator ricochet, powered staves) | engine | game.RegisterCombatMethodResolver; batch192_world.go |
 
+## Seams added/used by Phase 193
+
+| Seam | Side | Where |
+|---|---|---|
+| `holiday-rewards:unlock` answerer | answer | HolidayRewards; SeasonalRares asks (gap fix) |
+| `elvarg:enter` / `elvarg:leave` answerer | answer | Elvarg spawns/aggroes/stands down; Dragon Slayer asks (gap fix) |
+| `music:unlock-track` answerer | answer | Music records unlock + message; quests/sailing ask (gap fix) |
+| `smallbatch.SetMultiCombatBounds` | engine | cmd/server/pluginwiring.go zone boundaries; MultiCombatApi `multi-combat` content endpoint |
+| `GameUpdate:start/cancel/status`, `GameUpdate:shutdown-due` | answer/emit | GameUpdate; shutdown-due has no server consumer yet |
+| `dragonfire:breath` | emit/answer | Elvarg breath emits, DragonfireShield absorbs a charge |
+| `lever:teleport`, `ferries:travel` (ask), `archery-competition:score`, `piscarilius-crane:repaired`, `lithic-sceptre:stacks`, `music:air-guitar-unlocked` | answer/ask/emit | Phase 193 entries |
+
 ## Known seam limits (named, not hidden)
 
 - Object forPlayer transform resolution is not exposed
@@ -260,3 +272,13 @@ scripts/test-cache.sh --full   # bypass cache, full suite
   counts it from the log (`go test ./... -p 1 -count=1
   -v`), exactly as before. A cached result is never
   reported as the suite result.
+
+- Phase 193 named gaps: GameUpdate has no system-update
+  packet or plugin shutdown seam (chat countdown +
+  GameUpdate:shutdown-due emit); BarnabyFerry sails
+  directly until Ferries answers ferries:travel;
+  Tonalztics/Obligator multi-hit approximated; Tumeken
+  accuracy tripling, Lithic Explosive Shatter special,
+  Elvarg private-area gate, GiantMole hidden burrow
+  phase, Music playlists/jukebox have no Go seam yet.
+  None live/phone-verified.

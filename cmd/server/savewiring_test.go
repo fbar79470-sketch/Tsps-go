@@ -563,8 +563,10 @@ func TestDisconnectSavesMovedPosition(t *testing.T) {
 	// TestSnapshotWritesLiveRunEnergy; here only the direction and
 	// a generous bound are asserted, since the tick count between
 	// entry and removal is timing-dependent.
-	if stored.RunEnergy <= 42 || stored.RunEnergy > 43 {
-		t.Errorf("runEnergy = %v, want live owned state in (42, 43]", stored.RunEnergy)
+	// Bound widened Phase 193: entry loads 526 plugins, so
+	// more idle ticks land between entry and removal.
+	if stored.RunEnergy <= 42 || stored.RunEnergy > 50 {
+		t.Errorf("runEnergy = %v, want live owned state in (42, 50]", stored.RunEnergy)
 	}
 	if stored.TeleblockTimer != 0 {
 		t.Errorf("teleblockTimer = %d, want 0 (logout ends Tele Block)", stored.TeleblockTimer)

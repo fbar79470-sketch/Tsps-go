@@ -33,7 +33,9 @@
 // batch190.go, batch190_items.go and batch190_world.go.
 // Phase 191 (docs/phases/PHASE191_PLAN.md), twenty-four
 // more in batch191.go, batch191_items.go and
-// batch191_world.go.
+// batch191_world.go. Phase 192, twenty-four more in
+// batch192*.go. Phase 193, twenty-four more in
+// batch193.go, batch193_items.go and batch193_world.go.
 // Transcribed/reimplemented from tsps-main server/plugins;
 // item ids transcribed from upstream ItemIdentifiers. No
 // verbatim imports (the Ava's interference gameval list is
@@ -265,6 +267,30 @@ func init() {
 	plugins.Register(SanguinestiStaffPlugin)
 	plugins.Register(WarpedSceptrePlugin)
 	plugins.Register(ZoryasTomePlugin)
+	plugins.Register(MultiCombatApiPlugin)
+	plugins.Register(GameUpdatePlugin)
+	plugins.Register(FishingCranePlugin)
+	plugins.Register(HolidayRewardsPlugin)
+	plugins.Register(TonalzticsOfRalosPlugin)
+	plugins.Register(GeDecantersPlugin)
+	plugins.Register(BarnabyFerryPlugin)
+	plugins.Register(PharaohsSceptrePlugin)
+	plugins.Register(ArcheryCompetitionPlugin)
+	plugins.Register(HolidayToysPlugin)
+	plugins.Register(ElvargPlugin)
+	plugins.Register(WebweaverBowPlugin)
+	plugins.Register(TumekensShadowPlugin)
+	plugins.Register(RevenantWeaponsPlugin)
+	plugins.Register(ObligatorPlugin)
+	plugins.Register(LithicSceptrePlugin)
+	plugins.Register(EyeOfAyakPlugin)
+	plugins.Register(RingOfElementsPlugin)
+	plugins.Register(DragonfireShieldPlugin)
+	plugins.Register(AccursedSceptrePlugin)
+	plugins.Register(GiantMolePlugin)
+	plugins.Register(TridentPlugin)
+	plugins.Register(LeversPlugin)
+	plugins.Register(MusicPlugin)
 }
 
 func wornID(p *game.Player, slot int) int {

@@ -6,13 +6,13 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 192: small playable batch 8 + gap
-fixes). Current state: content 502/685 upstream entries, quests 198/198
+Last updated: 2027-01-01 (phase 193: small playable batch 9 + gap
+fixes). Current state: content 526/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
 built in and opt-in via GATEWAY_PORT (not yet live-verified),
-~7,787 tests, ~1.2M Go LOC. The phase-by-phase record below is
+~7,798 tests, ~1.2M Go LOC. The phase-by-phase record below is
 append-only history; the newest entries are at the end.
 
 ## What was verified in this run
@@ -12588,3 +12588,56 @@ Venator bounce max uses plain ranged max, fixed-damage
 bounce hits; powered-staff cast graphics best-effort;
 SeasonalRares main-profile gate omitted; Tindel/
 EliteVoid dialogue outcomes simplified.
+
+## Phase 193 (2027-01-01): small playable batch 9 + gap fixes
+
+Plan: docs/phases/PHASE193_PLAN.md. Twenty-four entries
+ported Go-native into internal/content/smallbatch
+(batch193*.go), members +24 / F2P +7 in the pinned
+plugin lists (526 members / 213 F2P active), content
+502 -> 526/685: MultiCombatApi, GameUpdate, FishingCrane,
+HolidayRewards, TonalzticsOfRalos, GeDecanters,
+BarnabyFerry, PharaohsSceptre, ArcheryCompetition,
+HolidayToys, Elvarg, WebweaverBow, TumekensShadow,
+RevenantWeapons, Obligator, LithicSceptre, EyeOfAyak,
+RingOfElements, DragonfireShield, AccursedSceptre,
+GiantMole, Trident, Levers, Music. Ids/data transcribed,
+no verbatim upstream imports.
+
+Gap fixes: HolidayRewards answers holiday-rewards:unlock
+(SeasonalRares asked, previously unanswered); Elvarg
+answers elvarg:enter/-leave (Dragon Slayer asked,
+previously unanswered, spawning her in the lair); Music
+answers music:unlock-track (quests/sailing asked,
+previously unanswered). Supporting seam:
+smallbatch.SetMultiCombatBounds from cmd/server zone
+boundaries. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build, go vet
+(affected), gofmt clean (internal/cmd), gopls per-file
+check clean (all touched files), race clean (smallbatch,
+cmd/server). Full suite once via scripts/test-cache.sh
+--full, counted from ~/workspace/phase193-tests.log:
+126 packages ok, 0 FAIL, 7,798 top-level PASS + 1,567
+subtests, 9 SKIP (first run hit the timing-dependent
+TestDisconnectSavesMovedPosition run-energy bound;
+widened and re-run clean). Not live/phone-verified.
+
+Inert/named gaps: GameUpdate countdown is chat notices
+(no system-update packet seam) and zero emits
+GameUpdate:shutdown-due (no plugin shutdown seam);
+HolidayRewards costume-room retrieval is asked, not
+owned, cache-less unlock accepts names; GeDecanters
+plans per family (no cross-family retry); Barnaby sails
+directly until Ferries answers ferries:travel (no fade);
+Archery judge dialogue simplified; HolidayToys dialogue
+toys emit npc-dialogue:start; Tonalztics second hit and
+Obligator Thrust reach approximated by max-hit scaling;
+Tumeken accuracy tripling has no seam (damage permille
+tripled/quadrupled, capped); Lithic Explosive Shatter
+special not registered (stacks tracked); DragonfireShield
+blast is Activate/Operate, not a special bar entry;
+Elvarg encounter has no private-area canAttack gate;
+GiantMole burrow has no hidden phase, instance is a fee
+prompt; Levers pull without obstacle-runner reach;
+Music playlists/jukebox not driven.

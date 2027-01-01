@@ -320,6 +320,19 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	// interference gameval resolution.
 	smallbatch.SetCacheDefinitions(defs)
 	if worldDef != nil {
+		// MultiCombatApi (Phase 193): public multi-combat
+		// zone bounds for the content endpoint.
+		bounds := []map[string]int{}
+		for _, boundary := range worldDef.ZoneBoundaries()["multi-combat"] {
+			bounds = append(bounds, map[string]int{
+				"minX": boundary.MinX, "maxX": boundary.MaxX,
+				"minY": boundary.MinY, "maxY": boundary.MaxY,
+				"z": boundary.Z,
+			})
+		}
+		smallbatch.SetMultiCombatBounds(bounds)
+	}
+	if worldDef != nil {
 		upstreamdelta.SetBatch8BMembersWorld(worldDef.MembersWorld)
 	}
 	if worldDef != nil {
