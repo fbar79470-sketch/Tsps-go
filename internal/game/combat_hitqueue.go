@@ -1254,8 +1254,8 @@ func (q *HitQueue) HasProcessed(cycle int64) bool {
 // runs the effects that react to the result (HitQueue
 // applyDamage): last-applied tracking, the poison-splat
 // count, applied observers, the reflected-damage event
-// (skipped: no hook field — reflections skip the resolved-hit
-// hooks in TS too), and Redemption.
+// (reflections skip the resolved-hit hooks in TS too), and
+// Redemption.
 func (q *HitQueue) applyDamage(hit *HitDamage) *HitDamage {
 	applied := DecrementHealth(q.owner, hit)
 	if applied.Damage() > 0 || combatantFor(q.owner).Hitpoints() > 0 {
@@ -1265,7 +1265,13 @@ func (q *HitQueue) applyDamage(hit *HitDamage) *HitDamage {
 		q.poisonSplats++
 	}
 	hit.NotifyApplied(applied.HealthLost())
-	// combat:reflected-damage: skipped (no hook field).
+	if hit.IsReflected() && applied.HealthLost() > 0 &&
+		Hooks.OnReflectedDamage != nil {
+		Hooks.OnReflectedDamage(&ReflectedDamageEvent{
+			Target: q.owner, Source: hit.Source(),
+			Hit: applied, Taken: applied.HealthLost(),
+		})
+	}
 	HandleRedemption(q.owner)
 	return applied
 }

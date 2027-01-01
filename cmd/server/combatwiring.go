@@ -279,6 +279,27 @@ func InstallCombatHooks(hub *plugins.Hub, world *game.World) {
 	game.Hooks.OnCombatDamageApplied = func(e *game.CombatDamageAppliedEvent) {
 		hub.EmitCustomEvent("combat:damage-applied", e)
 	}
+	// Phase 191 gap fixes: the swing events and the
+	// reflected-damage event reach the hub (BladeOfSaeldor
+	// spends a charge per swing; PlayerHitSounds hears
+	// rebounds). Payloads are the game event structs.
+	game.Hooks.OnCombatAttackStarted = func(attacker, target *game.Mobile, method game.CombatMethod) {
+		hub.EmitCustomEvent("combat:attack-started",
+			&game.CombatAttackEvent{Attacker: attacker, Target: target, Method: method})
+	}
+	game.Hooks.OnCombatAttackFinished = func(attacker, target *game.Mobile, method game.CombatMethod) {
+		hub.EmitCustomEvent("combat:attack-finished",
+			&game.CombatAttackEvent{Attacker: attacker, Target: target, Method: method})
+	}
+	game.Hooks.OnReflectedDamage = func(e *game.ReflectedDamageEvent) {
+		hub.EmitCustomEvent("combat:reflected-damage", e)
+	}
+	// Supporting seam (EscapeCrystal): final damage before
+	// the HP cap, mutable.
+	game.Hooks.OnCombatDamageApply = func(e *game.CombatDamageAppliedEvent) {
+		hub.EmitCustomEvent("combat:damage-apply", e)
+	}
+	installNearBank(hub)
 	game.Hooks.OnCanAttack = canAttackAdapter(hub)
 	// Phase 188 gap fixes: decision form (denial message)
 	// and the aggression-tolerance family.

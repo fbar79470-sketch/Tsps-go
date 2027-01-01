@@ -135,11 +135,26 @@ grep -rln 'Named gaps' --include='*.go' internal
 | `combat-special:cost` (`Hooks.SpecialAttackCost` phase carrier check/drain, `CombatSpecial.CostPhase`) | ask | cmd/server/combatwiring.go emits; VsHelm answers, spent only on drain |
 | `league:profile`, `league:pact-echo-hit`, `slayer:helmet` | ask/answer | NaturesRecurve/VsHelm/KingsBarrage/DrygoreBlowpipe; inert until LeagueMode |
 | `equipment:effects` set texts 42/43, `eclipse-atlatl:full-set`, `serpentine-helm:protection` | answer | Frostweaver/EclipseAtlatl/SerpentineHelm; no Go askers for the queries yet |
-| `combat:bolt-proc-chance`, `combat:extra-hit`, `combat:ranged-ice-*` | answer | KingsBarrage; no Go askers yet, ice answered inline |
+| `combat:bolt-proc-chance`, `combat:extra-hit`, `combat:ranged-ice-*` | answer | KingsBarrage; EnchantedBolts asks since Phase 191, ice answered inline |
 | `potions:stamina-effect` (`consumables.PotionsStaminaEffectRequest`), run-energy drain modifier, `equipment:changed` | answer | RingOfEndurance doubling/halving/passive |
-| `bank:inventory-op` (`game.BankInventoryOpEvent`), `league:near-bank` | listen/ask | GiantEggSac bank Empty live; cut-open awaits near-bank answerer |
+| `bank:inventory-op` (`game.BankInventoryOpEvent`), `league:near-bank` | listen/ask | GiantEggSac bank Empty live; near-bank answered Phase 191 |
 | `camdozaal:area-process/enter/leave`, `shilo-cart:arrived`, `sir-renitee:crest-changed/identified`, `blood-fury:created` | emit | Phase 190 entries |
 | `settings:option-chosen`, `bestiary:encounters`, `ladders:climb` claim | listen/answer | PlayerHitSounds; CountDraynor |
+
+## Seams added/used by Phase 191
+
+| Seam | Side | Where |
+|---|---|---|
+| `combat:attack-started` / `combat:attack-finished` (`game.CombatAttackEvent`) | emit | game/combat_hooks.go + cmd/server/combatwiring.go; BladeOfSaeldor spends, crystal last-charge swap (gap fix) |
+| `combat:reflected-damage` (`game.ReflectedDamageEvent`, `Hooks.OnReflectedDamage`) | emit | game/combat_hitqueue.go; PlayerHitSounds hears rebounds (gap fix) |
+| `league:near-bank` answerer (map + typed struct payloads, distance/chests options) | answer | cmd/server/nearbankwiring.go; hunter pouches, GiantEggSac, ScalyBlueDragonhide, EtchedFangs, ChuggingBarrel askers now answered (gap fix) |
+| `combat:damage-apply` (`Hooks.OnCombatDamageApply`) | emit | game/combat_death.go DecrementHealth; EscapeCrystal AFK/ring save |
+| `game.PerfSummary(limitTicks)` | engine | game/serverperf.go; PluginPerfCommand `::serverperf` |
+| `HerbloreMixEvent.ExtraDose` / `AlchemistExtraDose` | emit | herblore/events.go; AmuletOfChemistry extra dose |
+| `combat:bolt-effect-chance` / `combat:bolt-proc-chance` | ask | EnchantedBolts asks; KingsBarrage answers the latter |
+| `npc-rivalries:add`, `npc-drops:reward-state(-commit)`, `escape-crystal:*`, `imbued-heart:invigorated`, `combat:npc-teleports-player`, `magic:home-teleport-landed` | answer/ask/emit | Phase 191 entries |
+| `smallbatch.SetRegionManager` | engine | cmd/server/pluginwiring.go; ChaosElemental teleport + ElderChaosDruid pull landing tiles |
+
 
 ## Known seam limits (named, not hidden)
 
@@ -168,11 +183,27 @@ grep -rln 'Named gaps' --include='*.go' internal
 - League-gated Phase 190 entries (NaturesRecurve,
   VsHelm, KingsBarrage, DrygoreBlowpipe) are inert until
   LeagueMode answers `league:profile`; GiantEggSac
-  cut-open awaits a `league:near-bank` answerer;
-  PlayerHitSounds reflected damage awaits a
-  `combat:reflected-damage` emitter; NPC combat-XP
+  cut-open and PlayerHitSounds reflected damage were
+  closed in Phase 191 (near-bank answerer,
+  reflected-damage emitter); NPC combat-XP
   multipliers and CountDraynor's garlic stat override /
   PrivateArea canAttack gate have no Go seam.
+
+- Phase 191 named gaps: FangOfTheHound inert until
+  LeagueMode answers `league:profile`, swing profile has
+  no Go registry; NpcRivalries hunts wherever watched
+  (no map-square gating); ForgottenFourRewards has no
+  npcdrops asker (ordered reward tables still fail
+  closed in the Go roller); EscapeCrystal
+  settings/claimed/escape depend on Theatre of
+  Blood/activities answering; AncientSceptre ice
+  accuracy is a roll scale, not additive percent
+  points; ShadowflameQuadrant melee registration is a
+  process-global single lookup; PluginPerfCommand live
+  stream is timer-goroutine based; ElderChaosDruid pull
+  runs on player-process ticks, not a pre-combat task;
+  EnchantedBolts gate is the equipped bolt name (no
+  weapon boltEffects profile registry).
 
 ## Test-result caching workflow
 

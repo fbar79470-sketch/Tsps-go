@@ -360,6 +360,7 @@ func installPluginWorldSeams(hub *plugins.Hub, world *game.World) {
 		return
 	}
 	duelarena.SetRegionManager(world.RegionManager())
+	smallbatch.SetRegionManager(world.RegionManager())
 	eagletransport.SetRegions(world.RegionManager())
 	upstreamdelta.SetBatch2ARegion(world.RegionManager())
 	upstreamdelta.SetBatch2AOnlinePlayers(func() []*game.Player {

@@ -6,13 +6,13 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 190: small playable batch 6 + gap
-fixes). Current state: content 454/685 upstream entries, quests 198/198
+Last updated: 2027-01-01 (phase 191: small playable batch 7 + gap
+fixes). Current state: content 478/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
 built in and opt-in via GATEWAY_PORT (not yet live-verified),
-~7,752 tests, ~1.2M Go LOC. The phase-by-phase record below is
+~7,770 tests, ~1.2M Go LOC. The phase-by-phase record below is
 append-only history; the newest entries are at the end.
 
 ## What was verified in this run
@@ -12490,3 +12490,53 @@ garlic stat override have no Go seam; Camdozaal
 golem ids resolve through the cache (cache-less
 Awaken refuses); PlayerHitSounds reflected damage
 awaits a combat:reflected-damage emitter.
+
+## Phase 191 (2027-01-01): small playable batch 7 + gap fixes
+
+Plan: docs/phases/PHASE191_PLAN.md. Twenty-four entries
+ported Go-native into internal/content/smallbatch
+(batch191*.go), members +24 / F2P +5 in the pinned
+plugin lists (478 members / 198 F2P active), content
+454 -> 478/685: PluginPerfCommand, NpcRivalries,
+ForgottenFourRewards, Asyff, LostProperty, Bonecrusher,
+AshSanctifier, BladeOfSaeldor, BowOfFaerdhinen,
+AncientSceptre, ShadowflameQuadrant, FangOfTheHound,
+ChaosFanatic, ElderChaosDruid, DerangedArchaeologist,
+ScenerySearch, EscapeCrystal, ChaosElemental,
+CrazyArchaeologist, ImbuedHeart, AmuletOfChemistry,
+BrimstoneRing, EnchantedBolts, HomeTeleports.
+Ids/data transcribed, no verbatim upstream imports.
+
+Gap fixes: combat:attack-started/-finished wired from
+game hooks to the hub (BladeOfSaeldor swing spend,
+crystal last-charge swap); combat:reflected-damage
+emitter in the hit queue (PlayerHitSounds hears
+rebounds); league:near-bank answerer
+(cmd/server/nearbankwiring.go, map + typed payloads).
+Supporting seams: combat:damage-apply emitter
+(EscapeCrystal), game.PerfSummary, herblore extra-dose
+fields, smallbatch region manager. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build, go vet
+(affected), gofmt clean, gopls per-file check clean
+(all touched files), race clean (smallbatch, game,
+cmd/server, herblore). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase191-tests.log: 126 packages ok,
+0 FAIL, 7,770 top-level PASS + 1,567 subtests, 10 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps: FangOfTheHound inert until LeagueMode
+answers league:profile, swing profile has no Go
+registry; NpcRivalries hunts wherever watched (no
+map-square gating); ForgottenFourRewards has no
+npcdrops asker (ordered reward tables still fail
+closed); EscapeCrystal settings/claimed/escape depend
+on Theatre of Blood/activities answering;
+AncientSceptre ice accuracy is a roll scale, not
+additive percent points; ShadowflameQuadrant melee
+registration is process-global; PluginPerfCommand live
+stream is timer-goroutine based; ElderChaosDruid pull
+runs on player-process ticks; EnchantedBolts gate is
+the equipped bolt name (no weapon boltEffects profile
+registry).

@@ -80,6 +80,10 @@ func DecrementHealth(victim *Mobile, hit *HitDamage) *HitDamage {
 		return hit
 	}
 	hitpoints := fighter.Hitpoints()
+	if Hooks.OnCombatDamageApply != nil &&
+		!(fighter.NPC() != nil && fighter.NPC().IsHitpointsLocked()) {
+		Hooks.OnCombatDamageApply(&CombatDamageAppliedEvent{Target: victim, Hit: hit})
+	}
 	damage := hit.Damage()
 	if damage < 0 {
 		damage = 0

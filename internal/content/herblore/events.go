@@ -154,6 +154,11 @@ type HerbloreMixEvent struct {
 	Consume   []Ingredient
 	Returns   []Ingredient
 	Stop      bool
+	// ExtraDose marks an amulet-of-chemistry extra dose
+	// (Phase 191 supporting seam); AlchemistExtraDose is
+	// the alchemist's amulet's pending charge token.
+	ExtraDose          bool
+	AlchemistExtraDose any
 }
 
 // HerbloreMadeEvent is the "herblore:made" emit

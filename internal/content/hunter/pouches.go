@@ -500,9 +500,8 @@ func (s *shared) pouchEmptyToBank(p *game.Player, kind *pouchKind) int {
 }
 
 // pouchEmpty is HunterPouches empty (:119-132). The
-// league:near-bank answer has no Go emitter, so a meat
-// pouch away from a bank and off the guild top floor
-// always refuses — see the report.
+// league:near-bank answer landed in Phase 191
+// (cmd/server/nearbankwiring.go).
 func (s *shared) pouchEmpty(event *plugins.PluginItemActionEvent, kind *pouchKind) {
 	if event == nil || event.Player == nil {
 		return

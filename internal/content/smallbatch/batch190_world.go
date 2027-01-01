@@ -1566,6 +1566,24 @@ var PlayerHitSoundsPlugin = plugins.Plugin{
 				game.SendVarbit(event.Player, hitSoundsVarbit190, 1)
 			}
 		})
+		// Phase 191 gap fix: rebounds land here (they skip
+		// the resolved-hit hooks).
+		api.OnCustomEvent("combat:reflected-damage", func(payload any) {
+			event, ok := payload.(*game.ReflectedDamageEvent)
+			if !ok || event == nil || event.Taken <= 0 ||
+				event.Target == nil || event.Source == nil {
+				return
+			}
+			target := event.Target.AsPlayer()
+			if target == nil {
+				return
+			}
+			hitSoundsPlay190(target, target)
+			if source := event.Source.AsPlayer(); source != nil &&
+				source != target {
+				hitSoundsPlay190(source, target)
+			}
+		})
 		api.OnCombatHitResolved(func(event *plugins.CombatHitResolvedEvent) {
 			if event == nil || event.Target == nil {
 				return

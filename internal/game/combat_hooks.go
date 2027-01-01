@@ -143,6 +143,25 @@ type CombatDamageAppliedEvent struct {
 	Hit    *HitDamage
 }
 
+// CombatAttackEvent is the combat:attack-started /
+// combat:attack-finished payload ({attacker, target,
+// method}, Combat.ts executeAttack; Phase 191 gap fix).
+type CombatAttackEvent struct {
+	Attacker *Mobile
+	Target   *Mobile
+	Method   CombatMethod
+}
+
+// ReflectedDamageEvent is the combat:reflected-damage
+// payload ({target, source, hit, taken},
+// HitQueue.applyDamage; Phase 191 gap fix).
+type ReflectedDamageEvent struct {
+	Target *Mobile
+	Source *Mobile
+	Hit    *HitDamage
+	Taken  int
+}
+
 // CombatHitResolvedEvent is PluginCombatHitResolvedEvent
 // (PluginTypes.ts:489-536, combat:hit-resolved): fired after a
 // hit's damage is applied (CombatFactory.executeHit). Hit is
@@ -284,6 +303,12 @@ type CombatHooks struct {
 	// custom event (Mobile.decrementHealth) once a hit's
 	// health loss lands.
 	OnCombatDamageApplied func(e *CombatDamageAppliedEvent)
+	// OnCombatDamageApply fires the combat:damage-apply
+	// custom event (Mobile.decrementHealth, Phase 191
+	// supporting seam for EscapeCrystal): final damage,
+	// direct hits included, before the HP cap; handlers may
+	// mutate the hit (zero it to save the target).
+	OnCombatDamageApply func(e *CombatDamageAppliedEvent)
 
 	// OnAccuratePlayerHit fires when a PendingHit's accuracy
 	// resolves accurate and both combatants are players
@@ -311,8 +336,15 @@ type CombatHooks struct {
 	// OnCombatAttackStarted / OnCombatAttackFinished fire the
 	// combat:attack-started / combat:attack-finished custom
 	// events around a swing (Combat.ts executeAttack).
+	// Wired to the hub in cmd/server (Phase 191 gap fix).
 	OnCombatAttackStarted  func(attacker, target *Mobile, method CombatMethod)
 	OnCombatAttackFinished func(attacker, target *Mobile, method CombatMethod)
+	// OnReflectedDamage fires the combat:reflected-damage
+	// custom event (HitQueue.applyDamage, Phase 191 gap
+	// fix): a rebound (recoil, Vengeance, Retribution) that
+	// cost its target health. Reflections skip the
+	// resolved-hit hooks, so this is where they land.
+	OnReflectedDamage func(e *ReflectedDamageEvent)
 
 	// ManipulateHit is the Mobile.manipulateHit seam
 	// (CombatFactory.executeHit): a hook may replace the

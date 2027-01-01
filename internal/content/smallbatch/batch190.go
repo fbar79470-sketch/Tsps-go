@@ -26,8 +26,8 @@ package smallbatch
 // CountDraynor's private instance is an owner-only spawn
 // without the PrivateArea canAttack gate; Camdozaal golem
 // ids resolve through the cache (cache-less Awaken
-// refuses); PlayerHitSounds' reflected-damage leg awaits
-// a combat:reflected-damage emitter. None
+// refuses). PlayerHitSounds' reflected-damage leg landed
+// in Phase 191. None
 // live/phone-verified (server down).
 
 import (

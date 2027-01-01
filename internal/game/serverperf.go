@@ -205,6 +205,16 @@ var perfSource *ServerPerf
 // starts.
 func SetPerfSource(p *ServerPerf) { perfSource = p }
 
+// PerfSummary reads the installed source's summary (Phase
+// 191 supporting seam for PluginPerfCommand's
+// ::serverperf); ok is false with no source installed.
+func PerfSummary(limitTicks int) (ServerPerfSummary, bool) {
+	if perfSource == nil {
+		return ServerPerfSummary{}, false
+	}
+	return perfSource.Summary(limitTicks), true
+}
+
 // MeasurePerfPhase records fn's duration under phase on the
 // installed source, if any.
 func MeasurePerfPhase(phase string, fn func()) {

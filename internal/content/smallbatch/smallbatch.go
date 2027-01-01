@@ -31,6 +31,9 @@
 // batch189_world.go. Phase 190
 // (docs/phases/PHASE190_PLAN.md), twenty-four more in
 // batch190.go, batch190_items.go and batch190_world.go.
+// Phase 191 (docs/phases/PHASE191_PLAN.md), twenty-four
+// more in batch191.go, batch191_items.go and
+// batch191_world.go.
 // Transcribed/reimplemented from tsps-main server/plugins;
 // item ids transcribed from upstream ItemIdentifiers. No
 // verbatim imports (the Ava's interference gameval list is
@@ -214,6 +217,30 @@ func init() {
 	plugins.Register(SirVyvinPlugin)
 	plugins.Register(SirReniteePlugin)
 	plugins.Register(PlayerHitSoundsPlugin)
+	plugins.Register(PluginPerfCommandPlugin)
+	plugins.Register(NpcRivalriesPlugin)
+	plugins.Register(ForgottenFourRewardsPlugin)
+	plugins.Register(AsyffPlugin)
+	plugins.Register(LostPropertyPlugin)
+	plugins.Register(BonecrusherPlugin)
+	plugins.Register(AshSanctifierPlugin)
+	plugins.Register(BladeOfSaeldorPlugin)
+	plugins.Register(BowOfFaerdhinenPlugin)
+	plugins.Register(AncientSceptrePlugin)
+	plugins.Register(ShadowflameQuadrantPlugin)
+	plugins.Register(FangOfTheHoundPlugin)
+	plugins.Register(ChaosFanaticPlugin)
+	plugins.Register(ElderChaosDruidPlugin)
+	plugins.Register(DerangedArchaeologistPlugin)
+	plugins.Register(ScenerySearchPlugin)
+	plugins.Register(EscapeCrystalPlugin)
+	plugins.Register(ChaosElementalPlugin)
+	plugins.Register(CrazyArchaeologistPlugin)
+	plugins.Register(ImbuedHeartPlugin)
+	plugins.Register(AmuletOfChemistryPlugin)
+	plugins.Register(BrimstoneRingPlugin)
+	plugins.Register(EnchantedBoltsPlugin)
+	plugins.Register(HomeTeleportsPlugin)
 }
 
 func wornID(p *game.Player, slot int) int {
