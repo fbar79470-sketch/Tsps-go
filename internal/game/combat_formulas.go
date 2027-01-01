@@ -93,6 +93,19 @@ type MagicBaseMaxHitPayload struct {
 	MaxHit   int
 }
 
+// MagicHitBoundsPayload is the "combat:magic-hit-bounds"
+// event: final magic min/max after bonuses, which a handler
+// may adjust (ElementalTomes boosts matching elemental
+// spells). Handlers must be pure apart from setting
+// MinHit/MaxHit: the formula also runs for display.
+type MagicHitBoundsPayload struct {
+	Attacker *Mobile
+	Target   *Mobile
+	Spell    CombatSpell
+	MinHit   int
+	MaxHit   int
+}
+
 // ---- Prayer percents (exact if/else chains) ----
 
 // meleeAttackPrayerPercent is meleeAttackPrayerPercent
@@ -1132,8 +1145,9 @@ func GetMagicMaxHit(attacker Combatant, spell CombatSpell, target Combatant) int
 // maximum (0 stays harmless), else the NPC definition max hit,
 // else 1 for a spell-less player; then the magic damage bonus,
 // the demonbane damage multiplier, the combat:magic-max-hit
-// hook, and the combat:magic-hit-bounds hook (minHit, default
-// 0). The combat:magic-base-max-hit event and charge-spell
+// hook, the combat:magic-hit-bounds event, and the legacy
+// ModifyMagicHitBounds hook (minHit, default 0). The
+// combat:magic-base-max-hit event and charge-spell
 // max hits are skipped (see the file header).
 func GetMagicHitBounds(attacker Combatant, spellOverride CombatSpell, targetOverride Combatant) (minimum, maximum int) {
 	spell := spellOverride
@@ -1201,6 +1215,22 @@ func GetMagicHitBounds(attacker Combatant, spellOverride CombatSpell, targetOver
 		}
 	}
 	minHit := 0
+	if spell != nil && attacker.Mobile() != nil {
+		payload := &MagicHitBoundsPayload{
+			Attacker: attacker.Mobile(), Target: target, Spell: spell,
+			MinHit: minHit, MaxHit: maxHit,
+		}
+		emitCustomEvent(attacker.Mobile(), target, "combat:magic-hit-bounds", payload)
+		if payload.MaxHit >= 0 {
+			maxHit = payload.MaxHit
+		}
+		if payload.MinHit >= 0 {
+			minHit = payload.MinHit
+			if minHit > maxHit {
+				minHit = maxHit
+			}
+		}
+	}
 	if Hooks.ModifyMagicHitBounds != nil {
 		if newMin, newMax, changed := Hooks.ModifyMagicHitBounds(attacker.Mobile(), target, 0, maxHit); changed {
 			if newMax >= 0 {

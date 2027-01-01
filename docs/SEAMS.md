@@ -91,7 +91,7 @@ grep -rln 'Named gaps' --include='*.go' internal
 | `elemental-spells:weakness` + `league:profile` | ask | DevilsElement answers/asks; inert until LeagueMode + Added is read |
 | `items:never-kept-on-death` | ask | NeverKeptOnDeath answers |
 | `player:online-seconds`, `player:lifetime-seconds` | ask | PlayerOnlineTimer answers (map payload) |
-| `arceuus:is-spellbook-unlocked` | ask | Tyss answers; no Go asker yet |
+| `arceuus:is-spellbook-unlocked` | ask | Tyss answers; Altars asks since Phase 192 (gap fix) |
 | `caique:pecked`, `swamp-bubbles:gas-collected`, `tyss:spellbook-switched`, `runite-golem:mined`, `elven-teleport-crystal:teleported` | emit | Phase 187 entries |
 
 ## Seams added/used by Phase 188
@@ -156,6 +156,21 @@ grep -rln 'Named gaps' --include='*.go' internal
 | `smallbatch.SetRegionManager` | engine | cmd/server/pluginwiring.go; ChaosElemental teleport + ElderChaosDruid pull landing tiles |
 
 
+## Seams added/used by Phase 192
+
+| Seam | Side | Where |
+|---|---|---|
+| `arceuus:is-spellbook-unlocked` asker | ask | Altars Dark/Occult switch; Tyss answers (gap fix) |
+| `desert-heat:protect` answerer | answer | CircletOfWater spends a worn charge; desert heat asks (gap fix) |
+| `player-death:cosmetic` answerer | answer | OrnamentKits marks ornamented items cosmetic (gap fix) |
+| `combat:magic-hit-bounds` (`game.MagicHitBoundsPayload`) | emit | game/combat_formulas.go GetMagicHitBounds; ElementalTomes answers matching elemental spells (gap fix) |
+| `events:active/status/completed/record-completion/grant-reward`, `holiday-rewards:unlock` | answer/ask | EventScheduler + SeasonalRares |
+| `teleport-scroll:read/configure`, `storage:death-containers` | emit/answer | MasterScrollBook + BoltPouch death emptying |
+| `dormant-npcs:slept`, `bestiary:encounters` | emit/answer | DormantNpcs |
+| `ornament-kits:applied`, `openable-items:rolled`, `steel-key-ring:contains/received`, `item-styles:choose/chosen` | emit/answer | Phase 192 item entries |
+| `elemental-tomes:bank-charge-targets`, `item:fill-charges` | answer | ElementalTomes + charge weapons |
+| combat method resolvers (Venator ricochet, powered staves) | engine | game.RegisterCombatMethodResolver; batch192_world.go |
+
 ## Known seam limits (named, not hidden)
 
 - Object forPlayer transform resolution is not exposed
@@ -204,6 +219,25 @@ grep -rln 'Named gaps' --include='*.go' internal
   runs on player-process ticks, not a pre-combat task;
   EnchantedBolts gate is the equipped bolt name (no
   weapon boltEffects profile registry).
+
+- Phase 192 named gaps: DormantNpcs ticks from
+  player-process hooks (timing scales with watched
+  players), awake HP/aggression-tolerance/return-home
+  omitted; ItemStyles cache-less refuses, worn-item and
+  multi-group styles plus availability rules omitted;
+  Patchy pick uses interface slot approximation;
+  OrnamentKits Barrows degraded/Echo stages and
+  worn-slot revert omitted; OpenableItems stack ceilings
+  omitted; ElementalTomes accuracy/stat-drain boosts have
+  no seam; BoltPouch drag between slots approximated by
+  interface clicks, ground pickup reads an attribute
+  mirror of take_ammo_toggle; Venator bounce max uses the
+  plain ranged max (per-target modifiers approximated)
+  and fixed-damage bounce hits; powered-staff cast
+  graphics are animation/projectile best-effort;
+  SeasonalRares main-profile-only gate omitted;
+  Tindel/EliteVoid dialogue outcome steps simplified to
+  chat/immediate upgrade. None live/phone-verified.
 
 ## Test-result caching workflow
 

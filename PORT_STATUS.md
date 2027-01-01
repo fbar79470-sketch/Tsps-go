@@ -6,13 +6,13 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 191: small playable batch 7 + gap
-fixes). Current state: content 478/685 upstream entries, quests 198/198
+Last updated: 2027-01-01 (phase 192: small playable batch 8 + gap
+fixes). Current state: content 502/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
 built in and opt-in via GATEWAY_PORT (not yet live-verified),
-~7,770 tests, ~1.2M Go LOC. The phase-by-phase record below is
+~7,787 tests, ~1.2M Go LOC. The phase-by-phase record below is
 append-only history; the newest entries are at the end.
 
 ## What was verified in this run
@@ -12540,3 +12540,51 @@ stream is timer-goroutine based; ElderChaosDruid pull
 runs on player-process ticks; EnchantedBolts gate is
 the equipped bolt name (no weapon boltEffects profile
 registry).
+
+## Phase 192 (2027-01-01): small playable batch 8 + gap fixes
+
+Plan: docs/phases/PHASE192_PLAN.md. Twenty-four entries
+ported Go-native into internal/content/smallbatch
+(batch192*.go), members +24 / F2P +8 in the pinned
+plugin lists (502 members / 206 F2P active), content
+478 -> 502/685: Altars, EventScheduler, SeasonalRares,
+DormantNpcs, Patchy, TindelMarchant, EliteVoidKnight,
+ItemStyles, OpenableItems, OrnamentKits, SteelKeyRing,
+MasterScrollBook, TransformationRings, RingOfShadows,
+AncientRingCrafting, CircletOfWater, ElementalTomes,
+FerociousGloves, BoltPouch, VenatorBow,
+ToxicStaffOfTheDead, SanguinestiStaff, WarpedSceptre,
+ZoryasTome. Ids/data transcribed, no verbatim upstream
+imports.
+
+Gap fixes: Altars asks arceuus:is-spellbook-unlocked
+(Tyss answers, previously no asker); CircletOfWater
+answers desert-heat:protect (previously unanswered);
+OrnamentKits answers player-death:cosmetic (previously
+unanswered); combat:magic-hit-bounds emitter in
+GetMagicHitBounds (game.MagicHitBoundsPayload),
+ElementalTomes answers matching elemental spells.
+SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build, go vet
+(affected), gofmt clean, gopls per-file check clean
+(all touched files), race clean (smallbatch, game,
+cmd/server). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase192-tests.log: 126 packages ok,
+0 FAIL, 7,787 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps: DormantNpcs ticks from player-process
+hooks, awake HP/aggression-tolerance/return-home
+omitted; ItemStyles cache-less refuses, worn/multi-group
+styles and availability rules omitted; Patchy pick slot
+approximation; OrnamentKits Barrows degraded/Echo stages
+and worn-slot revert omitted; OpenableItems stack
+ceilings omitted; ElementalTomes accuracy/stat-drain
+boosts have no seam; BoltPouch drag approximated,
+ground pickup reads take_ammo_toggle attribute mirror;
+Venator bounce max uses plain ranged max, fixed-damage
+bounce hits; powered-staff cast graphics best-effort;
+SeasonalRares main-profile gate omitted; Tindel/
+EliteVoid dialogue outcomes simplified.
