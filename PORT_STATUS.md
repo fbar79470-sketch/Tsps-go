@@ -6,8 +6,8 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 184: final 5 quests). Current
-state: content 330/685 upstream entries, quests 198/198
+Last updated: 2027-01-01 (phase 185: small playable batch). Current
+state: content 340/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
@@ -12184,3 +12184,35 @@ build/vet/gofmt clean, CGO-free build clean, race clean
 quests+drakansmedallion, ONE full suite -p 1 as actually ran
 (~/workspace/phase184-tests.log): exit 0, 125 packages ok,
 7,658 top-level pass, 0 fail. Not live/phone-verified.
+
+Phase 185 (2027-01-01, `docs/phases/PHASE185_PLAN.md`) — Small
+playable batch: census vs tsps-main (685 entries; 363 not
+loaded, ~355 truly absent — bosses 44, minigames 49, items
+118, npcs 50 missing) in the plan. Ten entries in
+internal/content/smallbatch whose producers already emitted
+waiting events: DragonboneNecklace (prayer:bone-restore),
+RingOfVisibility (shadow_realm_visibility varbit),
+MythicalCape (Myths' Guild teleport + catalogue),
+BraceletOfClay (mining:ore-yield; payload type exported),
+GoblinMail (can-equip + repair), RockCake (Eat/Guzzle),
+AvasAccumulator (first assigner of
+game.Hooks.AmmoRecoveryPercent; skillcape event; interference
+gamevals transcribed, cache-resolved), PhoenixNecklace
+(damage-applied + eligible/will-trigger), BananaTree
+(stage/regrow + banana-tree:picked), RottenTomatoCrate
+(shop 1267). Content 330 -> 340/685, quests 198/198.
+Banker dialogue fix (Tyler live report): talkToBanker omitted
+DefinitionID, so the banker spoke as NPC id 0 ("Tool
+Leprechaun"); set it, and StartNamedVariant now defaults
+DefinitionID from NPCID (TS resolves definition from npcId),
+covering 17 other call sites with the same omission.
+Transcribed, no verbatim imports. Verification:
+build/vet clean, gofmt clean on touched files (2 pre-existing
+unformatted files at HEAD untouched), CGO-free build clean,
+race clean smallbatch+bank+mining+cmd/server, ONE full suite
+-p 1 as actually ran (first attempt restart-interrupted at 19
+packages, void, rerun in full; ~/workspace/phase185-tests.log):
+exit 0, 126 packages ok, 7,667 top-level + 1,567 subtests
+pass, 0 fail, 10 skips. Gaps: goblin-form:ended no emitter,
+phoenix will-trigger no asker, rock-cake pending-damage no
+read seam; none live/phone-verified (server down).

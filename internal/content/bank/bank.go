@@ -297,8 +297,12 @@ func talkToBanker(api *plugins.Api, event *plugins.NpcInteractionEvent) bool {
 		NPCID:          event.NpcID,
 		HasNPCID:       event.NpcID != 0 || event.NPC != nil,
 		DefinitionName: event.DefinitionName,
-		Variant:        "standard-dialogue",
-		HasVariant:     true,
+		// DefinitionID renders the dialogue head/name; without
+		// it the banker speaks as NPC id 0 ("Tool Leprechaun")
+		// — the slayer masters.go lesson, found live by Tyler.
+		DefinitionID: event.NpcID,
+		Variant:      "standard-dialogue",
+		HasVariant:   true,
 	}
 	if api != nil {
 		api.EmitCustomEvent(plugins.NpcDialogueStartEventName, req)

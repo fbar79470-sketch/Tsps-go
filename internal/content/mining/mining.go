@@ -1118,7 +1118,7 @@ func (m *mining) handleSuccess(player *game.Player, state *session, rockObject p
 	// ("mining:ore-yield"). `spend` runs once the ore is really
 	// kept, so a charge is not used on an ore that content
 	// takes off the player or a pickaxe burns.
-	oreYield := &oreYieldEvent{Player: player, Rock: state.rock.Name, OreID: oreID, Amount: amount}
+	oreYield := &OreYieldEvent{Player: player, Rock: state.rock.Name, OreID: oreID, Amount: amount}
 	m.emitEvent("mining:ore-yield", oreYield)
 	oreID, amount = oreYield.OreID, oreYield.Amount
 	// Content may take the ore off the player as it is mined
@@ -1222,8 +1222,10 @@ func (m *mining) handleSuccess(player *game.Player, state *session, rockObject p
 	}
 }
 
-// oreYieldEvent is the "mining:ore-yield" payload.
-type oreYieldEvent struct {
+// OreYieldEvent is the "mining:ore-yield" payload: content may
+// change OreID/Amount and set Spend, which runs once the ore
+// is really kept (BraceletOfClay, Phase 185).
+type OreYieldEvent struct {
 	Player *game.Player
 	Rock   string
 	OreID  int

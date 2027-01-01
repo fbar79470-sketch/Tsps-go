@@ -1251,9 +1251,17 @@ func (pb *DialoguePlayback) StartNamedVariant(req *StartNamedRequest) {
 	if !req.HasNPCID || (req.DefinitionName == "" && req.NPC == nil) {
 		return
 	}
+	// TS resolves the definition from npcId
+	// (NpcDialogues.plugin.js:1380-1381); a caller that sets
+	// NPCID but not DefinitionID still speaks as that NPC,
+	// never as id 0 ("Tool Leprechaun").
+	definitionID := req.DefinitionID
+	if definitionID == 0 && req.HasNPCID {
+		definitionID = req.NPCID
+	}
 	event := TranscriptEvent{
 		Player: req.Player, NPC: req.NPC, NPCID: req.NPCID,
-		DefinitionName: req.DefinitionName, DefinitionID: req.DefinitionID,
+		DefinitionName: req.DefinitionName, DefinitionID: definitionID,
 		Variant: req.Variant, VariantPage: req.VariantPage,
 		HasVariant: req.HasVariant, VariantIsObject: req.VariantIsObject, Explicit: true,
 	}

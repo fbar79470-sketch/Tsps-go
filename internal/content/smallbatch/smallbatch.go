@@ -1,0 +1,383 @@
+// Package smallbatch ports ten small upstream entries
+// (Phase 185, docs/phases/PHASE185_PLAN.md): DragonboneNecklace,
+// RingOfVisibility, MythicalCape, BraceletOfClay and GoblinMail
+// in this file; RockCake, AvasAccumulator and PhoenixNecklace
+// in items.go; BananaTree and RottenTomatoCrate in world.go.
+// Transcribed/reimplemented from tsps-main server/plugins;
+// item ids transcribed from upstream ItemIdentifiers. No
+// verbatim imports (the Ava's interference gameval list is
+// transcribed data, resolved through the cache).
+//
+// Each entry's producer already existed in Go with no
+// consumer: prayer:bone-restore, mining:ore-yield,
+// game.Hooks.AmmoRecoveryPercent (never assigned before this
+// phase), phoenix-necklace:eligible (duelarena answers),
+// skillcape:ammo-recovery (skillcapes answers) and
+// banana-tree:picked (Karamja diary listens).
+//
+// Named gaps: goblin-form:ended has no Go emitter (the quest
+// does not emit it; bootstrap/equipment repair still runs);
+// phoenix-necklace:will-trigger has no asker yet; rock-cake
+// pending-damage has no Go read seam, so current Hitpoints
+// stand in for upstream's after-pending value.
+package smallbatch
+
+import (
+	"osrs-go-server/internal/cache"
+	"osrs-go-server/internal/content/mining"
+	"osrs-go-server/internal/content/prayer"
+	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/listeners"
+	"osrs-go-server/internal/plugins"
+)
+
+type state struct {
+	apis map[string]*plugins.Api
+	// banana trees picked down a stage, by tile key.
+	trees map[string]*treeState
+}
+
+var instance = &state{apis: map[string]*plugins.Api{}, trees: map[string]*treeState{}}
+
+func (s *state) remember(name string, api *plugins.Api) {
+	if s.apis == nil {
+		s.apis = map[string]*plugins.Api{}
+	}
+	s.apis[name] = api
+}
+
+func (s *state) emit(from, name string, payload any) {
+	if api := s.apis[from]; api != nil {
+		api.EmitCustomEvent(name, payload)
+	}
+}
+
+// cacheDefs resolves varbit/obj gamevals; installed by
+// SetCacheDefinitions from cmd/server (the drakansmedallion
+// precedent). Nil leaves the shadow-realm varbit unsent and
+// Ava's interference on its name-pattern fallback.
+var cacheDefs *cache.CacheDefinitions
+
+// SetCacheDefinitions installs the cache definitions.
+func SetCacheDefinitions(defs *cache.CacheDefinitions) { cacheDefs = defs }
+
+func init() {
+	plugins.Register(DragonboneNecklacePlugin)
+	plugins.Register(RingOfVisibilityPlugin)
+	plugins.Register(MythicalCapePlugin)
+	plugins.Register(BraceletOfClayPlugin)
+	plugins.Register(GoblinMailPlugin)
+	plugins.Register(RockCakePlugin)
+	plugins.Register(AvasAccumulatorPlugin)
+	plugins.Register(PhoenixNecklacePlugin)
+	plugins.Register(BananaTreePlugin)
+	plugins.Register(RottenTomatoCratePlugin)
+}
+
+func wornID(p *game.Player, slot int) int {
+	if p == nil || p.Equipment() == nil {
+		return -1
+	}
+	return p.Equipment().ItemAt(slot).ID()
+}
+
+// --- DragonboneNecklace ------------------------------------------
+
+const dragonboneNecklaceID = 22111 // DRAGONBONE_NECKLACE
+
+var DragonboneNecklacePlugin = plugins.Plugin{
+	Name:        "DragonboneNecklace",
+	Description: "Dragonbone necklace: while worn, burying or crushing bones restores Prayer points.",
+	Members:     true,
+	Register: func(api *plugins.Api) {
+		instance.remember("DragonboneNecklace", api)
+		api.OnCustomEvent(prayer.BoneRestoreEventName, boneRestore)
+	},
+}
+
+// boneRestore is upstream boneRestore: a worn necklace gives
+// back the bone's Prayer restore (never less than another
+// subscriber already granted, e.g. Catacombs of Kourend).
+func boneRestore(payload any) {
+	event, ok := payload.(*prayer.BoneRestoreRequest)
+	if !ok || event == nil {
+		return
+	}
+	if wornID(event.Player, game.AmuletSlot) != dragonboneNecklaceID {
+		return
+	}
+	if event.Points > event.Restore {
+		event.Restore = event.Points
+	}
+}
+
+// --- RingOfVisibility --------------------------------------------
+
+const (
+	ringOfVisibilityID    = 4657  // RING_OF_VISIBILITY
+	ringOfShadowsID       = 28327 // RING_OF_SHADOWS
+	ringOfShadowsUncharge = 28329 // RING_OF_SHADOWS_UNCHARGED_
+	shadowRealmVarbit     = "shadow_realm_visibility"
+)
+
+var RingOfVisibilityPlugin = plugins.Plugin{
+	Name:        "RingOfVisibility",
+	Description: "Lets a worn ring of visibility or ring of shadows reveal the shadow realm's hidden NPCs and objects by setting the shadow realm varbit.",
+	Members:     true,
+	Register: func(api *plugins.Api) {
+		instance.remember("RingOfVisibility", api)
+		api.OnCustomEvent("equipment:changed", syncVisibility)
+		api.OnCustomEvent("player:bootstrap-complete", syncVisibility)
+	},
+}
+
+// visibilityValue is upstream visibility: 1 for the ring of
+// visibility, 2 for the ring of shadows (charged or not), 0
+// otherwise.
+func visibilityValue(p *game.Player) int {
+	switch wornID(p, game.RingSlot) {
+	case ringOfVisibilityID:
+		return 1
+	case ringOfShadowsID, ringOfShadowsUncharge:
+		return 2
+	}
+	return 0
+}
+
+type varbitReader interface{ GetVarbit(id int) int }
+type varbitSender interface{ SendVarbit(id, value int) }
+
+func playerOf(payload any) *game.Player {
+	switch event := payload.(type) {
+	case *game.EquipmentChangedEvent:
+		if event != nil {
+			return event.Player
+		}
+	case *game.Player:
+		return event
+	case map[string]any:
+		p, _ := event["player"].(*game.Player)
+		return p
+	}
+	return nil
+}
+
+// syncVisibility is upstream sync: send the varbit when it
+// changes. No cache (or unknown gameval) leaves it unsent,
+// as upstream.
+func syncVisibility(payload any) {
+	p := playerOf(payload)
+	if p == nil || p.Session == nil || cacheDefs == nil {
+		return
+	}
+	id, ok, err := cacheDefs.GetVarbitId(shadowRealmVarbit)
+	if err != nil || !ok {
+		return
+	}
+	value := visibilityValue(p)
+	if reader, ok := p.Session.(varbitReader); ok && reader.GetVarbit(id) == value {
+		return
+	}
+	if sender, ok := p.Session.(varbitSender); ok {
+		sender.SendVarbit(id, value)
+	}
+}
+
+// --- MythicalCape -------------------------------------------------
+
+var mythsGuildTile = game.Location{X: 2458, Y: 2850, Z: 0}
+
+var MythicalCapePlugin = plugins.Plugin{
+	Name:        "MythicalCape",
+	Description: "Lets the mythical cape teleport the player to the Myths' Guild from the inventory or worn, with no charges, as does the Mythical max cape.",
+	Members:     true,
+	Register: func(api *plugins.Api) {
+		instance.remember("MythicalCape", api)
+		for _, name := range []string{"Mythical cape", "Mythical max cape"} {
+			api.OnItemActionNamed(name, map[string]plugins.ItemActionHandler{
+				"Teleport": mythicalTeleport,
+			}, nil)
+		}
+		api.OnCustomEvent("adminpanel:teleport-destinations", describeMythicalTeleport)
+	},
+}
+
+// mythicalTeleport is upstream teleport: standard checks and
+// confirm flow, Wilderness level 20 cap, no charges.
+func mythicalTeleport(event *plugins.PluginItemActionEvent) bool {
+	if event == nil || event.Player == nil {
+		return false
+	}
+	p := event.Player
+	if !game.CheckTeleportReqs(p, mythsGuildTile, 20, "") {
+		return true
+	}
+	game.ConfirmTeleport(p, mythsGuildTile, func(*game.Item) {
+		game.Teleport(p, mythsGuildTile, game.TeleportTypeNormal, nil, nil)
+	}, 20, game.TeleportConfirmOptions{Item: event.ItemID})
+	return true
+}
+
+func describeMythicalTeleport(payload any) {
+	request, ok := payload.(map[string]any)
+	if !ok {
+		return
+	}
+	list, _ := request["list"].([]any)
+	request["list"] = append(list, map[string]any{
+		"path": []string{"Items", "Mythical cape"},
+		"key":  "myths-guild",
+		"name": "Myths' Guild",
+		"tile": [3]int{mythsGuildTile.X, mythsGuildTile.Y, mythsGuildTile.Z},
+	})
+}
+
+// --- BraceletOfClay -----------------------------------------------
+
+const (
+	braceletOfClayID = 11074 // BRACELET_OF_CLAY
+	clayID           = 434   // CLAY
+	softClayID       = 1761  // SOFT_CLAY
+	braceletCharges  = "bracelet-of-clay:charges"
+	braceletMax      = 28
+)
+
+var BraceletOfClayPlugin = plugins.Plugin{
+	Name:        "BraceletOfClay",
+	Description: "Bracelet of clay: softens mined clay and gives two soft clay per success at the soft clay rocks, crumbling after 28 uses.",
+	Members:     true,
+	Register: func(api *plugins.Api) {
+		instance.remember("BraceletOfClay", api)
+		api.PersistAttribute(braceletCharges, braceletMax)
+		api.OnCustomEvent("mining:ore-yield", braceletOreYield)
+	},
+}
+
+func chargesLeft(p *game.Player) int {
+	if p == nil {
+		return braceletMax
+	}
+	switch v := p.GetAttribute(braceletCharges).(type) {
+	case int:
+		if v < 0 {
+			return 0
+		}
+		if v > braceletMax {
+			return braceletMax
+		}
+		return v
+	case float64:
+		return chargesLeftInt(int(v))
+	}
+	return braceletMax
+}
+
+func chargesLeftInt(v int) int {
+	if v < 0 {
+		return 0
+	}
+	if v > braceletMax {
+		return braceletMax
+	}
+	return v
+}
+
+func spendBraceletCharge(p *game.Player) {
+	left := chargesLeft(p) - 1
+	if left > 0 {
+		p.SetAttribute(braceletCharges, left)
+		return
+	}
+	p.SetAttribute(braceletCharges, braceletMax)
+	if p.Equipment() != nil {
+		p.Equipment().Set(game.HandsSlot, game.NewItem(-1, 0))
+		p.Equipment().RefreshItems()
+	}
+	p.SendMessage("Your bracelet of clay crumbles to dust.")
+}
+
+// braceletOreYield is upstream oreYield: clay mined as soft
+// clay; soft clay rocks give one more. The charge spends
+// only once the ore is really kept (the Spend callback).
+func braceletOreYield(payload any) {
+	event, ok := payload.(*mining.OreYieldEvent)
+	if !ok || event == nil || event.Player == nil {
+		return
+	}
+	if wornID(event.Player, game.HandsSlot) != braceletOfClayID {
+		return
+	}
+	switch {
+	case event.OreID == clayID:
+		event.OreID = softClayID
+	case event.OreID == softClayID && event.Rock == "Soft clay rocks":
+		event.Amount++
+	default:
+		return
+	}
+	p := event.Player
+	event.Spend = func() { spendBraceletCharge(p) }
+}
+
+// --- GoblinMail ---------------------------------------------------
+
+// Goblin mail ids (ItemIdentifiers, transcribed): orange,
+// blue, plain, red, black, yellow, green, purple, pink,
+// white. Upstream matches by name pattern; the id set is the
+// same items.
+var goblinMailIDs = map[int]bool{
+	286: true, 287: true, 288: true, 289: true,
+	9054: true, 9055: true, 9056: true, 9057: true,
+	9058: true, 9059: true, 26567: true, 26568: true,
+}
+
+const goblinFormVarbit = 13612 // lotg_player_is_a_goblin
+
+var GoblinMailPlugin = plugins.Plugin{
+	Name:        "GoblinMail",
+	Description: "Stops goblin mail being worn unless the player is in the Land of the Goblins goblin form, and unequips it if they stop being one.",
+	Register: func(api *plugins.Api) {
+		instance.remember("GoblinMail", api)
+		api.OnCanEquip(canWearGoblinMail)
+		api.OnCustomEvent("player:bootstrap-complete", repairGoblinMail)
+		api.OnCustomEvent("equipment:changed", repairGoblinMail)
+		api.OnCustomEvent("goblin-form:ended", repairGoblinMail)
+	},
+}
+
+func inGoblinForm(p *game.Player) bool {
+	if p == nil || p.Session == nil {
+		return false
+	}
+	reader, ok := p.Session.(varbitReader)
+	return ok && reader.GetVarbit(goblinFormVarbit) == 1
+}
+
+func canWearGoblinMail(event *plugins.CanEquipEvent) {
+	if event == nil || !goblinMailIDs[event.Item.ID()] {
+		return
+	}
+	if inGoblinForm(event.Player) {
+		return
+	}
+	event.Allow = plugins.BoolPtr(false)
+	event.Player.SendMessage("This armour is too small for you. It was made for a goblin.")
+}
+
+// repairGoblinMail is upstream repairHumanGoblinMail: worn
+// mail comes off when the player is not a goblin, unless the
+// inventory has no room (never destroy or drop it).
+func repairGoblinMail(payload any) {
+	p := playerOf(payload)
+	if p == nil || inGoblinForm(p) {
+		return
+	}
+	if !goblinMailIDs[wornID(p, game.BodySlot)] {
+		return
+	}
+	if p.Inventory() == nil || p.Inventory().GetFreeSlots() < 1 {
+		p.SendMessage("Make an inventory space to remove the goblin mail; it is too small for you.")
+		return
+	}
+	listeners.Unequip(p, game.BodySlot)
+}

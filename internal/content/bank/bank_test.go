@@ -201,8 +201,8 @@ func TestRegisterBankerTalkToEmitsDialogueStart(t *testing.T) {
 	if got.Variant != "standard-dialogue" || !got.HasVariant {
 		t.Fatalf("request variant = %q (hasVariant=%v), want \"standard-dialogue\" (true)", got.Variant, got.HasVariant)
 	}
-	if got.Player != p || got.DefinitionName != "Banker" || got.NPCID != 1618 {
-		t.Fatalf("request = player=%v name=%q npcId=%d, want the clicked banker", got.Player == p, got.DefinitionName, got.NPCID)
+	if got.Player != p || got.DefinitionName != "Banker" || got.NPCID != 1618 || got.DefinitionID != 1618 {
+		t.Fatalf("request = player=%v name=%q npcId=%d definitionId=%d, want the clicked banker (definitionId 0 speaks as Tool Leprechaun)", got.Player == p, got.DefinitionName, got.NPCID, got.DefinitionID)
 	}
 }
 

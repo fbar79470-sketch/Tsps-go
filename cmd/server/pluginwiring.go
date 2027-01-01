@@ -90,6 +90,7 @@ import (
 	_ "osrs-go-server/internal/content/skillcapes"
 	_ "osrs-go-server/internal/content/slayer"
 	_ "osrs-go-server/internal/content/slayertower"
+	"osrs-go-server/internal/content/smallbatch"
 	_ "osrs-go-server/internal/content/smalls"
 	_ "osrs-go-server/internal/content/smithing"
 	_ "osrs-go-server/internal/content/spellteleports"
@@ -315,6 +316,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 	upstreamdelta.SetDefinitionsBatch8A(defs)
 	upstreamdelta.SetDefinitionsBatch8B(defs)
 	upstreamdelta.SetDefinitionsBatch8C(defs)
+	// Small batch (Phase 185): shadow-realm varbit + Ava's
+	// interference gameval resolution.
+	smallbatch.SetCacheDefinitions(defs)
 	if worldDef != nil {
 		upstreamdelta.SetBatch8BMembersWorld(worldDef.MembersWorld)
 	}
