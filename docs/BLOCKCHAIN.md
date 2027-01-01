@@ -2,10 +2,9 @@
 
 Design census: `docs/BLOCKCHAIN_CENSUS.md` (2027-01-01). This doc
 records the decisions taken from its open questions and what each
-phase actually built. **Off by default overall** — Phases 1–3 are
-a library (`internal/chain`) with no server wiring; nothing runs
-unless a caller constructs a chain/node (and, for proofs, a
-verifier) and serves it itself. Phase 4 wires it into the server.
+phase actually built. **Off by default overall** — the server only
+runs a chain node with `--chain` / `CHAIN=1` (Phase 4); without it
+nothing is constructed, no port is bound, no file is created.
 
 ## Decisions (defaults approved 2027-01-01)
 
@@ -18,8 +17,8 @@ verifier) and serves it itself. Phase 4 wires it into the server.
 | Replay depth | **Delta-log verification permanently** (existing `p2psaves` replay). No tick-level re-simulation. |
 
 Denomination: balances are milli-bonds (1 bond = 1000) so anchor
-fees can be fractions of a whole in-game bond item (9302/9303,
-Phase 194). The item bridge is Phase 4.
+fees can be fractions of a whole in-game bond item (tradeable
+13190 / untradeable 13192, Phase 194). The item bridge is Phase 4.
 
 ## Phase 1 — chain core (landed)
 
@@ -256,11 +255,153 @@ bond-item bridge (Phase 4). `internal/chain/node.go`:
   persistence + log-binding refusal.
 
 
-## Honest limits / gaps after Phase 3
+## Phase 4 — bond bridge + server wiring (landed)
 
-- No server wiring, no flags, no bond-item bridge, no admin
-  views (Phase 4). The node/verifier loop exist as library logic;
-  nothing starts them, binds a port or picks peers yet.
+Off by default: `--chain` / `CHAIN=1` turns it on; everything
+below is inert without that.
+
+- **Bridge tx kinds** (`internal/chain/bridge.go`): `bridge-deposit`,
+  `bridge-withdraw`, `bridge-redeem`. Deposit/withdraw carry
+  `account` (normalized username), `bondCount` (whole bonds;
+  `amountMilli` must equal `bondCount*1000`) and an
+  `operatorSignature` countersignature verified against the
+  effective bridge operator — genesis `Params.bridgeOperator`
+  (new, omitempty), defaulting to the genesis signer so Phase 1–3
+  geneses keep their hash. The player signs over the
+  countersignature, so neither signature transplants. Redeem is
+  signed by the operator as `from`, zero amount, `bridgeId` = the
+  withdrawal claim id.
+- **Reserve model, no mint**: the operator's balance *is* the
+  bridge reserve. Deposit moves milli-bonds reserve → player
+  (rejected when the reserve cannot cover it); withdraw moves
+  player → reserve and records a pending claim (id = withdraw tx
+  hash); redeem marks the claim minted, once ever. Deposit ids are
+  single-use ever (anti-replay). Supply conservation is unchanged
+  (balances + stakes + escrow + burned == supply every block);
+  deposit/withdrawal records are in state and the state root
+  (omitempty: no bridge activity, same root as before). The
+  operator funds the reserve from its genesis allocation (default
+  genesis: the whole supply) or by ordinary transfers in — a
+  dedicated operator key with a deliberate reserve allocation is
+  the recommended genesis ceremony (below). The operator cannot
+  deposit/withdraw to itself.
+- **Trust, honestly**: the chain cannot see the game. The operator
+  countersignature *is* the attestation that bond items were
+  burned (deposit) or will be minted (withdraw). A dishonest or
+  compromised operator can credit deposits against the reserve
+  without burning items, or refuse withdrawals/redeems; what it
+  cannot do is mint supply, move other accounts' balances, or
+  double-credit a deposit id / double-mint a claim — those are
+  chain rules every node validates. Player chain accounts are
+  **custodial per-username keys** the world holds
+  (`<chain-dir>/bridge-accounts/<username>.key`, 0600): the game
+  client has no signing key, so the world signs deposit/withdraw
+  for the player. Balances are claims on the operator; guard the
+  chain dir like save data + keys, because it is both.
+- **Game side** (`BridgeService` + `::chain` command): only
+  tradeable bonds (13190) in the carried **inventory** bridge —
+  bank/pouch bonds must be withdrawn to inventory first, and
+  untradeable bonds (13192) must go through the existing in-game
+  conversion first (no back door around its fee). `::chain
+  balance|deposit <n>|withdraw <n>|claim`, any rights level.
+  Deposit burns items *before* submitting the countersigned tx
+  (the countersignature is a commitment); submission failure
+  refunds, but a mempooled deposit stands even if inclusion waits
+  for a later block. Withdraw mints only once included; if the
+  items do not fit, the claim stays pending for `::chain claim`.
+  A write-ahead claim ledger (`<chain-dir>/minted-claims.log`,
+  fsynced before minting) closes the crash window between mint
+  and redeem: a ledgered claim is never re-minted, only its redeem
+  resubmits. Bridge ops try to produce a block immediately so they
+  settle in one step when this node is proposer-eligible;
+  otherwise they pend for the next producer. Only the world
+  holding the operator key offers the bridge; other worlds relay
+  and verify.
+- **Server wiring** (`cmd/server/chainwiring.go`, additive:
+  `Options.Chain*`, `Server.chain`, flags in `main.go`):
+  `--chain`, `--chain-dir` (default `data/chain`), `--chain-addr`
+  (default `:49630`, chain peer API), `--chain-peers` (comma URLs;
+  initial sync + peer exchange at start), `--chain-genesis`
+  (genesis JSON adopted on first boot; a mismatch with an existing
+  dir is a fatal error, never a silent chain switch),
+  `--chain-anchor-fee <milli>` (0=off; with `--p2p-saves`, every
+  save anchors its fresh envelope via `node.SubmitAnchor`, paid by
+  this world, best-effort off the save path — autosaves anchor
+  too, so the fee spends per save), `--chain-verifier` (verifier
+  loop; trust = p2p trust set when p2p is on, else own identity
+  only; proofs still need stake), `--chain-produce <duration>`
+  (periodic block production, sync-first; lands only while
+  proposer-eligible). Env mirrors: `CHAIN`, `CHAIN_DIR`,
+  `CHAIN_ADDR`, `CHAIN_PEERS`, `CHAIN_GENESIS`,
+  `CHAIN_ANCHOR_FEE`, `CHAIN_VERIFIER`, `CHAIN_PRODUCE`. Identity:
+  the p2p node identity when p2p saves are on, else
+  `<chain-dir>/identity.key`. Empty dir + no `--chain-genesis`
+  creates a default genesis (this world = faucet + bridge
+  operator, whole supply) and logs a loud warning. Startup logs
+  head height/hash, genesis hash, own balance/stake, operator and
+  reserve. No admin/WorldAdmin views yet (Phase 5).
+- **Tests**: bridge deposit/withdraw/redeem conservation, replay,
+  insufficient reserve, bad/missing/transplanted countersignature,
+  self-deposit, double-redeem, mempool countersig rejection,
+  service end-to-end (burn/credit, full-inventory pending claim,
+  claim-once, ledger double-mint-after-restart), wiring
+  off-by-default, enabled temp-dir default genesis + signed
+  `/chain/head`, genesis adoption + mismatch refusal, `::chain`
+  deposit/withdraw against a real player inventory, anchor-on-save
+  wrapper dedupe.
+
+### Operator guide
+
+1. **Genesis ceremony (shared chain)**: agree params + allocations
+   out of band: faucet, **bridge reserve to the operator key**
+   (size it to the bond items you expect bridged; deposits beyond
+   it are rejected), initial stakes for verifiers/proposers
+   (≥ `minStakeMilli`, 1000 default), and set
+   `params.bridgeOperator` to the operator pubkey if it is not the
+   genesis signer. One operator signs the genesis JSON; every
+   world boots first time with the same
+   `--chain --chain-genesis genesis.json`. Verify the logged
+   genesis hash matches on every world. Single-world shortcut:
+   just `--chain` on an empty dir (default genesis, whole supply
+   to this world) — fine for a friends server, and the reserve is
+   then the whole supply, so deposits are effectively backed by
+   unissued supply: say so to players.
+2. **Keys**: chain identity = p2p identity when `--p2p-saves` is
+   on, else `<chain-dir>/identity.key`. Back up the chain dir
+   (identity, bridge-accounts, minted-claims.log, genesis/blocks).
+   Losing the operator key loses the reserve and the ability to
+   countersign/redeem; losing bridge-accounts loses players'
+   signing keys (balances remain visible but unspendable).
+3. **Peers**: `--chain-peers http://host:49630,...` with reachable
+   URLs (LAN/Tailscale/Yggdrasil/forwarded; no NAT traversal).
+   Bind `--chain-addr` on an intended interface. Peer exchange
+   merges advertised URLs that will later be dialed — only peer
+   with operators whose lists you accept.
+4. **Running**: exactly one world should hold the operator key
+   (the bridge world). Producers need stake (or be the genesis
+   signer while total stake is zero): `--chain-produce 30s` on
+   staked worlds. Verifiers: `--chain-verifier` + stake +
+   `--p2p-trusted` covering the worlds whose envelopes they proof.
+   Anchor fees: `--chain-anchor-fee` ≥ genesis `minAnchorFeeMilli`
+   (10 default), funded by transfers to the anchoring world's
+   identity; budget fee × saves.
+5. **Reserve/stake top-ups** are ordinary signed transfers/stakes
+   (library/`AddTx` today; no admin CLI yet — Phase 5). Watch the
+   startup log reserve line; a drained reserve rejects deposits
+   (withdrawals still work and refill it).
+
+## Honest limits / gaps after Phase 4
+
+- No admin/WorldAdmin chain views, no transfer/stake CLI (Phase
+  5): funding reserve/stake/verifiers beyond genesis allocations
+  is library calls or hand-built txs. `::chain` is the only
+  in-game surface; bank/pouch bonds do not bridge directly.
+- Custodial player keys + trusted operator (above): the bridge
+  is an operator-backed claim system with auditable conservation,
+  not a trustless bridge. Player-held keys need a client signing
+  flow that does not exist.
+- Anchor-on-save anchors *every* save including autosaves; there
+  is no checkpoint-only mode or fee budget cap yet.
 - Sync is headers-from-genesis + full candidate replay every
   time (paged, capped, but O(chain) per sync), and gossip relay
   is synchronous flood with dedupe — fine at friends-and-operators
@@ -306,5 +447,6 @@ bond-item bridge (Phase 4). `internal/chain/node.go`:
 1. ✅ Chain core + genesis + transfers + stake, single-node, tests.
 2. ✅ Anchors + proofs + fee escrow, verifier logic, assignment.
 3. ✅ Gossip sync, fetch-by-hash, peer exchange; multi-node test.
-4. Bond bridge + in-game deposit/withdraw.
+4. ✅ Bond bridge + in-game deposit/withdraw + server wiring
+   (off by default).
 5. Challenges/slashing hardening, admin views, docs.

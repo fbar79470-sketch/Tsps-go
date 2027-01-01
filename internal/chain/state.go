@@ -11,7 +11,8 @@ import (
 
 // State is the chain state after genesis plus some prefix of blocks:
 // milli-bond balances, stakes, per-account next nonces, anchor
-// records with their escrowed fees, and the burned total. Supply
+// records with their escrowed fees, bridge deposit/withdrawal
+// records (Phase 4), and the burned total. Supply
 // conservation — balances + stakes + escrow + burned == genesis
 // supply — is checked after every block.
 //
@@ -26,6 +27,14 @@ type State struct {
 	Anchors     map[string]*Anchor `json:"anchors"` // anchor ID -> record
 	EscrowMilli uint64             `json:"escrowMilli"`
 	BurnedMilli uint64             `json:"burnedMilli"`
+	// Deposits/Withdrawals are the Phase 4 bridge records, keyed by
+	// deposit id / withdrawal claim id. They carry no balance of
+	// their own (deposit/withdraw move milli-bonds between the
+	// operator reserve balance and the player balance), so supply
+	// conservation is unchanged; they exist for anti-replay
+	// (a deposit id credits once, a claim mints once).
+	Deposits    map[string]*BridgeDeposit    `json:"deposits"`
+	Withdrawals map[string]*BridgeWithdrawal `json:"withdrawals"`
 
 	params        Params
 	genesisSigner string
@@ -51,6 +60,8 @@ func NewState(genesis *Genesis) (*State, error) {
 		Stakes:        map[string]uint64{},
 		Nonces:        map[string]uint64{},
 		Anchors:       map[string]*Anchor{},
+		Deposits:      map[string]*BridgeDeposit{},
+		Withdrawals:   map[string]*BridgeWithdrawal{},
 		params:        genesis.Params,
 		genesisSigner: genesis.Signer,
 		headHash:      headHash,
@@ -72,6 +83,16 @@ func (s *State) Clone() *State {
 	for id, anchor := range s.Anchors {
 		copied := anchor.clone()
 		clone.Anchors[id] = &copied
+	}
+	clone.Deposits = make(map[string]*BridgeDeposit, len(s.Deposits))
+	for id, deposit := range s.Deposits {
+		copied := *deposit
+		clone.Deposits[id] = &copied
+	}
+	clone.Withdrawals = make(map[string]*BridgeWithdrawal, len(s.Withdrawals))
+	for id, withdrawal := range s.Withdrawals {
+		copied := *withdrawal
+		clone.Withdrawals[id] = &copied
 	}
 	return &clone
 }
@@ -134,6 +155,81 @@ func (s *State) OpenAnchors() []Anchor {
 	for _, anchor := range s.AnchorsSorted() {
 		if anchor.Status == AnchorOpen {
 			out = append(out, anchor)
+		}
+	}
+	return out
+}
+
+// BridgeOperator returns the effective bridge operator pubkey:
+// Params.BridgeOperator, or the genesis signer when unset. The
+// operator's balance is the bridge reserve.
+func (s *State) BridgeOperator() string {
+	if s.params.BridgeOperator != "" {
+		return s.params.BridgeOperator
+	}
+	return s.genesisSigner
+}
+
+// BridgeReserveMilli returns the reserve available to cover
+// deposits: the bridge operator's spendable balance.
+func (s *State) BridgeReserveMilli() uint64 { return s.Balances[s.BridgeOperator()] }
+
+// Deposit returns a copy of the bridge deposit record for id.
+func (s *State) Deposit(id string) (BridgeDeposit, bool) {
+	deposit, ok := s.Deposits[id]
+	if !ok {
+		return BridgeDeposit{}, false
+	}
+	return *deposit, true
+}
+
+// DepositsSorted returns copies of all deposit records, sorted by
+// ID (the state-root order).
+func (s *State) DepositsSorted() []BridgeDeposit {
+	ids := make([]string, 0, len(s.Deposits))
+	for id := range s.Deposits {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	out := make([]BridgeDeposit, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, *s.Deposits[id])
+	}
+	return out
+}
+
+// Withdrawal returns a copy of the withdrawal claim for id.
+func (s *State) Withdrawal(id string) (BridgeWithdrawal, bool) {
+	withdrawal, ok := s.Withdrawals[id]
+	if !ok {
+		return BridgeWithdrawal{}, false
+	}
+	return *withdrawal, true
+}
+
+// WithdrawalsSorted returns copies of all withdrawal claims, sorted
+// by ID (the state-root order).
+func (s *State) WithdrawalsSorted() []BridgeWithdrawal {
+	ids := make([]string, 0, len(s.Withdrawals))
+	for id := range s.Withdrawals {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	out := make([]BridgeWithdrawal, 0, len(ids))
+	for _, id := range ids {
+		out = append(out, *s.Withdrawals[id])
+	}
+	return out
+}
+
+// PendingWithdrawals returns the unredeemed withdrawal claims for
+// one in-game username (normalized), sorted by ID — the game side's
+// mint work list for that player.
+func (s *State) PendingWithdrawals(account string) []BridgeWithdrawal {
+	var out []BridgeWithdrawal
+	for _, withdrawal := range s.WithdrawalsSorted() {
+		if withdrawal.Account == account && !withdrawal.Redeemed {
+			out = append(out, withdrawal)
 		}
 	}
 	return out
@@ -204,6 +300,10 @@ type stateEncoding struct {
 	// encodes — and roots — exactly as it did in Phase 1.
 	Anchors     []Anchor `json:"anchors,omitempty"`
 	EscrowMilli uint64   `json:"escrowMilli,omitempty"`
+	// Bridge records are omitempty like anchors: a state with no
+	// bridge activity roots exactly as it did before Phase 4.
+	Deposits    []BridgeDeposit    `json:"deposits,omitempty"`
+	Withdrawals []BridgeWithdrawal `json:"withdrawals,omitempty"`
 }
 
 // StateRoot is the canonical hash of the state: accounts with any
@@ -233,6 +333,8 @@ func (s *State) StateRoot() (string, error) {
 	}
 	enc.Anchors = s.AnchorsSorted()
 	enc.EscrowMilli = s.EscrowMilli
+	enc.Deposits = s.DepositsSorted()
+	enc.Withdrawals = s.WithdrawalsSorted()
 	data, err := json.Marshal(&enc)
 	if err != nil {
 		return "", err
@@ -339,7 +441,8 @@ func (s *State) checkProposerEligible(proposer string) error {
 // for that tx.
 func (s *State) applyTx(tx *Tx, height uint64) error {
 	switch tx.Kind {
-	case TxTransfer, TxStake, TxUnstake, TxAnchor, TxProof, TxExpireAnchor:
+	case TxTransfer, TxStake, TxUnstake, TxAnchor, TxProof, TxExpireAnchor,
+		TxBridgeDeposit, TxBridgeWithdraw, TxBridgeRedeem:
 	case TxChallenge:
 		return fmt.Errorf("tx kind %q is reserved for a later phase", tx.Kind)
 	default:
@@ -356,35 +459,51 @@ func (s *State) applyTx(tx *Tx, height uint64) error {
 	}
 	// Field discipline: each kind sets exactly its own fields, so
 	// the signed canonical form cannot smuggle a second meaning.
-	anchorFields := tx.Account != "" || tx.Profile != "" || tx.EnvelopeSeq != 0 ||
+	// Account is shared by anchor and bridge deposit/withdraw; the
+	// rest of the anchor group is anchor-only.
+	anchorFields := tx.Profile != "" || tx.EnvelopeSeq != 0 ||
 		tx.EnvelopeHash != "" || tx.LogHead != "" || tx.LogLen != 0 || tx.ClaimedStateRoot != ""
 	proofFields := tx.AnchorID != "" || tx.ReproducedStateRoot != "" || tx.ViolationCount != 0
+	bridgeFields := tx.BondCount != 0 || tx.BridgeID != "" || tx.OperatorSignature != ""
 
 	switch tx.Kind {
 	case TxTransfer, TxStake, TxUnstake:
 		if tx.AmountMilli == 0 {
 			return fmt.Errorf("tx amount must be positive")
 		}
-		if anchorFields || proofFields {
-			return fmt.Errorf("%s tx must not set anchor/proof fields", tx.Kind)
+		if tx.Account != "" || anchorFields || proofFields || bridgeFields {
+			return fmt.Errorf("%s tx must not set anchor/proof/bridge fields", tx.Kind)
 		}
 	case TxAnchor:
-		if tx.To != "" || proofFields {
-			return fmt.Errorf("anchor tx must not set to/proof fields")
+		if tx.To != "" || proofFields || bridgeFields {
+			return fmt.Errorf("anchor tx must not set to/proof/bridge fields")
 		}
 	case TxProof:
-		if tx.To != "" || anchorFields {
-			return fmt.Errorf("proof tx must not set to/anchor fields")
+		if tx.To != "" || tx.Account != "" || anchorFields || bridgeFields {
+			return fmt.Errorf("proof tx must not set to/anchor/bridge fields")
 		}
 		if tx.AmountMilli != 0 {
 			return fmt.Errorf("proof tx amount must be zero (fee comes from escrow)")
 		}
 	case TxExpireAnchor:
-		if tx.To != "" || anchorFields || tx.ReproducedStateRoot != "" || tx.ViolationCount != 0 {
+		if tx.To != "" || tx.Account != "" || anchorFields || bridgeFields ||
+			tx.ReproducedStateRoot != "" || tx.ViolationCount != 0 {
 			return fmt.Errorf("expire-anchor tx must set only anchorId")
 		}
 		if tx.AmountMilli != 0 {
 			return fmt.Errorf("expire-anchor tx amount must be zero (refund goes to the payer)")
+		}
+	case TxBridgeDeposit, TxBridgeWithdraw:
+		if tx.To != "" || anchorFields || proofFields {
+			return fmt.Errorf("%s tx must not set to/anchor/proof fields", tx.Kind)
+		}
+	case TxBridgeRedeem:
+		if tx.To != "" || tx.Account != "" || anchorFields || proofFields ||
+			tx.BondCount != 0 || tx.OperatorSignature != "" {
+			return fmt.Errorf("bridge-redeem tx must set only bridgeId (the claim id)")
+		}
+		if tx.AmountMilli != 0 {
+			return fmt.Errorf("bridge-redeem tx amount must be zero (the debit happened at withdraw)")
 		}
 	}
 
@@ -402,6 +521,12 @@ func (s *State) applyTx(tx *Tx, height uint64) error {
 		err = s.applyProof(tx, height)
 	case TxExpireAnchor:
 		err = s.applyExpireAnchor(tx, height)
+	case TxBridgeDeposit:
+		err = s.applyBridgeDeposit(tx, height)
+	case TxBridgeWithdraw:
+		err = s.applyBridgeWithdraw(tx, height)
+	case TxBridgeRedeem:
+		err = s.applyBridgeRedeem(tx, height)
 	}
 	if err != nil {
 		return err

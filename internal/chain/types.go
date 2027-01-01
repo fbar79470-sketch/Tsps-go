@@ -2,16 +2,17 @@
 // (see docs/BLOCKCHAIN.md and docs/BLOCKCHAIN_CENSUS.md): Phase 1
 // chain core (genesis, transfers, stake/unstake, block validation,
 // fork choice, persistence), Phase 2 anchors, proofs, fee escrow,
-// verifier assignment and replay logic, and Phase 3 gossip sync,
-// fetch-by-hash and peer exchange (node.go).
+// verifier assignment and replay logic, Phase 3 gossip sync,
+// fetch-by-hash and peer exchange (node.go), and Phase 4 the bond
+// bridge (bridge.go) plus server wiring in cmd/server.
 //
 // Fixed genesis supply of milli-bonds (1 bond = 1000 milli-bonds),
-// no minting after genesis. It is library only, off by default: not
-// wired into the server, and nothing here runs unless a caller
-// constructs a Chain/Node (and, for proofs, a Verifier) and serves
-// it itself. The in-game bond bridge and challenges/slashing are
-// later phases; the
-// challenge tx kind is reserved below and rejected until then.
+// no minting after genesis. Off by default: the server wiring
+// (cmd/server/chainwiring.go) only runs with --chain / CHAIN=1, and
+// nothing here runs unless a caller constructs a Chain/Node (and,
+// for proofs, a Verifier) and serves it itself. Challenges/slashing
+// are a later phase; the challenge tx kind is reserved below and
+// rejected until then.
 //
 // Identities are the Phase 183 p2psaves Ed25519 keypairs: a chain
 // account is a hex Ed25519 public key, the same key a world signs
@@ -52,7 +53,15 @@ const (
 	TxAnchor       TxKind = "anchor"
 	TxProof        TxKind = "proof"
 	TxExpireAnchor TxKind = "expire-anchor"
-	TxChallenge    TxKind = "challenge" // reserved, Phase 5
+	// Phase 4 bond bridge kinds (see bridge.go): deposit credits
+	// milli-bonds from the bridge reserve against burned in-game
+	// bond items, withdraw debits whole bonds back to the reserve
+	// and records a withdrawal claim, redeem marks a claim minted
+	// in game so it can never mint twice.
+	TxBridgeDeposit  TxKind = "bridge-deposit"
+	TxBridgeWithdraw TxKind = "bridge-withdraw"
+	TxBridgeRedeem   TxKind = "bridge-redeem"
+	TxChallenge      TxKind = "challenge" // reserved, Phase 5
 )
 
 // Params are the chain policy knobs, fixed in genesis. Changing any
@@ -85,6 +94,15 @@ type Params struct {
 	// at which an unproofed, undisputed anchor may be expired for a
 	// fee refund minus burn. Zero means DefaultAnchorExpiryBlocks.
 	AnchorExpiryBlocks uint64 `json:"anchorExpiryBlocks,omitempty"`
+	// BridgeOperator is the hex Ed25519 pubkey whose countersignature
+	// authorizes bridge deposit/withdraw txs and whose balance is the
+	// bridge reserve (Phase 4, bridge.go). Empty means the genesis
+	// signer, so a Phase 1-3 genesis keeps its hash and simply takes
+	// the signer as operator. The operator is trusted: its
+	// countersignature attests that in-game bond items were burned
+	// (deposit) or will be minted (withdraw); the chain cannot see
+	// the game. Use a dedicated operator key funded as the reserve.
+	BridgeOperator string `json:"bridgeOperator,omitempty"`
 }
 
 // Phase 2 assignment / window defaults (documented in
@@ -157,6 +175,11 @@ func (p Params) Validate() error {
 	if p.ClaimWindowBlocks > 10_000_000 || p.AnchorExpiryBlocks > 10_000_000 {
 		return fmt.Errorf("chain: claim window / anchor expiry %d/%d blocks is absurd",
 			p.ClaimWindowBlocks, p.AnchorExpiryBlocks)
+	}
+	if p.BridgeOperator != "" {
+		if _, err := canonicalPubHex(p.BridgeOperator); err != nil {
+			return fmt.Errorf("chain: bridgeOperator: %w", err)
+		}
 	}
 	if p.ExpiryOrDefault() <= p.ClaimWindowOrDefault() {
 		return fmt.Errorf("chain: anchor expiry %d must exceed claim window %d",
@@ -314,6 +337,18 @@ type Tx struct {
 	ReproducedStateRoot string `json:"reproducedStateRoot,omitempty"`
 	ViolationCount      uint64 `json:"violationCount,omitempty"`
 
+	// Bridge fields (Phase 4, bridge.go). Deposit/withdraw set
+	// Account (the in-game username, shared with anchor), BondCount
+	// (whole bond items; AmountMilli must equal BondCount*1000) and
+	// OperatorSignature (the bridge operator's countersignature over
+	// OperatorSigningBytes). Deposit also sets BridgeID, a unique
+	// anti-replay deposit id; redeem sets only BridgeID, the
+	// withdrawal claim id (the withdraw tx hash) it marks minted,
+	// and is signed by the operator as From with no countersignature.
+	BondCount         uint64 `json:"bondCount,omitempty"`
+	BridgeID          string `json:"bridgeId,omitempty"`
+	OperatorSignature string `json:"operatorSignature,omitempty"`
+
 	Signature string `json:"signature"` // hex, by From
 }
 
@@ -358,6 +393,97 @@ func ProofTx(from, anchorID, reproducedStateRoot string, violationCount, nonce u
 // (fee minus burn) goes to the anchor payer, not the sender.
 func ExpireAnchorTx(from, anchorID string, nonce uint64) Tx {
 	return Tx{Kind: TxExpireAnchor, From: from, Nonce: nonce, AnchorID: anchorID}
+}
+
+// BridgeDepositTx builds an unsigned deposit: From (the player's
+// chain account) claims bondCount in-game bond items burned for
+// username account under unique deposit id bridgeID (hex hash).
+// AmountMilli is bondCount*MilliPerBond, moved from the bridge
+// reserve (the operator's balance) to From on inclusion. The
+// operator must countersign (CountersignBridgeTx) before From signs
+// with SignTx; validation rejects a deposit without a valid
+// operator countersignature, a replayed bridgeID, or a reserve too
+// small to cover it. No supply is minted: the reserve is a genesis
+// allocation (or later transfers) the operator funds.
+func BridgeDepositTx(from, account string, bondCount uint64, bridgeID string, nonce uint64) Tx {
+	return Tx{
+		Kind: TxBridgeDeposit, From: from, AmountMilli: bondCount * MilliPerBond,
+		Nonce: nonce, Account: account, BondCount: bondCount, BridgeID: bridgeID,
+	}
+}
+
+// BridgeWithdrawTx builds an unsigned withdraw: From debits
+// bondCount whole bonds (AmountMilli = bondCount*MilliPerBond) back
+// to the bridge reserve and records a withdrawal claim whose id is
+// this tx's hash, authorizing the game side to mint bondCount bond
+// items for username account exactly once (see BridgeRedeemTx).
+// Operator countersignature required, as for deposits: it attests
+// the operator will mint against the claim.
+func BridgeWithdrawTx(from, account string, bondCount, nonce uint64) Tx {
+	return Tx{
+		Kind: TxBridgeWithdraw, From: from, AmountMilli: bondCount * MilliPerBond,
+		Nonce: nonce, Account: account, BondCount: bondCount,
+	}
+}
+
+// BridgeRedeemTx builds an unsigned redeem: the bridge operator
+// (From) marks withdrawal claim claimID as minted in game. Zero
+// amount, no countersignature — the operator signature as From is
+// the authorization. A claim redeems at most once, ever.
+func BridgeRedeemTx(operator, claimID string, nonce uint64) Tx {
+	return Tx{Kind: TxBridgeRedeem, From: operator, Nonce: nonce, BridgeID: claimID}
+}
+
+// WithdrawalClaimID is a withdraw tx's claim identity: its tx hash.
+func WithdrawalClaimID(tx Tx) (string, error) {
+	if tx.Kind != TxBridgeWithdraw {
+		return "", fmt.Errorf("chain: WithdrawalClaimID of %q tx, want bridge-withdraw", tx.Kind)
+	}
+	return tx.Hash()
+}
+
+// OperatorSigningBytes is the canonical byte string the bridge
+// operator countersigns: the tx JSON with both signatures blanked.
+// From then signs SigningBytes (which keeps the countersignature),
+// so the player's signature covers the operator's commitment and
+// neither can be transplanted onto a different tx.
+func (tx *Tx) OperatorSigningBytes() ([]byte, error) {
+	clone := *tx
+	clone.Signature = ""
+	clone.OperatorSignature = ""
+	return json.Marshal(&clone)
+}
+
+// CountersignBridgeTx sets tx.OperatorSignature with the operator
+// identity. Call before SignTx. It does not check that id is the
+// genesis Params bridge operator — state validation does, against
+// the chain's effective operator.
+func CountersignBridgeTx(id *p2psaves.Identity, tx *Tx) error {
+	if id == nil || tx == nil {
+		return fmt.Errorf("chain: CountersignBridgeTx needs an identity and a tx")
+	}
+	if tx.Kind != TxBridgeDeposit && tx.Kind != TxBridgeWithdraw {
+		return fmt.Errorf("chain: only bridge deposit/withdraw txs are countersigned, not %q", tx.Kind)
+	}
+	data, err := tx.OperatorSigningBytes()
+	if err != nil {
+		return err
+	}
+	tx.OperatorSignature = hex.EncodeToString(id.Sign(data))
+	return nil
+}
+
+// VerifyOperatorSignature checks the countersignature against the
+// given operator pubkey hex.
+func (tx *Tx) VerifyOperatorSignature(operatorPubHex string) error {
+	data, err := tx.OperatorSigningBytes()
+	if err != nil {
+		return err
+	}
+	if err := verifyHex(operatorPubHex, data, tx.OperatorSignature); err != nil {
+		return fmt.Errorf("bridge operator countersignature: %w", err)
+	}
+	return nil
 }
 
 // AnchorID is an anchor tx's identity: its tx hash. It errors for

@@ -381,6 +381,38 @@ func (n *Node) Nonce(pub string) uint64 {
 	return n.chain.Nonce(pub)
 }
 
+// BridgeOperator, BridgeReserveMilli, Deposit, Withdrawal and
+// PendingWithdrawals read the Phase 4 bridge state under lock.
+func (n *Node) BridgeOperator() string {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.chain.BridgeOperator()
+}
+
+func (n *Node) BridgeReserveMilli() uint64 {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.chain.BridgeReserveMilli()
+}
+
+func (n *Node) Deposit(id string) (BridgeDeposit, bool) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.chain.Deposit(id)
+}
+
+func (n *Node) Withdrawal(id string) (BridgeWithdrawal, bool) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.chain.Withdrawal(id)
+}
+
+func (n *Node) PendingWithdrawals(account string) []BridgeWithdrawal {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.chain.PendingWithdrawals(account)
+}
+
 func (n *Node) Anchor(id string) (Anchor, bool) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -663,7 +695,8 @@ func (n *Node) addTxLocked(tx Tx) (bool, error) {
 
 func (n *Node) validateMempoolTxLocked(tx *Tx) error {
 	switch tx.Kind {
-	case TxTransfer, TxStake, TxUnstake, TxAnchor, TxProof, TxExpireAnchor:
+	case TxTransfer, TxStake, TxUnstake, TxAnchor, TxProof, TxExpireAnchor,
+		TxBridgeDeposit, TxBridgeWithdraw, TxBridgeRedeem:
 	case TxChallenge:
 		return fmt.Errorf("chain: tx kind %q is reserved for a later phase", tx.Kind)
 	default:
@@ -705,6 +738,24 @@ func (n *Node) validateMempoolTxLocked(tx *Tx) error {
 	case TxProof, TxExpireAnchor:
 		if !validHashHex(tx.AnchorID) {
 			return fmt.Errorf("chain: %s tx has malformed anchorId", tx.Kind)
+		}
+	case TxBridgeDeposit, TxBridgeWithdraw:
+		// Shape + countersignature are checked here so junk bridge
+		// txs never occupy the mempool; reserve/balance/replay are
+		// inclusion-time state checks.
+		if tx.BondCount == 0 || tx.BondCount > n.chain.Params().SupplyMilli/MilliPerBond ||
+			tx.AmountMilli != tx.BondCount*MilliPerBond {
+			return fmt.Errorf("chain: %s tx amount %d does not match bondCount %d", tx.Kind, tx.AmountMilli, tx.BondCount)
+		}
+		if tx.Kind == TxBridgeDeposit && !validHashHex(tx.BridgeID) {
+			return fmt.Errorf("chain: bridge-deposit tx has malformed bridgeId")
+		}
+		if err := tx.VerifyOperatorSignature(n.chain.BridgeOperator()); err != nil {
+			return err
+		}
+	case TxBridgeRedeem:
+		if tx.From != n.chain.BridgeOperator() || !validHashHex(tx.BridgeID) {
+			return fmt.Errorf("chain: bridge-redeem tx must come from the bridge operator with a claim id")
 		}
 	}
 	return nil

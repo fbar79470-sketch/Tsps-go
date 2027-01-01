@@ -50,6 +50,15 @@ func (c *Chain) Genesis() Genesis {
 	return g
 }
 
+// GenesisHash is the genesis identity peers must share.
+func (c *Chain) GenesisHash() string {
+	hash, err := c.genesis.Hash()
+	if err != nil {
+		return ""
+	}
+	return hash
+}
+
 // Params returns the genesis params.
 func (c *Chain) Params() Params { return c.genesis.Params }
 
@@ -96,6 +105,21 @@ func (c *Chain) Anchor(id string) (Anchor, bool) { return c.state.Anchor(id) }
 func (c *Chain) Anchors() []Anchor               { return c.state.AnchorsSorted() }
 func (c *Chain) OpenAnchors() []Anchor           { return c.state.OpenAnchors() }
 func (c *Chain) EscrowMilli() uint64             { return c.state.EscrowMilli }
+
+// BridgeOperator is the effective bridge operator pubkey (Phase 4);
+// BridgeReserveMilli is its balance, the deposit reserve. Deposit,
+// Withdrawal and PendingWithdrawals read the bridge records.
+func (c *Chain) BridgeOperator() string     { return c.state.BridgeOperator() }
+func (c *Chain) BridgeReserveMilli() uint64 { return c.state.BridgeReserveMilli() }
+func (c *Chain) Deposit(id string) (BridgeDeposit, bool) {
+	return c.state.Deposit(id)
+}
+func (c *Chain) Withdrawal(id string) (BridgeWithdrawal, bool) {
+	return c.state.Withdrawal(id)
+}
+func (c *Chain) PendingWithdrawals(account string) []BridgeWithdrawal {
+	return c.state.PendingWithdrawals(account)
+}
 
 // AppendBlock builds the next block from txs, signs it with the
 // proposer identity, validates it in full and appends it. The txs
