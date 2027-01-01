@@ -12814,3 +12814,57 @@ core; diary/mixology/chugging/pet interfaces
 chatbox-driven; library layout rotates daily; pet
 catalogue is the core table (metamorphosis by family,
 dialogue transcripts omitted).
+
+## Phase 198 (2027-01-01): small playable batch 14 + gap fixes
+
+Plan: docs/phases/PHASE198_PLAN.md. Twenty-four entries
+ported Go-native into internal/content/smallbatch
+(batch198*.go), members +24 / F2P +9 in the pinned
+plugin lists (646 members / 242 F2P active), content
+622 -> 646/685: SaveHistory, KeldagrimMinecarts,
+ManagingMiscellania, BirthdayAnniversaryEvents,
+EasterEvents, GoblinBook, LovakengjMinecarts, Tutors,
+HalloweenEvents, Colosseum, KourendTravelItems,
+ChristmasDinner, ChampionsChallenge, GiantsFoundry,
+ReadingBooks, LootKeys, LootingBag, BlastFurnace,
+Nightmare Zone, Mimic, Camdozaal, RogueTrader, Nex,
+Forestry. Ids/data transcribed, no verbatim upstream
+imports. QuestCommand not re-claimed (::quest already
+registered by the Quests plugin).
+
+Gap fixes: ManagingMiscellania answers miscellania:open/
+-collect/-check (Throne of Miscellania emitted, nobody
+listened); LootingBag answers looting-bag:owned/-store
+(npc drops and the agility dispenser asked);
+KourendTravelItems answers xerics-talisman:honour-unlocked/
+-unlock-honour (construction asked) and emits
+xerics-talisman:teleported (Kourend diary listened);
+RogueTrader answers rogue-trader:cheap-flights (magic
+carpets asked); Mimic answers treasure-trails:mimic-casket
+(treasure trails asked); Nightmare Zone emits
+nightmare-zone:imbued (Ardougne diary listened); Nex emits
+nex:frozen-key-assembled/-frozen-door-unsealed/-prison-door
+(Frozen Door quest listened). SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build, go vet
+(affected), gofmt clean, gopls per-file check clean
+(all touched files), race clean (smallbatch, cmd/server).
+Full suite once via scripts/test-cache.sh --full, counted
+from ~/workspace/phase198-tests.log: 126 packages ok,
+0 FAIL, 7,838 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps: encounter/minigame cores only (private
+instances, HUDs/scoreboards, exact attack rotations/
+hazard scripts, group scaling); seasonal scenes/dialogue
+transcripts and cutscenes not reproduced (progress/reward
+cores off the EventScheduler window); SaveHistory asks a
+save-history:* seam no Go persistence plugin answers yet,
+so ::snapshots/::rollback refuse as upstream without the
+SQLite backend; book reading emits book:open (no exported
+book-viewer seam) with a chatbox summary; minecart rides
+are teleport cores; Miscellania interface chatbox-driven,
+bonus tables core rolls; loot-key contents
+attribute-tracked, not item-meta; blast-furnace machinery
+jobs and foundry temperature tools simplified to the
+smelt/sword cores.

@@ -360,3 +360,24 @@ scripts/test-cache.sh --full   # bypass cache, full suite
   -contents, arceuus-library:shelf-claim/-book-handed-in,
   barbarian-assault:wave-complete/-granite-body-bought.
   None live/phone-verified.
+
+- Phase 198 named gaps: encounter/minigame cores only
+  (private instances, HUDs/scoreboards, exact attack
+  rotations/hazard scripts, group scaling); seasonal
+  scenes/dialogue transcripts and cutscenes not reproduced
+  (progress/reward cores off the EventScheduler window);
+  SaveHistory asks a save-history:* seam no Go persistence
+  plugin answers yet, so ::snapshots/::rollback refuse as
+  upstream without the SQLite backend; book reading emits
+  book:open (no exported book-viewer seam) with a chatbox
+  summary; minecart rides are teleport cores; Miscellania
+  interface chatbox-driven, bonus tables core rolls;
+  loot-key contents attribute-tracked, not item-meta;
+  blast-furnace machinery jobs and foundry temperature
+  tools simplified to the smelt/sword cores. Closed:
+  miscellania:open/-collect/-check, looting-bag:owned/
+  -store, xerics-talisman:honour-unlocked/-unlock-honour/
+  -teleported, rogue-trader:cheap-flights,
+  treasure-trails:mimic-casket, nightmare-zone:imbued,
+  nex:frozen-key-assembled/-frozen-door-unsealed/
+  -prison-door. None live/phone-verified.
