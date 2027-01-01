@@ -151,6 +151,28 @@ type SpellOnObjectEvent struct {
 	Handled     bool
 }
 
+// SpellOnNpcEvent is the payload of the onSpellOnNpc hooks.
+// It mirrors PluginSpellOnNpcEvent (PluginTypes.ts): the
+// player, the NPC, its content id and world index, the
+// resolved spell (a game.SpellCaster; combat spells also
+// satisfy it), the spell id, the NPC's tile, the
+// consumeRunes closure the hook calls to pay for the cast
+// (runes + startCast + base XP, built by the listener),
+// and the handled flag. A hook sets Handled to claim the
+// cast. Added Phase 187 (Monster Inspect is its first
+// consumer; scripted casts previously had no claim path).
+type SpellOnNpcEvent struct {
+	Player       *game.Player
+	NPC          *game.NPC
+	NpcID        int
+	NpcIndex     int
+	Spell        game.SpellCaster
+	SpellID      int
+	Location     game.Location
+	ConsumeRunes func() bool
+	Handled      bool
+}
+
 // SpellCastEvent is the payload of the onSpellCast hooks. It
 // mirrors PluginSpellCastEvent (PluginTypes.ts:790-800): the
 // player, the spellbook name of the cast spell, the spell's
@@ -249,6 +271,18 @@ func (r *hookRegistry) snapshotSpellOnObject() []hookEntry[*SpellOnObjectEvent] 
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return append([]hookEntry[*SpellOnObjectEvent](nil), r.spellOnObject...)
+}
+
+func (r *hookRegistry) addSpellOnNpc(e hookEntry[*SpellOnNpcEvent]) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.spellOnNpc = append(r.spellOnNpc, e)
+}
+
+func (r *hookRegistry) snapshotSpellOnNpc() []hookEntry[*SpellOnNpcEvent] {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return append([]hookEntry[*SpellOnNpcEvent](nil), r.spellOnNpc...)
 }
 
 func (r *hookRegistry) addSpellCast(e hookEntry[*SpellCastEvent]) {
@@ -360,6 +394,29 @@ func (a *Api) OnSpellOnObject(handler func(*SpellOnObjectEvent)) {
 	}
 	a.hub.hooks.addSpellOnObject(hookEntry[*SpellOnObjectEvent]{pluginName: a.name, handler: func(event *SpellOnObjectEvent) {
 		if event == nil || event.Handled || event.Player == nil || event.Object == nil {
+			return
+		}
+		handler(event)
+	}})
+}
+
+// OnSpellOnNpc registers a spell-on-npc hook, mirroring
+// onSpellOnNpc (PluginTypes.ts). Hooks run in registration
+// order through EmitSpellOnNpc: each hook's registration
+// wrapper skips once the event is handled, so the first
+// claim wins. A nil handler is ignored silently. The
+// stored handler wraps the plugin's with the TS guard: an
+// event without a player or NPC, or one already handled,
+// never reaches the plugin's handler. Phase 187.
+func (a *Api) OnSpellOnNpc(handler func(*SpellOnNpcEvent)) {
+	if handler == nil {
+		return
+	}
+	if !a.canRegister("onSpellOnNpc") {
+		return
+	}
+	a.hub.hooks.addSpellOnNpc(hookEntry[*SpellOnNpcEvent]{pluginName: a.name, handler: func(event *SpellOnNpcEvent) {
+		if event == nil || event.Handled || event.Player == nil || event.NPC == nil {
 			return
 		}
 		handler(event)
@@ -536,6 +593,24 @@ func (h *Hub) EmitSpellOnObject(event *SpellOnObjectEvent) bool {
 	}
 	emitHooks(h.Logger(), "spell_on_object", h.hooks.snapshotSpellOnObject(), event)
 	return event.Handled
+}
+
+// EmitSpellOnNpc runs the onSpellOnNpc hooks for a scripted
+// spell cast on an NPC, mirroring
+// PluginManager.emitSpellOnNpc (PluginManager.ts:1967-1973)
+// with label "spell_on_npc": the hooks run in registration
+// order, each skipped once the event is handled, and the
+// result is whether a hook claimed the cast. The production
+// call site is castSpellOnScriptedNpc
+// (internal/listeners/npc.go), through the listeners'
+// SpellHooks.EmitSpellOnNpc seam wired in
+// cmd/server/spellwiring.go (Phase 187; previously unset).
+func (h *Hub) EmitSpellOnNpc(event *SpellOnNpcEvent) bool {
+	if h == nil || h.hooks == nil || event == nil {
+		return false
+	}
+	return runHandledGate(h.Logger(), "spell_on_npc", h.hooks.snapshotSpellOnNpc(), event,
+		func(e *SpellOnNpcEvent) bool { return e.Handled })
 }
 
 // EmitSpellCast runs the onSpellCast hooks for a spell cast

@@ -704,6 +704,7 @@ type hookRegistry struct {
 	spellRuneSources []spellRuneSourceEntry
 	spellOnItem      []hookEntry[*SpellOnItemEvent]
 	spellOnObject    []hookEntry[*SpellOnObjectEvent]
+	spellOnNpc       []hookEntry[*SpellOnNpcEvent]
 	spellCast        []hookEntry[*SpellCastEvent]
 
 	// Shop and trade hooks (see shops.go, trades.go): the

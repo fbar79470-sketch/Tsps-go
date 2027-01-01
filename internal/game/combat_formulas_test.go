@@ -245,3 +245,33 @@ func TestPrayerPercentChains(t *testing.T) {
 		t.Errorf("Piety attack roll = %d, want 2240", rolls.Attack)
 	}
 }
+
+// Phase 187 gap fix: SpecialRolls emits
+// combat:magic-defence-roll for magic-vs-magic rolls and
+// content may rewrite the defence roll.
+func TestMagicDefenceRollEvent187(t *testing.T) {
+	attacker, _ := combatTestPlayer(t, "mage", 3000, 3000)
+	defender, _ := combatTestPlayer(t, "target", 3001, 3000)
+	resetCombatHooks(t)
+	seen := 0
+	attacker.EmitCustomEvent = func(name string, payload any) {
+		if name != "combat:magic-defence-roll" {
+			t.Errorf("event = %q", name)
+			return
+		}
+		seen++
+		request := payload.(*MagicDefenceRollPayload)
+		request.DefenceRoll = 4242
+	}
+	magic := CombatTypeMagic
+	rolls := SpecialRolls(combatantFor(&attacker.Mobile), combatantFor(&defender.Mobile),
+		CombatTypeMagic, &magic, "", nil)
+	if seen != 1 || rolls.Defence != 4242 {
+		t.Fatalf("magic rolls: seen=%d defence=%d", seen, rolls.Defence)
+	}
+	SpecialRolls(combatantFor(&attacker.Mobile), combatantFor(&defender.Mobile),
+		CombatTypeMelee, nil, "", nil)
+	if seen != 1 {
+		t.Fatalf("melee roll emitted magic-defence-roll: seen=%d", seen)
+	}
+}

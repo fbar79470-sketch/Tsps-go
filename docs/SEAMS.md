@@ -77,6 +77,23 @@ grep -rln 'Named gaps' --include='*.go' internal
 | incoming-damage modifier (`RegisterIncomingDamageModifier`) | hook | RingOfLife save trigger |
 | `game.WouldSkull` | engine | SkullPrevention |
 
+## Seams added/used by Phase 187
+
+| Seam | Side | Where |
+|---|---|---|
+| `onSpellOnNpc` hub family + `EmitSpellOnNpc` wiring | hook | plugins/spells.go; cmd/server/spellwiring.go; Monster Inspect claims scripted casts |
+| `magic:resolve-spell` (`game.SpellResolveEvent`) | ask | Monster Inspect supplies its spell by name+widget |
+| `magic:can-examine-npc` | ask | Lunar Monster Examine + Monster Inspect ask (187 emitter); PrifddinasRabbit answers |
+| `magic:can-resurrect-thrall` | ask | Arceuus Resurrect asks (187 emitter); PrifddinasRabbit answers |
+| `combat:magic-defence-roll` (`game.MagicDefenceRollPayload`) | ask | `SpecialRolls` magic-vs-magic (187 emitter); PrifddinasRabbit answers |
+| `mining.GemRollRequest` / `mining.NpcRockMinedEvent` aliases | types | Motherlode gem pre-roll (187 fix); RuniteGolem listens |
+| `magic:rune-saving` | ask | SpellRuneSaving answers |
+| `elemental-spells:weakness` + `league:profile` | ask | DevilsElement answers/asks; inert until LeagueMode + Added is read |
+| `items:never-kept-on-death` | ask | NeverKeptOnDeath answers |
+| `player:online-seconds`, `player:lifetime-seconds` | ask | PlayerOnlineTimer answers (map payload) |
+| `arceuus:is-spellbook-unlocked` | ask | Tyss answers; no Go asker yet |
+| `caique:pecked`, `swamp-bubbles:gas-collected`, `tyss:spellbook-switched`, `runite-golem:mined`, `elven-teleport-crystal:teleported` | emit | Phase 187 entries |
+
 ## Known seam limits (named, not hidden)
 
 - `OnCanAttack` has no message field: refusal lines are

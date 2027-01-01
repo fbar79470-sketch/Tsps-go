@@ -315,3 +315,27 @@ func TestOnSpellOnItemRegistrationGuard(t *testing.T) {
 		t.Fatalf("ran = %d, want 1", ran)
 	}
 }
+
+// Phase 187: the onSpellOnNpc hub family claims in
+// registration order and skips handled/player-less events.
+func TestOnSpellOnNpcEmit187(t *testing.T) {
+	h, _ := newTestHub()
+	player := testPlayer("caster")
+	ran := 0
+	newApi(h, "First").OnSpellOnNpc(func(event *SpellOnNpcEvent) {
+		ran++
+		event.Handled = true
+	})
+	newApi(h, "Second").OnSpellOnNpc(func(*SpellOnNpcEvent) { ran += 10 })
+	npc := game.NewNPC(1, game.Location{X: 3200, Y: 3200})
+	if !h.EmitSpellOnNpc(&SpellOnNpcEvent{Player: player, NPC: npc}) {
+		t.Fatal("emit not handled")
+	}
+	if ran != 1 {
+		t.Fatalf("ran = %d, want 1 (first claim wins)", ran)
+	}
+	h.EmitSpellOnNpc(&SpellOnNpcEvent{NPC: npc})
+	if ran != 1 {
+		t.Fatalf("player-less event ran hooks: ran = %d", ran)
+	}
+}

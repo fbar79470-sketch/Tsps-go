@@ -192,6 +192,16 @@ func resurrectSpell(name string, spellID, level, xp int, runes [][2]int, castGra
 		castDelay: true,
 		thrall:    &s,
 		preCheck: func(a *arceuus, player *game.Player) string {
+			// Content may refuse a thrall here (the
+			// Prifddinas rabbit cave): ask before the
+			// other gates, as upstream's handleSpell
+			// asks magic:can-resurrect-thrall. Phase 187
+			// gap fix (batch5_a header).
+			query := map[string]any{"player": player, "refusal": ""}
+			a.emitEvent("magic:can-resurrect-thrall", query)
+			if refusal, _ := query["refusal"].(string); refusal != "" {
+				return refusal
+			}
 			return thrallGate(player, s.PrayerCost)
 		},
 		effect: func(a *arceuus, player *game.Player) {

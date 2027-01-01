@@ -575,6 +575,19 @@ func (l *lunar) CastMonsterExamine(player *game.Player, npc *game.NPC) bool {
 	if l.refuseBeforeDreamMentor(player, "monster examine") {
 		return true
 	}
+	// Content may refuse a monster the spell can't be cast
+	// on (the Prifddinas rabbit): ask before paying, as
+	// upstream asks magic:can-examine-npc. Phase 187 gap
+	// fix (batch5_a header).
+	examine := map[string]any{
+		"player": player, "npc": npc,
+		"spell": "Monster Examine", "refusal": "",
+	}
+	l.emitEvent("magic:can-examine-npc", examine)
+	if refusal, _ := examine["refusal"].(string); refusal != "" {
+		player.SendMessage(refusal)
+		return true
+	}
 	// The same-instance gate, NPC form (LunarSpells.ts
 	// sameInstance): the PrivateArea pointers compare equal.
 	if player.PrivateArea() != npc.PrivateArea() ||

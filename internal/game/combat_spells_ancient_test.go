@@ -491,12 +491,15 @@ func TestAncientIceFreeze(t *testing.T) {
 		// with the target, the caster, the ticks applied
 		// and kind "ice" — the Freezes consumer's trigger.
 		events := (*recorded)[before:]
-		if len(events) != 3 ||
-			events[0][0] != "magic:hit-effects" || events[1][0] != CombatFrozenEventName ||
-			events[2][0] != "magic:hit-effects-applied" {
-			t.Fatalf("Ice spell %d: events = %v, want [magic:hit-effects combat:frozen magic:hit-effects-applied]", c.id, eventNames(&events))
+		// Phase 187: the accuracy roll emits
+		// combat:magic-defence-roll first.
+		if len(events) != 4 ||
+			events[0][0] != "combat:magic-defence-roll" ||
+			events[1][0] != "magic:hit-effects" || events[2][0] != CombatFrozenEventName ||
+			events[3][0] != "magic:hit-effects-applied" {
+			t.Fatalf("Ice spell %d: events = %v, want [combat:magic-defence-roll magic:hit-effects combat:frozen magic:hit-effects-applied]", c.id, eventNames(&events))
 		}
-		frozen, ok := events[1][1].(*CombatFrozenPayload)
+		frozen, ok := events[2][1].(*CombatFrozenPayload)
 		if !ok || frozen == nil {
 			t.Fatalf("Ice spell %d: combat:frozen payload = %T, want *CombatFrozenPayload", c.id, events[1][1])
 		}
@@ -565,23 +568,28 @@ func TestAncientHitEffectsEvents(t *testing.T) {
 	recorded := captureEvents(attacker)
 	ancientOnHitCalc(t, spell, ancientHit(t, attacker, &target.Mobile, 10))
 	names := eventNames(recorded)
-	if len(names) != 2 || names[0] != "magic:hit-effects" || names[1] != "magic:hit-effects-applied" {
-		t.Fatalf("hit-effects events = %v, want [magic:hit-effects magic:hit-effects-applied]", names)
+	// Phase 187: combat:magic-defence-roll precedes.
+	if len(names) != 3 || names[0] != "combat:magic-defence-roll" ||
+		names[1] != "magic:hit-effects" || names[2] != "magic:hit-effects-applied" {
+		t.Fatalf("hit-effects events = %v, want [combat:magic-defence-roll magic:hit-effects magic:hit-effects-applied]", names)
 	}
-	effect := (*recorded)[0][1].(*MagicHitEffectsPayload)
+	effect := (*recorded)[1][1].(*MagicHitEffectsPayload)
 	if !effect.Allowed || effect.EffectMultiplier != 1 || effect.Hit == nil {
 		t.Fatalf("hit-effects payload = %+v, want Allowed + multiplier 1", effect)
 	}
 	if effect.Spell != spell {
 		t.Fatalf("hit-effects spell = %v, want the Smoke Rush spell", effect.Spell)
 	}
-	// A splash emits nothing (onHitCalc returns early, as in TS).
+	// A splash emits no hit-effects (onHitCalc returns
+	// early, as in TS); the accuracy roll's
+	// combat:magic-defence-roll still fires (Phase 187).
 	recorded2 := captureEvents(attacker)
 	hit := ancientHit(t, attacker, &target.Mobile, 10)
 	hit.accurate = false
 	ancientOnHitCalc(t, spell, hit)
-	if len(*recorded2) != 0 {
-		t.Fatalf("splash emitted %d events, want 0", len(*recorded2))
+	if names := eventNames(recorded2); len(names) != 1 ||
+		names[0] != "combat:magic-defence-roll" {
+		t.Fatalf("splash emitted %v, want [combat:magic-defence-roll]", names)
 	}
 }
 

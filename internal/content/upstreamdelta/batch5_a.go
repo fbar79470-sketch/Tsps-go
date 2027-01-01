@@ -42,18 +42,14 @@
 // check sees no NPCs.
 //
 // Named gaps, fail-closed or degraded:
-//   - No Go emitter for combat:magic-defence-roll,
-//     magic:can-resurrect-thrall or magic:can-examine-npc
-//     yet (the magic-defence roll is skipped in
-//     combat_formulas.go; Monster Examine has no refusal
-//     query; Resurrect thralls ask nothing before rising),
-//     so the rabbit's Defence-based Magic defence, cave
-//     thrall refusal and Monster Examine/Inspect refusal
-//     are inert handlers answering the typed and map
-//     payload shapes when those emitters land (the batch4_a
-//     anchoring precedent). Hooks.ModifyDefenceRoll is not
-//     chained instead: it carries no combat style, so
-//     scaling there would also scale melee/ranged rolls.
+//   - combat:magic-defence-roll, magic:can-resurrect-thrall
+//     and magic:can-examine-npc emitters landed in Phase
+//     187 (SpecialRolls, Arceuus Resurrect pre-check, Lunar
+//     Monster Examine + Monster Inspect), so the rabbit's
+//     Defence-based Magic defence, cave thrall refusal and
+//     Monster Examine/Inspect refusal are live. The
+//     magic-defence emit rides a player sink, so an
+//     NPC-vs-NPC magic roll keeps its roll.
 //   - game.Area has no canFreeze hook, so the rabbit's
 //     freeze immunity is its area Process clearing the
 //     FREEZE timer every tick: a freeze holds it at most
@@ -1044,7 +1040,7 @@ const (
 
 // Batch5AMagicDefenceRollRequest is the
 // "combat:magic-defence-roll" payload ({ attacker, target,
-// defenceRoll } upstream). No Go emitter yet (named gap).
+// defenceRoll } upstream). Emitter landed Phase 187.
 type Batch5AMagicDefenceRollRequest struct {
 	Attacker    *game.Mobile
 	Target      *game.Mobile
@@ -1053,15 +1049,16 @@ type Batch5AMagicDefenceRollRequest struct {
 
 // Batch5ACanResurrectThrallRequest is the
 // "magic:can-resurrect-thrall" payload ({ player, refusal }
-// upstream). No Go emitter yet (named gap).
+// upstream). Emitter landed Phase 187.
 type Batch5ACanResurrectThrallRequest struct {
 	Player  *game.Player
 	Refusal string
 }
 
 // Batch5ACanExamineNpcRequest is the "magic:can-examine-npc"
-// payload ({ player, npc, refusal } upstream). No Go
-// emitter yet (named gap).
+// payload ({ player, npc, refusal } upstream). Emitters
+// landed Phase 187 (Lunar Monster Examine, Monster
+// Inspect).
 type Batch5ACanExamineNpcRequest struct {
 	Player  *game.Player
 	NPC     *game.NPC
@@ -1108,7 +1105,7 @@ func (s *batch5aState) batch5aRabbitSetRespawn(*plugins.ServerLifecycleEvent) {
 // magicDefenceRoll: (Magic + 9) becomes (Defence + 9),
 // scaled so a handler that already changed the roll keeps
 // its share. Both the typed payload and the upstream map
-// shape are answered; no Go emitter yet (named gap).
+// shape are answered.
 func (s *batch5aState) batch5aRabbitMagicDefenceRoll(payload any) {
 	scale := func(npc *game.NPC, roll int) int {
 		magic := npc.CurrentLevel(game.SkillMagic) + 9
@@ -1119,6 +1116,13 @@ func (s *batch5aState) batch5aRabbitMagicDefenceRoll(payload any) {
 		return roll * defence / magic
 	}
 	switch event := payload.(type) {
+	case *game.MagicDefenceRollPayload:
+		if event == nil || event.Target == nil {
+			return
+		}
+		if npc := event.Target.AsNPC(); batch5aIsRabbit(npc) {
+			event.DefenceRoll = scale(npc, event.DefenceRoll)
+		}
 	case *Batch5AMagicDefenceRollRequest:
 		if event == nil || event.Target == nil {
 			return
@@ -1144,8 +1148,7 @@ func (s *batch5aState) batch5aRabbitMagicDefenceRoll(payload any) {
 	}
 }
 
-// batch5aRabbitRefuseThrall is upstream refuseThrall. No
-// Go emitter yet (named gap).
+// batch5aRabbitRefuseThrall is upstream refuseThrall.
 func (s *batch5aState) batch5aRabbitRefuseThrall(payload any) {
 	switch event := payload.(type) {
 	case *Batch5ACanResurrectThrallRequest:
@@ -1179,7 +1182,7 @@ func (s *batch5aState) batch5aRabbitThrallAttack(payload any) {
 }
 
 // batch5aRabbitRefuseExamine is upstream refuseExamine.
-// No Go emitter yet (named gap).
+// Emitter landed Phase 187.
 func (s *batch5aState) batch5aRabbitRefuseExamine(payload any) {
 	switch event := payload.(type) {
 	case *Batch5ACanExamineNpcRequest:

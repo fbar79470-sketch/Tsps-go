@@ -527,6 +527,12 @@ type gemRollRequest struct {
 	Gem    bool
 }
 
+// GemRollRequest is gemRollRequest for other content
+// packages (MotherlodeMine's vein pre-roll): an alias, so
+// both names are the one payload type the answerer asserts
+// (the RollIntervalRequest precedent; Phase 187 gap fix).
+type GemRollRequest = gemRollRequest
+
 // answerBestPickaxe answers "mining:best-pickaxe"
 // (plugin.js:476-480).
 func (m *mining) answerBestPickaxe(payload any) {
@@ -1268,6 +1274,11 @@ type successEvent struct {
 // (ShootingStars emits it per stardust): an alias, so both
 // names are the one payload type the geode roller asserts.
 type SuccessEvent = successEvent
+
+// NpcRockMinedEvent is npcRockMinedEvent for other content
+// packages (RuniteGolem listens for its rock being mined):
+// an alias, so both names are the one payload type.
+type NpcRockMinedEvent = npcRockMinedEvent
 
 // npcRockMinedEvent is the "mining:npc-rock-mined" payload.
 type npcRockMinedEvent struct {

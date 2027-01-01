@@ -12,7 +12,18 @@
 // batch186.go; LeafyPalmTree, SandPits, Spade,
 // AttackDummies, ZombiePirates in batch186_world.go;
 // AncientRings, RingOfRecoil, Baraek, MartinThwait,
-// RingOfLife in batch186_items.go.
+// RingOfLife in batch186_items.go. Phase 187
+// (docs/phases/PHASE187_PLAN.md), twenty-four more:
+// SpellRuneSaving, DevilsElement, Killerwatt,
+// CanifisCitizens, CapeOfSkulls,
+// HarmonisedNightmareStaff in batch187.go;
+// VolcanicForge, CrystalRecolour, NeverKeptOnDeath,
+// QuestRewardDeathCoins, EternalTeleportCrystal,
+// AvernicDefender, Chronicle, Emblems, EmptyContainers
+// in batch187_items.go; Chests, Caique, SwampBubbles,
+// Tyss, RuniteGolem, Bartenders, Signposts,
+// PlayerOnlineTimer, Monster Inspect in
+// batch187_world.go.
 // Transcribed/reimplemented from tsps-main server/plugins;
 // item ids transcribed from upstream ItemIdentifiers. No
 // verbatim imports (the Ava's interference gameval list is
@@ -100,6 +111,30 @@ func init() {
 	plugins.Register(BaraekPlugin)
 	plugins.Register(MartinThwaitPlugin)
 	plugins.Register(RingOfLifePlugin)
+	plugins.Register(SpellRuneSavingPlugin)
+	plugins.Register(DevilsElementPlugin)
+	plugins.Register(KillerwattPlugin)
+	plugins.Register(CanifisCitizensPlugin)
+	plugins.Register(CapeOfSkullsPlugin)
+	plugins.Register(HarmonisedNightmareStaffPlugin)
+	plugins.Register(VolcanicForgePlugin)
+	plugins.Register(CrystalRecolourPlugin)
+	plugins.Register(NeverKeptOnDeathPlugin)
+	plugins.Register(QuestRewardDeathCoinsPlugin)
+	plugins.Register(EternalTeleportCrystalPlugin)
+	plugins.Register(AvernicDefenderPlugin)
+	plugins.Register(ChroniclePlugin)
+	plugins.Register(EmblemsPlugin)
+	plugins.Register(EmptyContainersPlugin)
+	plugins.Register(ChestsPlugin)
+	plugins.Register(CaiquePlugin)
+	plugins.Register(SwampBubblesPlugin)
+	plugins.Register(TyssPlugin)
+	plugins.Register(RuniteGolemPlugin)
+	plugins.Register(BartendersPlugin)
+	plugins.Register(SignpostsPlugin)
+	plugins.Register(PlayerOnlineTimerPlugin)
+	plugins.Register(MonsterInspectPlugin)
 }
 
 func wornID(p *game.Player, slot int) int {

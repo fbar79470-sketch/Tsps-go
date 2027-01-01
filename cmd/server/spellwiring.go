@@ -66,11 +66,11 @@ func restoreEntryAutocast(p *game.Player, carried *persist.PlayerSave) {
 // buildServer) so a hub installed after this call still takes
 // effect.
 //
-// EmitSpellOnNpc is deliberately left unset: the Go hub has
-// no onSpellOnNpc family (PluginManager.emitSpellOnNpc,
-// PluginManager.ts:1967-1973, is NOT STARTED), so scripted
-// casts proceed with no hook claiming them — the no-hooks
-// default. The listener casts are standard-book casts, so the
+// EmitSpellOnNpc wires the hub onSpellOnNpc family
+// (PluginManager.emitSpellOnNpc, PluginManager.ts:
+// 1967-1973; added Phase 187 for Monster Inspect), so a
+// hook can claim a scripted cast. The listener casts are
+// standard-book casts, so the
 // gate adapters pass SpellbookNormal; alchemy/telegrab carry
 // no CombatSpell, so SpellDisabled receives nil for the spell.
 func InstallSpellListeners(deps *listeners.Deps, hub *plugins.Hub, defs *cache.CacheDefinitions, world *game.World) {
@@ -120,6 +120,25 @@ func InstallSpellListeners(deps *listeners.Deps, hub *plugins.Hub, defs *cache.C
 				Handled:     ev.Handled,
 			}
 			handled := hub.EmitSpellOnObject(hubEvent)
+			ev.Handled = hubEvent.Handled
+			return handled
+		}
+		deps.SpellHooks.EmitSpellOnNpc = func(ev *listeners.SpellOnNpcEvent) bool {
+			if ev == nil {
+				return false
+			}
+			hubEvent := &plugins.SpellOnNpcEvent{
+				Player:       ev.Player,
+				NPC:          ev.NPC,
+				NpcID:        ev.NpcID,
+				NpcIndex:     ev.NpcIndex,
+				Spell:        ev.Spell,
+				SpellID:      ev.SpellID,
+				Location:     ev.Location,
+				ConsumeRunes: ev.ConsumeRunes,
+				Handled:      ev.Handled,
+			}
+			handled := hub.EmitSpellOnNpc(hubEvent)
 			ev.Handled = hubEvent.Handled
 			return handled
 		}

@@ -21,9 +21,11 @@ import "math"
 // equipment effects, and land in attackMagicRoll /
 // GetMagicHitBounds through the spell's optional interfaces
 // (Phase 63, combat_spells_arceuus.go). The
-// combat:magic-base-max-hit, combat:magic-defence-roll,
+// combat:magic-base-max-hit,
 // combat:magic-attack-roll(-modify), and modifyRangedAttackRoll
-// plugin events are likewise skipped (no hook fields); the
+// plugin events are likewise skipped (no hook fields);
+// combat:magic-defence-roll is emitted from SpecialRolls
+// (Phase 187 gap fix); the
 // combat:defence-roll, combat:accuracy-rolled,
 // combat:magic-max-hit, and combat:magic-hit-bounds events are
 // exposed through Hooks (see combat_hooks.go).
@@ -660,9 +662,10 @@ type AccuracyRolls struct {
 // ("" = standard); projectedDefenceLevel overrides the
 // defender's effective defence level for ranged rolls. The
 // NPC roll factors (getRollFactor/getDefenceRollFactor) are
-// identity — no per-NPC factors exist in Go — and the
-// magic-defence-roll event is skipped; the combat:defence-roll
-// hook (Hooks.ModifyDefenceRoll) and the scoped accuracy scale
+// identity — no per-NPC factors exist in Go; the
+// combat:magic-defence-roll event fires for magic-vs-magic
+// rolls (Phase 187), then the combat:defence-roll hook
+// (Hooks.ModifyDefenceRoll) and the scoped accuracy scale
 // apply as in TS.
 func SpecialRolls(attacker, target Combatant, style CombatType, defenceType *CombatType, rangedDefenceType string, projectedDefenceLevel *int) AccuracyRolls {
 	traits := ActiveTraitsFor(attacker)
@@ -718,7 +721,9 @@ func SpecialRolls(attacker, target Combatant, style CombatType, defenceType *Com
 		defRoll = int(math.Floor(float64(defRoll) * *traits.DefenceRollMultiplier))
 	}
 	// NPC roll factors: identity (see SpecialRolls comment).
-	// magicDefenceRollEvent: skipped (see file header).
+	if attackStyle == CombatTypeMagic && defenceStyle == CombatTypeMagic {
+		defRoll = magicDefenceRollEvent(attacker, target, defRoll)
+	}
 	if Hooks.ModifyDefenceRoll != nil {
 		if roll := Hooks.ModifyDefenceRoll(attacker.Mobile(), target.Mobile(), defRoll); roll != nil && *roll >= 0 {
 			defRoll = *roll
@@ -730,6 +735,46 @@ func SpecialRolls(attacker, target Combatant, style CombatType, defenceType *Com
 	}
 	attRoll = int(math.Floor(float64(attRoll) * scale))
 	return AccuracyRolls{Attack: attRoll, Defence: defRoll}
+}
+
+// MagicDefenceRollPayload is the
+// "combat:magic-defence-roll" event ({ attacker, target,
+// spell, defenceRoll } upstream): content may rewrite
+// DefenceRoll for a magic attack's defence roll (the
+// Prifddinas rabbit's Defence-based Magic defence).
+type MagicDefenceRollPayload struct {
+	Attacker    *Mobile
+	Target      *Mobile
+	Spell       CombatSpell
+	DefenceRoll int
+}
+
+// magicDefenceRollEvent is magicDefenceRollEvent: emit
+// through the attacker's (else the target's)
+// EmitCustomEvent — the hub sink cmd/server installs on
+// players — and keep a finite non-negative answer. An
+// NPC-vs-NPC roll has no player sink and keeps its roll
+// (named limit; upstream emits globally).
+func magicDefenceRollEvent(attacker, target Combatant, defenceRoll int) int {
+	request := &MagicDefenceRollPayload{
+		Attacker: attacker.Mobile(), Target: target.Mobile(),
+		DefenceRoll: defenceRoll,
+	}
+	if p := attacker.Player(); p != nil && p.GetCombat() != nil {
+		request.Spell = p.GetCombat().CastSpell()
+	}
+	emitter := attacker.Player()
+	if emitter == nil {
+		emitter = target.Player()
+	}
+	if emitter == nil || emitter.EmitCustomEvent == nil {
+		return defenceRoll
+	}
+	emitter.EmitCustomEvent("combat:magic-defence-roll", request)
+	if request.DefenceRoll >= 0 {
+		return request.DefenceRoll
+	}
+	return defenceRoll
 }
 
 // RollAccuracy is rollAccuracy: two inclusive rolls, accurate

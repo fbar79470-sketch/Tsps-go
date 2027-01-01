@@ -32,11 +32,9 @@ import (
 // on every successful repair, upstream payload shape.
 //
 // Named gaps (fail-closed where noted):
-//   - The gem pre-roll cannot reach Mining's "mining:gem-roll"
-//     answerer: its payload type is unexported in content/mining
-//     (no alias like RollIntervalRequest/XpMultiplierRequest), so
-//     veins never yield uncut gems until that alias exists. The
-//     event is still emitted with the upstream fields as a map.
+//   - The gem pre-roll reaches Mining's "mining:gem-roll"
+//     answerer through the mining.GemRollRequest alias
+//     (Phase 187 gap fix), so veins yield uncut gems.
 //   - No nugget shop lives in the upstream area files (Percy's
 //     Trade is transcript/shop data; golden nugget is already an
 //     item currency in content/shopkeepers). Only his three
@@ -741,11 +739,10 @@ func (c *motherlodeCtx) tickMiner(p *game.Player, miner *mlMiner) {
 	}
 	miner.nextRollIn = c.rollTicks(p, pickaxe)
 	// The gem pre-roll first: a hit is that attempt's whole
-	// result. See the header gap: Mining's answerer payload is
-	// unexported, so this map is never answered today.
-	gem := map[string]any{"player": p, "gem": false}
+	// result (Mining answers through mining.GemRollRequest).
+	gem := &mining.GemRollRequest{Player: p}
 	c.emitEvent("mining:gem-roll", gem)
-	if hit, _ := gem["gem"].(bool); hit {
+	if gem.Gem {
 		return
 	}
 	if c.randFloat() < mlSuccessChance(mlPayDirtLow, mlPayDirtHigh, mlMiningLevel(p)) {

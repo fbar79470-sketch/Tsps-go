@@ -6,8 +6,8 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 186: small playable batch 2 + gap
-fixes). Current state: content 358/685 upstream entries, quests 198/198
+Last updated: 2027-01-01 (phase 187: small playable batch 3 + gap
+fixes). Current state: content 382/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
@@ -12268,3 +12268,62 @@ without cache gamevals (upstream throws for the former);
 LeafyPalmTree ground-item registration is standard
 owner-then-global; TrainingSkeleton/RingOfLife depend on
 production spawner/teleport submitter, unit-verified only.
+
+## Phase 187 (2027-01-01): small playable batch 3 + gap fixes
+
+Plan: docs/phases/PHASE187_PLAN.md. Census refreshed
+(344 not loaded, ~336 truly absent after renames).
+Twenty-four entries ported Go-native into
+internal/content/smallbatch (batch187*.go), members +16 /
+F2P +8 in the pinned plugin lists, content 358 ->
+382/685: SpellRuneSaving, DevilsElement, Killerwatt,
+CanifisCitizens, CapeOfSkulls,
+HarmonisedNightmareStaff, VolcanicForge,
+CrystalRecolour, NeverKeptOnDeath,
+QuestRewardDeathCoins, EternalTeleportCrystal,
+AvernicDefender, Chronicle, Emblems, EmptyContainers,
+Chests, Caique, SwampBubbles, Tyss, RuniteGolem,
+Bartenders, Signposts, PlayerOnlineTimer,
+Monster Inspect (registers with the space, like
+Poison Timer). Ids/data transcribed, no verbatim
+upstream imports. smallbatch now imports lunar +
+upstreamdelta, so its block loads later in the pinned
+lists (after Karim / before CastleWars).
+
+Gap fixes: Motherlode gem pre-roll emits typed
+mining.GemRollRequest (was an unanswered map);
+magic:can-examine-npc and magic:can-resurrect-thrall
+gained emitters (Lunar Monster Examine + Monster
+Inspect; Arceuus Resurrect), so the Prifddinas rabbit
+refusals go live; combat:magic-defence-roll is emitted
+from SpecialRolls for magic-vs-magic rolls
+(game.MagicDefenceRollPayload), rabbit handler reads
+it. Supporting: onSpellOnNpc hub family +
+EmitSpellOnNpc wiring (scripted casts gain their claim
+path; Monster Inspect first consumer),
+mining.NpcRockMinedEvent alias. Three game event-stream
+tests updated for the new emit.
+
+Verified: go build ./..., CGO_ENABLED=0 build, go vet
+(affected), gofmt clean, gopls per-file check clean
+(batch187*.go, plugins/spells.go,
+game/combat_formulas.go), race clean (smallbatch,
+plugins, upstreamdelta, arceuus, lunar, areas, mining;
+cmd/server hub + game magic-defence tests). Full suite
+once, counted from ~/workspace/phase187-tests.log:
+126 packages ok, 0 FAIL, 7,703 top-level PASS + 1,567
+subtests, 10 SKIP. Not live/phone-verified.
+
+Inert/named gaps: DevilsElement until LeagueMode
+answers league:profile and the elemental damage path
+reads Added; Tyss unlock answer has no Go asker;
+cache-less entries fall through (Chests, CrystalRecolour,
+CanifisCitizens, EmptyContainers, Monster Inspect,
+Signposts); Chests Clans/RandomEvents dependsOn omitted
+(not Go plugins); Signposts route has no approachRange
+(far click walks adjacent); Chronicle landing tile is
+the square centre (no region-blocked seam); Monster
+Inspect stats reuse Lunar MonsterStats and 30.5 XP
+truncates to 30; Killerwatt max-hit list has no Go
+surface (Wiki fallbacks); Canifis wolf HP preserves
+missing HP vs human max.

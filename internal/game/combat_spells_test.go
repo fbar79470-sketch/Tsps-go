@@ -643,10 +643,12 @@ func TestNormalSpellHitEffects(t *testing.T) {
 	hit.totalDamage = 2
 	spellOnHitCalc(t, spell, hit)
 	names := eventNames(recorded)
-	if len(names) != 2 || names[0] != "magic:hit-effects" || names[1] != "magic:hit-effects-applied" {
-		t.Fatalf("hit-effects events = %v, want [magic:hit-effects magic:hit-effects-applied]", names)
+	// Phase 187: combat:magic-defence-roll precedes.
+	if len(names) != 3 || names[0] != "combat:magic-defence-roll" ||
+		names[1] != "magic:hit-effects" || names[2] != "magic:hit-effects-applied" {
+		t.Fatalf("hit-effects events = %v, want [combat:magic-defence-roll magic:hit-effects magic:hit-effects-applied]", names)
 	}
-	effect := (*recorded)[0][1].(*MagicHitEffectsPayload)
+	effect := (*recorded)[1][1].(*MagicHitEffectsPayload)
 	if !effect.Allowed || effect.EffectMultiplier != 1 || effect.Hit != hit {
 		t.Fatalf("hit-effects payload = %+v", effect)
 	}
