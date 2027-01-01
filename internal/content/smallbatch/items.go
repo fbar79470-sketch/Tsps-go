@@ -55,11 +55,14 @@ func hurtRockCake(p *game.Player, damage int) {
 	}
 }
 
+// rockCakeHitpoints is upstream
+// getHitpointsAfterPendingDamage: queued damage counts, so
+// clicking every tick still cannot take the last Hitpoint.
 func rockCakeHitpoints(p *game.Player) int {
-	if p == nil || p.Skills() == nil {
+	if p == nil {
 		return 0
 	}
-	return p.Skills().CurrentLevel(game.SkillHitpoints)
+	return p.HitpointsAfterPendingDamage()
 }
 
 // eatRockCake is upstream eatRockCake: 1 Hitpoint above 2;

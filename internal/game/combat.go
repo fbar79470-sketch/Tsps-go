@@ -369,6 +369,25 @@ func (c *Combat) Owner() *Mobile { return c.owner }
 // HitQueue returns the owner's hit queue.
 func (c *Combat) HitQueue() *HitQueue { return c.hitQueue }
 
+// HitpointsAfterPendingDamage is
+// Mobile.getHitpointsAfterPendingDamage (Mobile.ts:559-561):
+// current Hitpoints minus the hit queue's accumulated
+// damage (pending hits due within two cycles plus all
+// pending direct damage). Rock cake Eat/Guzzle read it so
+// repeated clicks in one tick cannot take the last
+// Hitpoint. It can go negative when lethal damage is
+// already queued, as upstream.
+func (p *Player) HitpointsAfterPendingDamage() int {
+	if p == nil || p.Skills() == nil {
+		return 0
+	}
+	hp := p.Skills().CurrentLevel(SkillHitpoints)
+	if combat := p.GetCombat(); combat != nil && combat.HitQueue() != nil {
+		hp -= combat.HitQueue().AccumulatedDamage()
+	}
+	return hp
+}
+
 // PoisonClock returns the owner's shared status pulse
 // (Combat.ts:808-812, getPoisonClock), creating it lazily.
 // The ensure callback resumes the poison effect

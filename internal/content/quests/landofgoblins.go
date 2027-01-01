@@ -274,6 +274,12 @@ func (q *landOfTheGoblins) setGoblinForm(p *game.Player, on bool) {
 		q.clearBit(p, lotgBitGoblinForm)
 	}
 	q.syncVarbits(p)
+	if !on {
+		// "goblin-form:ended" { player }: the goblin form
+		// is gone, so goblin mail (GoblinMail) no longer
+		// fits and comes off.
+		q.rt.emitEvent("goblin-form:ended", map[string]any{"player": p})
+	}
 }
 
 func (q *landOfTheGoblins) syncVarbits(p *game.Player) {

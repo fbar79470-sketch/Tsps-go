@@ -6,8 +6,8 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 185: small playable batch). Current
-state: content 340/685 upstream entries, quests 198/198
+Last updated: 2027-01-01 (phase 186: small playable batch 2 + gap
+fixes). Current state: content 358/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
@@ -12216,3 +12216,55 @@ exit 0, 126 packages ok, 7,667 top-level + 1,567 subtests
 pass, 0 fail, 10 skips. Gaps: goblin-form:ended no emitter,
 phoenix will-trigger no asker, rock-cake pending-damage no
 read seam; none live/phone-verified (server down).
+
+## Phase 186 (2027-01-01): small playable batch 2 + gap fixes
+
+Plan: docs/phases/PHASE186_PLAN.md. Census unchanged from
+Phase 185 (363 not loaded, ~355 absent). Eighteen entries
+ported Go-native into internal/content/smallbatch
+(batch186*.go), members +18 / F2P +9 in the pinned plugin
+lists, content 340 -> 358/685: PvpTutorial, RisingSunInn,
+SkullPrevention, BountyHunterWeapons,
+DesertTreasureScoreboards, ClickTeleport, ChargeFade,
+TrainingSkeleton, LeafyPalmTree, SandPits, Spade,
+AttackDummies, ZombiePirates, AncientRings, RingOfRecoil,
+Baraek, MartinThwait, RingOfLife. Ids/data transcribed,
+no verbatim upstream imports.
+
+Gap fixes (Tyler: "Fix gaps") — Phase 185's three named
+gaps closed: Land of the Goblins emits goblin-form:ended
+on form end; RingOfLife asks phoenix-necklace:will-trigger
+before saving (plus skillcape/respawn/can-escape/activate
+and Toggle-respawn); rock cake reads the new
+game.Player.HitpointsAfterPendingDamage seam. Supporting:
+game.CheckTeleportPlayerReqs extracted,
+NPC.SkipDefaultRespawn getter. PORT_STATUS gaps census:
+12,218 lines append-only; "gap" 361x on 325 lines, "named
+gap" 10 lines, "inert" 27 — mostly historical/superseded,
+not a current count; 77 Go files carry "Named gaps"
+headers as the live per-file record.
+
+Also Tyler-ordered: docs/SEAMS.md seam index +
+scripts/test-cache.sh test-result caching (keyed by HEAD +
+working diff + untracked Go hashes + Go version; full
+suite still uncached at close). gopls v0.25.0
+(~/go/bin/gopls) used for diagnostics: per-file check
+clean (multi-file check OOM-killed on this VM).
+
+Verified: go build ./..., CGO_ENABLED=0 build, go vet
+(affected), gofmt clean on touched files, race clean
+(smallbatch, quests goblin emit, cmd/server plugin hub).
+Full suite once, counted from ~/workspace/phase186-tests.log:
+126 packages ok, 0 FAIL, 7,685 top-level PASS + 1,567
+subtests, 10 SKIP. Not live/phone-verified.
+
+Named gaps/deviations: OnCanAttack has no message field
+(refusal lines only on method-carrying checks);
+AttackDummies defend animation to hitter only (no
+world-players broadcast seam); SandPits Chart exclusion
+reads base cache actions, skipped without cache;
+DesertTreasureScoreboards/PvpTutorial silently skip
+without cache gamevals (upstream throws for the former);
+LeafyPalmTree ground-item registration is standard
+owner-then-global; TrainingSkeleton/RingOfLife depend on
+production spawner/teleport submitter, unit-verified only.

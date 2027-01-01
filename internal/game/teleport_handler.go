@@ -334,6 +334,18 @@ func teleportRightsIsDeveloper(p *Player) bool {
 // no world-tag system, so bots are level-gated like
 // everyone else (fail closed).
 func CheckTeleportReqs(player *Player, destination Location, wildernessLevelLimit int, spellName string) bool {
+	return CheckTeleportPlayerReqs(player, wildernessLevelLimit) &&
+		DestinationAllowed(player, destination, wildernessLevelLimit, spellName)
+}
+
+// CheckTeleportPlayerReqs is TeleportHandler.playerReqs
+// (TeleportHandler.ts:224-247): CheckTeleportReqs' own
+// player checks (busy, Wilderness level, TeleBlock,
+// blocked movement) without asking content about the
+// destination — for an escape content allows where
+// teleports are refused (the ring of life for a Hardcore
+// Group Ironman in a minigame). The residuals above apply.
+func CheckTeleportPlayerReqs(player *Player, wildernessLevelLimit int) bool {
 	if player == nil {
 		return false
 	}
@@ -361,7 +373,7 @@ func CheckTeleportReqs(player *Player, destination Location, wildernessLevelLimi
 		return false
 	}
 
-	return DestinationAllowed(player, destination, wildernessLevelLimit, spellName)
+	return true
 }
 
 // DestinationAllowed is TeleportHandler.

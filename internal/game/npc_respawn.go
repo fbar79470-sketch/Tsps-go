@@ -260,6 +260,11 @@ func (n *NPC) Clone() *NPC {
 // .ts:94, NpcSpawnDefinitionLoader.ts:296).
 func (n *NPC) SetSkipDefaultRespawn(skip bool) { n.skipDefaultRespawn = skip }
 
+// SkipDefaultRespawn reports the skip marker (the read half
+// of SetSkipDefaultRespawn, for content that sets it and
+// tests that verify it landed).
+func (n *NPC) SkipDefaultRespawn() bool { return n.skipDefaultRespawn }
+
 // BeginRespawn schedules this NPC's respawn after its
 // definition's respawn delay (NPCDeathTask.remove,
 // NPCDeathTask.ts:106-109: respawnTicks ?? getDefinition()

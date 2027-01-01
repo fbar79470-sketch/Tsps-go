@@ -1,8 +1,18 @@
-// Package smallbatch ports ten small upstream entries
-// (Phase 185, docs/phases/PHASE185_PLAN.md): DragonboneNecklace,
-// RingOfVisibility, MythicalCape, BraceletOfClay and GoblinMail
-// in this file; RockCake, AvasAccumulator and PhoenixNecklace
-// in items.go; BananaTree and RottenTomatoCrate in world.go.
+// Package smallbatch ports small upstream entries whose Go
+// seams already exist. Phase 185
+// (docs/phases/PHASE185_PLAN.md), ten entries:
+// DragonboneNecklace, RingOfVisibility, MythicalCape,
+// BraceletOfClay and GoblinMail in this file; RockCake,
+// AvasAccumulator and PhoenixNecklace in items.go;
+// BananaTree and RottenTomatoCrate in world.go. Phase 186
+// (docs/phases/PHASE186_PLAN.md), eighteen more:
+// PvpTutorial, RisingSunInn, SkullPrevention,
+// BountyHunterWeapons, DesertTreasureScoreboards,
+// ClickTeleport, ChargeFade, TrainingSkeleton in
+// batch186.go; LeafyPalmTree, SandPits, Spade,
+// AttackDummies, ZombiePirates in batch186_world.go;
+// AncientRings, RingOfRecoil, Baraek, MartinThwait,
+// RingOfLife in batch186_items.go.
 // Transcribed/reimplemented from tsps-main server/plugins;
 // item ids transcribed from upstream ItemIdentifiers. No
 // verbatim imports (the Ava's interference gameval list is
@@ -15,11 +25,11 @@
 // skillcape:ammo-recovery (skillcapes answers) and
 // banana-tree:picked (Karamja diary listens).
 //
-// Named gaps: goblin-form:ended has no Go emitter (the quest
-// does not emit it; bootstrap/equipment repair still runs);
-// phoenix-necklace:will-trigger has no asker yet; rock-cake
-// pending-damage has no Go read seam, so current Hitpoints
-// stand in for upstream's after-pending value.
+// Phase 185's named gaps were closed in Phase 186 at
+// Tyler's "Fix gaps": Land of the Goblins now emits
+// goblin-form:ended when the form ends; RingOfLife asks
+// phoenix-necklace:will-trigger before saving; rock cake
+// reads game.Player.HitpointsAfterPendingDamage.
 package smallbatch
 
 import (
@@ -72,6 +82,24 @@ func init() {
 	plugins.Register(PhoenixNecklacePlugin)
 	plugins.Register(BananaTreePlugin)
 	plugins.Register(RottenTomatoCratePlugin)
+	plugins.Register(PvpTutorialPlugin)
+	plugins.Register(RisingSunInnPlugin)
+	plugins.Register(SkullPreventionPlugin)
+	plugins.Register(BountyHunterWeaponsPlugin)
+	plugins.Register(DesertTreasureScoreboardsPlugin)
+	plugins.Register(ClickTeleportPlugin)
+	plugins.Register(ChargeFadePlugin)
+	plugins.Register(TrainingSkeletonPlugin)
+	plugins.Register(LeafyPalmTreePlugin)
+	plugins.Register(SandPitsPlugin)
+	plugins.Register(SpadePlugin)
+	plugins.Register(AttackDummiesPlugin)
+	plugins.Register(ZombiePiratesPlugin)
+	plugins.Register(AncientRingsPlugin)
+	plugins.Register(RingOfRecoilPlugin)
+	plugins.Register(BaraekPlugin)
+	plugins.Register(MartinThwaitPlugin)
+	plugins.Register(RingOfLifePlugin)
 }
 
 func wornID(p *game.Player, slot int) int {

@@ -60,7 +60,7 @@ func (f *fakeSession) has(substr string) bool {
 
 type fakeDefs struct{ names map[int]string }
 
-func (d fakeDefs) IsStackable(int) bool      { return false }
+func (d fakeDefs) IsStackable(id int) bool   { return id == 995 } // coins stack
 func (d fakeDefs) IsNoted(int) bool          { return false }
 func (d fakeDefs) WeightGrams(int) int       { return 0 }
 func (d fakeDefs) EquipmentSlot(int) int     { return -1 }
