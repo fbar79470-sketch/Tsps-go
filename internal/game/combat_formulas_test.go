@@ -275,3 +275,28 @@ func TestMagicDefenceRollEvent187(t *testing.T) {
 		t.Fatalf("melee roll emitted magic-defence-roll: seen=%d", seen)
 	}
 }
+
+// TestMagicBaseMaxHitEvent pins the Phase 189 gap fix:
+// combat:magic-base-max-hit replaces the declared base
+// before the magic damage bonus.
+func TestMagicBaseMaxHitEvent(t *testing.T) {
+	p, _ := combatTestPlayer(t, "mage", 3000, 3000)
+	spell := newFakeSpell()
+	spell.maximumHit = 10
+	var seen *MagicBaseMaxHitPayload
+	p.EmitCustomEvent = func(name string, payload any) {
+		if name == "combat:magic-base-max-hit" {
+			if ev, ok := payload.(*MagicBaseMaxHitPayload); ok {
+				seen = ev
+				ev.MaxHit = 25
+			}
+		}
+	}
+	_, max := GetMagicHitBounds(combatantFor(&p.Mobile), spell, nil)
+	if seen == nil {
+		t.Fatal("no combat:magic-base-max-hit event emitted")
+	}
+	if max != 25 {
+		t.Fatalf("max hit = %d, want 25 (handler replacement)", max)
+	}
+}

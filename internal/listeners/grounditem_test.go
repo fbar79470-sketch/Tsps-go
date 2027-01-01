@@ -441,3 +441,45 @@ func TestPrayerWidgetBranch(t *testing.T) {
 		}
 	})
 }
+
+// notedDefs189 adds a note form for itemPlain (Phase 189
+// ground-items:reward test).
+type notedDefs189 struct{ fakeDefs }
+
+func (notedDefs189) IsNoted(id int) bool { return id == itemPlain+1000 }
+func (notedDefs189) NoteID(id int) int {
+	if id == itemPlain {
+		return itemPlain + 1000
+	}
+	return -1
+}
+
+// TestGroundItemsRewardEvent pins the Phase 189 gap fix:
+// a handler setting Noted credits the bank note.
+func TestGroundItemsRewardEvent(t *testing.T) {
+	loc := testPlayer().Location()
+	p := testPlayer()
+	p.SetItemDefinitions(notedDefs189{fixtureDefs()})
+	store := newManagerStore()
+	stack := standingStack(loc, itemPlain, 4)
+	store.Register(stack)
+	var seen *GroundItemsRewardEvent
+	p.EmitCustomEvent = func(name string, payload any) {
+		if name == "ground-items:reward" {
+			if ev, ok := payload.(*GroundItemsRewardEvent); ok {
+				seen = ev
+				ev.Noted = true
+			}
+		}
+	}
+	if got := transferToInventory(p, stack, store, "pickup"); got != 4 {
+		t.Fatalf("transferToInventory = %d, want 4", got)
+	}
+	if seen == nil || seen.Source != "pickup" || seen.ItemID != itemPlain {
+		t.Fatalf("reward event = %+v", seen)
+	}
+	if p.Inventory().GetAmount(itemPlain+1000) != 4 || p.Inventory().GetAmount(itemPlain) != 0 {
+		t.Fatalf("inventory plain=%d noted=%d, want 0/4",
+			p.Inventory().GetAmount(itemPlain), p.Inventory().GetAmount(itemPlain+1000))
+	}
+}

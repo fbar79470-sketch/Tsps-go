@@ -111,6 +111,20 @@ grep -rln 'Named gaps' --include='*.go' internal
 | `giantsoul-amulet:teleported`, `rejuvenation-pool:restored`, `pennant:crystal-acorn` | emit | Phase 188 entries |
 | `magic:telekinetic-grab-cast`, `ground-items:reward` | listen | WineOfZamorak handlers await Go emitters |
 
+## Seams added/used by Phase 189
+
+| Seam | Side | Where |
+|---|---|---|
+| `ground-items:reward` (`listeners.GroundItemsRewardEvent`, noted -> note id) | emit | listeners/pickup.go; WineOfZamorak noted wine live (gap fix) |
+| `Api.WorldNPCs()` (`Hub.SetWorldNPCsSource`) | engine | plugins/worldplayers.go; WineOfZamorak guards, Retribution NPC targets (gap fix) |
+| `combat:magic-base-max-hit` (`game.MagicBaseMaxHitPayload`) | emit | game/combat_formulas.go GetMagicHitBounds; SlayersStaff answers (gap fix) |
+| `RegisterCombatEffectiveLevelModifier`, `RegisterMagicDamageBonusModifier` | engine | game/combat_formulas.go; VoidEquipment set bonuses |
+| `consumables.RegisterRequest.CanUseMessageFunc` | engine | dynamic refusal line; SurgePotion wait text |
+| `magic:spell-cost` sack answer, `potions:register` drinks | ask | BlightedSpellSacks; GoadingPotion/SurgePotion |
+| `combat:burn` / `-remaining` / `consume-burn` / `clear-burn` / `burn-immune` | answer/ask | Burns answers; EclipseAtlatl/Drygore ask |
+| `bottomless-milk:holds` / `spend` / `fillable` / `add-milk` | answer | BottomlessMilkBucket; DairyCow/quests ask |
+| `slayer:task-kill` XP, `toa:in-tombs`, `camulet:teleported`, `lady-of-the-waves:sailed`, `apothecary:strength-potion-made` | answer/ask/emit | Phase 189 entries |
+
 ## Known seam limits (named, not hidden)
 
 - Object forPlayer transform resolution is not exposed
@@ -120,8 +134,16 @@ grep -rln 'Named gaps' --include='*.go' internal
   HeadbarColourCommands' fill shows nothing,
   ExactMoveCommand glide/snap both plain-move
   (`::ifcolour` is live).
-- No world NPC list for plugins: WineOfZamorak guards
-  and Retribution NPC targets read `Player.LocalNPCs()`.
+- Keris sun-partisan accuracy/heal ask `toa:in-tombs`
+  (no Go answerer until Tombs of Amascut) and the kill
+  heal reads the worn weapon (no lastDamagerWeaponId);
+  BlightedSpellSacks' PvP-world tag term is unanswered;
+  GoadingPotion goads from LocalNPCs with no
+  projectile-ray check; LadyOfTheWaves' league
+  destinationAllowed check is unanswered; Apothecary
+  interface ids resolve through the cache (cache-less
+  open refuses); BankDepositBooth examine sends the
+  item name only.
 - SaveEvents has no GE-value term (no definition
   surface); PvpStatistics counts an NPC killer as an
   other death (`PlayerDyingEvent.Killer` is `*Player`).

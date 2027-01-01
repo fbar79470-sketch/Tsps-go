@@ -85,6 +85,22 @@ type GroundItemsTakeEvent struct {
 	Error      error
 }
 
+// GroundItemsRewardEvent is the listener-side form of the
+// "ground-items:reward" custom-event payload (TS
+// rewardItem, ItemOnGroundManager.ts): the player, the
+// ground item, the transfer source, the pickup item id,
+// and the noted answer. A handler sets Noted to credit
+// the item's bank note instead (a diary reward that notes
+// a spawn, WineOfZamorak); items with no note stay as
+// they are. Phase 189 gap fix: this event had no emitter.
+type GroundItemsRewardEvent struct {
+	Player     *game.Player
+	GroundItem *game.ItemOnGround
+	Source     string
+	ItemID     int
+	Noted      bool
+}
+
 // GroundItemsTakenEvent is the listener-side form of the
 // "ground-items:taken" custom-event payload (TS
 // transferToInventory, ItemOnGroundManager.ts:362): fired

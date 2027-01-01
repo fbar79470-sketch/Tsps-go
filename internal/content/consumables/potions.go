@@ -533,6 +533,7 @@ func (s *state) registerContentPotionEvent(payload any) {
 		effect:                 request.Effect,
 		canUse:                 request.CanUse,
 		canUseMessage:          request.CanUseMessage,
+		canUseMessageFn:        request.CanUseMessageFunc,
 		area:                   request.Area,
 		requiresFoodPermission: request.RequiresFoodPermission,
 		shareable:              request.Shareable,

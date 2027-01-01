@@ -26,6 +26,9 @@
 // batch187_world.go. Phase 188
 // (docs/phases/PHASE188_PLAN.md), twenty-four more in
 // batch188.go, batch188_items.go and batch188_world.go.
+// Phase 189 (docs/phases/PHASE189_PLAN.md), twenty-four
+// more in batch189.go, batch189_items.go and
+// batch189_world.go.
 // Transcribed/reimplemented from tsps-main server/plugins;
 // item ids transcribed from upstream ItemIdentifiers. No
 // verbatim imports (the Ava's interference gameval list is
@@ -161,6 +164,30 @@ func init() {
 	plugins.Register(ArclightPlugin)
 	plugins.Register(PennantPlugin)
 	plugins.Register(SoulreaperAxePlugin)
+	plugins.Register(MultiHitWeaponsPlugin)
+	plugins.Register(AscensionCrossbowsPlugin)
+	plugins.Register(TwistedBowPlugin)
+	plugins.Register(KerisPlugin)
+	plugins.Register(VoidEquipmentPlugin)
+	plugins.Register(BurnsPlugin)
+	plugins.Register(SlayersStaffPlugin)
+	plugins.Register(IbansStaffPlugin)
+	plugins.Register(BlightedSpellSacksPlugin)
+	plugins.Register(GoadingPotionPlugin)
+	plugins.Register(SurgePotionPlugin)
+	plugins.Register(LunarCuresPlugin)
+	plugins.Register(CamuletPlugin)
+	plugins.Register(BottomlessMilkBucketPlugin)
+	plugins.Register(PendantOfAtesPlugin)
+	plugins.Register(MaxGearPlugin)
+	plugins.Register(BrutusPlugin)
+	plugins.Register(LakeMolchBoatyPlugin)
+	plugins.Register(LadyOfTheWavesPlugin)
+	plugins.Register(SilkMerchantPlugin)
+	plugins.Register(MagicMushtreesPlugin)
+	plugins.Register(ZahurPlugin)
+	plugins.Register(BankDepositBoothPlugin)
+	plugins.Register(ApothecaryPlugin)
 }
 
 func wornID(p *game.Player, slot int) int {

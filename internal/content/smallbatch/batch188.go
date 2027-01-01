@@ -351,10 +351,9 @@ func retributionLand(p *game.Player, centre game.Location, most int) {
 			targets = append(targets, &other.Mobile)
 		}
 	}
-	// NPC occupants need the world NPC list, which plugins
-	// do not expose; nearby NPCs ride the player's local
-	// list where the session maintains one.
-	for _, npc := range p.LocalNPCs() {
+	// NPC occupants read the world NPC list (Phase 189
+	// gap fix), falling back to the player's local list.
+	for _, npc := range worldNPCs189(api, p) {
 		if npc == nil || npc.Location().Z != centre.Z {
 			continue
 		}

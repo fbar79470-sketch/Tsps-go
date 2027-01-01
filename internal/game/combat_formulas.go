@@ -21,14 +21,77 @@ import "math"
 // equipment effects, and land in attackMagicRoll /
 // GetMagicHitBounds through the spell's optional interfaces
 // (Phase 63, combat_spells_arceuus.go). The
-// combat:magic-base-max-hit,
-// combat:magic-attack-roll(-modify), and modifyRangedAttackRoll
+// combat:magic-attack-roll(-modify) and modifyRangedAttackRoll
 // plugin events are likewise skipped (no hook fields);
+// combat:magic-base-max-hit is emitted from GetMagicHitBounds
+// (Phase 189 gap fix);
 // combat:magic-defence-roll is emitted from SpecialRolls
 // (Phase 187 gap fix); the
 // combat:defence-roll, combat:accuracy-rolled,
 // combat:magic-max-hit, and combat:magic-hit-bounds events are
 // exposed through Hooks (see combat_hooks.go).
+
+// ---- Effective-level / magic-damage modifier registries ----
+//
+// Phase 189 supporting seam for VoidEquipment: equipment
+// set bonuses that scale the effective level itself
+// (upstream EquipmentEffects.applyVoidEffectiveLevels,
+// applied inside the effective-level formulas after the
+// style bonus and +8/+9) and the magic damage bonus
+// permille (elite void +50). Handlers run in registration
+// order; registration is process-global like the hit and
+// accuracy modifier registries, so content guards against
+// double registration across hubs.
+
+// CombatEffectiveLevelModifier adjusts one effective
+// level: purpose is "accuracy" or "damage".
+type CombatEffectiveLevelModifier func(mobile *Mobile, level int, combatType CombatType, purpose string) int
+
+var combatEffectiveLevelModifiers []CombatEffectiveLevelModifier
+
+// RegisterCombatEffectiveLevelModifier appends a modifier.
+func RegisterCombatEffectiveLevelModifier(fn CombatEffectiveLevelModifier) {
+	if fn != nil {
+		combatEffectiveLevelModifiers = append(combatEffectiveLevelModifiers, fn)
+	}
+}
+
+func applyEffectiveLevelModifiers(attacker Combatant, level int, combatType CombatType, purpose string) int {
+	if !attacker.IsPlayer() {
+		return level
+	}
+	for _, fn := range combatEffectiveLevelModifiers {
+		level = fn(attacker.Mobile(), level, combatType, purpose)
+	}
+	return level
+}
+
+// MagicDamageBonusModifier adjusts the magic damage bonus
+// permille (equipment + prayer) before scaling.
+type MagicDamageBonusModifier func(mobile *Mobile, permille int) int
+
+var magicDamageBonusModifiers []MagicDamageBonusModifier
+
+// RegisterMagicDamageBonusModifier appends a modifier.
+func RegisterMagicDamageBonusModifier(fn MagicDamageBonusModifier) {
+	if fn != nil {
+		magicDamageBonusModifiers = append(magicDamageBonusModifiers, fn)
+	}
+}
+
+// MagicBaseMaxHitPayload is the "combat:magic-base-max-hit"
+// event (DamageFormulas.ts getMagicMaxhit): the declared
+// spell max hit before the magic damage bonus, which a
+// handler may replace (SlayersStaff scales Magic Dart by
+// Magic level; ChaosGauntlets/ElementalSpells later).
+// Handlers must be pure apart from setting MaxHit: the
+// formula also runs for display.
+type MagicBaseMaxHitPayload struct {
+	Attacker *Mobile
+	Target   *Mobile
+	Spell    CombatSpell
+	MaxHit   int
+}
 
 // ---- Prayer percents (exact if/else chains) ----
 
@@ -253,7 +316,7 @@ func effectiveAttackLevel(attacker Combatant) int {
 		att += 1
 	}
 	att += 8
-	return att
+	return applyEffectiveLevelModifiers(attacker, att, CombatTypeMelee, "accuracy")
 }
 
 // effectiveDefenseLevel is effectiveDefenseLevel: NPCs read
@@ -280,7 +343,7 @@ func effectiveRangedAttack(attacker Combatant) int {
 		rng += 3
 	}
 	rng += 8
-	return rng
+	return applyEffectiveLevelModifiers(attacker, rng, CombatTypeRanged, "accuracy")
 }
 
 // effectiveMagicLevel is effectiveMagicLevel: NPCs read Magic
@@ -297,7 +360,7 @@ func effectiveMagicLevel(attacker Combatant) int {
 	if fightBonusTypeOf(attacker) == BonusAttackMagic && fightStyleOf(attacker) == FightStyleAccurate {
 		mag += 2
 	}
-	return mag
+	return applyEffectiveLevelModifiers(attacker, mag, CombatTypeMagic, "accuracy")
 }
 
 // effectiveStrengthLevel is effectiveStrengthLevel
@@ -318,7 +381,7 @@ func effectiveStrengthLevel(attacker Combatant, visibleMultiplier *float64) int 
 	case FightStyleControlled:
 		styleBonus = 1
 	}
-	return prayerAdjusted + styleBonus + 8
+	return applyEffectiveLevelModifiers(attacker, prayerAdjusted+styleBonus+8, CombatTypeMelee, "damage")
 }
 
 // effectiveRangedStrength is effectiveRangedStrength
@@ -337,7 +400,7 @@ func effectiveRangedStrength(attacker Combatant, visibleMultiplier *float64, dam
 	if styleBonusApplies && fightStyleOf(attacker) == FightStyleAccurate {
 		styleBonus = 3
 	}
-	return prayerAdjusted + styleBonus + 8
+	return applyEffectiveLevelModifiers(attacker, prayerAdjusted+styleBonus+8, CombatTypeRanged, "damage")
 }
 
 // ---- Attack / defence rolls ----
@@ -1095,14 +1158,26 @@ func GetMagicHitBounds(attacker Combatant, spellOverride CombatSpell, targetOver
 	} else {
 		maxHit = 1
 	}
-	// combat:magic-base-max-hit, applyChargeMaxHit: skipped.
-	maxHit = ApplyMagicDamageBonus(attacker, maxHit)
 	var target *Mobile
 	if targetOverride != nil {
 		target = targetOverride.Mobile()
 	} else if attacker.Mobile() != nil {
 		target = attacker.Mobile().GetCombat().Target()
 	}
+	// combat:magic-base-max-hit (Phase 189 gap fix): a
+	// handler replaces the declared base max hit before
+	// the magic damage bonus. applyChargeMaxHit stays
+	// skipped (charge spells carry their own max hit).
+	if spell != nil && attacker.Mobile() != nil {
+		payload := &MagicBaseMaxHitPayload{
+			Attacker: attacker.Mobile(), Target: target, Spell: spell, MaxHit: maxHit,
+		}
+		emitCustomEvent(attacker.Mobile(), target, "combat:magic-base-max-hit", payload)
+		if payload.MaxHit >= 0 {
+			maxHit = payload.MaxHit
+		}
+	}
+	maxHit = ApplyMagicDamageBonus(attacker, maxHit)
 	// Demonbane damage (DamageFormulas.ts:232-235): after
 	// applyMagicDamageBonus, before applyMagicHitModifiers
 	// (identity in Go, see the file header), the spell's
@@ -1152,6 +1227,9 @@ func ApplyMagicDamageBonus(attacker Combatant, maxHit int) int {
 	}
 	equipmentPermille := int(math.Round(float64(attacker.OtherBonus(OtherBonusMagicStrength)) * 10))
 	bonusPermille := equipmentPermille + magicDamagePrayerPermille(attacker.Mobile())
+	for _, fn := range magicDamageBonusModifiers {
+		bonusPermille = fn(attacker.Mobile(), bonusPermille)
+	}
 	return scaleRatio(maxHit, 1000+bonusPermille, 1000)
 }
 

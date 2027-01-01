@@ -28,8 +28,9 @@
 //     ported (phase 52, see pickup() and transferToInventory);
 //     with no hooks each leaves its default payload unchanged
 //     (handled=false, allow=true, amount=pickedUp, discard=0).
-//     ground-items:reward stays a GAP: with no hooks noted
-//     stays false and the item is returned as-is.
+//     ground-items:reward is emitted (Phase 189): with no
+//     hooks noted stays false and the item is returned
+//     as-is.
 //   - Sounds.sendSound and playReachAnimation (facing +
 //     animation): no sound, facing, or animation systems exist.
 //   - The "I can't reach that!" message is sent by the walk-to
@@ -335,13 +336,9 @@ func transferToInventory(p *game.Player, groundItem *game.ItemOnGround, store Gr
 
 	// The reward item (lines 288-296): the pickup replacement
 	// when one is set, else the stack item itself, in the stack
-	// amount and with the stack meta. ItemOnGround.getPickupItem
-	// (ItemOnGround.ts:170-173) returns the replacement id with
-	// the stack amount and meta, else the stack item. The
-	// ground-items:reward plugin event (noted flag) is a GAP:
-	// with no hooks noted stays false and the item is returned
-	// as-is.
-	reward := rewardItem(groundItem, groundAmount)
+	// amount and with the stack meta, or its bank note when a
+	// ground-items:reward handler sets noted (Phase 189).
+	reward := rewardItemFor(p, groundItem, groundAmount, source)
 
 	// Inventory capacity (lines 297-303): GetAddableAmount for
 	// the reward. The unknown-id DEFAULT guard degenerates (see
@@ -442,6 +439,39 @@ func rewardItem(stack *game.ItemOnGround, amount int) game.Item {
 	item := game.NewItem(id, amount)
 	if stack.Meta != nil {
 		item.SetMeta(groundMetaToItem(stack.Meta))
+	}
+	return item
+}
+
+// rewardItemFor is rewardItem plus the ground-items:reward
+// emit (Phase 189 gap fix): a handler may set Noted to
+// credit the bank note instead. The note id reads through
+// the optional game.ItemNoteIDSource capability; an item
+// already noted, or with no note form, stays as it is.
+func rewardItemFor(p *game.Player, stack *game.ItemOnGround, amount int, source string) game.Item {
+	item := rewardItem(stack, amount)
+	if p == nil {
+		return item
+	}
+	event := &GroundItemsRewardEvent{
+		Player: p, GroundItem: stack, Source: source, ItemID: item.ID(),
+	}
+	emitCustom(p, "ground-items:reward", event)
+	if !event.Noted {
+		return item
+	}
+	defs := p.ItemDefinitions()
+	if defs == nil || defs.IsNoted(item.ID()) {
+		return item
+	}
+	notes, ok := defs.(game.ItemNoteIDSource)
+	if !ok {
+		return item
+	}
+	if noteID := notes.NoteID(item.ID()); noteID >= 0 && defs.IsNoted(noteID) {
+		noted := item.Clone()
+		noted.SetID(noteID)
+		return noted
 	}
 	return item
 }

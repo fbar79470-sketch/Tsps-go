@@ -12,6 +12,7 @@ import (
 
 	"osrs-go-server/internal/definition"
 	"osrs-go-server/internal/game"
+	"osrs-go-server/internal/listeners"
 	"osrs-go-server/internal/plugins"
 )
 
@@ -374,7 +375,7 @@ func wineSpawnFor188(ground *game.ItemOnGround) (wineSpawn, bool) {
 
 func wineGuards188(p *game.Player, spawn wineSpawn) []*game.NPC {
 	var guards []*game.NPC
-	for _, npc := range p.LocalNPCs() {
+	for _, npc := range worldNPCs189(instance.apis["WineOfZamorak"], p) {
 		loc := npc.Location()
 		if loc.Z != spawn.tile.Z || npc.CurrentHitpoints() <= 0 || npc.Dying {
 			continue
@@ -490,12 +491,22 @@ func wineRobes188(p *game.Player) bool {
 }
 
 func grabWine188(payload any) {
-	request, ok := payload.(map[string]any)
-	if !ok {
+	// Typed emitter payload (Phase 189 gap fix); the map
+	// form stays for tests/callers that ask by map.
+	var p *game.Player
+	var ground *game.ItemOnGround
+	switch request := payload.(type) {
+	case *listeners.TelekineticGrabCastEvent:
+		if request == nil {
+			return
+		}
+		p, ground = request.Player, request.GroundItem
+	case map[string]any:
+		p, _ = request["player"].(*game.Player)
+		ground, _ = request["groundItem"].(*game.ItemOnGround)
+	default:
 		return
 	}
-	p, _ := request["player"].(*game.Player)
-	ground, _ := request["groundItem"].(*game.ItemOnGround)
 	if p == nil {
 		return
 	}
@@ -511,12 +522,25 @@ func grabWine188(payload any) {
 }
 
 func noteWine188(payload any) {
-	request, ok := payload.(map[string]any)
-	if !ok {
+	// Typed emitter payload (Phase 189 gap fix); the map
+	// form stays for tests/callers that ask by map.
+	var p *game.Player
+	var ground *game.ItemOnGround
+	setNoted := func() {}
+	switch request := payload.(type) {
+	case *listeners.GroundItemsRewardEvent:
+		if request == nil {
+			return
+		}
+		p, ground = request.Player, request.GroundItem
+		setNoted = func() { request.Noted = true }
+	case map[string]any:
+		p, _ = request["player"].(*game.Player)
+		ground, _ = request["groundItem"].(*game.ItemOnGround)
+		setNoted = func() { request["noted"] = true }
+	default:
 		return
 	}
-	p, _ := request["player"].(*game.Player)
-	ground, _ := request["groundItem"].(*game.ItemOnGround)
 	if p == nil {
 		return
 	}
@@ -527,7 +551,7 @@ func noteWine188(payload any) {
 	query := map[string]any{"player": p, "diary": "wilderness", "tier": "hard", "complete": false}
 	instance.emit("WineOfZamorak", "diary:is-complete", query)
 	if complete, _ := query["complete"].(bool); complete {
-		request["noted"] = true
+		setNoted()
 	}
 }
 

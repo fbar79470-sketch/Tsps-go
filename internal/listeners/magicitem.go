@@ -650,7 +650,7 @@ func castGroundItem(p *game.Player, groundItemID, x, y, spellID int, cycle int64
 	if !canGrabGroundItem(p, groundItem) {
 		return false
 	}
-	if p.Inventory().GetAddableAmount(rewardItem(groundItem, groundItem.Amount)) <= 0 {
+	if p.Inventory().GetAddableAmount(rewardItemFor(p, groundItem, groundItem.Amount, "telegrab")) <= 0 {
 		p.Inventory().Full()
 		return false
 	}

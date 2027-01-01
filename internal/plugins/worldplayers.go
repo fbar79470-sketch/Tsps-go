@@ -30,3 +30,23 @@ func (a *Api) WorldPlayers() []*game.Player {
 	}
 	return a.hub.worldPlayersSource()
 }
+
+// SetWorldNPCsSource installs the world NPC list source
+// (Phase 189 gap fix: WineOfZamorak guards and
+// Retribution NPC targets read only Player.LocalNPCs).
+// Nil clears it. No-op on a nil Hub.
+func (h *Hub) SetWorldNPCsSource(fn func() []*game.NPC) {
+	if h == nil {
+		return
+	}
+	h.worldNPCsSource = fn
+}
+
+// WorldNPCs returns a snapshot of the world's NPCs, or
+// nil when no source is installed.
+func (a *Api) WorldNPCs() []*game.NPC {
+	if a == nil || a.hub == nil || a.hub.worldNPCsSource == nil {
+		return nil
+	}
+	return a.hub.worldNPCsSource()
+}

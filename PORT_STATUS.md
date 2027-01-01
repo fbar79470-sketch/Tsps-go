@@ -6,13 +6,13 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 188: small playable batch 4 + gap
-fixes). Current state: content 406/685 upstream entries, quests 198/198
+Last updated: 2027-01-01 (phase 189: small playable batch 5 + gap
+fixes). Current state: content 430/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
 built in and opt-in via GATEWAY_PORT (not yet live-verified),
-~7,548 tests, ~1.2M Go LOC. The phase-by-phase record below is
+~7,742 tests, ~1.2M Go LOC. The phase-by-phase record below is
 append-only history; the newest entries are at the end.
 
 ## What was verified in this run
@@ -12379,3 +12379,56 @@ BottomlessMilkBucket; SoulreaperAxe special/stacks not
 ported; cache-gameval entries (Soulreaper components,
 BerryBushes/MithrilSeeds animations) fall through
 without cache definitions.
+
+## Phase 189 (2027-01-01): small playable batch 5 + gap fixes
+
+Plan: docs/phases/PHASE189_PLAN.md. Twenty-four entries
+ported Go-native into internal/content/smallbatch
+(batch189*.go), members +24 / F2P +5 in the pinned
+plugin lists (430 members / 189 F2P active), content
+406 -> 430/685: MultiHitWeapons, AscensionCrossbows,
+TwistedBow, Keris, VoidEquipment, Burns, SlayersStaff,
+IbansStaff, BlightedSpellSacks, GoadingPotion,
+SurgePotion, LunarCures, Camulet, BottomlessMilkBucket,
+PendantOfAtes, MaxGear, Brutus, LakeMolchBoaty,
+LadyOfTheWaves, SilkMerchant, MagicMushtrees, Zahur,
+BankDepositBooth, Apothecary. Ids/data transcribed, no
+verbatim upstream imports.
+
+Gap fixes: ground-items:reward emitter
+(listeners.GroundItemsRewardEvent; noted converts via
+the note-id source; WineOfZamorak handlers now answer
+typed payloads, telegrab capacity check included);
+Api.WorldNPCs world NPC list (WineOfZamorak guards and
+Retribution NPC targets migrated off LocalNPCs);
+combat:magic-base-max-hit emitter in GetMagicHitBounds
+(SlayersStaff answers). Supporting seams:
+RegisterCombatEffectiveLevelModifier /
+RegisterMagicDamageBonusModifier (VoidEquipment),
+consumables CanUseMessageFunc (SurgePotion wait text).
+SEAMS.md updated; the world-NPC-list limit is closed.
+
+Verified: go build ./..., CGO_ENABLED=0 build, go vet
+(affected), gofmt clean, gopls per-file check clean
+(all touched files), race clean (smallbatch, plugins,
+listeners, game, consumables, cmd/server). Full suite
+once via scripts/test-cache.sh --full, counted from
+~/workspace/phase189-tests.log: 126 packages ok,
+0 FAIL, 7,742 top-level PASS + 1,567 subtests, 10 SKIP
+(first attempt was killed mid-run at 73 packages ok /
+0 FAIL and re-run in full). Not live/phone-verified.
+
+Inert/named gaps: Keris sun-partisan accuracy/heal ask
+toa:in-tombs (unanswered until Tombs of Amascut) and
+the kill heal reads the worn weapon;
+BlightedSpellSacks PvP-world tag term unanswered;
+GoadingPotion goads from LocalNPCs, no projectile-ray
+check; LadyOfTheWaves league destinationAllowed
+unanswered; Apothecary interface ids resolve through
+the cache (cache-less open refuses, buttons routed by
+click component id); BankDepositBooth examine sends
+the item name only, container refresh via clear +
+inventory refresh; AscensionCrossbows right animation
+sent after ranged Start (may send both packets);
+MaxGear worn gear banks to tab 0; Burns cycle reads
+the core cycle (0 without api).

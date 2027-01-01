@@ -181,11 +181,15 @@ type RegisterCopyRequest struct {
 // drink's effect. Registered reports whether the drink
 // was taken.
 type RegisterRequest struct {
-	Name                   string
-	Chains                 [][]int
-	Effect                 func(player *game.Player)
-	CanUse                 func(player *game.Player) bool
-	CanUseMessage          string
+	Name          string
+	Chains        [][]int
+	Effect        func(player *game.Player)
+	CanUse        func(player *game.Player) bool
+	CanUseMessage string
+	// CanUseMessageFunc is the dynamic refusal line
+	// (Phase 189: SurgePotion's remaining wait); it wins
+	// over CanUseMessage when set.
+	CanUseMessageFunc      func(player *game.Player) string
 	Area                   string
 	RequiresFoodPermission bool
 	Shareable              *bool // nil = shareable (TS shareable !== false)
