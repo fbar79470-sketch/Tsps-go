@@ -152,6 +152,7 @@ var GuardiansOfTheRiftPlugin = plugins.Plugin{
 		instance.remember("GuardiansOfTheRift", api)
 		api.PersistAttribute(gotrPointsAttr199, 0)
 		api.PersistAttribute("guardians-of-the-rift:games", 0)
+		registerGotr233(api)
 		// Gap fix: typed request from the Lumbridge Guide.
 		api.OnCustomEvent(game.LumbridgeGuideAmuletStatusEventName, func(payload any) {
 			if request, ok := payload.(*game.LumbridgeGuideAmuletStatusRequest); ok && request != nil {
@@ -167,7 +168,7 @@ var GuardiansOfTheRiftPlugin = plugins.Plugin{
 			map[string]plugins.ObjectInteractionHandler{
 				"Enter": func(event *plugins.ObjectInteractionEvent) bool {
 					p := event.Player
-					p.SetAttribute("guardians-of-the-rift:inside", true)
+					gotrEntered233(p)
 					p.SendMessage("You enter the Temple of the Eye. The Great Guardian stirs.")
 					api.EmitCustomEvent("guardians-of-the-rift:entered",
 						map[string]any{"player": p})
@@ -196,8 +197,7 @@ var GuardiansOfTheRiftPlugin = plugins.Plugin{
 				gotrSearch199(api, p)
 				return true
 			}
-			p.SendMessage(fmt.Sprintf("Guardians of the Rift points: %d. ::gotr search spends 100.",
-				attrInt194(p, gotrPointsAttr199)))
+			p.SendMessage(gotrScoreboardLine233(p))
 			return true
 		}, game.RightsNone, "Guardians of the Rift points/search")
 	},
@@ -448,6 +448,7 @@ var WintertodtPlugin = plugins.Plugin{
 	Register: func(api *plugins.Api) {
 		instance.remember("Wintertodt", api)
 		registerWintertodt217(api)
+		registerWintertodt233(api)
 		api.PersistAttribute(wintertodtPointsAttr199, 0)
 		api.PersistAttribute("wintertodt:kills", 0)
 		api.OnObjectInteractionNamed("Doors of Dinh",
@@ -502,8 +503,7 @@ var WintertodtPlugin = plugins.Plugin{
 		})
 		api.RegisterCommand("wintertodt", func(event *game.CommandEvent) bool {
 			p := event.Player
-			p.SendMessage(fmt.Sprintf("Wintertodt points: %d, kills: %d.",
-				attrInt194(p, wintertodtPointsAttr199), attrInt194(p, "wintertodt:kills")))
+			p.SendMessage(wintertodtScoreboardLine233(p))
 			return true
 		}, game.RightsNone, "Wintertodt status")
 	},

@@ -14632,3 +14632,71 @@ chatbox-driven interfaces, in-process registries
 (matchmaking queues, Soul Wars/LMS/Clan Wars/Fight
 Pits/Volcanic Mine counts included), Phase 200
 engine-owned persistence limits stand.
+
+## Phase 233 (2027-01-02): gap-fixing batch 33
+
+Plan: docs/phases/PHASE233_PLAN.md. Census: ~101 named-gap
+clauses remaining after Phase 232; highest impact fixed:
+two more Demonic Pacts (the other gathering skills), a
+Wintertodt scoreboard with no ghost round, and a
+Guardians of the Rift scoreboard with a live games
+counter. Content stays 685/685, quests 198/198. No
+verbatim upstream imports.
+
+Gap fixes (3 groups): Angler pact — ::league pact angler;
+a landed accurate hit raises current Fishing by 1, capped
+at max+5 (core table), never lowering a higher boost.
+Trapper pact — ::league pact trapper; same for Hunter.
+Echo hits trigger neither. Wintertodt scoreboard —
+::wintertodt / wintertodt:scoreboard report points,
+kills, inside standing, warmth, crates at current points
+and points to the next crate; logout inside clears the
+inside flag, warmth and cold ticks like the Doors of Dinh
+exit, points/kills stand; arena scene remains a named
+gap. Guardians of the Rift scoreboard — ::gotr /
+guardians-of-the-rift:scoreboard report points, games
+joined, inside standing, affordable searches and amulet
+flags; entering now increments the persisted games
+counter (never incremented before) and logout inside
+clears the inside flag; Temple of the Eye scene remains
+a named gap. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 233/232/231), affected tests pass
+(smallbatch). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase233-tests.log: 127 packages ok, 0
+FAIL, 8,042 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~98 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, Trouble
+Brewing, Soul Wars, Last Man Standing, Clan Wars, Fight
+Pits, Barbarian Assault, Bounty Hunter, Mage Training
+Arena, Pyramid Plunder, Volcanic Mine, Tempoross,
+Nightmare Zone, Fishing Trawler, Shades of Mort'ton,
+Wintertodt and Guardians of the Rift, shared/PvP
+minigame instances, other Demonic Pacts/combat masteries
+beyond echo/leech/sparing/siphon/momentum/swift/greed/
+fury/ward/aegis/precision/focus/sorcery/devotion/
+endurance/vitality/reaper/delver/forager/angler/trapper,
+region classifier core-table approximation (exact
+borders, underground and instance tiles ungated),
+PvP-world map-flags bit (value unverified), Trouble
+Brewing vat scene, Soul Wars avatar/graveyard scene, LMS
+fog/load-out scene, Clan Wars arena scene, Fight Pits
+arena scene, Barbarian Assault arena scene, Bounty
+Hunter crater scene, Mage Training Arena room scenes,
+Pyramid Plunder timed-room scene, Volcanic Mine
+vent/boulder scene, Tempoross cove scene, Nightmare Zone
+dream arena scene, Fishing Trawler sea scene, Shades of
+Mort'ton catacombs scene, Wintertodt arena scene,
+Guardians of the Rift Temple of the Eye scene,
+Maze/Pillory scenes, Moons camp scene, chatbox-driven
+interfaces, in-process registries (matchmaking queues,
+Soul Wars/LMS/Clan Wars/Fight Pits/Volcanic Mine counts
+included), Phase 200 engine-owned persistence limits
+stand.
