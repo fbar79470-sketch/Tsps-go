@@ -617,6 +617,7 @@ var GroupingPlugin = plugins.Plugin{
 	Description: "Player groups of up to five with their own chat-channel, and the Grouping tab's activity chat-channels: ::group to form, invite, accept, promote, kick, leave or disband, kept across logins.",
 	Register: func(api *plugins.Api) {
 		shared.bind(api)
+		registerMatchmaking225(api)
 		api.PersistAttribute(groupAttr, 0)
 		api.PersistAttribute(groupRoleAttr, "")
 		api.RegisterCustomInterface(buildGroupingInterface())
@@ -655,11 +656,32 @@ var GroupingPlugin = plugins.Plugin{
 				groupDescribe(p)
 			case "chat":
 				groupSwitchToChannel(p)
+			case "matchmake":
+				// Phase 225: queue for an activity; a full
+				// queue forms the group (phase225.go).
+				queued, matched, position, refusal :=
+					matchmake225(p, name, 0)
+				switch {
+				case refusal != "":
+					groupTell(p, refusal)
+				case matched:
+					// matchForm225 already told the group.
+				case queued:
+					groupTell(p, fmt.Sprintf(
+						"You are queued for %s (position %d). ::group unqueue to leave the queue.",
+						name, position))
+				}
+			case "unqueue":
+				if matchDequeue225(p) {
+					groupTell(p, "You leave the matchmaking queue.")
+				} else {
+					groupTell(p, "You aren't in a matchmaking queue.")
+				}
 			default:
-				groupTell(p, "Use ::group, or ::group invite/accept/decline/withdraw/promote/kick <name>, leave, disband, info or chat.")
+				groupTell(p, "Use ::group, or ::group invite/accept/decline/withdraw/promote/kick <name>, matchmake <activity>, unqueue, leave, disband, info or chat.")
 			}
 			return true
-		}, 0, "Form or run a group (invite, accept, decline, promote, kick, leave, disband, info, chat)")
+		}, 0, "Form or run a group (invite, accept, decline, promote, kick, matchmake, unqueue, leave, disband, info, chat)")
 		api.OnServerStartup(func(*plugins.ServerLifecycleEvent) {
 			groupRegisterAllChannels()
 		})

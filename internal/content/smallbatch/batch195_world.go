@@ -586,6 +586,8 @@ var TroubleBrewingPlugin = plugins.Plugin{
 	Register: func(api *plugins.Api) {
 		instance.remember("TroubleBrewing", api)
 		api.PersistAttribute(troublePiecesAttr, 0)
+		// Phase 225: ::trouble scoreboard + query.
+		registerTroubleScoreboard225(api)
 		join := func(team string) plugins.NpcInteractionHandler {
 			return func(event *plugins.NpcInteractionEvent) bool {
 				p := event.Player

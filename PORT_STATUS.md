@@ -14173,3 +14173,52 @@ map-flags bit (value unverified), Trouble Brewing vat
 scene, Maze/Pillory scenes, Moons camp scene,
 chatbox-driven interfaces, in-process registries, Phase
 200 engine-owned persistence limits stand.
+
+## Phase 225 (2027-01-02): gap-fixing batch 25
+
+Plan: docs/phases/PHASE225_PLAN.md. Census: ~125 named-gap
+clauses remaining after Phase 224; highest impact fixed:
+two more Demonic Pacts beside echo/leech/sparing, a
+scoreboard for the Trouble Brewing team score, and group
+matchmaking beside invite-only grouping. Content stays
+685/685, quests 198/198. No verbatim upstream imports.
+
+Gap fixes (3 groups): siphon pact — ::league pact siphon;
+a landed accurate hit restores Prayer a tenth of its
+total (min 1, core table), capped at max Prayer, overheal
+never lowered. Momentum pact — ::league pact momentum; a
+landed accurate hit adds 5 special-attack energy (core
+table), capped at 100. Echo hits trigger neither.
+Trouble Brewing scoreboard — ::trouble and
+trouble-brewing:scoreboard report red/blue scores, in-game
+counts, the leader (or level) and the player's team/brews;
+vat scene remains a named gap. Group matchmaking —
+grouping:matchmake queues groupless/solo players per
+activity (target size from payload, activity maxSize, or
+2, capped at the group cap), a full queue forms a group
+led by the first queued with grouping:can-join gating
+joins and grouping:matched emitted; cancel, logout,
+::group matchmake and ::group unqueue dequeue; queues are
+in-process. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 225/224/223/221, interfaces 225/221),
+affected tests pass (smallbatch, interfaces). Full suite
+once via scripts/test-cache.sh --full, counted from
+~/workspace/phase225-tests.log: 127 packages ok, 0
+FAIL, 8,017 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~122 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar and Trouble
+Brewing, shared/PvP minigame instances, other Demonic
+Pacts/combat masteries beyond echo/leech/sparing/siphon/
+momentum, walking into a locked league region, PvP-world
+map-flags bit (value unverified), Trouble Brewing vat
+scene, Maze/Pillory scenes, Moons camp scene,
+chatbox-driven interfaces, in-process registries
+(matchmaking queues included), Phase 200 engine-owned
+persistence limits stand.

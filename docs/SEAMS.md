@@ -640,3 +640,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | Leech Demonic Pact (`::league pact leech`; landed accurate hit heals a tenth of its total, min 1, capped at max Hitpoints, overheal never lowered; echo hits never leech) | engine | smallbatch/batch224.go pactLeech224, batch223.go pact names; only the echo pact existed |
 | `combat:melee-charge` answerer (sparing pact, 25% core rate; Ava's ranged charged weapons excluded so a swing never rolls twice — every asker emits melee-charge + consume-charge with one query map, only the first name is answered) | answer | smallbatch/batch224.go answerMeleeCharge224; crystal halberd/Arclight/tentacle/powered-staff charges asked with no melee/magic answerer |
 | League region travel consumer (`::league travel <region>` to the region capital tile, core table, only when unlocked; locked/unknown/non-league refuse; `league:travelled` emitted; walking across a locked border still ungated) | engine/emit | smallbatch/batch224.go leagueTravel224, batch199_world.go; league:region answered Phase 222 with no consumer |
+
+## Seams closed by Phase 225 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| Siphon + momentum Demonic Pacts (`::league pact siphon` restores Prayer a tenth of a landed hit, min 1, capped, overheal never lowered; `::league pact momentum` adds 5 special-attack energy, capped at 100; echo hits trigger neither) | engine | smallbatch/batch225.go pactSiphon225/pactMomentum225, batch223.go pact names; only echo/leech/sparing existed |
+| Trouble Brewing scoreboard (`::trouble` + `trouble-brewing:scoreboard` {player, red, blue, redPlayers, bluePlayers, leader, team, brews}; vat scene still a named gap) | engine/answer | smallbatch/batch225.go troubleScoreboard225, batch195_world.go; team score landed Phase 221 with no scoreboard |
+| Group matchmaking (`grouping:matchmake` {player, activity, size, queued, matched, position, reason} queues groupless/solo players, target size from payload/activity maxSize/2 capped at group cap, first queued leads the formed group, `grouping:can-join` gates joins, `grouping:matched` emitted; cancel/logout/`::group matchmake`/`::group unqueue` dequeue; queues in-process) | engine/emit/answer | interfaces/phase225.go matchmake225/matchForm225, groupingpanel.go; groups formed only by direct invite |
