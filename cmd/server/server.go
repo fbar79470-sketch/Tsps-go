@@ -671,6 +671,7 @@ func buildServer(opts Options) (*Server, error) {
 	// runs, and ticking starts only after buildServer returns.
 	installTradeHooks(hub, coordinator, groundItems, logger)
 	installP2PTradeRecording(p2pNode, logger)
+	installP2PLeaseLossKick(p2pNode, world, adapter, logger)
 	// Death wiring (see combatwiring.go): the death task's
 	// world-backed seams — the "death"/"respawn" save
 	// requests, the ground-item spawn for bones and dropped

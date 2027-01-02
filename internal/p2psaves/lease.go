@@ -4,9 +4,13 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"sync"
 	"time"
+
+	"osrs-go-server/internal/persist"
 )
 
 // LeaseTTL matches the Phase 175/179 account lease expiry.
@@ -30,6 +34,86 @@ type leaseGrant struct {
 	Lease     leaseRecord `json:"lease"`
 	Granter   string      `json:"granter"`
 	Signature string      `json:"signature"`
+}
+
+// ErrLeaseLost reports a save/trade refused because this node held
+// the account's quorum lease and lost it (renewal quorum failure,
+// another holder, or expiry). Fail closed: another world may own
+// the account now, so writing would fork the character.
+var ErrLeaseLost = errors.New("p2psaves: quorum lease lost for account; refusing to save")
+
+// heldLease is a lease this node acquired and must keep renewing.
+// Keyed in Node.held by normalized account so save-side checks
+// (character display name) match the login-side lease account.
+type heldLease struct {
+	account  string // account string as passed to Acquire
+	proposal leaseRecord
+	expiry   int64 // epoch ms, refreshed on each successful renewal
+	lost     bool
+}
+
+// SetOnLeaseLost installs the lease-loss callback after
+// construction (the server wiring needs the world/adapter, which
+// exist only after the node is built). The callback runs in its
+// own goroutine and receives the account as passed to Acquire.
+func (n *Node) SetOnLeaseLost(fn func(account string)) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.onLeaseLost = fn
+}
+
+// markLeaseLostLocked transitions a held lease to lost exactly
+// once: logs loudly and fires OnLeaseLost in a goroutine so the
+// caller can kick the player. Caller holds mu.
+func (n *Node) markLeaseLostLocked(held *heldLease, why string) {
+	if held.lost {
+		return
+	}
+	held.lost = true
+	n.logger.Printf("[p2p] lease LOST for %s: %s; refusing further saves for this account", held.account, why)
+	if fn := n.onLeaseLost; fn != nil {
+		go fn(held.account)
+	}
+}
+
+// checkLeaseLocked refuses work for an account whose held lease is
+// lost or expired. No held record means this node never acquired
+// the lease (another backend owns leases, or the account is not
+// logged in here) and is not ours to enforce. Caller holds mu.
+func (n *Node) checkLeaseLocked(account string) error {
+	held, ok := n.held[persist.NormalizeUsername(account)]
+	if !ok {
+		return nil
+	}
+	if !held.lost && held.expiry <= n.now().UnixMilli() {
+		n.markLeaseLostLocked(held, "lease expired without a successful renewal")
+	}
+	if held.lost {
+		return fmt.Errorf("%w: %s", ErrLeaseLost, held.account)
+	}
+	return nil
+}
+
+// CheckLease is checkLeaseLocked for callers outside the node
+// (Store.Save checks before writing the underlying store, so a
+// refused save never lands locally either).
+func (n *Node) CheckLease(account string) error {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.checkLeaseLocked(account)
+}
+
+// LeaseLost reports whether this node held the account's lease and
+// lost it (including expiry detected on the spot).
+func (n *Node) LeaseLost(account string) bool {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.checkLeaseLocked(account) != nil
+}
+
+// majority is the quorum size over self + configured peers.
+func (n *Node) majority() int {
+	return (1+len(n.cfg.Peers))/2 + 1
 }
 
 // grantLocked decides a lease proposal on this node. Caller holds mu.
@@ -77,28 +161,29 @@ func (n *Node) Acquire(account string) (release func(), ok bool, err error) {
 		Account: account, Holder: n.id.PublicHex(),
 		Nonce: hex.EncodeToString(nonceBytes[:]),
 	}
-	grants, err := n.proposeLease(&proposal)
+	grants, selfGranted, err := n.proposeLease(&proposal)
 	if err != nil {
 		return nil, false, err
 	}
-	total := 1 + len(n.cfg.Peers)
-	majority := total/2 + 1
-	if grants < majority {
+	if !selfGranted || grants < n.majority() {
 		n.broadcastRelease(proposal)
 		return nil, false, nil
 	}
+	held := &heldLease{account: account, proposal: proposal, expiry: proposal.Expiry}
+	n.mu.Lock()
+	n.held[persist.NormalizeUsername(account)] = held
+	n.mu.Unlock()
 	done := make(chan struct{})
 	go func() {
-		ticker := time.NewTicker(LeaseTTL / 3)
+		ticker := time.NewTicker(n.leaseRenewInterval)
 		defer ticker.Stop()
 		for {
 			select {
 			case <-done:
 				return
 			case <-ticker.C:
-				renewal := proposal
-				if _, err := n.proposeLease(&renewal); err != nil {
-					n.logger.Printf("[p2p] lease renew %s: %v", account, err)
+				if !n.renewLease(held) {
+					return // lost: marked, callback fired, saves refused
 				}
 			}
 		}
@@ -107,24 +192,68 @@ func (n *Node) Acquire(account string) (release func(), ok bool, err error) {
 	release = func() {
 		once.Do(func() {
 			close(done)
+			n.mu.Lock()
+			// A lost lease stays as a tombstone after release: the
+			// session layer releases the lease before the disconnect
+			// save runs, and that save must still be refused. The
+			// tombstone clears when a fresh Acquire succeeds (or the
+			// node restarts; held state is in-memory only).
+			if cur, ok := n.held[persist.NormalizeUsername(account)]; ok && cur == held && !held.lost {
+				delete(n.held, persist.NormalizeUsername(account))
+			}
+			n.mu.Unlock()
 			n.broadcastRelease(proposal)
 		})
 	}
 	return release, true, nil
 }
 
-func (n *Node) proposeLease(proposal *leaseRecord) (int, error) {
+// renewLease runs one renewal round for a held lease and reports
+// whether the lease is still ours. Quorum loss is terminal and
+// fail-closed: a minority partition cannot distinguish "peers down"
+// from "majority granted another world", so the lease is marked
+// lost, OnLeaseLost fires (kick the player), and saves for the
+// account are refused from then on. A self-grant refusal is also
+// terminal: it means this node already granted the account to a
+// different holder/nonce after our lease lapsed locally.
+func (n *Node) renewLease(held *heldLease) bool {
+	renewal := held.proposal
+	grants, selfGranted, err := n.proposeLease(&renewal)
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if held.lost {
+		return false
+	}
+	switch {
+	case err != nil:
+		n.markLeaseLostLocked(held, fmt.Sprintf("renewal error: %v", err))
+		return false
+	case !selfGranted:
+		n.markLeaseLostLocked(held, "own node granted the account to another holder")
+		return false
+	case grants < n.majority():
+		n.markLeaseLostLocked(held, fmt.Sprintf("renewal reached %d grants, majority is %d", grants, n.majority()))
+		return false
+	}
+	held.proposal = renewal
+	held.expiry = renewal.Expiry
+	return true
+}
+
+// proposeLease proposes (or renews) a lease on self + peers and
+// counts verified grants. selfGranted=false means this node itself
+// refused — another holder/nonce is recorded locally.
+func (n *Node) proposeLease(proposal *leaseRecord) (grants int, selfGranted bool, err error) {
 	proposal.Expiry = n.now().Add(LeaseTTL).UnixMilli()
 	n.mu.Lock()
-	_, selfGranted := n.grantLocked(*proposal)
+	_, selfGranted = n.grantLocked(*proposal)
 	n.mu.Unlock()
-	grants := 0
 	if selfGranted {
 		grants++
 	}
 	body, err := json.Marshal(proposal)
 	if err != nil {
-		return grants, err
+		return grants, selfGranted, err
 	}
 	for _, peer := range n.cfg.Peers {
 		status, data, err := n.peerDo(peer, http.MethodPost, "/v1/lease", body)
@@ -147,7 +276,7 @@ func (n *Node) proposeLease(proposal *leaseRecord) (int, error) {
 		}
 		grants++
 	}
-	return grants, nil
+	return grants, selfGranted, nil
 }
 
 type leaseRelease struct {

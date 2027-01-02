@@ -150,3 +150,33 @@ func startP2PListener(node *p2psaves.Node, cfg p2pConfig, logger *log.Logger) ne
 	logger.Printf("[p2p] peer API listening on %s", cfg.addr)
 	return listener
 }
+
+// installP2PLeaseLossKick wires quorum-lease loss to kicking the
+// player: when this world loses an account's p2p lease (renewal
+// quorum failure / another holder / expiry), saves for the account
+// are already refused by the node; the player must also leave so
+// the new holder's world owns the character. The callback runs in
+// its own goroutine; the kick itself marshals onto the tick
+// goroutine like the WorldAdmin kick. Matching is by normalized
+// name — the lease account is the login account key, so an alt
+// character whose name differs from the account name may not be
+// found live; its saves are still refused only when the names
+// normalize alike (documented limit, see docs/p2p-saves.md).
+func installP2PLeaseLossKick(node *p2psaves.Node, world *game.World, adapter *worldAdapter, logger *log.Logger) {
+	if node == nil || world == nil || adapter == nil {
+		return
+	}
+	node.SetOnLeaseLost(func(account string) {
+		kicked := false
+		adapter.tickTasks.run(func() {
+			key := persist.NormalizeUsername(account)
+			for _, p := range world.Players().All() {
+				if p != nil && !p.IsBot && persist.NormalizeUsername(p.Username) == key {
+					p.RequestLogout()
+					kicked = true
+				}
+			}
+		})
+		logger.Printf("[p2p] lease lost for %s: player kicked=%v", account, kicked)
+	})
+}

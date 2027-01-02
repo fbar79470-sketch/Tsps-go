@@ -20,11 +20,17 @@ var _ persist.SaveStore = (*Store)(nil)
 // Save writes the underlying store first (local durability is never
 // hostage to peers), then records + gossips. A p2p recording failure
 // is returned so operators notice, but the save is already durable.
+// The one refusal that happens before the underlying write is a
+// lost quorum lease: another world may own the account, so the
+// save must not land anywhere on this node.
 func (s *Store) Save(save *persist.PlayerSave, reason string) error {
+	n := s.Node
+	if err := n.CheckLease(save.DisplayName); err != nil {
+		return err
+	}
 	if err := s.Underlying.Save(save, reason); err != nil {
 		return err
 	}
-	n := s.Node
 	n.mu.Lock()
 	env, err := n.recordSaveLocked(save, reason)
 	var bundle *Bundle
@@ -32,8 +38,8 @@ func (s *Store) Save(save *persist.PlayerSave, reason string) error {
 		key := persist.StorageKey(save.DisplayName, save.EffectiveProfile())
 		l := n.logs[key]
 		bundle = &Bundle{Envelope: env}
-		if l != nil {
-			bundle.Events = append([]Event(nil), l.Events...)
+		if l != nil && uint64(len(l.Events)) >= env.LogLen {
+			bundle.Events = append([]Event(nil), l.Events[:env.LogLen]...)
 		}
 	}
 	n.mu.Unlock()
@@ -100,7 +106,12 @@ func (s *Store) Exists(username string, profile persist.Profile) bool {
 
 // Import accepts a player-held / fetched bundle and writes the
 // character into the underlying store, preserving local credentials
-// and rights. Returns the imported save as stored.
+// and rights. Returns the imported save as stored. The bundle is
+// fully validated before the character is written, and the
+// character lands before the ledger commit marker (ImportBundle),
+// so a rejected bundle never overwrites the local character and a
+// crash mid-import re-imports idempotently instead of leaving the
+// ledger ahead of the local save.
 func (s *Store) Import(bundle *Bundle) (*persist.PlayerSave, error) {
 	if bundle == nil || bundle.Envelope == nil {
 		return nil, errors.New("p2psaves: empty bundle")
@@ -108,9 +119,6 @@ func (s *Store) Import(bundle *Bundle) (*persist.PlayerSave, error) {
 	env := bundle.Envelope
 	profile := persist.Profile(env.Profile)
 	local, _ := s.Underlying.Load(env.Account, profile)
-	if err := s.Node.AcceptBundle(bundle); err != nil {
-		return nil, err
-	}
 	decoded, err := env.DecodeSave()
 	if err != nil {
 		return nil, err
@@ -120,7 +128,9 @@ func (s *Store) Import(bundle *Bundle) (*persist.PlayerSave, error) {
 		return nil, errors.New("p2psaves: merging imported save failed")
 	}
 	merged.Profile = profile
-	if err := s.Underlying.Save(merged, "p2p-import"); err != nil {
+	if err := s.Node.ImportBundle(bundle, func() error {
+		return s.Underlying.Save(merged, "p2p-import")
+	}); err != nil {
 		return nil, err
 	}
 	return merged, nil

@@ -241,13 +241,26 @@ func TestVerifierScanBatchAfterWindow(t *testing.T) {
 	m := setupMarket(t, 5000, 5000, 5000, 5000)
 	world := mustIdentity(t)
 	env1, events := makeBundle(t, world, nil)
+	// Seq 2 over the same save, with its own checkpoint appended —
+	// the shape a real node issues (every save checkpoints, even an
+	// unchanged one); reusing seq 1's log would fail the exact
+	// checkpoint binding validation now enforces.
+	log2 := &p2psaves.Log{Account: "tyler", Profile: "main",
+		Events: append([]p2psaves.Event(nil), events...)}
+	if _, err := log2.Append(world, 1, p2psaves.EventCheckpoint,
+		p2psaves.CheckpointPayload{EnvelopeSeq: 2, SaveHash: env1.SaveHash, Reason: "test"},
+		time.UnixMilli(genesisTs)); err != nil {
+		t.Fatal(err)
+	}
+	head2, logLen2 := log2.Head()
 	env2, err := p2psaves.IssueEnvelopeRaw(world, 1, "tyler", persist.ProfileMain,
-		env1.AccountID, env1, env1.Save, env1.LogHead, env1.LogLen, time.UnixMilli(genesisTs))
+		env1.AccountID, env1, env1.Save, head2, logLen2, time.UnixMilli(genesisTs))
 	if err != nil {
 		t.Fatal(err)
 	}
+	events2 := log2.Events
 	anchor1 := anchorBundle(t, m, env1, events, 1000)
-	anchor2 := anchorBundle(t, m, env2, events, 1000)
+	anchor2 := anchorBundle(t, m, env2, events2, 1000)
 
 	// After the claim window any staked verifier scans both open
 	// anchors; proofs carry sequential nonces and include together.
@@ -257,7 +270,7 @@ func TestVerifierScanBatchAfterWindow(t *testing.T) {
 		if seq == 1 {
 			return &Bundle{Envelope: env1, Events: events}, nil
 		}
-		return &Bundle{Envelope: env2, Events: events}, nil
+		return &Bundle{Envelope: env2, Events: events2}, nil
 	})
 	proofs, err := verifierFor(t, verifier, world, fetcher).Scan(m.c)
 	if err != nil {

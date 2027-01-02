@@ -21,7 +21,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 )
 
@@ -70,10 +69,9 @@ func LoadOrCreateIdentity(path string) (*Identity, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return nil, fmt.Errorf("p2psaves: creating identity dir: %w", err)
-	}
-	if err := os.WriteFile(path, []byte(hex.EncodeToString(id.Private)+"\n"), 0o600); err != nil {
+	// Atomic + fsynced: a torn identity write after a crash would
+	// brick the node's trust relationships.
+	if err := writeFileAtomic(path, []byte(hex.EncodeToString(id.Private)+"\n"), 0o600); err != nil {
 		return nil, fmt.Errorf("p2psaves: writing identity %s: %w", path, err)
 	}
 	return id, nil

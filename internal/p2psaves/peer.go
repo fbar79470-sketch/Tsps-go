@@ -251,8 +251,10 @@ func (n *Node) Handler() http.Handler {
 	mux.HandleFunc("/v1/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{
 			"worldId": n.cfg.WorldID, "pubkey": n.id.PublicHex(),
+			"forkCount": len(n.Forks()),
 		})
 	})
+	mux.HandleFunc("/v1/forks", n.handleForks)
 	mux.HandleFunc("/v1/gossip", n.handleGossip)
 	mux.HandleFunc("/v1/head", n.handleHead)
 	mux.HandleFunc("/v1/envelope", n.handleEnvelope)
@@ -298,6 +300,12 @@ func (n *Node) handleGossip(w http.ResponseWriter, r *http.Request) {
 		var need *ErrNeedChain
 		if errors.As(err, &need) {
 			writeJSON(w, http.StatusConflict, map[string]any{"error": err.Error(), "headSeq": need.HeadSeq})
+			return
+		}
+		if errors.Is(err, ErrFork) {
+			// Quarantined and recorded; the pusher's chain diverges
+			// from ours and an operator has to resolve it.
+			writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
 			return
 		}
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
@@ -346,4 +354,14 @@ func (n *Node) handleEnvelope(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, env)
+}
+
+// handleForks serves the quarantined fork records to trusted peers
+// (operator visibility; resolution is manual, see ErrFork).
+func (n *Node) handleForks(w http.ResponseWriter, r *http.Request) {
+	if !n.verifyRequest(r, nil) {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "untrusted or stale signer"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"forks": n.Forks()})
 }

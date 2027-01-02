@@ -258,32 +258,65 @@ func VerifyAgainstSave(st *State, save *persist.PlayerSave) []Violation {
 // ValidateEnvelopeAndLog is the full import check: envelope verifies,
 // log replays clean (or violations reported), checkpoint binds log
 // to envelope, and replayed state matches the envelope save.
+//
+// The log binding is exact: env.LogLen must equal len(events) and
+// env.LogHead must equal the last event's hash ("" only for an empty
+// log). A bundle with no log is therefore only consistent for a
+// genesis envelope (seq 1, logLen 0, logHead "") whose save is the
+// empty replay state — any forged progress in a logless envelope
+// fails the replay-vs-save comparison below. Every envelope a Node
+// issues carries genesis+checkpoint events, so a missing or
+// truncated log on a real save is always a violation, never a
+// legacy format to wave through.
 func ValidateEnvelopeAndLog(env *Envelope, events []Event, trust *TrustSet, rules Rules) ([]Violation, error) {
 	if err := env.Verify(trust); err != nil {
 		return nil, err
 	}
-	st, violations, err := Replay(events, trust, rules)
-	if err != nil {
-		return nil, err
+	var violations []Violation
+	if env.LogLen != uint64(len(events)) {
+		violations = append(violations, Violation{
+			Kind:   "checkpoint",
+			Detail: fmt.Sprintf("envelope logLen %d != %d events", env.LogLen, len(events)),
+		})
 	}
+	head := ""
 	if len(events) > 0 {
-		head := events[len(events)-1].Hash
-		if env.LogHead != "" && env.LogHead != head {
+		head = events[len(events)-1].Hash
+	}
+	if env.LogHead != head {
+		violations = append(violations, Violation{
+			Kind:   "checkpoint",
+			Detail: fmt.Sprintf("envelope logHead %q != log head %q", env.LogHead, head),
+		})
+	}
+	if len(events) == 0 && env.Seq != 1 {
+		violations = append(violations, Violation{
+			Kind:   "checkpoint",
+			Detail: fmt.Sprintf("empty log on non-genesis envelope seq %d", env.Seq),
+		})
+	}
+	for _, ev := range events {
+		if ev.Account != env.Account || ev.Profile != env.Profile {
 			violations = append(violations, Violation{
-				Kind:   "checkpoint",
-				Detail: fmt.Sprintf("envelope logHead %s != log head %s", env.LogHead, head),
+				Seq:  ev.Seq,
+				Kind: "checkpoint",
+				Detail: fmt.Sprintf("log event account/profile %s/%s != envelope %s/%s",
+					ev.Account, ev.Profile, env.Account, env.Profile),
 			})
+			break
 		}
-		if env.LogLen != 0 && env.LogLen != uint64(len(events)) {
+	}
+	st, replayViolations, err := Replay(events, trust, rules)
+	if err != nil {
+		return violations, err
+	}
+	violations = append(violations, replayViolations...)
+	if len(events) > 0 {
+		if st.CheckpointSeq != env.Seq || st.CheckpointHash != env.SaveHash {
 			violations = append(violations, Violation{
-				Kind:   "checkpoint",
-				Detail: fmt.Sprintf("envelope logLen %d != %d events", env.LogLen, len(events)),
-			})
-		}
-		if st.CheckpointHash != "" && st.CheckpointHash != env.SaveHash {
-			violations = append(violations, Violation{
-				Kind:   "checkpoint",
-				Detail: "last checkpoint saveHash != envelope saveHash",
+				Kind: "checkpoint",
+				Detail: fmt.Sprintf("last checkpoint seq %d hash %q does not bind envelope seq %d saveHash %q",
+					st.CheckpointSeq, st.CheckpointHash, env.Seq, env.SaveHash),
 			})
 		}
 	}

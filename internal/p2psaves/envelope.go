@@ -348,6 +348,18 @@ func (l *Ledger) Record(env *Envelope) error {
 	return nil
 }
 
+// clone deep-copies the ledger so a bundle chain can be simulated
+// (and rejected) without touching committed state.
+func (l *Ledger) clone() *Ledger {
+	out := &Ledger{Entries: map[string]LedgerEntry{}}
+	if l != nil {
+		for k, v := range l.Entries {
+			out.Entries[k] = v
+		}
+	}
+	return out
+}
+
 // Head returns the known entry for a character.
 func (l *Ledger) Head(account string, profile persist.Profile) (LedgerEntry, bool) {
 	if l == nil || l.Entries == nil {
