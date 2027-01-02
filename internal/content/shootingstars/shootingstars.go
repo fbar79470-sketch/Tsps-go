@@ -244,6 +244,7 @@ func (s *stars) register(api *plugins.Api) {
 	// Landing.ShootingStars.js attach.
 	api.OnServerStartup(func(*plugins.ServerLifecycleEvent) { s.startScheduler() })
 	api.OnCustomEvent("shooting-stars:forecast", s.forecast)
+	s.registerScoreboard240(api)
 	api.RegisterCommand("star", s.starCommand, game.RightsOwner, "Show the shooting star, or land one: ::star spawn [size] [here|site]")
 	// Mining.ShootingStars.js + Prospect.ShootingStars.js attach.
 	api.OnObjectInteractionNamed("Crashed Star", map[string]plugins.ObjectInteractionHandler{

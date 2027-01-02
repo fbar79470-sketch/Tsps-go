@@ -252,6 +252,7 @@ func (s *stars) giveDust(player *game.Player, session *mineSession) {
 		points = awarded
 	}
 	player.Inventory().Adds(s.tables.StardustID, points)
+	noteDust240(player, points)
 	// Each stardust counts in tracking_ore_mined, which
 	// Mining owns.
 	s.emitEvent("mining:count-ore", &mining.CountOreRequest{Player: player, Amount: points})

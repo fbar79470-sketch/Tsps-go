@@ -24,6 +24,7 @@ func (s *state) registerScoreboard(api *plugins.Api) {
 	api.PersistAttribute(scoreboardGamesKey, 0)
 	api.PersistAttribute(scoreboardWinsKey, 0)
 	api.PersistAttribute(scoreboardLossesKey, 0)
+	s.registerScoreboard240(api)
 	api.OnCustomEvent("castlewars:player-result", s.scoreboardPlayerResult)
 	api.OnCustomEvent("castlewars:game-won", s.scoreboardGameWon)
 	api.OnObjectInteractionNamed("Scoreboard", map[string]plugins.ObjectInteractionHandler{

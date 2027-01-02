@@ -168,7 +168,12 @@ func (s *shared) grantPoints(p *game.Player, points int) {
 	if points < 0 {
 		points = 0
 	}
+	granted := points
+	if room := slayerPointsCap - s.points(p); granted > room {
+		granted = room
+	}
 	s.setPoints(p, s.points(p)+points)
+	notePointsEarned240(p, granted)
 }
 
 // streak returns the player's task streak for a master: the

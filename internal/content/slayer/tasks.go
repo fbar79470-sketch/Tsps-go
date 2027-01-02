@@ -776,6 +776,7 @@ func (s *shared) basePoints(p *game.Player, master *Master) int {
 
 // complete finishes a task (Tasks.Slayer.js: complete).
 func (s *shared) complete(p *game.Player, task taskContext) {
+	noteTaskCompleted240(p)
 	master := s.tables.Masters[task.MasterID]
 	xp, _ := attrInt(p, taskXPAttribute)
 	s.message(p, fill(completeMessage, map[string]string{

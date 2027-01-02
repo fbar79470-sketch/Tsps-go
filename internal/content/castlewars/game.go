@@ -347,6 +347,7 @@ func (s *state) rewardPlayer(p *game.Player, part *participant, scores [3]int, e
 	if delivered <= 0 {
 		return
 	}
+	noteTickets240(p, delivered)
 	if plaudits.Commit != nil {
 		plaudits.Commit(delivered)
 	}

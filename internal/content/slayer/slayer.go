@@ -481,6 +481,7 @@ func (s *shared) register() {
 	s.registerKeys()
 	s.registerDiary()
 	s.registerDev()
+	s.registerScoreboard240()
 }
 
 // --- varp / varbit access ------------------------------------
