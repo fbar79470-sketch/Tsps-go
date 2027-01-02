@@ -1217,6 +1217,10 @@ func (c *motherlodeCtx) searchSack(event *plugins.ObjectInteractionEvent) bool {
 		}
 		if ore.item == mlGoldenNugget {
 			inventory.Add(game.NewItem(ore.item, take), true)
+			// Phase 245: lifetime nuggets collected counts
+			// what the sack actually gave up.
+			p.SetAttribute(mlNuggetsCollectedAttribute,
+				mlAttrNumber(p.GetAttribute(mlNuggetsCollectedAttribute))+take)
 			c.emitEvent("motherlode:nuggets", map[string]any{"player": p, "amount": take})
 		} else {
 			for i := 0; i < take; i++ {
@@ -1646,6 +1650,7 @@ func attachMotherlodeMine(api *plugins.Api) {
 	})
 	api.OnNpcDialogueCondition(c.percyCondition)
 	api.OnCustomEvent(plugins.NpcDialogueActionEventName, c.percyPays)
+	registerMotherlodeScoreboard245(api)
 	api.RegisterCommand("mlmstrut", c.forceBreak, game.RightsDeveloper,
 		"Break a Motherlode Mine strut")
 }

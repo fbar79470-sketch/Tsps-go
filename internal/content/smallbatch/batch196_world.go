@@ -744,7 +744,8 @@ func taiBwoPercentage196(points int) int {
 // taiBwoGain196 adds favour points, emitting favour-gained
 // (gap fix: the Karamja diary listened, nothing emitted).
 func taiBwoGain196(p *game.Player, points int) int {
-	total := attrInt194(p, taiBwoFavourAttr196) + points
+	before := attrInt194(p, taiBwoFavourAttr196)
+	total := before + points
 	if total > taiBwoMaxPoints196 {
 		total = taiBwoMaxPoints196
 	}
@@ -752,6 +753,12 @@ func taiBwoGain196(p *game.Player, points int) int {
 		total = 0
 	}
 	p.SetAttribute(taiBwoFavourAttr196, total)
+	// Phase 245: lifetime favour credited counts the
+	// capped gain only; spending counts nothing.
+	if credited := total - before; points > 0 && credited > 0 {
+		p.SetAttribute(taiBwoFavourEarnedAttr245,
+			attrInt194(p, taiBwoFavourEarnedAttr245)+credited)
+	}
 	if api := instance.api("TaiBwoWannaiCleanup"); api != nil && points > 0 {
 		api.EmitCustomEvent("tai-bwo-wannai-cleanup:favour-gained",
 			map[string]any{"player": p, "percentage": taiBwoPercentage196(total)})
@@ -767,6 +774,7 @@ var TaiBwoWannaiCleanupPlugin = plugins.Plugin{
 		instance.remember("TaiBwoWannaiCleanup", api)
 		api.PersistAttribute(taiBwoFavourAttr196, 0)
 		api.PersistAttribute("tai-bwo-wannai-cleanup:asked-gabooty", false)
+		registerTaiBwoScoreboard245(api)
 		// Gap fix: My Arm's Big Adventure asked, unanswered.
 		api.OnCustomEvent("tai-bwo-wannai-cleanup:favour", func(payload any) {
 			req, _ := payload.(map[string]any)

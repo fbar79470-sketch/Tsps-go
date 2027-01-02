@@ -1274,6 +1274,12 @@ func (s *shared) reward(p *game.Player, contract *mahoganyContract) {
 		completed = mahoganyCompletedCap
 	}
 	p.SetAttribute(mahoganyPointsAttribute, points)
+	// Phase 245: lifetime points earned counts the
+	// credited award only; shop spending counts nothing.
+	if credited := numInt(award["points"]); credited > 0 {
+		p.SetAttribute(mahoganyPointsEarnedAttribute,
+			numInt(p.GetAttribute(mahoganyPointsEarnedAttribute))+credited)
+	}
 	p.SetAttribute(mahoganyCompletedAttribute, completed)
 	mahoganyFinished[p] = contract
 	s.setContract(p, nil)
@@ -1587,6 +1593,7 @@ func (s *shared) registerMahoganyHomes(api *plugins.Api) {
 	api.PersistAttribute(mahoganyPointsAttribute, 0)
 	api.PersistAttribute(mahoganyCompletedAttribute, 0)
 	api.PersistAttribute(mahoganyDiscussedAttribute, false)
+	registerMahoganyScoreboard245(api)
 	contractorActions := map[string]plugins.NpcInteractionHandler{
 		"Talk-to":            s.talkToContractor,
 		"Contract":           s.contractOption,
