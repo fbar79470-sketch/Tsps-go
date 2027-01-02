@@ -400,6 +400,7 @@ func (s *state) register(api *plugins.Api) {
 
 	s.registerQuiz(api)
 	s.registerSalvaging(api)
+	s.registerScoreboard242(api)
 }
 
 // --- payload helpers: the custom-event payloads are maps

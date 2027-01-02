@@ -327,6 +327,7 @@ func (rt *runtime) register(api *plugins.Api) {
 	// Shield of Arrav registers last among the
 	// Varrock-sharing quests, as upstream.
 	registerShieldOfArrav(rt, api)
+	rt.registerScoreboard242(api)
 	api.RegisterCommand("quest", rt.questCommand, game.RightsAdministrator,
 		"Show or set a quest's progress: ::quest <name> [complete|reset|<stage>]")
 }

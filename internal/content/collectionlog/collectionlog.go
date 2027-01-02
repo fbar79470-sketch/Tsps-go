@@ -43,6 +43,7 @@ var Plugin = plugins.Plugin{
 		api.OnCustomEvent("collection-log:count", shared.onCount)
 		api.OnCustomEvent("collection-log:kill-count", shared.onKillCount)
 		api.OnCustomEvent("shop:purchase", shared.onPurchase)
+		shared.registerScoreboard242(api)
 		api.RegisterCommand("clog", shared.clogCommand, game.RightsAdministrator,
 			"Collection log: ::clog <item> [amount] | count <category> <n> | reset")
 	},
