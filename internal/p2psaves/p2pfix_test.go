@@ -316,10 +316,13 @@ func TestForkRecordedAndQuarantined(t *testing.T) {
 	}
 }
 
-// A bundle log that diverges from the local log (here: a locally
-// recorded trade the other world never saw) is a recorded fork,
-// not a silent overwrite/truncation of the local log.
-func TestLogForkRecorded(t *testing.T) {
+// A locally recorded trade past the head was never checkpointed
+// or gossiped: when the peer chain advances without it (crash
+// before save, player saved elsewhere), the peer chain wins and
+// the uncommitted tail is truncated — not a false fork. (This
+// replaces the old log-fork expectation; divergence inside the
+// committed prefix is still a fork, see p2pfix2_test.go.)
+func TestUncommittedTradeTailTruncatedByPeerChain(t *testing.T) {
 	nodeA := testNode(t, 1, nil, nil)
 	storeA := &Store{Node: nodeA, Underlying: persist.NewMemoryStore()}
 	save := testSave("Tyler")
@@ -350,15 +353,27 @@ func TestLogForkRecorded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := nodeB.AcceptBundle(bundle2); !errors.Is(err, ErrFork) {
-		t.Fatalf("log fork err = %v, want ErrFork", err)
+	if err := nodeB.AcceptBundle(bundle2); err != nil {
+		t.Fatalf("peer chain over uncommitted tail rejected: %v", err)
 	}
-	forks := nodeB.Forks()
-	if len(forks) != 1 || forks[0].Reason != "log" {
-		t.Fatalf("fork records = %+v", forks)
+	if forks := nodeB.Forks(); len(forks) != 0 {
+		t.Fatalf("false fork recorded: %+v", forks)
 	}
-	if head := nodeB.Head("Tyler", persist.ProfileMain); head == nil || head.Seq != 1 {
-		t.Fatalf("head after log fork = %+v, want seq 1", head)
+	if head := nodeB.Head("Tyler", persist.ProfileMain); head == nil || head.Seq != 2 {
+		t.Fatalf("head = %+v, want seq 2", head)
+	}
+	l, err := nodeB.loadLogLocked("tyler", "tyler", "main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(l.Events) != len(bundle2.Events) {
+		t.Fatalf("local log %d events, bundle %d (tail not truncated)",
+			len(l.Events), len(bundle2.Events))
+	}
+	for i := range l.Events {
+		if l.Events[i].Hash != bundle2.Events[i].Hash {
+			t.Fatalf("local log event %d differs from peer chain", i)
+		}
 	}
 }
 

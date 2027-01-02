@@ -90,6 +90,12 @@ func wrapP2PSaves(opts Options, mw *multiworldConfig, saves persist.SaveStore, l
 	if err != nil {
 		return nil, nil, cfg, fmt.Errorf("p2p saves: %w", err)
 	}
+	if mw == nil || mw.leases == nil {
+		// No central backend owns leases: the quorum lease is
+		// the login lease (server.go assigns mw.leases = node),
+		// so trades must require it held+renewable.
+		node.SetRequireLease(true)
+	}
 	logger.Printf("[p2p] decentralized saves on: dir %s world %d peers %v pubkey %s",
 		cfg.dir, worldID, cfg.peers, node.Identity().PublicHex())
 	return &p2psaves.Store{Node: node, Underlying: saves}, node, cfg, nil
@@ -102,6 +108,28 @@ func wrapP2PSaves(opts Options, mw *multiworldConfig, saves persist.SaveStore, l
 func installP2PTradeRecording(node *p2psaves.Node, logger *log.Logger) {
 	if node == nil {
 		return
+	}
+	// Pre-commit lease gate: both accounts' quorum leases must
+	// be held and freshly renewed before items move, so neither
+	// post-trade save can be refused for lease loss after the
+	// transfer (one-sided save = item dupe). Bots hold no lease
+	// and are skipped, as in trade recording. Character names
+	// resolve to accounts inside the node (alt/renamed safe).
+	prevGate := game.TradeHookSeam.CanCompleteTrade
+	game.TradeHookSeam.CanCompleteTrade = func(player, partner *game.Player) bool {
+		if prevGate != nil && !prevGate(player, partner) {
+			return false
+		}
+		for _, p := range []*game.Player{player, partner} {
+			if p == nil || p.IsBot {
+				continue
+			}
+			if err := node.EnsureLease(p.Username); err != nil {
+				logger.Printf("[p2p] trade refused for %s: %v", p.Username, err)
+				return false
+			}
+		}
+		return true
 	}
 	prev := game.TradeHookSeam.EmitTradeCompleted
 	game.TradeHookSeam.EmitTradeCompleted = func(e *game.TradeCompletedEvent) {
@@ -157,21 +185,19 @@ func startP2PListener(node *p2psaves.Node, cfg p2pConfig, logger *log.Logger) ne
 // are already refused by the node; the player must also leave so
 // the new holder's world owns the character. The callback runs in
 // its own goroutine; the kick itself marshals onto the tick
-// goroutine like the WorldAdmin kick. Matching is by normalized
-// name — the lease account is the login account key, so an alt
-// character whose name differs from the account name may not be
-// found live; its saves are still refused only when the names
-// normalize alike (documented limit, see docs/p2p-saves.md).
-func installP2PLeaseLossKick(node *p2psaves.Node, world *game.World, adapter *worldAdapter, logger *log.Logger) {
+// goroutine like the WorldAdmin kick. The lease names the account
+// (primary) while the live player may be an alt/renamed character
+// of that account, so matching resolves the character through
+// the accounts registry, not just name equality.
+func installP2PLeaseLossKick(node *p2psaves.Node, world *game.World, adapter *worldAdapter, accounts *persist.Accounts, logger *log.Logger) {
 	if node == nil || world == nil || adapter == nil {
 		return
 	}
 	node.SetOnLeaseLost(func(account string) {
 		kicked := false
 		adapter.tickTasks.run(func() {
-			key := persist.NormalizeUsername(account)
 			for _, p := range world.Players().All() {
-				if p != nil && !p.IsBot && persist.NormalizeUsername(p.Username) == key {
+				if p != nil && !p.IsBot && p2pLeaseKickMatch(account, p.Username, accounts) {
 					p.RequestLogout()
 					kicked = true
 				}
@@ -179,4 +205,19 @@ func installP2PLeaseLossKick(node *p2psaves.Node, world *game.World, adapter *wo
 		})
 		logger.Printf("[p2p] lease lost for %s: player kicked=%v", account, kicked)
 	})
+}
+
+// p2pLeaseKickMatch reports whether live character username
+// belongs to the lease account: same normalized name, or the
+// accounts registry maps the character to that account.
+func p2pLeaseKickMatch(account, username string, accounts *persist.Accounts) bool {
+	if persist.NormalizeUsername(username) == persist.NormalizeUsername(account) {
+		return true
+	}
+	if accounts != nil {
+		if owner, ok := accounts.AccountOf(username); ok {
+			return persist.NormalizeUsername(owner) == persist.NormalizeUsername(account)
+		}
+	}
+	return false
 }

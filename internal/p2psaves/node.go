@@ -47,6 +47,20 @@ type Config struct {
 	// HTTPClient overrides the peer client (tests).
 	HTTPClient *http.Client
 	Now        func() time.Time
+	// AccountOf resolves a character name to its owning account
+	// key (the accounts registry's AccountOf). Leases are taken
+	// per account at login, but saves/trades/kicks name the
+	// character, and an alt character's name differs from the
+	// account (primary) name: without this mapping a renamed/alt
+	// character escapes lease-loss save refusal and the kick.
+	// Nil = identity mapping (character name is the account).
+	AccountOf func(character string) (account string, ok bool)
+	// RequireLease makes EnsureLease (the pre-trade gate) refuse
+	// when this node holds no lease for the account. Set when
+	// the p2p quorum lease is the login lease backend; leave
+	// unset when a central backend owns leases (this node then
+	// never holds one and must not block trades).
+	RequireLease bool
 }
 
 // Bundle is the gossip / export unit: head envelope, optional chain
@@ -69,14 +83,22 @@ type Node struct {
 	// LeaseTTL/3 in production, shrunk by tests.
 	leaseRenewInterval time.Duration
 
-	mu          sync.Mutex
-	ledger      *Ledger
-	heads       map[string]*Envelope // storage key -> head envelope
-	logs        map[string]*Log
-	leases      map[string]*leaseRecord // account -> lease granted by this node
-	held        map[string]*heldLease   // normalized account -> lease held by this node
-	forks       []ForkRecord
-	onLeaseLost func(account string)
+	mu           sync.Mutex
+	ledger       *Ledger
+	heads        map[string]*Envelope // storage key -> head envelope
+	logs         map[string]*Log
+	leases       map[string]*leaseRecord // account -> lease granted by this node
+	held         map[string]*heldLease   // normalized account -> lease held by this node
+	forks        []ForkRecord
+	onLeaseLost  func(account string)
+	accountOf    func(character string) (string, bool)
+	requireLease bool
+	// applied is storage key -> the newest envelope seq known to
+	// be written into the local character save. Gossip advances
+	// heads without touching the character; Load compares head
+	// vs applied and imports the head instead of returning the
+	// stale local save (the B->A->B item-resurrection dupe).
+	applied map[string]appliedRecord
 }
 
 // NewNode loads/creates identity + ledger + heads/logs under cfg.Dir.
@@ -111,9 +133,12 @@ func NewNode(cfg Config) (*Node, error) {
 		leaseRenewInterval: LeaseTTL / 3,
 		ledger:             &Ledger{Entries: map[string]LedgerEntry{}},
 		heads:              map[string]*Envelope{}, logs: map[string]*Log{},
-		leases:      map[string]*leaseRecord{},
-		held:        map[string]*heldLease{},
-		onLeaseLost: cfg.OnLeaseLost,
+		leases:       map[string]*leaseRecord{},
+		held:         map[string]*heldLease{},
+		onLeaseLost:  cfg.OnLeaseLost,
+		accountOf:    cfg.AccountOf,
+		requireLease: cfg.RequireLease,
+		applied:      map[string]appliedRecord{},
 	}
 	if data, err := os.ReadFile(filepath.Join(cfg.Dir, "ledger.json")); err == nil {
 		if err := json.Unmarshal(data, n.ledger); err != nil {
@@ -129,6 +154,19 @@ func NewNode(cfg Config) (*Node, error) {
 			// warn and start empty rather than brick the node.
 			logger.Printf("[p2p] WARNING: fork records unreadable, starting with none: %v", err)
 			n.forks = nil
+		}
+	}
+	if data, err := os.ReadFile(filepath.Join(cfg.Dir, "applied.json")); err == nil {
+		if err := json.Unmarshal(data, &n.applied); err != nil {
+			// Unreadable applied state must not brick the node,
+			// but it also must not be trusted: starting empty
+			// makes Load re-import every head (idempotent)
+			// rather than risk returning a stale save.
+			logger.Printf("[p2p] WARNING: applied-seq records unreadable, re-importing heads on load: %v", err)
+			n.applied = map[string]appliedRecord{}
+		}
+		if n.applied == nil {
+			n.applied = map[string]appliedRecord{}
 		}
 	}
 	// Reload heads from ledger entries' envelope files. The ledger
@@ -335,6 +373,83 @@ func (n *Node) Head(account string, profile persist.Profile) *Envelope {
 	return n.heads[persist.StorageKey(account, profile)]
 }
 
+// appliedRecord is the newest envelope known written into the
+// local character save for one storage key, persisted to
+// applied.json. Seq 0 / absent means "never applied here" (or a
+// pre-applied-tracking node): Load then imports the head rather
+// than trusting the local save, which gossip may have left stale.
+type appliedRecord struct {
+	Seq  uint64 `json:"seq"`
+	Hash string `json:"hash"`
+}
+
+// ErrStaleSave refuses a save whose base character predates the
+// ledger head: gossip advanced the head (another world saved a
+// newer character) but this node's character save was never
+// updated, so saving the stale character would resurrect items
+// the newer save spent/traded away. The player must reload
+// (Load imports the head) before saving again.
+var ErrStaleSave = errors.New("p2psaves: local character is stale vs ledger head; reload required")
+
+// AppliedSeq returns the envelope seq last written to the local
+// character save for a character (0 = never / unknown).
+func (n *Node) AppliedSeq(account string, profile persist.Profile) uint64 {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.applied[persist.StorageKey(account, profile)].Seq
+}
+
+// markAppliedLocked records env as written into the local
+// character save and persists applied.json. A persist failure is
+// logged, not fatal: the in-memory record stands, and after a
+// restart the stale record only causes an idempotent re-import
+// of the same head on Load. Caller holds mu.
+func (n *Node) markAppliedLocked(env *Envelope) {
+	if env == nil {
+		return
+	}
+	key := persist.ProfileStorageKey(env.Account, persist.Profile(env.Profile))
+	hash, _ := env.Hash()
+	if cur, ok := n.applied[key]; ok && cur.Seq >= env.Seq {
+		return
+	}
+	n.applied[key] = appliedRecord{Seq: env.Seq, Hash: hash}
+	data, err := json.MarshalIndent(n.applied, "", "  ")
+	if err == nil {
+		err = writeFileAtomic(filepath.Join(n.cfg.Dir, "applied.json"), data, 0o600)
+	}
+	if err != nil {
+		n.logger.Printf("[p2p] WARNING: persisting applied seq %s=%d: %v", key, env.Seq, err)
+	}
+}
+
+// CheckSaveFresh refuses (ErrStaleSave) when the ledger head for
+// save's character is newer than the seq applied to the local
+// character save. Store.Save runs it before the underlying
+// write, so a stale character never lands locally either;
+// recordSaveLocked re-checks under the same lock discipline.
+func (n *Node) CheckSaveFresh(save *persist.PlayerSave) error {
+	if save == nil {
+		return errors.New("p2psaves: nil save")
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	key := persist.StorageKey(save.DisplayName, save.EffectiveProfile())
+	if head := n.heads[key]; head != nil && n.applied[key].Seq < head.Seq {
+		return fmt.Errorf("%w: %s head seq %d, applied seq %d",
+			ErrStaleSave, key, head.Seq, n.applied[key].Seq)
+	}
+	return nil
+}
+
+// MarkApplied records env as written into the local character
+// save (Store.Import after a successful import).
+func (n *Node) MarkApplied(env *Envelope) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.markAppliedLocked(env)
+}
+
 // Export returns the player-held bundle for a character.
 func (n *Node) Export(account string, profile persist.Profile) (*Bundle, error) {
 	n.mu.Lock()
@@ -381,6 +496,17 @@ func (n *Node) recordSaveLocked(save *persist.PlayerSave, reason string) (*Envel
 		}
 		prevSave = decoded
 		accountID = prev.AccountID
+	}
+	if prev != nil && n.applied[key].Seq < prev.Seq {
+		// The head advanced (gossip) without this node's
+		// character save being updated: the save being recorded
+		// is based on a stale character and would resurrect
+		// whatever the newer head spent. Refuse; Load imports
+		// the head and marks it applied. (Store.Save writes the
+		// underlying store before recording, so it checks this
+		// too, before that write — see Store.Save.)
+		return nil, fmt.Errorf("%w: %s head seq %d, applied seq %d",
+			ErrStaleSave, key, prev.Seq, n.applied[key].Seq)
 	}
 	l, err := n.loadLogLocked(key, account, string(profile))
 	if err != nil {
@@ -450,6 +576,9 @@ func (n *Node) recordSaveLocked(save *persist.PlayerSave, reason string) (*Envel
 	}
 	l.Events = work.Events
 	n.heads[key] = env
+	// Store.Save wrote the underlying character before recording,
+	// so this envelope is by construction applied locally.
+	n.markAppliedLocked(env)
 	return env, nil
 }
 
@@ -576,6 +705,9 @@ type bundlePlan struct {
 	scratch   *Ledger
 	adoptLog  bool
 	headIsNew bool
+	// truncateTail: adoptLog replaces a local log whose
+	// uncommitted tail (past the head) diverged from the bundle.
+	truncateTail bool
 }
 
 // AcceptBundle verifies and stores a gossiped/imported bundle. It
@@ -773,16 +905,53 @@ func (n *Node) validateBundleLocked(bundle *Bundle) (*bundlePlan, error) {
 			return nil, err
 		}
 	}
-	// The bundle log and the local log must be prefix-related.
-	// Bundle extends local: adopt it. Local extends bundle (local
-	// trade events past the head, or re-gossip of an older head):
-	// keep local, never truncate. Divergent: fork.
+	// The bundle log and the local log must agree on the
+	// committed prefix (the local head's LogLen events). Bundle
+	// extends local: adopt it. Local extends bundle with events
+	// past the head (trades recorded after the last save, or
+	// re-gossip of an older head): keep local. Divergence
+	// *within* the committed prefix is a fork. Divergence only
+	// in the local tail past the head is not: those events were
+	// never checkpointed into an envelope and never gossiped
+	// (e.g. a trade recorded, then the world crashed before the
+	// save; the player logged in elsewhere and saved there).
+	// The peer chain — already validated above to extend the
+	// committed head — wins and the uncommitted tail is
+	// truncated, instead of quarantining the good chain as a
+	// false fork.
 	l, err := n.loadLogLocked(key, env.Account, env.Profile)
 	if err != nil {
 		return nil, err
 	}
+	var committedLen uint64
+	var committedHead *Envelope
+	if head := n.heads[key]; head != nil {
+		committedLen = head.LogLen
+		committedHead = head
+	}
 	shared := min(len(l.Events), len(bundle.Events))
-	if shared > 0 && l.Events[shared-1].Hash != bundle.Events[shared-1].Hash {
+	divergeAt := -1
+	for i := 0; i < shared; i++ {
+		if l.Events[i].Hash != bundle.Events[i].Hash {
+			divergeAt = i
+			break
+		}
+	}
+	if divergeAt >= 0 {
+		if uint64(divergeAt) >= committedLen &&
+			(committedHead == nil || env.Seq > committedHead.Seq) &&
+			uint64(len(bundle.Events)) >= committedLen &&
+			(committedLen == 0 || bundle.Events[committedLen-1].Hash == committedHead.LogHead) {
+			headSeq := uint64(0)
+			if committedHead != nil {
+				headSeq = committedHead.Seq
+			}
+			n.logger.Printf("[p2p] %s: truncating %d uncommitted local log events past head seq %d (never checkpointed/gossiped); peer chain seq %d wins",
+				key, uint64(len(l.Events))-committedLen, headSeq, env.Seq)
+			plan.adoptLog = true // replace local log incl. tail, even if shorter
+			plan.truncateTail = true
+			return plan, nil
+		}
 		localHead, _ := l.Head()
 		remoteHead := ""
 		if len(bundle.Events) > 0 {
@@ -794,7 +963,7 @@ func (n *Node) validateBundleLocked(bundle *Bundle) (*bundlePlan, error) {
 			RemoteSeq: env.Seq, RemoteHash: remoteHead,
 			RemoteSigner: env.Signer, RemoteWorldID: env.WorldID,
 		})
-		return nil, fmt.Errorf("%w: bundle log diverges from local log", ErrFork)
+		return nil, fmt.Errorf("%w: bundle log diverges from local log at event %d (committed prefix %d)", ErrFork, divergeAt, committedLen)
 	}
 	plan.adoptLog = len(bundle.Events) > len(l.Events)
 	return plan, nil

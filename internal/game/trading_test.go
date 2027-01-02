@@ -2,6 +2,7 @@ package game
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -313,7 +314,7 @@ func TestTradingOfferAndFullAcceptFlow(t *testing.T) {
 	var saves [][2]any
 	var completed []*TradeCompletedEvent
 	withTradeHooks(t, TradeHooks{
-		SavePlayer: func(p *Player, reason string) { saves = append(saves, [2]any{p.Username, reason}) },
+		SavePlayer: func(p *Player, reason string) error { saves = append(saves, [2]any{p.Username, reason}); return nil },
 		EmitTradeCompleted: func(e *TradeCompletedEvent) {
 			completed = append(completed, e)
 		},
@@ -396,7 +397,7 @@ func TestTradingSaveSkippedWithAttribute(t *testing.T) {
 	a, b, _, _, clock := tradePair(t, newTradeTestDefs())
 	var saved []string
 	withTradeHooks(t, TradeHooks{
-		SavePlayer: func(p *Player, reason string) { saved = append(saved, p.Username) },
+		SavePlayer: func(p *Player, reason string) error { saved = append(saved, p.Username); return nil },
 	})
 	a.SetAttribute(skipPersistenceAttribute, true)
 	startTrade(t, a, b)
@@ -969,5 +970,69 @@ func TestTradingNoSenderDropsSilently(t *testing.T) {
 	b.Trading().AcceptTrade()
 	if b.Inventory().GetAmount(995) != 50 {
 		t.Fatalf("Bob coins = %d, want 50", b.Inventory().GetAmount(995))
+	}
+}
+
+// The pre-commit gate (p2p lease check) cancels at final
+// confirm before items move; offers return to both.
+func TestTradingCanCompleteVetoReturnsOffers(t *testing.T) {
+	a, b, _, _, clock := tradePair(t, newTradeTestDefs())
+	withTradeHooks(t, TradeHooks{
+		CanCompleteTrade: func(player, partner *Player) bool { return false },
+	})
+	a.Inventory().AddItem(NewItem(995, 100))
+	startTrade(t, a, b)
+	a.Trading().HandleItem(995, 50, 0, a.Inventory(), a.Trading().Container())
+	a.Trading().AcceptTrade()
+	b.Trading().AcceptTrade()
+	clock.now = clock.now.Add(2 * time.Second)
+	a.Trading().AcceptTrade()
+	b.Trading().AcceptTrade()
+	if a.Inventory().GetAmount(995) != 100 || b.Inventory().GetAmount(995) != 0 {
+		t.Fatalf("vetoed trade moved items: alice %d bob %d",
+			a.Inventory().GetAmount(995), b.Inventory().GetAmount(995))
+	}
+	if a.Trading().State() != TradeStateNone || b.Trading().State() != TradeStateNone {
+		t.Fatalf("states after veto = %v/%v, want NONE", a.Trading().State(), b.Trading().State())
+	}
+}
+
+// A post-trade save failure on one side rolls both inventories
+// back and re-saves, so the item cannot exist on both sides
+// (the lease-loss trade dupe).
+func TestTradingSaveFailureRollsBack(t *testing.T) {
+	a, b, _, _, clock := tradePair(t, newTradeTestDefs())
+	var saves []string
+	withTradeHooks(t, TradeHooks{
+		SavePlayer: func(p *Player, reason string) error {
+			saves = append(saves, p.Username)
+			if p == a {
+				return errors.New("lease lost")
+			}
+			return nil
+		},
+	})
+	a.Inventory().AddItem(NewItem(995, 100))
+	b.Inventory().AddItem(NewItem(1, 1))
+	startTrade(t, a, b)
+	a.Trading().HandleItem(995, 50, 0, a.Inventory(), a.Trading().Container())
+	b.Trading().HandleItem(1, 1, 0, b.Inventory(), b.Trading().Container())
+	a.Trading().AcceptTrade()
+	b.Trading().AcceptTrade()
+	clock.now = clock.now.Add(2 * time.Second)
+	a.Trading().AcceptTrade()
+	b.Trading().AcceptTrade()
+	// Bob (completing side) saved post-trade, Alice's save
+	// failed: both rolled back and re-saved.
+	if fmt.Sprint(saves) != "[Bob Alice Bob Alice]" {
+		t.Fatalf("saves = %v, want post-trade pair then rollback pair", saves)
+	}
+	if a.Inventory().GetAmount(995) != 100 || a.Inventory().GetAmount(1) != 0 {
+		t.Fatalf("alice after rollback: coins %d swords %d, want 100/0",
+			a.Inventory().GetAmount(995), a.Inventory().GetAmount(1))
+	}
+	if b.Inventory().GetAmount(995) != 0 || b.Inventory().GetAmount(1) != 1 {
+		t.Fatalf("bob after rollback: coins %d swords %d, want 0/1",
+			b.Inventory().GetAmount(995), b.Inventory().GetAmount(1))
 	}
 }

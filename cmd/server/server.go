@@ -371,8 +371,16 @@ func buildServer(opts Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	if p2pNode != nil && mw.leases == nil {
-		mw.leases = p2pNode
+	if p2pNode != nil {
+		// Character->account identity for lease checks/kick:
+		// leases are per account, saves/trades name the
+		// (possibly alt/renamed) character.
+		p2pNode.SetAccountResolver(accounts.AccountOf)
+		if mw.leases == nil {
+			// Login takes the p2p quorum lease (AcquireAccountLease
+			// below) when no central backend owns leases.
+			mw.leases = p2pNode
+		}
 	}
 	// Blockchain Phase 4 bond chain + bridge (off by default; see
 	// chainwiring.go). May wrap saves again for anchor-on-save.
@@ -671,7 +679,7 @@ func buildServer(opts Options) (*Server, error) {
 	// runs, and ticking starts only after buildServer returns.
 	installTradeHooks(hub, coordinator, groundItems, logger)
 	installP2PTradeRecording(p2pNode, logger)
-	installP2PLeaseLossKick(p2pNode, world, adapter, logger)
+	installP2PLeaseLossKick(p2pNode, world, adapter, accounts, logger)
 	// Death wiring (see combatwiring.go): the death task's
 	// world-backed seams — the "death"/"respawn" save
 	// requests, the ground-item spawn for bones and dropped

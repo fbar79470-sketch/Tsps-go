@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"log"
 	"strconv"
 	"strings"
@@ -347,13 +348,18 @@ func installTradeHooks(hub *plugins.Hub, saves *saveCoordinator, groundItems *ga
 		// completed trade, logging failures with the TS
 		// message. Bots and players without a carried save
 		// are refused by snapshot itself.
-		seam.SavePlayer = func(player *game.Player, reason string) {
+		seam.SavePlayer = func(player *game.Player, reason string) error {
 			if player == nil {
-				return
+				return nil
 			}
 			if err := saves.snapshot(player, reason); err != nil {
+				if errors.Is(err, errBotPlayer) || errors.Is(err, errNoCarriedSave) {
+					return nil // nothing to preserve, not a failure
+				}
 				logger.Printf("[trade] Failed to save %s after a trade: %v", player.Username, err)
+				return err
 			}
+			return nil
 		}
 	}
 	game.TradeHookSeam = seam

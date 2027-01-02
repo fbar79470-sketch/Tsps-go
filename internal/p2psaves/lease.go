@@ -42,6 +42,13 @@ type leaseGrant struct {
 // the account now, so writing would fork the character.
 var ErrLeaseLost = errors.New("p2psaves: quorum lease lost for account; refusing to save")
 
+// ErrLeaseNotHeld reports EnsureLease finding no held lease for
+// an account on a node that requires one (the p2p lease is the
+// login lease backend, so an online player's account must hold
+// one; missing means the session never took it or it was
+// released — fail closed rather than trade/save unleased).
+var ErrLeaseNotHeld = errors.New("p2psaves: no quorum lease held for account")
+
 // heldLease is a lease this node acquired and must keep renewing.
 // Keyed in Node.held by normalized account so save-side checks
 // (character display name) match the login-side lease account.
@@ -76,19 +83,105 @@ func (n *Node) markLeaseLostLocked(held *heldLease, why string) {
 	}
 }
 
-// checkLeaseLocked refuses work for an account whose held lease is
-// lost or expired. No held record means this node never acquired
-// the lease (another backend owns leases, or the account is not
-// logged in here) and is not ours to enforce. Caller holds mu.
+// SetAccountResolver installs the character->account identity
+// mapping after construction (server wiring has the accounts
+// registry). See Config.AccountOf.
+func (n *Node) SetAccountResolver(fn func(character string) (string, bool)) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.accountOf = fn
+}
+
+// SetRequireLease marks this node as the login lease backend:
+// EnsureLease then refuses accounts with no held lease.
+func (n *Node) SetRequireLease(require bool) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.requireLease = require
+}
+
+// leaseKeysLocked returns the held-lease keys a character or
+// account name may be filed under: its own normalized name plus,
+// when the identity resolver maps it to a different account
+// (alt/renamed character), that account's normalized name.
+// Leases are acquired under the account key at login; saves and
+// trades name the character. Caller holds mu (resolver must not
+// call back into the node; the accounts registry does not).
+func (n *Node) leaseKeysLocked(name string) []string {
+	keys := []string{persist.NormalizeUsername(name)}
+	if n.accountOf != nil {
+		if account, ok := n.accountOf(name); ok && account != "" {
+			if k := persist.NormalizeUsername(account); k != keys[0] {
+				keys = append(keys, k)
+			}
+		}
+	}
+	return keys
+}
+
+// heldForLocked finds the held lease for a character/account
+// name through the identity mapping. Caller holds mu.
+func (n *Node) heldForLocked(name string) *heldLease {
+	for _, k := range n.leaseKeysLocked(name) {
+		if held, ok := n.held[k]; ok {
+			return held
+		}
+	}
+	return nil
+}
+
+// checkLeaseLocked refuses work for a character/account whose
+// held lease is lost or expired. No held record means this node
+// never acquired the lease (another backend owns leases, or the
+// account is not logged in here) and is not ours to enforce.
+// Caller holds mu.
 func (n *Node) checkLeaseLocked(account string) error {
-	held, ok := n.held[persist.NormalizeUsername(account)]
-	if !ok {
+	held := n.heldForLocked(account)
+	if held == nil {
 		return nil
 	}
 	if !held.lost && held.expiry <= n.now().UnixMilli() {
 		n.markLeaseLostLocked(held, "lease expired without a successful renewal")
 	}
 	if held.lost {
+		return fmt.Errorf("%w: %s", ErrLeaseLost, held.account)
+	}
+	return nil
+}
+
+// EnsureLease is the pre-trade (pre-commit) lease gate: the
+// account's lease must be held, not lost, and fresh enough that
+// the post-trade saves cannot be refused for expiry. A lease
+// inside half its TTL is renewed synchronously (quorum propose)
+// so a successful return means a full fresh TTL covers the
+// trade commit; renewal failure marks the lease lost (kick
+// fires) and returns ErrLeaseLost, so the trade is refused
+// before any items move instead of one side's save being
+// refused after the transfer (the trade dupe). When this node
+// is not the lease backend (RequireLease unset) and holds no
+// lease, it is a no-op; when RequireLease is set, no held lease
+// is ErrLeaseNotHeld.
+func (n *Node) EnsureLease(name string) error {
+	n.mu.Lock()
+	held := n.heldForLocked(name)
+	require := n.requireLease
+	if held == nil {
+		n.mu.Unlock()
+		if require {
+			return fmt.Errorf("%w: %s", ErrLeaseNotHeld, name)
+		}
+		return nil
+	}
+	if err := n.checkLeaseLocked(name); err != nil {
+		n.mu.Unlock()
+		return err
+	}
+	fresh := held.expiry > n.now().Add(LeaseTTL/2).UnixMilli()
+	n.mu.Unlock()
+	if fresh {
+		return nil
+	}
+	if !n.renewLease(held) {
 		return fmt.Errorf("%w: %s", ErrLeaseLost, held.account)
 	}
 	return nil

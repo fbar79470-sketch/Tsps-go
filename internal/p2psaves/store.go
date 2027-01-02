@@ -28,6 +28,9 @@ func (s *Store) Save(save *persist.PlayerSave, reason string) error {
 	if err := n.CheckLease(save.DisplayName); err != nil {
 		return err
 	}
+	if err := n.CheckSaveFresh(save); err != nil {
+		return err
+	}
 	if err := s.Underlying.Save(save, reason); err != nil {
 		return err
 	}
@@ -56,52 +59,69 @@ func (s *Store) Save(save *persist.PlayerSave, reason string) error {
 	return nil
 }
 
-// Load returns the local save, importing a newer peer envelope first
-// when one exists and validates.
+// Load returns the character save for login, never a stale one.
+// Gossip advances the ledger head without writing the character,
+// so the local save can predate the head (the player saved on
+// another world, traded items away there, and this world's local
+// copy still holds them). Load therefore compares the head seq
+// against the seq last applied to the local character
+// (applied.json): head ahead of applied means import the head
+// envelope first — and if that import fails, fail the load
+// rather than return the stale save. A newer peer envelope is
+// fetched and imported the same way. Only when the head is
+// applied (or there is no head) is the local save returned.
 func (s *Store) Load(username string, profile persist.Profile) (*persist.PlayerSave, error) {
 	local, localErr := s.Underlying.Load(username, profile)
 	n := s.Node
-	if len(n.cfg.Peers) == 0 || n.cfg.DisableFetch {
-		if localErr != nil && n.Head(username, profile) != nil {
-			if bundle, err := n.Export(username, profile); err == nil {
-				return s.Import(bundle)
+	if len(n.cfg.Peers) > 0 && !n.cfg.DisableFetch {
+		bundle, err := n.Fetch(username, profile)
+		switch {
+		case err != nil:
+			// Peers unreachable: fall through to the local
+			// head/applied check below. The quorum lease is
+			// what keeps a newer save from existing elsewhere
+			// while this world could not see it.
+			n.logger.Printf("[p2p] fetch %s: %v", username, err)
+		case bundle != nil:
+			if head := n.Head(username, profile); head == nil || bundle.Envelope.Seq > head.Seq {
+				imported, err := s.Import(bundle)
+				if err != nil {
+					n.logger.Printf("[p2p] import %s seq %d: %v", username, bundle.Envelope.Seq, err)
+					// A newer envelope exists but does not
+					// validate/import: returning the local
+					// save would resurrect spent items.
+					return nil, err
+				}
+				n.logger.Printf("[p2p] imported %s seq %d from world %d", username, bundle.Envelope.Seq, bundle.Envelope.WorldID)
+				return imported, nil
 			}
 		}
-		return local, localErr
 	}
-	bundle, err := n.Fetch(username, profile)
-	if err != nil {
-		n.logger.Printf("[p2p] fetch %s: %v", username, err)
-		return local, localErr
-	}
-	if bundle == nil {
-		return local, localErr
-	}
-	head := n.Head(username, profile)
-	if head != nil && bundle.Envelope.Seq <= head.Seq {
-		if localErr == nil {
-			return local, nil
-		}
-		// Gossip delivered the envelope but this world has no local
-		// character yet: import the head we already hold.
-		localBundle, err := n.Export(username, profile)
+	if head := n.Head(username, profile); head != nil &&
+		(localErr != nil || n.AppliedSeq(username, profile) < head.Seq) {
+		// The head was gossiped (or imported into the ledger)
+		// but never written to the local character, or there is
+		// no local character yet: apply the head now.
+		bundle, err := n.Export(username, profile)
 		if err != nil {
-			return local, localErr
+			return nil, err
 		}
-		return s.Import(localBundle)
+		imported, err := s.Import(bundle)
+		if err != nil {
+			n.logger.Printf("[p2p] applying head %s seq %d on load: %v", username, head.Seq, err)
+			return nil, err
+		}
+		return imported, nil
 	}
-	imported, err := s.Import(bundle)
-	if err != nil {
-		n.logger.Printf("[p2p] import %s seq %d: %v", username, bundle.Envelope.Seq, err)
-		return local, localErr
-	}
-	n.logger.Printf("[p2p] imported %s seq %d from world %d", username, bundle.Envelope.Seq, bundle.Envelope.WorldID)
-	return imported, nil
+	return local, localErr
 }
 
-// Exists reports underlying existence.
+// Exists reports whether the character exists locally or as a
+// ledger head (gossip may have delivered a character this world
+// has never written locally; Load imports it).
 func (s *Store) Exists(username string, profile persist.Profile) bool {
-	return s.Underlying.Exists(username, profile)
+	return s.Underlying.Exists(username, profile) ||
+		s.Node.Head(username, profile) != nil
 }
 
 // Import accepts a player-held / fetched bundle and writes the
@@ -133,5 +153,9 @@ func (s *Store) Import(bundle *Bundle) (*persist.PlayerSave, error) {
 	}); err != nil {
 		return nil, err
 	}
+	// The character now holds this envelope; a later Load must
+	// not treat it as unapplied (and a crash before this mark
+	// only re-imports the same head idempotently).
+	s.Node.MarkApplied(env)
 	return merged, nil
 }

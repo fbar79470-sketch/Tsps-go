@@ -136,6 +136,15 @@ type TradeHooks struct {
 	// with a full inventory destroys items.
 	DropGroundItem func(item Item, loc Location, owner *Player)
 
+	// CanCompleteTrade is the pre-commit gate consulted at the
+	// final confirm accept, before any items move: return false
+	// to cancel the trade (offers returned to both inventories).
+	// The p2p wiring uses it to require both accounts' quorum
+	// leases held and freshly renewed, so neither post-trade
+	// save can be refused for lease loss after the transfer —
+	// the one-sided-save item dupe. Nil allows completion.
+	CanCompleteTrade func(player, partner *Player) bool
+
 	// SavePlayer saves a player after a completed trade
 	// (Trading.save, Trading.ts:493-500, calling
 	// GameConstants.PLAYER_PERSISTENCE.save(player, "trade")).
@@ -145,8 +154,12 @@ type TradeHooks struct {
 	// wire this, or completed trades are not persisted until
 	// the next autosave/disconnect save. reason is always
 	// "trade" from Trading; the parameter keeps the seam
-	// honest about which save reason TS passes.
-	SavePlayer func(player *Player, reason string)
+	// honest about which save reason TS passes. A non-nil
+	// error means the save did not land (e.g. lease lost):
+	// Trading then rolls both inventories back to their
+	// pre-trade contents and re-saves, so a one-sided save
+	// cannot duplicate the traded items.
+	SavePlayer func(player *Player, reason string) error
 }
 
 // TradeHookSeam is the populated trade hook seam. The

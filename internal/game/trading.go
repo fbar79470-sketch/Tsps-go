@@ -646,6 +646,21 @@ func (t *Trading) AcceptTrade() {
 				SendCannotHold(short)
 				return
 			}
+			// Pre-commit gate (p2p lease check): refuse before
+			// items move if either side's save would be refused
+			// after the transfer. Offers return via abort.
+			if TradeHookSeam.CanCompleteTrade != nil &&
+				!TradeHookSeam.CanCompleteTrade(t.player, t.interact) {
+				partnerPlayer := t.interact
+				t.abort("Trade cancelled. Please try again.")
+				partnerPlayer.Trading().abort("Trade cancelled. Please try again.")
+				t.buttonDelay.Start(1)
+				return
+			}
+			// Pre-trade inventory snapshots for rollback if a
+			// post-trade save fails (see below).
+			prePlayer := cloneTradeItems(t.player.Inventory().Items())
+			prePartner := cloneTradeItems(t.interact.Inventory().Items())
 			// Give items to both players...
 			receiving := partner.OfferedItems()
 			for _, item := range receiving {
@@ -678,13 +693,19 @@ func (t *Trading) AcceptTrade() {
 			partnerPlayer := t.interact
 			t.ResetAttributes()
 			partner.ResetAttributes()
-			saveAfterTrade(t.player)
-			saveAfterTrade(partnerPlayer)
+			closeMessage := AcceptedTradeMessage
+			if err := saveAfterTrade(t.player); err != nil {
+				closeMessage = rollbackTrade(t.player, partnerPlayer,
+					prePlayer, prePartner, giving, receiving)
+			} else if err := saveAfterTrade(partnerPlayer); err != nil {
+				closeMessage = rollbackTrade(t.player, partnerPlayer,
+					prePlayer, prePartner, giving, receiving)
+			}
 			if sender := t.player.tradeSender(); sender != nil {
-				sender.SendTradeClose(AcceptedTradeMessage)
+				sender.SendTradeClose(closeMessage)
 			}
 			if sender := partnerPlayer.tradeSender(); sender != nil {
-				sender.SendTradeClose(AcceptedTradeMessage)
+				sender.SendTradeClose(closeMessage)
 			}
 			// Send interface removal for both players...
 			t.interfaceID = -1
@@ -695,8 +716,8 @@ func (t *Trading) AcceptTrade() {
 			if sender := partnerPlayer.dialogueSender(); sender != nil {
 				sender.SendInterfaceRemoval()
 			}
-			t.player.SendTypedMessage(chatTypeTrade, AcceptedTradeMessage, "")
-			partnerPlayer.SendTypedMessage(chatTypeTrade, AcceptedTradeMessage, "")
+			t.player.SendTypedMessage(chatTypeTrade, closeMessage, "")
+			partnerPlayer.SendTypedMessage(chatTypeTrade, closeMessage, "")
 		}
 	}
 	// A bot partner re-accepts: no bot trading system exists
@@ -906,13 +927,50 @@ func canHold(container Container, item Item) bool {
 // (Trading.save, Trading.ts:501-507): skipped for players
 // holding the skip-persistence attribute, and silent when no
 // save seam is wired (see TradeHooks.SavePlayer).
-func saveAfterTrade(player *Player) {
+func saveAfterTrade(player *Player) error {
 	if player.GetAttribute(skipPersistenceAttribute) == true {
-		return
+		return nil
 	}
 	if TradeHookSeam.SavePlayer != nil {
-		TradeHookSeam.SavePlayer(player, "trade")
+		return TradeHookSeam.SavePlayer(player, "trade")
 	}
+	return nil
+}
+
+// cloneTradeItems deep-copies an inventory snapshot for rollback.
+func cloneTradeItems(items []Item) []Item {
+	out := make([]Item, len(items))
+	for i, item := range items {
+		out[i] = item.Clone()
+	}
+	return out
+}
+
+// rollbackTrade undoes a completed transfer after a post-trade
+// save failure: both inventories return to their pre-trade
+// contents plus their own offered items (the escrow fold), then
+// both players are re-saved so the side whose post-trade save
+// landed is overwritten with the rolled-back state. The side
+// whose save was refused (lease lost) still holds its pre-trade
+// stored save, which now matches its live inventory again —
+// no item exists on both sides. Re-save failures are the
+// wiring's to log (SavePlayer); the CanCompleteTrade lease gate
+// makes the lease-loss path here a narrow race, not the norm.
+// Returns the close message to show both players.
+func rollbackTrade(player, partner *Player, prePlayer, prePartner, giving, receiving []Item) string {
+	restore := func(p *Player, pre, offered []Item) {
+		inv := p.Inventory()
+		inv.SetItems(cloneTradeItems(pre))
+		for _, item := range offered {
+			inv.AddItem(item.Clone())
+		}
+		inv.RefreshItems()
+	}
+	restore(player, prePlayer, giving)
+	restore(partner, prePartner, receiving)
+	_ = saveAfterTrade(player)
+	_ = saveAfterTrade(partner)
+	return "Trade failed. Your items have been returned."
 }
 
 // ResetAttributes resets the trade attributes
