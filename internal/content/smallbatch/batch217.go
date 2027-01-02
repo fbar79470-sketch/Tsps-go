@@ -40,6 +40,11 @@ func randomEmoteVarbits217(kind string) []string {
 		}
 	case "drill-demon":
 		return []string{"emote_drilldemon"}
+	case "gravedigger":
+		// Phase 218: Zombie Walk, then Zombie Dance.
+		return []string{
+			"emote_zombie_walk", "emote_zombie_dance",
+		}
 	}
 	return nil
 }

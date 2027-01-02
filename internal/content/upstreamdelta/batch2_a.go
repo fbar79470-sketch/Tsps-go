@@ -40,6 +40,7 @@ import (
 	"strings"
 	"sync"
 
+	"osrs-go-server/internal/content/teleportdest"
 	"osrs-go-server/internal/game"
 	"osrs-go-server/internal/plugins"
 )
@@ -1469,21 +1470,16 @@ type Batch2ACamTorumArrivedEvent struct {
 }
 
 // Batch2ATeleportDestination is one entry of the
-// "adminpanel:teleport-destinations" answer
-// ({ path, key, name, tile } upstream).
-type Batch2ATeleportDestination struct {
-	Path []string
-	Key  string
-	Name string
-	Tile game.Location
-}
+// "adminpanel:teleport-destinations" answer. Phase 218:
+// aliased to the leaf teleportdest package so the
+// ::tele asker shares the type without importing this
+// package (plugin registration order).
+type Batch2ATeleportDestination = teleportdest.Destination
 
 // Batch2ATeleportDestinationsRequest is the
 // "adminpanel:teleport-destinations" query ({ list }
 // upstream): a listener appends its destinations.
-type Batch2ATeleportDestinationsRequest struct {
-	List []Batch2ATeleportDestination
-}
+type Batch2ATeleportDestinationsRequest = teleportdest.Request
 
 // CalcifiedMothPlugin is the CalcifiedMoth entry (members).
 var CalcifiedMothPlugin = plugins.Plugin{

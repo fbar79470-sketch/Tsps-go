@@ -584,3 +584,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `emotes:unlock` {player, varbit, unlocked} on Mime completion (walks glassbox/climbrope/lean/glasswall to the first fresh unlock) and Drill Demon completion (shared varbit) | emit | smallbatch/batch217.go unlockRandomEmote217, batch216.go completeRandom216; Emotes answered, nothing produced, mime/drill emotes locked forever |
 | Serpentine helm immunity on the player poison clock (ProtectBriefly poison+venom, charged-with-scales only; was StartPoisonImmunity, the NPC timer player checks never read, granted even uncharged) | engine | smallbatch/batch217.go serpentineProtect217/serpentineProtection217, batch190_items.go upkeep + protection answerer |
 | Wintertodt warmth/cold (100 on entry, -1 per 10 ticks inside, brazier +25, empty warmth bites 2 per 10 ticks) and `ring-of-life:activate` asked when a bite would leave a tenth of Hitpoints | engine/ask | smallbatch/batch217.go wintertodtCold217/registerWintertodt217, batch199_raids.go entry/brazier; RingOfLife low-warmth save had no asker, inside cost nothing |
+
+## Seams closed by Phase 218 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `emotes:unlock` for gravedigger (zombie walk then dance; Leo added to the random-event table, appended) and Stronghold of Security claims/login (`sos_emote_flap/doh/idea/stamp`; was raw varbit ids only, Emotes persistence never recorded) | emit | smallbatch/batch199.go, batch217.go randomEmoteVarbits217; shortcuts/stronghold.go sosUnlockEmote218 |
+| `trouble-brewing:completed` {player, won, brews} game-end producer (join starts, captain brews from a full ingredient set, Honest Jimmy ends; team cleared, no double pay) | emit/engine | smallbatch/batch218.go, batch195_world.go; pieces payer + Morytania diary listened, nothing produced |
+| `adminpanel:teleport-destinations` asker (`::tele <name>`/`list`, map + typed Batch2A shapes merged/de-duplicated) | ask | admincommands/tele218.go; ~20 contributors, no asker |

@@ -703,6 +703,9 @@ var randomEvents199 = []randomEvent199{
 	{"rick-turpentine", "Rick Turpentine", "Rick Turpentine"},
 	{"mysterious-old-man", "Mysterious Old Man", "Mysterious Old Man"},
 	{"evil-bob", "Evil Bob", "Evil Bob"},
+	// Phase 218: Leo the gravedigger (appended so the
+	// existing chooser indices do not shift).
+	{"gravedigger", "Gravedigger", "Leo"},
 }
 
 // randomEventDefinitions199 collects the definitions other

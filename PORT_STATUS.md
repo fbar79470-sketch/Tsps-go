@@ -13831,3 +13831,60 @@ tables, gravedigger/Stronghold emote unlock producers,
 adminpanel:teleport-destinations contributors,
 chatbox-driven interfaces, in-process registries, Phase
 200 engine-owned persistence limits stand.
+
+## Phase 218 (2027-01-02): gap-fixing batch 18
+
+Plan: docs/phases/PHASE218_PLAN.md. Census: ~146 named-gap
+clauses remaining after Phase 217, hub census 665 literal
+emit names / 826 listen names, plus an owner-core check.
+Highest impact fixed: cores that landed without their
+producer or asker. Content stays 685/685, quests 198/198.
+No verbatim upstream imports.
+
+Gap fixes (3 groups): gravedigger random event added
+(Leo, appended so chooser indices do not shift) and its
+completion walks Zombie Walk then Zombie Dance via
+emotes:unlock; Stronghold of Security claims and login
+now emit emotes:unlock with the sos_emote_* names beside
+the raw varbit send (Emotes persistence never recorded
+Idea/Stamp/Flap/Doh). Trouble Brewing gains a game loop:
+joining starts a game, talking to your captain brews one
+rum from a full ingredient set (consumed across slots),
+Honest Jimmy ends the game emitting
+trouble-brewing:completed {won: brews>0, brews} and
+clears the team (the pieces payer and Morytania diary
+listener had no producer; vat scene/team score remain
+named gaps). ::tele <name>/list now asks
+adminpanel:teleport-destinations, merging the map and
+typed contributor shapes (typed payload moved to the
+leaf teleportdest package, aliased in upstreamdelta, so
+the asker does not reorder plugin registration — the
+first full-suite run caught exactly that). SEAMS.md
+updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 218/Random216, shortcuts/admincommands 218),
+affected tests pass (smallbatch, shortcuts,
+admincommands, upstreamdelta, achievementdiaries,
+cmd/server plugin wiring). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase218-tests.log: 127 packages ok, 0
+FAIL, 7,995 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~143 named-gap
+clauses): raid mode variants (CM/EM/HM/XM, cores track no
+mode), Ket-Rak infinite kills, Wilderness per-boss
+tallies, templated raid/minigame scenes, scoreboard HUDs
+beyond the boss bar, group matchmaking, shared/PvP
+minigame instances, kicked/leaving removal and step-down
+timing, book:open viewer, league:pact-echo-hit and combat
+charge sparing, PvP-world map-flags bit, league region
+gating, moons-of-peril:camps-open,
+song-of-the-elves:claims-light-pillar, Trouble Brewing
+vat scene/team score, Maze/Pillory random-event scenes
+and per-event reward tables, chatbox-driven interfaces,
+in-process registries, Phase 200 engine-owned
+persistence limits stand.

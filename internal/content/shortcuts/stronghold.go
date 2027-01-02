@@ -23,16 +23,20 @@ import (
 // --- transcribed floor/reward/boots tables ---
 
 type sosReward struct {
-	name, option, emote, opening string
-	coins, emoteVarbit, jingle   int
-	restore                      bool
+	name, option, emote string
+	// emoteName is the Emotes varbit name (Phase 218:
+	// claims emit emotes:unlock with it, so the unlock
+	// is recorded, not just the raw varbit sent).
+	emoteName, opening         string
+	coins, emoteVarbit, jingle int
+	restore                    bool
 }
 
 var sosRewards = []sosReward{
-	{"Gift of Peace", "Open", "Flap", "The box hinges creak and appear to be forming audible words....", 2000, 2309, 157, false},
-	{"Grain of Plenty", "Search", "Slap Head", "The grain shifts in the sack, sighing audible words....", 3000, 2310, 179, false},
-	{"Box of Health", "Open", "Idea", "The box hinges creak and appear to be forming audible words....", 5000, 2311, 177, true},
-	{"Cradle of Life", "Search", "Stamp Foot", "", 0, 2312, 158, false},
+	{"Gift of Peace", "Open", "Flap", "sos_emote_flap", "The box hinges creak and appear to be forming audible words....", 2000, 2309, 157, false},
+	{"Grain of Plenty", "Search", "Slap Head", "sos_emote_doh", "The grain shifts in the sack, sighing audible words....", 3000, 2310, 179, false},
+	{"Box of Health", "Open", "Idea", "sos_emote_idea", "The box hinges creak and appear to be forming audible words....", 5000, 2311, 177, true},
+	{"Cradle of Life", "Search", "Stamp Foot", "sos_emote_stamp", "", 0, 2312, 158, false},
 }
 
 var sosDoorNames = []string{"Gate of War", "Rickety door", "Oozing barrier", "Portal of Death"}
@@ -91,6 +95,20 @@ func sosClaimSet(p *game.Player) map[int]bool {
 
 func sosComplete(p *game.Player) bool { return len(sosClaimSet(p)) == len(sosFloors) }
 
+// sosUnlockEmote218 emits emotes:unlock for a claimed
+// floor (Phase 218 producer; the Emotes answerer records
+// it and sends the named varbit).
+func (s *shared) sosUnlockEmote218(p *game.Player, floor int) {
+	if s == nil || s.api == nil || p == nil ||
+		floor < 0 || floor >= len(sosRewards) {
+		return
+	}
+	s.api.EmitCustomEvent("emotes:unlock", map[string]any{
+		"player": p, "varbit": sosRewards[floor].emoteName,
+		"unlocked": false,
+	})
+}
+
 func sosClaim(p *game.Player, floor int) {
 	set := sosClaimSet(p)
 	set[floor] = true
@@ -115,6 +133,7 @@ func (s *shared) sosLogin(e *plugins.PlayerLoginEvent) {
 		for i := range sosFloors {
 			if sosClaimed(p, i) {
 				snd.SendVarbit(sosRewards[i].emoteVarbit, 1)
+				s.sosUnlockEmote218(p, i)
 			}
 		}
 		if p.GetAttribute(attrImbued) == true {
@@ -306,6 +325,7 @@ func (s *shared) sosOpenChest(p *game.Player, floor int) bool {
 			return
 		}
 		sosClaim(p, floor)
+		s.sosUnlockEmote218(p, floor)
 		if reward.restore {
 			sosRestoreAll(p)
 		}
@@ -336,6 +356,7 @@ func (s *shared) sosClaimBoots(p *game.Player, floor, itemID int) {
 	first := !sosClaimed(p, floor)
 	if first {
 		sosClaim(p, floor)
+		s.sosUnlockEmote218(p, floor)
 	}
 	p.Inventory().Adds(itemID, 1)
 	sendJingle(p, sosRewards[floor].jingle)

@@ -594,20 +594,45 @@ var TroubleBrewingPlugin = plugins.Plugin{
 					p.SendMessage("You must have completed Cabin Fever and got a Cooking level of 40 to play Trouble Brewing.")
 					return true
 				}
-				p.SetAttribute("trouble-brewing:team", team)
+				troubleJoin218(p, team)
 				p.SetLocation(game.Location{X: 3812, Y: 3027, Z: 0})
 				p.SendMessage("You join the " + team + " team.")
 				return true
 			}
 		}
+		// Phase 218: talking to your captain brews one
+		// rum from a full ingredient set.
+		brew := func(event *plugins.NpcInteractionEvent) bool {
+			p := event.Player
+			if troubleInGame218(p) == "" {
+				p.SendMessage("Join a team first if you want to brew.")
+				return true
+			}
+			if !troubleBrew218(p) {
+				p.SendMessage("You need bitternut, sweetgrubs, water, coloured water and scrapey tree bark to brew.")
+				return true
+			}
+			p.SendMessage("You brew a batch of rum for your team.")
+			return true
+		}
 		api.OnNpcInteraction("Fancy Dan",
-			map[string]plugins.NpcInteractionHandler{"Join-Team": join("red")})
+			map[string]plugins.NpcInteractionHandler{
+				"Join-Team": join("red"), "Talk-To": brew})
 		api.OnNpcInteraction("San Fan",
-			map[string]plugins.NpcInteractionHandler{"Join-Team": join("blue")})
+			map[string]plugins.NpcInteractionHandler{
+				"Join-Team": join("blue"), "Talk-To": brew})
 		api.OnNpcInteraction("Honest Jimmy",
 			map[string]plugins.NpcInteractionHandler{
 				"Talk-To": func(event *plugins.NpcInteractionEvent) bool {
 					p := event.Player
+					// Phase 218: Jimmy ends a running game
+					// (the completed producer); otherwise
+					// he reports the pieces balance.
+					if brews := troubleFinish218(api, p); brews >= 0 {
+						p.SendMessage(fmt.Sprintf(
+							"The game ends. Your team brewed %d batch(es) of rum.", brews))
+						return true
+					}
 					p.SendMessage(fmt.Sprintf("You have %d pieces of eight.",
 						attrInt194(p, troublePiecesAttr)))
 					return true

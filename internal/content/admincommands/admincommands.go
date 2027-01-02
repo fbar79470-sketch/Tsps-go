@@ -106,12 +106,19 @@ func parseIntArg(value string) (int64, bool) {
 // raw placement at x y [z] (z defaults to the current plane),
 // usage message on bad args, ADMINISTRATOR gate. Phase 70
 // port: the AgentMcp command tool's examples lean on it.
-func teleCommand(e *game.CommandEvent) bool {
+func teleCommand(api *plugins.Api, e *game.CommandEvent) bool {
 	if e == nil || e.Player == nil {
 		return false
 	}
+	// Phase 218: a non-coordinate argument asks the
+	// adminpanel:teleport-destinations catalogue.
+	if len(e.Parts) >= 2 {
+		if _, ok := parseIntArg(e.Parts[1]); !ok {
+			return teleCatalogue218(api, e)
+		}
+	}
 	if len(e.Parts) < 3 || len(e.Parts) > 4 {
-		e.Player.SendMessage("Usage: ::tele x y [z]")
+		e.Player.SendMessage("Usage: ::tele x y [z] | ::tele <name>|list")
 		return true
 	}
 	x, okX := parseIntArg(e.Parts[1])
@@ -122,7 +129,7 @@ func teleCommand(e *game.CommandEvent) bool {
 		z, okZ = parseIntArg(e.Parts[3])
 	}
 	if !okX || !okY || !okZ {
-		e.Player.SendMessage("Usage: ::tele x y [z]")
+		e.Player.SendMessage("Usage: ::tele x y [z] | ::tele <name>|list")
 		return true
 	}
 	e.Player.SetLocation(game.Location{X: int(x), Y: int(y), Z: int(z)})
@@ -292,7 +299,9 @@ var Plugin = plugins.Plugin{
 	Name:        "AdminCommands",
 	Description: "Staff commands: teleporting, items and spawns, levels, kicks, mutes and bans, reloading data, and logging and debug tools.",
 	Register: func(api *plugins.Api) {
-		api.RegisterCommand("tele", teleCommand, game.RightsAdministrator, "Teleport to coordinates")
+		api.RegisterCommand("tele", func(e *game.CommandEvent) bool {
+			return teleCommand(api, e)
+		}, game.RightsAdministrator, "Teleport to coordinates")
 		api.RegisterCommand("item", itemCommand, game.RightsAdministrator, "Spawn an item")
 		api.RegisterCommand("unlockprayers", func(e *game.CommandEvent) bool {
 			return unlockPrayersCommand(api, e)
