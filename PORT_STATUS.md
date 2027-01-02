@@ -15797,3 +15797,75 @@ camp scene, chatbox-driven interfaces, in-process
 registries (matchmaking queues, Soul Wars/LMS/Clan
 Wars/Fight Pits/Volcanic Mine counts included), Phase 200
 engine-owned persistence limits stand.
+
+## Phase 249 (2027-01-02): gap-fixing batch 49
+
+Plan: docs/phases/PHASE249_PLAN.md. Census: ~53 named-gap
+clauses remaining after Phase 248; boost pacts cover every
+skill and the minigame scoreboards are done, so highest
+impact fixed: an Eagle Transport scoreboard with lifetime
+flights, a Crafting Spells scoreboard with lifetime casts,
+and a Dwarf Cannon scoreboard with lifetime setups/shots.
+Content stays 685/685, quests 198/198.
+No verbatim upstream imports.
+
+Gap fixes (3 groups): Eagle Transport scoreboard —
+::eagles / eagle-transport:scoreboard report flights by
+direction lifetime, last route, quest/rope gates and the
+eyrie stood in; departures count lifetime, refused counts
+nothing. Crafting Spells scoreboard — ::craftspells /
+crafting-spells:scoreboard report casts by family, items
+made and Magic/Crafting XP lifetime, last spell, spells
+unlocked of seven with the next spell/level, and materials
+held; successful casts count lifetime, refused or queued
+counts nothing until it lands. Dwarf Cannon scoreboard —
+::cannon / dwarf-cannon:scoreboard report setups, shots
+by ball, damage and Ranged XP lifetime, and the placed
+cannon's kind, stage, load, capacity and decay; completed
+setups, shots and resolved-hit XP count lifetime, refused
+setup counts nothing. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(eagletransport/craftingspells/dwarfcannon 249,
+serialized low-memory flags), affected tests pass
+(eagletransport, craftingspells, dwarfcannon 249).
+Full suite once via scripts/test-cache.sh --full,
+counted from ~/workspace/phase249-tests.log: 128
+packages ok, 0 FAIL, 8,090 top-level PASS + 1,567
+subtests, 9 SKIP. Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~50 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, Trouble
+Brewing, Soul Wars, Last Man Standing, Clan Wars, Fight
+Pits, Barbarian Assault, Bounty Hunter, Mage Training
+Arena, Pyramid Plunder, Volcanic Mine, Tempoross,
+Nightmare Zone, Fishing Trawler, Shades of Mort'ton,
+Wintertodt, Guardians of the Rift, Rogues' Den, Hallowed
+Sepulchre, Brimhaven Agility Arena and Blast Furnace,
+shared/PvP minigame instances, other Demonic Pacts/combat
+masteries beyond echo/leech/sparing/siphon/momentum/
+swift/greed/fury/ward/aegis/precision/focus/sorcery/
+devotion/endurance/vitality/reaper/delver/forager/
+angler/trapper/pilferer/runesmith/alchemist/artisan/
+chef/forger/pyre/fletcher/grove/mason, region classifier
+core-table approximation (exact borders, underground and
+instance tiles ungated), PvP-world map-flags bit (value
+unverified), Trouble Brewing vat scene, Soul Wars
+avatar/graveyard scene, LMS fog/load-out scene, Clan
+Wars arena scene, Fight Pits arena scene, Barbarian
+Assault arena scene, Bounty Hunter crater scene, Mage
+Training Arena room scenes, Pyramid Plunder timed-room
+scene, Volcanic Mine vent/boulder scene, Tempoross cove
+scene, Nightmare Zone dream arena scene, Fishing
+Trawler sea scene, Shades of Mort'ton catacombs scene,
+Wintertodt arena scene, Guardians of the Rift Temple of
+the Eye scene, Rogues' Den maze scene, Hallowed
+Sepulchre floor scenes, Brimhaven flashing-pillar scene,
+Blast Furnace machinery jobs, Maze/Pillory scenes, Moons
+camp scene, chatbox-driven interfaces, in-process
+registries (matchmaking queues, Soul Wars/LMS/Clan
+Wars/Fight Pits/Volcanic Mine counts included), Phase 200
+engine-owned persistence limits stand.

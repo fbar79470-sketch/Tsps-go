@@ -291,6 +291,7 @@ func (s *shared) shoot(c *cannon, npc *game.NPC) {
 			damage = hp
 		}
 	}
+	recordShot249(owner, granite, damage)
 	noAccuracy, noExperience, noAfterEffects := false, false, false
 	hit := game.NewPendingHitConfig(&owner.Mobile, &npc.Mobile,
 		cannonballMethod{}, game.PendingHitConfig{
@@ -329,6 +330,9 @@ func (s *shared) payExperience(event *plugins.CombatHitResolvedEvent) {
 		if attacker != nil && &attacker.Mobile == hit.Attacker() {
 			attacker.Skills().AddExperience(game.SkillRanged,
 				rangedXPPerDmg*hit.TotalDamage())
+			attacker.SetAttribute(rangedXPAttr249,
+				attr249(attacker, rangedXPAttr249)+
+					rangedXPPerDmg*hit.TotalDamage())
 			return
 		}
 	}

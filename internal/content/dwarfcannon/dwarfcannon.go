@@ -351,6 +351,7 @@ func (s *shared) register(api *plugins.Api) {
 	}
 	// Firing XP
 	api.OnCombatHitResolved(s.payExperience)
+	s.registerCannonScoreboard249(api)
 }
 
 func (s *shared) tasks() *game.TaskManager {

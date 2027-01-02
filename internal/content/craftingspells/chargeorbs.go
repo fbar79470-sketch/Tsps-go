@@ -180,6 +180,7 @@ func (c *crafter) chargeOnce(player *game.Player, spell *craftSpell) bool {
 	player.Inventory().DeleteNumber(unpoweredOrbID, 1)
 	player.Inventory().AddItem(game.NewItem(spell.orbID, 1))
 	addXP(player, game.SkillMagic, spell.xp)
+	recordCast249(player, spell, true, 1, 0)
 	player.SetAttribute(lastChargeAttribute, c.now())
 	c.emitEvent(crafting.CraftingMadeEventName, &crafting.CraftingMadeEvent{Player: player, ItemID: spell.orbID})
 	return true

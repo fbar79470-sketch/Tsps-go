@@ -179,11 +179,13 @@ func hasConvertible(player *game.Player, spell *craftSpell) bool {
 // spinOrTan is the Spin Flax / Tan Leather effect
 // (Lunar.CraftingSpells.js:82-87): convert, then the
 // per-piece Crafting XP where the spell pays it.
-func (c *crafter) spinOrTan(player *game.Player, spell *craftSpell) {
+func (c *crafter) spinOrTan(player *game.Player, spell *craftSpell) (int, int) {
 	converted := c.convert(player, spell)
+	craftingXP := converted * spell.craftingXp
 	if spell.craftingXp > 0 {
-		addXP(player, game.SkillCrafting, converted*spell.craftingXp)
+		addXP(player, game.SkillCrafting, craftingXP)
 	}
+	return converted, craftingXP
 }
 
 // hasGlassMaterials reports whether the player carries
@@ -209,10 +211,10 @@ func hasGlassMaterials(player *game.Player, spell *craftSpell) bool {
 // sand, each sand rolls for a second glass, the glass
 // that does not fit drops, and the Crafting XP pays per
 // sand used.
-func (c *crafter) superglass(player *game.Player, spell *craftSpell) {
+func (c *crafter) superglass(player *game.Player, spell *craftSpell) (int, int) {
 	inv := player.Inventory()
 	if inv == nil {
-		return
+		return 0, 0
 	}
 	sand := inv.GetAmount(spell.sandID)
 	glass := 0
@@ -238,6 +240,7 @@ func (c *crafter) superglass(player *game.Player, spell *craftSpell) {
 	inv.DeleteNumber(spell.sandID, used)
 	forceAdd(player, spell.glassID, glass)
 	addXP(player, game.SkillCrafting, used*spell.craftingXp)
+	return glass, used * spell.craftingXp
 }
 
 // forceAdd adds what fits of itemID/amount to the
@@ -267,12 +270,11 @@ func hasEffect(player *game.Player, spell *craftSpell) bool {
 }
 
 // castEffect runs the spell's effect (EFFECTS.cast).
-func (c *crafter) castEffect(player *game.Player, spell *craftSpell) {
+func (c *crafter) castEffect(player *game.Player, spell *craftSpell) (int, int) {
 	if spell.glassID != 0 {
-		c.superglass(player, spell)
-		return
+		return c.superglass(player, spell)
 	}
-	c.spinOrTan(player, spell)
+	return c.spinOrTan(player, spell)
 }
 
 // ---- the handler ----
@@ -337,9 +339,10 @@ func (c *crafter) castLunar(player *game.Player, spell *craftSpell) {
 	}
 	player.PerformAnimation(lunarCastSeq, 0)
 	player.PerformGraphic(spell.spotanim, 0, 0)
-	c.castEffect(player, spell)
+	items, craftingXP := c.castEffect(player, spell)
 	player.Inventory().RefreshItems()
 	addXP(player, game.SkillMagic, spell.xp)
+	recordCast249(player, spell, false, items, craftingXP)
 }
 
 // ticksUntilCast is the ticks until the spell's casting

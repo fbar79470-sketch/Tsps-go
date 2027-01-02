@@ -498,6 +498,7 @@ var Plugin = plugins.Plugin{
 		shared.emit = api.EmitCustomEvent
 		api.PersistAttribute(vineAttribute, nil)
 		api.PersistAttribute(desertAttribute, false)
+		shared.registerEagleScoreboard249(api)
 		api.OnPlayerBeforeDeath(func(event *plugins.PlayerBeforeDeathEvent) {
 			shared.cancelTravel(event.Player)
 		})

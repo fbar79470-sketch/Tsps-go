@@ -72,6 +72,7 @@ func (s *state) fly(p *game.Player, npc *game.NPC) bool {
 		p.PerformAnimation(ids.lasso, 0)
 	}
 	p.SendMessage(lassoText)
+	s.recordFlight249(p, npc, eyrieKey)
 	s.travel(p, to, flightTicks, func() {
 		s.emitEvent("eagle-transport:arrived",
 			&ArrivedEvent{Player: p, Eyrie: eyrieKey, To: to})

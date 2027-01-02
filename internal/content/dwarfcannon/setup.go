@@ -276,6 +276,7 @@ func (s *shared) nextPart(c *cannon) {
 		s.scheduleNextPart(c)
 		return
 	}
+	recordSetup249(p, c.kind)
 	// "dwarf-cannon:set-up" { player }: the last part
 	// on, the cannon standing whole.
 	if s.emit != nil {

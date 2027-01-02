@@ -194,6 +194,7 @@ func (c *crafter) plugin() plugins.Plugin {
 // families, the startup task, and the loop stops.
 // Attach-only, per the TS register shape.
 func (c *crafter) register(api *plugins.Api) {
+	c.registerCraftScoreboard249(api)
 	api.OnServerStartup(func(*plugins.ServerLifecycleEvent) { c.ensureTask() })
 	api.OnSpellCast(c.castLunarCraftingSpell)
 	api.OnSpellOnObject(c.chargeOrb)
