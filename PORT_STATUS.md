@@ -14389,3 +14389,63 @@ scene, chatbox-driven interfaces, in-process registries
 (matchmaking queues, Soul Wars/LMS/Clan Wars/Fight Pits
 counts included), Phase 200 engine-owned persistence
 limits stand.
+
+## Phase 229 (2027-01-02): gap-fixing batch 29
+
+Plan: docs/phases/PHASE229_PLAN.md. Census: ~113 named-gap
+clauses remaining after Phase 228; highest impact fixed:
+two more Demonic Pacts, a Bounty Hunter scoreboard with
+kill/death counters, and a Mage Training Arena
+scoreboard. Content stays 685/685, quests 198/198. No
+verbatim upstream imports.
+
+Gap fixes (3 groups): Focus pact — ::league pact focus;
+a landed accurate hit raises current Ranged by 1, capped
+at max+5 (core table), never lowering a higher boost.
+Sorcery pact — ::league pact sorcery; same for Magic.
+Echo hits trigger neither. Bounty Hunter scoreboard —
+::bountyhunter score / bounty-hunter:scoreboard report
+points, emblem tier/value, target, crater standing,
+teleport unlock and kills/target kills/deaths; crater
+kills/deaths now count (persisted), a crater death
+clears the target, and logout inside clears the inside
+flag and target; crater scene remains a named gap. Mage
+Training Arena scoreboard — ::mta /
+mage-training-arena:scoreboard report per-room Pizazz
+Points, total, hat/Bones to Peaches flags and affordable
+headline rewards; room scenes remain named gaps.
+SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 229/228/227), affected tests pass
+(smallbatch). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase229-tests.log: 126 packages ok, 1 FAIL
+package (cmd/server timing flake
+TestDisconnectSavesMovedPosition, runEnergy 54.75 want
+(42, 50]; isolated re-run passed 3/3 and the full
+cmd/server package re-run passed), 8,029 top-level PASS
++ 1 FAIL + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~110 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, Trouble
+Brewing, Soul Wars, Last Man Standing, Clan Wars, Fight
+Pits, Barbarian Assault, Bounty Hunter and Mage Training
+Arena, shared/PvP minigame instances, other Demonic
+Pacts/combat masteries beyond echo/leech/sparing/siphon/
+momentum/swift/greed/fury/ward/aegis/precision/focus/
+sorcery, region classifier core-table approximation
+(exact borders, underground and instance tiles ungated),
+PvP-world map-flags bit (value unverified), Trouble
+Brewing vat scene, Soul Wars avatar/graveyard scene, LMS
+fog/load-out scene, Clan Wars arena scene, Fight Pits
+arena scene, Barbarian Assault arena scene, Bounty
+Hunter crater scene, Mage Training Arena room scenes,
+Maze/Pillory scenes, Moons camp scene, chatbox-driven
+interfaces, in-process registries (matchmaking queues,
+Soul Wars/LMS/Clan Wars/Fight Pits counts included),
+Phase 200 engine-owned persistence limits stand.

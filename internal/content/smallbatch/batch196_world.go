@@ -644,6 +644,7 @@ var MageTrainingArenaPlugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		instance.remember("MageTrainingArena", api)
+		registerMageTrainingArena229(api)
 		for _, kind := range mtaPointTypes196 {
 			api.PersistAttribute("mage-training-arena:"+kind+"-points", 0)
 		}

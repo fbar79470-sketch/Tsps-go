@@ -320,9 +320,14 @@ func bhKill199(api *plugins.Api, p *game.Player, victim string) int {
 		return 0
 	}
 	target, _ := p.GetAttribute(bhTargetAttr199).(string)
+	// Phase 229: kill counters beside the points.
+	p.SetAttribute(bhKillsAttr229,
+		attrInt194(p, bhKillsAttr229)+1)
 	points := 1
 	if victim != "" && strings.EqualFold(victim, target) {
 		points = 5
+		p.SetAttribute(bhTargetKillsAttr229,
+			attrInt194(p, bhTargetKillsAttr229)+1)
 		tier := attrInt194(p, bhEmblemAttr199)
 		if tier < 10 {
 			p.SetAttribute(bhEmblemAttr199, tier+1)
@@ -347,6 +352,7 @@ var BountyHunterPlugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		instance.remember("BountyHunter", api)
+		registerBountyHunter229(api)
 		api.PersistAttribute(bhPointsAttr199, 0)
 		api.PersistAttribute(bhEmblemAttr199, 0)
 		api.PersistAttribute(bhTeleportUnlock, false)
@@ -403,6 +409,11 @@ var BountyHunterPlugin = plugins.Plugin{
 		})
 		api.RegisterCommand("bountyhunter", func(event *game.CommandEvent) bool {
 			p := event.Player
+			// Phase 229: ::bountyhunter score reports
+			// the scoreboard (batch229.go).
+			if bhCommand229(p, commandTail194(event)) {
+				return true
+			}
 			p.SendMessage(fmt.Sprintf("Bounty Hunter points: %d. Emblem tier: %d.",
 				attrInt194(p, bhPointsAttr199), attrInt194(p, bhEmblemAttr199)))
 			return true
