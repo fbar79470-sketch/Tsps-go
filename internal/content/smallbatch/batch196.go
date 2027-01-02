@@ -905,6 +905,9 @@ var FishingTrawlerPlugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		instance.remember("FishingTrawler", api)
+		// Phase 232: ::trawler scoreboard + query, and
+		// logout ends the voyage (batch232.go).
+		registerFishingTrawler232(api)
 		api.PersistAttribute("fishing-trawler:reward", 0)
 		api.PersistAttribute("fishing-trawler:points", 0)
 		api.PersistAttribute("fishing-trawler:at-sea", false)

@@ -14569,3 +14569,66 @@ interfaces, in-process registries (matchmaking queues,
 Soul Wars/LMS/Clan Wars/Fight Pits/Volcanic Mine counts
 included), Phase 200 engine-owned persistence limits
 stand.
+
+## Phase 232 (2027-01-02): gap-fixing batch 32
+
+Plan: docs/phases/PHASE232_PLAN.md. Census: ~104 named-gap
+clauses remaining after Phase 231; highest impact fixed:
+two more Demonic Pacts (the gathering skills), a Fishing
+Trawler scoreboard with no ghost voyage, and a Shades of
+Mort'ton scoreboard. Content stays 685/685, quests
+198/198. No verbatim upstream imports.
+
+Gap fixes (3 groups): Delver pact — ::league pact delver;
+a landed accurate hit raises current Mining by 1, capped
+at max+5 (core table), never lowering a higher boost.
+Forager pact — ::league pact forager; same for
+Woodcutting. Echo hits trigger neither. Fishing Trawler
+scoreboard — ::trawler / fishing-trawler:scoreboard
+report contribution points, at-sea standing, share
+earned, banked reward and fish in the dock net; logout
+mid-voyage clears the flag and points, banking the catch
+share at the 50-point minimum exactly as the gangplank
+return does, an already-banked reward stands; sea scene
+remains a named gap. Shades of Mort'ton scoreboard —
+::shades / shades-of-mortton:scoreboard report lit
+pyres, chests opened and chest coins; the chest handler
+now persists the chest counters; catacombs scene remains
+a named gap. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 232/231/230), affected tests pass
+(smallbatch). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase232-tests.log: 127 packages ok, 0
+FAIL, 8,039 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~101 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, Trouble
+Brewing, Soul Wars, Last Man Standing, Clan Wars, Fight
+Pits, Barbarian Assault, Bounty Hunter, Mage Training
+Arena, Pyramid Plunder, Volcanic Mine, Tempoross,
+Nightmare Zone, Fishing Trawler and Shades of Mort'ton,
+shared/PvP minigame instances, other Demonic Pacts/combat
+masteries beyond echo/leech/sparing/siphon/momentum/
+swift/greed/fury/ward/aegis/precision/focus/sorcery/
+devotion/endurance/vitality/reaper/delver/forager, region
+classifier core-table approximation (exact borders,
+underground and instance tiles ungated), PvP-world
+map-flags bit (value unverified), Trouble Brewing vat
+scene, Soul Wars avatar/graveyard scene, LMS fog/load-out
+scene, Clan Wars arena scene, Fight Pits arena scene,
+Barbarian Assault arena scene, Bounty Hunter crater
+scene, Mage Training Arena room scenes, Pyramid Plunder
+timed-room scene, Volcanic Mine vent/boulder scene,
+Tempoross cove scene, Nightmare Zone dream arena scene,
+Fishing Trawler sea scene, Shades of Mort'ton catacombs
+scene, Maze/Pillory scenes, Moons camp scene,
+chatbox-driven interfaces, in-process registries
+(matchmaking queues, Soul Wars/LMS/Clan Wars/Fight
+Pits/Volcanic Mine counts included), Phase 200
+engine-owned persistence limits stand.

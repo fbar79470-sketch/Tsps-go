@@ -105,6 +105,9 @@ var ShadesOfMorttonPlugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		instance.remember("Shades of Mort'ton", api)
+		// Phase 232: ::shades scoreboard + query
+		// (batch232.go).
+		registerShades232(api)
 		api.PersistAttribute("shades-of-mortton:pyres-lit", 0)
 		// A killed shade always leaves its remains (upstream
 		// drops unit; the shadow rise/sink cycle is engine
@@ -146,6 +149,9 @@ var ShadesOfMorttonPlugin = plugins.Plugin{
 						}
 						takeNamed195(p, key, 1)
 						coins := 500 * (tier + 1)
+						// Phase 232: the scoreboard counts
+						// chests opened and their coins.
+						shadesChestOpened232(p, coins)
 						give194(p, 995, coins)
 						p.SendMessage(fmt.Sprintf("You find %d coins inside the chest.", coins))
 						return true
