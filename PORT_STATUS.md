@@ -14335,3 +14335,57 @@ chatbox-driven interfaces, in-process registries
 (matchmaking queues, Soul Wars/LMS/Clan Wars counts
 included), Phase 200 engine-owned persistence limits
 stand.
+
+## Phase 228 (2027-01-02): gap-fixing batch 28
+
+Plan: docs/phases/PHASE228_PLAN.md. Census: ~116 named-gap
+clauses remaining after Phase 227; highest impact fixed:
+two more Demonic Pacts, a Fight Pits scoreboard with no
+ghost participants, and a Barbarian Assault scoreboard.
+Content stays 685/685, quests 198/198. No verbatim
+upstream imports.
+
+Gap fixes (3 groups): Aegis pact — ::league pact aegis; a
+landed accurate hit raises current Defence by 1, capped
+at max+5 (core table), never lowering a higher boost.
+Precision pact — ::league pact precision; same for
+Attack. Echo hits trigger neither. Fight Pits scoreboard
+— ::fightpits / fight-pits:scoreboard report champion,
+participants, round state and the asking player's wins;
+crowns increment the persisted fight-pits:wins; logout
+mid-round removes the ghost participant and crowns a
+lone survivor of an active round; arena scene remains a
+named gap. Barbarian Assault scoreboard — ::ba /
+barbarian-assault:scoreboard report current role/wave,
+per-role honour points/levels, total points and queen
+kills; private arena scene remains a named gap. SEAMS.md
+updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 228/227/226), affected tests pass
+(smallbatch). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase228-tests.log: 127 packages ok, 0
+FAIL, 8,027 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~113 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, Trouble
+Brewing, Soul Wars, Last Man Standing, Clan Wars, Fight
+Pits and Barbarian Assault, shared/PvP minigame
+instances, other Demonic Pacts/combat masteries beyond
+echo/leech/sparing/siphon/momentum/swift/greed/fury/
+ward/aegis/precision, region classifier core-table
+approximation (exact borders, underground and instance
+tiles ungated), PvP-world map-flags bit (value
+unverified), Trouble Brewing vat scene, Soul Wars
+avatar/graveyard scene, LMS fog/load-out scene, Clan
+Wars arena scene, Fight Pits arena scene, Barbarian
+Assault arena scene, Maze/Pillory scenes, Moons camp
+scene, chatbox-driven interfaces, in-process registries
+(matchmaking queues, Soul Wars/LMS/Clan Wars/Fight Pits
+counts included), Phase 200 engine-owned persistence
+limits stand.

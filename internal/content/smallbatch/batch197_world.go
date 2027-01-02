@@ -563,6 +563,7 @@ var BarbarianAssaultPlugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		instance.remember("BarbarianAssault", api)
+		registerBarbarianAssault228(api)
 		for _, role := range baRoles197 {
 			api.PersistAttribute("barbarian-assault:points-"+role, 0)
 			api.PersistAttribute("barbarian-assault:level-"+role, 1)

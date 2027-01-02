@@ -212,6 +212,9 @@ func fightPitsChampion194(winner *game.Player) {
 	fightPits194.active = false
 	fightPits194.participants = map[*game.Player]bool{}
 	fightPits194.Unlock()
+	// Phase 228: crowns count toward fight-pits:wins.
+	winner.SetAttribute(fightPitsWinsAttr228,
+		attrInt194(winner, fightPitsWinsAttr228)+1)
 	winner.ApplySkull(game.SkullTypeRed, 3600)
 	winner.SendMessage("You are the champion of the TzHaar Fight Pits!")
 	instance.emit("TzhaarFightPits", "fight-pits:champion", map[string]any{"player": winner})
@@ -223,6 +226,7 @@ var TzhaarFightPitsPlugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		instance.remember("TzhaarFightPits", api)
+		registerFightPits228(api)
 		api.PersistAttribute(fightPitsXPAttr194, false)
 		api.OnZoneEnter(&plugins.Zone{MinX: 2394, MaxX: 2404, MinY: 5169, MaxY: 5175, Levels: []int{0}},
 			func(event *plugins.ZoneEvent) {
