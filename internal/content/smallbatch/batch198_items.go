@@ -686,6 +686,7 @@ var NightmareZonePlugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		instance.remember("Nightmare Zone", api)
+		registerNightmareZone231(api)
 		api.PersistAttribute("nightmare-zone:points", 0)
 		api.PersistAttribute("nightmare-zone:coffer", 0)
 		startDream := func(p *game.Player, mode string) {
@@ -760,6 +761,8 @@ var NightmareZonePlugin = plugins.Plugin{
 				return false
 			}
 			p.SetAttribute("nightmare-zone:dream", "")
+			// Phase 231: no stale dream-kill count.
+			p.SetAttribute("nightmare-zone:dream-kills", 0)
 			p.SetLocation(game.Location{X: 2608, Y: 3115})
 			p.SendMessage("You wake up beside Dominic Onion.")
 			return true

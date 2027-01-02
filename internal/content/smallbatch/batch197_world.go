@@ -856,6 +856,7 @@ var TemporossPlugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		instance.remember("Tempoross", api)
+		registerTempoross231(api)
 		api.PersistAttribute("tempoross:subdued", 0)
 		api.PersistAttribute("tempoross:permits", 0)
 		for _, npc := range []string{

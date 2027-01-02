@@ -14508,3 +14508,64 @@ scene, chatbox-driven interfaces, in-process registries
 (matchmaking queues, Soul Wars/LMS/Clan Wars/Fight
 Pits/Volcanic Mine counts included), Phase 200
 engine-owned persistence limits stand.
+
+## Phase 231 (2027-01-02): gap-fixing batch 31
+
+Plan: docs/phases/PHASE231_PLAN.md. Census: ~107 named-gap
+clauses remaining after Phase 230; highest impact fixed:
+two more Demonic Pacts, a Tempoross scoreboard with no
+ghost game, and a Nightmare Zone scoreboard with no ghost
+dream. Content stays 685/685, quests 198/198. No verbatim
+upstream imports.
+
+Gap fixes (3 groups): Vitality pact — ::league pact
+vitality; a landed accurate hit raises current Hitpoints
+by 1, capped at max+5 (core table), never lowering a
+higher boost. Reaper pact — ::league pact reaper; same
+for Slayer. Echo hits trigger neither. Tempoross
+scoreboard — ::tempoross / tempoross:scoreboard report
+in-game points, energy, permits, subdued count and
+permits at subdue; logout mid-game clears the flag and
+points and resets energy, banked permits/subdued stand;
+cove scene remains a named gap. Nightmare Zone
+scoreboard — ::nmz / nightmare-zone:scoreboard report
+points, coffer, dream mode/kills and affordable imbues;
+waking clears the stale dream-kill count and logout
+mid-dream clears the dream and its kills, points/coffer
+stand; dream arena scene remains a named gap. SEAMS.md
+updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 231/230/229), affected tests pass
+(smallbatch). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase231-tests.log: 127 packages ok, 0
+FAIL, 8,036 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~104 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, Trouble
+Brewing, Soul Wars, Last Man Standing, Clan Wars, Fight
+Pits, Barbarian Assault, Bounty Hunter, Mage Training
+Arena, Pyramid Plunder, Volcanic Mine, Tempoross and
+Nightmare Zone, shared/PvP minigame instances, other
+Demonic Pacts/combat masteries beyond echo/leech/sparing/
+siphon/momentum/swift/greed/fury/ward/aegis/precision/
+focus/sorcery/devotion/endurance/vitality/reaper, region
+classifier core-table approximation (exact borders,
+underground and instance tiles ungated), PvP-world
+map-flags bit (value unverified), Trouble Brewing vat
+scene, Soul Wars avatar/graveyard scene, LMS fog/load-out
+scene, Clan Wars arena scene, Fight Pits arena scene,
+Barbarian Assault arena scene, Bounty Hunter crater
+scene, Mage Training Arena room scenes, Pyramid Plunder
+timed-room scene, Volcanic Mine vent/boulder scene,
+Tempoross cove scene, Nightmare Zone dream arena scene,
+Maze/Pillory scenes, Moons camp scene, chatbox-driven
+interfaces, in-process registries (matchmaking queues,
+Soul Wars/LMS/Clan Wars/Fight Pits/Volcanic Mine counts
+included), Phase 200 engine-owned persistence limits
+stand.
