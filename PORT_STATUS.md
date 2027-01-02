@@ -13936,3 +13936,52 @@ moons-of-peril:camps-open, Trouble Brewing vat scene/team
 score, Maze/Pillory scenes and per-event reward tables,
 chatbox-driven interfaces, in-process registries, Phase
 200 engine-owned persistence limits stand.
+
+## Phase 220 (2027-01-02): gap-fixing batch 20
+
+Plan: docs/phases/PHASE220_PLAN.md. Census: ~140 named-gap
+clauses remaining after Phase 219; dead-listener census
+(OnCustomEvent names with no literal emitter) plus the
+Phase 219 remaining list. Highest impact fixed: cores
+with a shared/missing tally, an unguarded death counter,
+or an answerer nobody asks. Content stays 685/685, quests
+198/198. No verbatim upstream imports.
+
+Gap fixes (3 groups): Wilderness bosses gain per-boss
+persisted tallies (shared tally kept), per-boss kill-count
+message, pet roll from the dead boss's pet item (was
+always Callisto's), CA byEvent kill with group count
+synced (Callisto+Artio, Venenatis+Spindel,
+Vet'ion+Calvar'ion; Scorpia silent), and a
+combat-achievements:kill-count restore answerer for the
+three group totals. TzHaar-Ket-Rak counts only Jad deaths
+(any NPC death advanced a run before); infinite kills
+update the boss HUD, and a failed infinite respawn ends
+the run with its TokKul instead of stalling forever.
+::moons camp in Neypotzli asks moons-of-peril:camps-open
+(explicit false refuses, unanswered allowed) and rests
+the player (run energy) at an open camp; camp
+scene/supplies remain named gaps. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 220/212/213/219), affected tests pass
+(smallbatch). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase220-tests.log: 127 packages ok, 0
+FAIL, 8,002 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~137 named-gap
+clauses): raid mode variants (CM/EM/HM/XM, cores track no
+mode), templated raid/minigame scenes, scoreboard HUDs
+beyond the boss bar, group matchmaking, shared/PvP
+minigame instances, kicked/leaving removal and step-down
+timing, league:pact-echo-hit and combat charge sparing,
+PvP-world map-flags bit (value unverified), league region
+gating, Trouble Brewing vat scene/team score, Maze/
+Pillory scenes and per-event reward tables, Moons camp
+scene/supplies, chatbox-driven interfaces, in-process
+registries, Phase 200 engine-owned persistence limits
+stand.

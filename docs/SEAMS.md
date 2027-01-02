@@ -600,3 +600,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `song-of-the-elves:claims-light-pillar` answerer (claimed while SotE started-not-complete; ME2 payload now carries the player; SotE handles the pillar search then) | answer | quests/songoftheelves.go, quests/mourningsendpartii.go; emitted with no answerer and no player |
 | Maze/Pillory random-event completion (Maze shrine target + 180s deadline, arrival pays shared reward + time-scaled coins, expiry clears; Pillory three shape locks via `::pillory <shape>`/Unlock prompt; scenes still named gaps) | engine | smallbatch/batch219.go, batch199.go start hook; both were message-only, could only expire |
 | `book:open` viewer (dialogue-box page title+summary, handled=true; chat fallback without a dialogue manager; book interface still a named gap) | answer | smallbatch/batch219.go answerBook219 (ReadingBooks), batch198.go summary payload; emitted with no viewer |
+
+## Seams closed by Phase 220 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| Wilderness per-boss tallies (`wilderness-bosses:<boss>:kills` persisted, shared tally kept), pet from the dead boss, CA kill group-count sync + `combat-achievements:kill-count` restore for Callisto/Venenatis/Vet'ion groups | engine/emit/answer | smallbatch/batch220.go wildyKill220/registerWildy220, batch197_bosses.go; shared tally blocked CA sync/restore (batch213) and every pet was Callisto's |
+| Ket-Rak Jad-only death guard, infinite HUD kill updates, respawn-failure run exit with reward | engine | smallbatch/batch220.go ketRakJad220, batch195_bosses.go; any NPC death advanced a run, failed respawn stalled it |
+| `moons-of-peril:camps-open` asker (`::moons camp` in Neypotzli, explicit false refuses, unanswered allowed; open camp restores run energy) | ask/engine | smallbatch/batch220.go moonsCamp220, batch199_raids.go; Perilous Moons answered, nothing asked, camps had no core |

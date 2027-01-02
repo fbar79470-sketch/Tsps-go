@@ -122,6 +122,11 @@ var TzHaarKetRakPlugin = plugins.Plugin{
 			if run == nil {
 				return
 			}
+			// Phase 220: only Jad deaths advance a run;
+			// any other kill inside counted before.
+			if !ketRakJad220(npcName194(event.NPC)) {
+				return
+			}
 			run.alive--
 			run.killed++
 			if run.alive > 0 {
@@ -139,7 +144,19 @@ var TzHaarKetRakPlugin = plugins.Plugin{
 				}
 				if api.SpawnNpc(jadID, game.Location{X: 2265, Y: 5335, Z: 0}, p) != nil {
 					run.alive = 1
+					// Phase 220: infinite HUD tracks kills.
+					hud202(api, p, "update", run.killed, run.killed)
+					return
 				}
+				// Phase 220: a failed respawn ends the run
+				// with its reward instead of stalling it.
+				ketRakRuns195.Lock()
+				delete(ketRakRuns195.byPlayer, p)
+				ketRakRuns195.Unlock()
+				give194(p, tokkul195, diaryTokkul209("TzHaarKetRak", p, ketRakReward195(run.killed)))
+				p.SendMessage("The challenge ends. Have some TokKul.")
+				exitInstance202(p, "tzhaar-ket-rak")
+				p.SetLocation(game.Location{X: 2444, Y: 5170, Z: 0})
 				return
 			}
 			ketRakRuns195.Lock()

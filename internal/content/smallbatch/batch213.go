@@ -55,9 +55,8 @@ func gauntletMonster213(corrupted bool) string {
 
 // caKillCountAttrs213 maps each smallbatch byEvent CA
 // monster to the persisted attribute holding its tally.
-// Wilderness bosses are absent: wilderness-bosses:kills
-// is one shared counter (Scorpia included), so it cannot
-// answer per-monster.
+// Wilderness bosses answer from their per-boss tallies
+// in batch220.go (group sums), not this table.
 var caKillCountAttrs213 = map[string]string{
 	"Zulrah":              "zulrah:kills",
 	"Scurrius":            "scurrius:kills",

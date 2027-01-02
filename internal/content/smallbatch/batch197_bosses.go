@@ -473,15 +473,9 @@ var WildernessBossesPlugin = plugins.Plugin{
 					},
 				})
 		}
-		bossDeath197(api, "wilderness-bosses:kills", "Wilderness boss",
-			[]string{"callisto", "artio", "vet'ion", "calvar'ion",
-				"venenatis", "spindel", "scorpia"},
-			func(p *game.Player) {
-				petRoll197(api, p, 13178, 1.0/2000)
-				if randFloat197() < 0.005 {
-					p.SendMessage("The boss drops a Voidwaker piece!")
-				}
-			})
+		// Phase 220: per-boss tallies, pet and CA group
+		// count (batch220.go); the shared tally is kept.
+		registerWildy220(api)
 	},
 }
 

@@ -393,6 +393,16 @@ var MoonsOfPerilPlugin = plugins.Plugin{
 		})
 		api.RegisterCommand("moons", func(event *game.CommandEvent) bool {
 			p := event.Player
+			// Phase 220: ::moons camp rests at an open
+			// Neypotzli camp (camps-open ask, batch220.go).
+			if strings.EqualFold(commandTail194(event), "camp") {
+				if !inNeypotzli220(p) {
+					p.SendMessage("You need to be in Neypotzli to use its camps.")
+					return true
+				}
+				moonsCamp220(api, p)
+				return true
+			}
 			down := []string{}
 			for _, moon := range moons199 {
 				if attrBool194(p, "moons-of-peril:down:"+moon) {
