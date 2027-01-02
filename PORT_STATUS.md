@@ -14277,3 +14277,61 @@ avatar/graveyard scene, Maze/Pillory scenes, Moons camp
 scene, chatbox-driven interfaces, in-process registries
 (matchmaking queues, Soul Wars counts included), Phase
 200 engine-owned persistence limits stand.
+
+## Phase 227 (2027-01-02): gap-fixing batch 27
+
+Plan: docs/phases/PHASE227_PLAN.md. Census: ~119 named-gap
+clauses remaining after Phase 226; highest impact fixed:
+a Last Man Standing game that can actually end, two more
+Demonic Pacts, and a Clan Wars battle scoreboard.
+Content stays 685/685, quests 198/198. No verbatim
+upstream imports.
+
+Gap fixes (3 groups): LMS alive registry and
+last-standing win — joining registers the fighter
+(rejoin idempotent), defeat/logout removes them, and a
+lone survivor of a game that peaked at two or more wins
+(wins counter, 50-point core bonus, inside flag cleared,
+last-man-standing:won emitted, registry reset); a solo
+entrant who leaves wins nothing; ::lms score /
+last-man-standing:scoreboard report alive count and the
+asking player's points/wins/rank; fog/load-out scene
+remains a named gap. Fury pact — ::league pact fury; a
+landed accurate hit raises current Strength by 1, capped
+at max+5 (core table), never lowering a higher boost.
+Ward pact — ::league pact ward; a landed accurate hit
+grants brief poison+venom protection (10s core table) on
+the player poison clock. Echo hits trigger neither. Clan
+Wars battle scoreboard — ::clanwars score /
+clan-wars:scoreboard report clans in battle, total and
+per-clan fighters, the leading clan ("" on a tie), and
+clan/personal wins; logout mid-battle removes the ghost
+fighter; arena scene remains a named gap. SEAMS.md
+updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 227/226/225), affected tests pass
+(smallbatch). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase227-tests.log: 127 packages ok, 0
+FAIL, 8,024 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~116 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, Trouble
+Brewing, Soul Wars, Last Man Standing and Clan Wars,
+shared/PvP minigame instances, other Demonic
+Pacts/combat masteries beyond echo/leech/sparing/
+siphon/momentum/swift/greed/fury/ward, region classifier
+core-table approximation (exact borders, underground and
+instance tiles ungated), PvP-world map-flags bit (value
+unverified), Trouble Brewing vat scene, Soul Wars
+avatar/graveyard scene, LMS fog/load-out scene, Clan
+Wars arena scene, Maze/Pillory scenes, Moons camp scene,
+chatbox-driven interfaces, in-process registries
+(matchmaking queues, Soul Wars/LMS/Clan Wars counts
+included), Phase 200 engine-owned persistence limits
+stand.

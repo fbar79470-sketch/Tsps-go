@@ -446,6 +446,7 @@ var ClanWarsPlugin = plugins.Plugin{
 	Description: "Clan Wars: chat-channel Last Team Standing, kill-target and timed battles with independent arenas.",
 	Register: func(api *plugins.Api) {
 		instance.remember("ClanWars", api)
+		registerClanWars227(api)
 		api.PersistAttribute("clan-wars:wins", 0)
 		api.OnObjectInteractionNamed("Clan Wars portal",
 			map[string]plugins.ObjectInteractionHandler{
@@ -490,6 +491,11 @@ var ClanWarsPlugin = plugins.Plugin{
 		})
 		api.RegisterCommand("clanwars", func(event *game.CommandEvent) bool {
 			p := event.Player
+			// Phase 227: ::clanwars score reports the
+			// battle scoreboard (batch227.go).
+			if clanWarsCommand227(p, commandTail194(event)) {
+				return true
+			}
 			p.SendMessage(fmt.Sprintf("Clan Wars modes: %s. Your wins: %d.",
 				strings.Join(clanWarsModes199, ", "), attrInt194(p, "clan-wars:wins")))
 			return true

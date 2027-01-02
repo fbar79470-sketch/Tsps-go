@@ -57,6 +57,7 @@ var LastManStandingPlugin = plugins.Plugin{
 	Description: "Adds Last Man Standing in Casual, Competitive and High Stakes modes, with ranks, load-outs, stashed belongings and rewards.",
 	Register: func(api *plugins.Api) {
 		instance.remember("LastManStanding", api)
+		registerLMS227(api)
 		api.PersistAttribute("last-man-standing:points", 0)
 		api.PersistAttribute("last-man-standing:wins", 0)
 		api.OnObjectInteractionNamed("Last Man Standing lobby",
@@ -64,7 +65,8 @@ var LastManStandingPlugin = plugins.Plugin{
 				"Enter": func(event *plugins.ObjectInteractionEvent) bool {
 					p := event.Player
 					p.SetAttribute("last-man-standing:inside", true)
-					p.SendMessage("You join the Last Man Standing lobby. The fog will close in.")
+					alive := lmsJoin227(p)
+					p.SendMessage(fmt.Sprintf("You join the Last Man Standing lobby (%d alive). The fog will close in.", alive))
 					api.EmitCustomEvent("last-man-standing:joined",
 						map[string]any{"player": p})
 					return true
@@ -80,6 +82,10 @@ var LastManStandingPlugin = plugins.Plugin{
 			}
 			victim.SetAttribute("last-man-standing:inside", false)
 			victim.SendMessage("You are out of Last Man Standing.")
+			// Phase 227: leaving the registry can
+			// leave a lone survivor, who wins (after
+			// the killer's points below).
+			defer lmsDefeated227(api, victim)
 			if event.Killer != nil && attrBool194(event.Killer, "last-man-standing:inside") {
 				points := attrInt194(event.Killer, "last-man-standing:points") + 10
 				event.Killer.SetAttribute("last-man-standing:points", points)
@@ -87,6 +93,11 @@ var LastManStandingPlugin = plugins.Plugin{
 		})
 		api.RegisterCommand("lms", func(event *game.CommandEvent) bool {
 			p := event.Player
+			// Phase 227: ::lms score reports the alive
+			// scoreboard (batch227.go).
+			if lmsCommand227(p, commandTail194(event)) {
+				return true
+			}
 			points := attrInt194(p, "last-man-standing:points")
 			p.SendMessage(fmt.Sprintf("Last Man Standing: %d points (%s), %d wins.",
 				points, lmsRank199(points), attrInt194(p, "last-man-standing:wins")))
@@ -141,6 +152,7 @@ var LeagueModePlugin = plugins.Plugin{
 		registerLeaguePacts224(api)
 		registerLeaguePacts225(api)
 		registerLeague226(api)
+		registerLeaguePacts227(api)
 		api.PersistAttribute(leagueTypeAttr201, 0)
 		api.PersistAttribute("league:points", 0)
 		api.OnPlayerLogin(func(event *plugins.PlayerLoginEvent) {
