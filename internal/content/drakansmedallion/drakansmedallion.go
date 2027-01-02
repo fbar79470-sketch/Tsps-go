@@ -293,6 +293,7 @@ func (s *state) teleportTo(p *game.Player, itemID int, dest destination) {
 		return
 	}
 	game.ConfirmTeleport(p, dest.tile, func(*game.Item) {
+		recordTeleport250(p, dest)
 		game.Teleport(p, dest.tile, game.TeleportTypeNormal, dest.onTeleport, nil)
 	}, wildernessLimit, game.TeleportConfirmOptions{Item: itemID})
 }
@@ -332,6 +333,7 @@ func (s *state) teleportFromInventory(event *plugins.PluginItemActionEvent) bool
 			return true
 		}
 	}
+	bump250(event.Player, lockedAttempts250)
 	event.Player.SendMessage(lockedMessage)
 	return true
 }
@@ -360,6 +362,7 @@ func (s *state) teleportWorn(event *plugins.PluginItemActionEvent) bool {
 			return true
 		}
 	}
+	bump250(event.Player, lockedAttempts250)
 	return false
 }
 
@@ -413,6 +416,7 @@ func (s *state) useSlepeyTablet(event *plugins.PluginItemOnItemEvent) bool {
 		}
 	}
 	p.SetAttribute(slepeAttr, true)
+	bump250(p, slepeUnlocks250)
 	s.syncSlepeVarbit(p)
 	for _, sound := range tabletUsedSounds {
 		game.SendSoundEffect(p, sound[0], 1, sound[1], 0)
@@ -456,6 +460,7 @@ func (s *state) inspectTablet(event *plugins.PluginItemActionEvent) bool {
 	if event == nil || event.Player == nil {
 		return false
 	}
+	bump250(event.Player, tabletsInspected250)
 	if dm := event.Player.GetDialogueManager(); dm != nil {
 		chain := game.NewDialogueChainBuilder()
 		for i, message := range inspectMessages {
@@ -478,6 +483,7 @@ func (s *state) crumbleSpareTablet(event *plugins.GroundItemPickupEvent) {
 		return
 	}
 	event.Handled = true
+	bump250(p, sparesCrumbled250)
 	if s.api != nil {
 		if manager := s.api.GetItemOnGroundManager(); manager != nil &&
 			event.GroundItem != nil {
@@ -507,6 +513,7 @@ var Plugin = plugins.Plugin{
 	Register: func(api *plugins.Api) {
 		instance.api = api
 		api.PersistAttribute(slepeAttr, false)
+		instance.registerDrakanScoreboard250(api)
 		api.OnItemActionNamed("Drakan's medallion", map[string]plugins.ItemActionHandler{
 			"Teleport":      instance.teleportFromInventory,
 			"Ver Sinhaza":   instance.teleportWorn,

@@ -171,6 +171,9 @@ func (g *greegrees) transform(p *game.Player, f form, silent bool) {
 	at := p.Location()
 	if f.key == "" {
 		previous, _ := g.currentForm(p)
+		if !silent {
+			recordTransform250(p, previous, f)
+		}
 		p.SetAttribute(formAttr, "")
 		p.SetNpcTransformationID(-1)
 		if !silent && s != nil {
@@ -182,6 +185,10 @@ func (g *greegrees) transform(p *game.Player, f form, silent bool) {
 			s.SendTabInterface(6, p.Spellbook().InterfaceID())
 		}
 		return
+	}
+	if !silent {
+		previous, _ := g.currentForm(p)
+		recordTransform250(p, previous, f)
 	}
 	p.SetAttribute(formAttr, f.key)
 	p.SetNpcTransformationID(f.npcID)
@@ -223,6 +230,7 @@ func (g *greegrees) wrenchOff(p *game.Player) {
 		}
 		return
 	}
+	bump250(p, wrenchesAttr250)
 	p.Equipment().Set(game.WeaponSlot, game.Item{})
 	if p.Inventory() != nil && !p.Inventory().IsFull() {
 		p.Inventory().Adds(itemID, 1)
@@ -240,6 +248,7 @@ func (g *greegrees) canEquip(event *plugins.CanEquipEvent) {
 	}
 	p := event.Player
 	deny := func(message string) {
+		bump250(p, refusalsAttr250)
 		allow := false
 		event.Allow = &allow
 		p.SendMessage(message)
@@ -337,6 +346,7 @@ var Plugin = plugins.Plugin{
 	Register: func(api *plugins.Api) {
 		shared.api = api
 		api.PersistAttribute(formAttr, "")
+		shared.registerGreegreeScoreboard250(api)
 		api.RegisterArea(shared.areaHooks())
 		api.OnCanEquip(shared.canEquip)
 		api.OnCustomEvent("equipment:changed", func(payload any) {

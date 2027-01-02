@@ -309,7 +309,9 @@ func (s *state) walkThrough(p *game.Player, c *crossing) {
 		q.Reset(true)
 		q.SetBlockMovement(true)
 	}
-	if c.desert && !s.diaryComplete(p, "elite") {
+	passTaken := c.desert && !s.diaryComplete(p, "elite")
+	recordCrossing250(p, c, passTaken)
+	if passTaken {
 		p.Inventory().DeleteNumber(passID, 1)
 		p.Inventory().RefreshItems()
 		p.SendMessage(passTakenMessage)
@@ -566,10 +568,12 @@ func (s *state) dialogueAction(payload any) {
 				return
 			}
 			takeFine(p)
+			bump250(p, passesBought250)
 			p.Inventory().Adds(passID, 1)
 			ev.Box = &game.NpcDialogueBox{Items: []int{passID}}
 		case handOverMessage:
 			takeFine(p)
+			bump250(p, finesPaid250)
 		case unlockMessage:
 			s.release(p)
 		}
@@ -653,6 +657,7 @@ func inside(c cell, at game.Location) bool {
 // lockUp puts the player in the cell three ticks after the
 // arrest message, and Shantay names the fine.
 func (s *state) lockUp(p *game.Player) {
+	bump250(p, jailings250)
 	p.SetAttribute(jailedAttribute, true)
 	if snd := senderOf(p); snd != nil {
 		snd.SendInterfaceRemoval()
@@ -690,6 +695,7 @@ func fade(p *game.Player, out bool) {
 }
 
 func (s *state) sendToPortSarim(p *game.Player) {
+	bump250(p, transfers250)
 	p.SetAttribute(jailedAttribute, false)
 	p.SetAttribute(prisonerAttribute, true)
 	if snd := senderOf(p); snd != nil {
@@ -808,6 +814,7 @@ func (s *state) thievingXP(p *game.Player, amount int) {
 }
 
 func (s *state) pickedOpen(p *game.Player) {
+	bump250(p, locksPicked250)
 	p.SendMessage("You pick the lock on the prison door.")
 	p.PerformAnimation(game.ResetAnimationID, 0)
 	if snd := senderOf(p); snd != nil {
@@ -843,6 +850,7 @@ func (s *state) attemptPick(p *game.Player, failures int, from game.Location, at
 	if at.X != from.X || at.Y != from.Y {
 		return
 	}
+	bump250(p, pickAttempts250)
 	p.SendMessage("You attempt to pick the lock on the door.")
 	if s.rand() < pickChance(p, failures) {
 		s.pickedOpen(p)
@@ -904,6 +912,7 @@ func cellArea(name string, c cell, attribute string) *game.Area {
 		}
 		p.SetAttribute(attribute, false)
 		p.SetAttribute(escapedAttribute, true)
+		bump250(p, escapes250)
 	}
 	return area
 }
@@ -920,6 +929,7 @@ var Plugin = plugins.Plugin{
 		api.PersistAttribute(escapedAttribute, false)
 		api.PersistAttribute(prisonerAttribute, false)
 		api.PersistAttribute(warningsAttribute, 0)
+		shared.registerShantayScoreboard250(api)
 		api.OnObjectInteractionNamed("Shantay pass", map[string]plugins.ObjectInteractionHandler{
 			"Go-through": shared.goThrough,
 			"Look-at":    shared.lookAt,
