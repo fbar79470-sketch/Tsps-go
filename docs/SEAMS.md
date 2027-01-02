@@ -616,3 +616,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | Raid mode variants (CoX challenge, ToB entry/hard, ToA entry/expert via `::cox cm`/`::tob hard`/`::toa expert` aliases; run mode tracked, persisted per-mode counters, mode `combat-achievements:kill` count-synced, kill-count restore for the five mode monsters, completed payload carries mode) | engine/emit/answer | smallbatch/batch221.go, batch199.go command/advance, batch213.go restore table; cores tracked no mode, mode CA never counted |
 | Grouping kicked/leaving removal (persisted kickedAt/leavingAt, 7-day core period, sweep on login + `grouping:get`, legacy marks stamped on first sweep, leader handover skips kicked/leaving successors, empty group dissolves) | engine | interfaces/grouping.go groupSweepRemovals, groupingpanel.go; marked members stayed listed forever |
 | Trouble Brewing team score (shared red/blue score, brew adds to team, finish compares opposing score with draw flag + teamScore/opposingScore payload, reset after last participant) | engine/emit | smallbatch/batch221.go, batch218.go; won was solo brews > 0 |
+
+## Seams closed by Phase 222 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| Raid mode reward scaling (entry half coins/unique chance, challenge/hard 3/2, expert double, normal unchanged; completed payload carries rewardScale) | engine/emit | smallbatch/batch222.go, batch199.go advance; mode completions rolled the normal reward |
+| Moons camp supplies (`::moons supplies` at an open Neypotzli camp restores Hitpoints/Prayer/run energy + prayer potion + 2 monkfish, once per lunar-chest cycle, `moons-of-peril:supplies` emitted) | engine/emit | smallbatch/batch222.go moonsSupplies222, batch199_raids.go; camp only restored run energy |
+| League region gating (unlock points threshold by unlock order, points not spent; `league:region` answerer {player, region, unlocked}) | engine/answer | smallbatch/batch222.go, batch199_world.go; unlock was free and nothing answered region queries |

@@ -89,18 +89,25 @@ func (e encounter199) advance(api *plugins.Api, p *game.Player) bool {
 	p.SetAttribute(e.attr+":room", 0)
 	exitInstance202(p, e.attr)
 	done := killCount195(p, e.attr, e.label)
-	if e.uniqueID > 0 && randFloat199() < e.uniqueAt {
+	// Gap fix (Phase 222): the run mode scales the reward
+	// (entry half, challenge/hard 3/2, expert double);
+	// read it before completion clears it.
+	runMode := raidRunMode221(e, p)
+	if e.uniqueID > 0 &&
+		randFloat199() < raidScaledUnique222(e.uniqueAt, runMode) {
 		give194(p, e.uniqueID, 1)
 		p.SendMessage("You receive a rare drop from " + e.label + "!")
 	} else if e.coins > 0 {
-		give194(p, 995, e.coins)
+		give194(p, 995, raidScaledCoins222(e.coins, runMode))
 	}
 	// Gap fix (Phase 221): a mode run records its mode
 	// tally + CA kill; the completed payload carries it.
 	mode := raidCompleteMode221(api, e, p)
 	if api != nil && e.emitDone != "" {
+		num, den := raidRewardScale222(mode)
 		api.EmitCustomEvent(e.emitDone, map[string]any{
-			"player": p, "count": done, "mode": mode})
+			"player": p, "count": done, "mode": mode,
+			"rewardScale": float64(num) / float64(den)})
 	}
 	return true
 }

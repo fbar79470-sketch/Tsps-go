@@ -343,6 +343,7 @@ var MoonsOfPerilPlugin = plugins.Plugin{
 	Register: func(api *plugins.Api) {
 		instance.remember("MoonsOfPeril", api)
 		api.PersistAttribute("moons-of-peril:chests", 0)
+		api.PersistAttribute(moonsSuppliesAttr222, 0)
 		api.OnObjectInteractionNamed("Lunar chest",
 			map[string]plugins.ObjectInteractionHandler{
 				"Open": func(event *plugins.ObjectInteractionEvent) bool {
@@ -402,6 +403,16 @@ var MoonsOfPerilPlugin = plugins.Plugin{
 					return true
 				}
 				moonsCamp220(api, p)
+				return true
+			}
+			// Phase 222: ::moons supplies takes the camp
+			// supplies (batch222.go).
+			if strings.EqualFold(commandTail194(event), "supplies") {
+				if !inNeypotzli220(p) {
+					p.SendMessage("You need to be in Neypotzli to use its camps.")
+					return true
+				}
+				moonsSupplies222(api, p)
 				return true
 			}
 			down := []string{}

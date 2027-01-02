@@ -14038,3 +14038,51 @@ Pillory scenes and per-event reward tables, Moons camp
 scene/supplies, chatbox-driven interfaces, in-process
 registries, Phase 200 engine-owned persistence limits
 stand.
+
+## Phase 222 (2027-01-02): gap-fixing batch 22
+
+Plan: docs/phases/PHASE222_PLAN.md. Census: ~134 named-gap
+clauses remaining after Phase 221; highest impact fixed:
+a raid mode that paid like a normal run, a camp with no
+supplies, and regions that unlocked for free. Content
+stays 685/685, quests 198/198. No verbatim upstream
+imports.
+
+Gap fixes (3 groups): raid mode reward scaling — entry
+pays half coins and half unique chance, challenge/hard
+pay 3/2, expert pays double, normal unchanged, completed
+payload carries rewardScale beside mode; mode rooms
+remain a named gap. Moons camp supplies: ::moons supplies
+at an open Neypotzli camp restores Hitpoints, Prayer and
+run energy and hands over a prayer potion and two
+monkfish, once per lunar-chest cycle (persisted claim
+counter; next claim needs another chest), emitting
+moons-of-peril:supplies; camp scene remains a named gap.
+League region gating: ::league unlock now requires league
+points by unlock order (500 for the third region rising
+to 30000 for the last, core table; points gate, not
+spent) with the requirement named on refusal, and
+LeagueMode answers league:region {player, region,
+unlocked} (starters always, unknown never) so content
+can gate on it. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 222/221), affected tests pass (smallbatch).
+Full suite once via scripts/test-cache.sh --full, counted
+from ~/workspace/phase222-tests.log: 127 packages ok, 0
+FAIL, 8,008 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~131 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, group
+matchmaking, shared/PvP minigame instances,
+league:pact-echo-hit and combat charge sparing, PvP-world
+map-flags bit (value unverified), league region gating
+consumers beyond the league:region answerer, Trouble
+Brewing vat scene, Maze/Pillory scenes and per-event
+reward tables, Moons camp scene, chatbox-driven
+interfaces, in-process registries, Phase 200
+engine-owned persistence limits stand.

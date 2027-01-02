@@ -136,6 +136,7 @@ var LeagueModePlugin = plugins.Plugin{
 	Register: func(api *plugins.Api) {
 		instance.remember("LeagueMode", api)
 		registerLeagueTasks202(api)
+		registerLeagueRegion222(api)
 		api.PersistAttribute(leagueTypeAttr201, 0)
 		api.PersistAttribute("league:points", 0)
 		api.OnPlayerLogin(func(event *plugins.PlayerLoginEvent) {
@@ -175,24 +176,23 @@ var LeagueModePlugin = plugins.Plugin{
 			}
 			switch strings.ToLower(verb) {
 			case "unlock":
-				for _, region := range leagueRegions199 {
-					if strings.EqualFold(region, rest) {
-						unlocked := leagueUnlocked199(p)
-						for _, have := range unlocked {
-							if have == region {
-								p.SendMessage(region + " is already unlocked.")
-								return true
-							}
-						}
-						unlocked = append(unlocked, region)
-						p.SetAttribute("league:regions", strings.Join(unlocked, ","))
-						p.SendMessage("You unlock " + region + ".")
-						api.EmitCustomEvent("league:region-unlocked",
-							map[string]any{"player": p, "region": region})
-						return true
+				// Gap fix (Phase 222): unlocks are gated
+				// on league points by unlock order
+				// (batch222.go), not free.
+				if refusal := leagueUnlockRegion222(p, rest); refusal != "" {
+					p.SendMessage(refusal)
+					return true
+				}
+				region := rest
+				for _, name := range leagueRegions199 {
+					if strings.EqualFold(name, rest) {
+						region = name
 					}
 				}
-				p.SendMessage("Unknown region. Regions: " + strings.Join(leagueRegions199, ", "))
+				p.SendMessage("You unlock " + region + ".")
+				api.EmitCustomEvent("league:region-unlocked",
+					map[string]any{"player": p, "region": region})
+				return true
 			case "task":
 				tier, err := strconv.Atoi(rest)
 				if err != nil || tier < 1 || tier > 5 {
