@@ -221,6 +221,17 @@ func (b *bolter) castOnce(player *game.Player, recipe *boltRecipe) bool {
 	// A spam (filterable) line, as live sends it.
 	player.SendTypedMessage(spamChatType, successMessage, "")
 	addMagicXP(player, recipe.gem.xp)
+	// Phase 248: a successful cast counts lifetime
+	// (XP as granted, truncated per cast).
+	player.SetAttribute(boltsAttr248,
+		attr248(player, boltsAttr248)+count)
+	player.SetAttribute(castsAttr248,
+		attr248(player, castsAttr248)+1)
+	player.SetAttribute(xpEarnedAttr248,
+		attr248(player, xpEarnedAttr248)+int(recipe.gem.xp))
+	player.SetAttribute(lastGemAttr248, recipe.gem.gem)
+	player.SetAttribute(lastInputAttr248, recipe.inputID)
+	player.SetAttribute(lastOutputAttr248, recipe.outputID)
 	return true
 }
 

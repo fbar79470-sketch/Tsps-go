@@ -293,6 +293,15 @@ func (s *spiritTrees) travel(p *game.Player, index int) {
 		p.SendMessage(cannotTravel)
 		return
 	}
+	// Phase 248: a departure counts lifetime.
+	from := "Grown spirit tree"
+	if menu.from >= 0 && menu.from < len(trees) {
+		from = trees[menu.from].name
+	} else if menu.house {
+		from = "Your house"
+	}
+	p.SetAttribute(tripsAttr248, attr248(p, tripsAttr248)+1)
+	p.SetAttribute(lastFromAttr248, from)
 	delete(s.menus, p)
 	s.trips[p]++
 	trip := s.trips[p]
@@ -491,6 +500,7 @@ var Plugin = plugins.Plugin{
 				delete(shared.menus, event.Player)
 			}
 		})
+		shared.registerSpiritScoreboard248(api)
 	},
 }
 

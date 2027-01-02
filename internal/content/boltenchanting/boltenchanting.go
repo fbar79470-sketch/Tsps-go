@@ -154,6 +154,7 @@ func (b *bolter) register(api *plugins.Api) {
 			b.stopEnchanting(event.Player)
 		}
 	})
+	b.registerBoltScoreboard248(api)
 }
 
 // ---- small helpers ----

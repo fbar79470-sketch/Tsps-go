@@ -204,6 +204,14 @@ func (g *gliders) fly(p *game.Player, from, to int, quick bool) {
 	}
 	st.flying = true
 	st.origin = -1
+	// Phase 248: a departure counts lifetime.
+	p.SetAttribute(flightsAttr248, attr248(p, flightsAttr248)+1)
+	if quick {
+		p.SetAttribute(quickFlightsAttr248,
+			attr248(p, quickFlightsAttr248)+1)
+	}
+	p.SetAttribute(lastFromAttr248, destinations[from].name)
+	p.SetAttribute(lastToAttr248, dest.name)
 	s := senderOf(p)
 	if s != nil {
 		s.SendVarp(journeyVarp, (from<<14)|to)
@@ -378,6 +386,7 @@ var Plugin = plugins.Plugin{
 				delete(shared.states, event.Player)
 			}
 		})
+		shared.registerGliderScoreboard248(api)
 	},
 }
 
