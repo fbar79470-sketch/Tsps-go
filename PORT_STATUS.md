@@ -14086,3 +14086,45 @@ Brewing vat scene, Maze/Pillory scenes and per-event
 reward tables, Moons camp scene, chatbox-driven
 interfaces, in-process registries, Phase 200
 engine-owned persistence limits stand.
+
+## Phase 223 (2027-01-02): gap-fixing batch 23
+
+Plan: docs/phases/PHASE223_PLAN.md. Census: ~131 named-gap
+clauses remaining after Phase 222; highest impact fixed:
+an unanswered pact-echo guard with no producer, sparing
+asks with no answerer, and one reward for every random
+event. Content stays 685/685, quests 198/198. No verbatim
+upstream imports.
+
+Gap fixes (3 groups): league pact echo — ::league pact
+echo|none (persisted, league only); a landed accurate hit
+queues a marked fixed-damage echo (half total, min 1,
+delay 1, no XP), LeagueMode answers league:pact-echo-hit
+so Nature's recurve / Drygore blowpipe skip echoes;
+echoes never re-echo. Ava's sparing — AvasAccumulator
+answers combat:consume-charge (recovery rate 60/72/80,
+ranged charged weapons only) and ranged:ammo-saving
+(per-unit roll). Per-event random-event rewards — coin
+table beside the mystery-box core (maze 2000 down to
+talk-to 500), completed payload carries coins. SEAMS.md
+updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 223/222), affected tests pass (smallbatch).
+Full suite once via scripts/test-cache.sh --full, counted
+from ~/workspace/phase223-tests.log: 127 packages ok, 0
+FAIL, 8,011 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~128 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, group
+matchmaking, shared/PvP minigame instances, other
+Demonic Pacts/masteries, melee/magic charge sparing,
+PvP-world map-flags bit (value unverified), league region
+gating consumers, Trouble Brewing vat scene, Maze/Pillory
+scenes, Moons camp scene, chatbox-driven interfaces,
+in-process registries, Phase 200 engine-owned persistence
+limits stand.

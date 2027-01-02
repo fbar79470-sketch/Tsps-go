@@ -137,6 +137,7 @@ var LeagueModePlugin = plugins.Plugin{
 		instance.remember("LeagueMode", api)
 		registerLeagueTasks202(api)
 		registerLeagueRegion222(api)
+		registerLeaguePact223(api)
 		api.PersistAttribute(leagueTypeAttr201, 0)
 		api.PersistAttribute("league:points", 0)
 		api.OnPlayerLogin(func(event *plugins.PlayerLoginEvent) {
@@ -192,6 +193,20 @@ var LeagueModePlugin = plugins.Plugin{
 				p.SendMessage("You unlock " + region + ".")
 				api.EmitCustomEvent("league:region-unlocked",
 					map[string]any{"player": p, "region": region})
+				return true
+			case "pact":
+				// Gap fix (Phase 223): Demonic Pact
+				// choice; the echo pact produces
+				// league:pact-echo-hit hits.
+				if refusal := leagueSetPact223(p, rest); refusal != "" {
+					p.SendMessage(refusal)
+					return true
+				}
+				if pact := leaguePact223(p); pact != "" {
+					p.SendMessage("Your pact: " + pact + ".")
+				} else {
+					p.SendMessage("You hold no pact.")
+				}
 				return true
 			case "task":
 				tier, err := strconv.Atoi(rest)

@@ -196,6 +196,9 @@ var AvasAccumulatorPlugin = plugins.Plugin{
 		// The engine seam (CombatFactory.decrementAmmo): this
 		// plugin is its first assigner.
 		game.Hooks.AmmoRecoveryPercent = avaRecovery
+		// Gap fix (Phase 223): spare thrown ammo and
+		// ranged weapon charges at the recovery rate.
+		registerAvaSaving223(api)
 	},
 }
 

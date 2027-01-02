@@ -547,9 +547,13 @@ func randomEventReward196(from string, p *game.Player, kind string) {
 	}
 	done := attrInt194(p, "random-events:completed") + 1
 	p.SetAttribute("random-events:completed", done)
+	// Gap fix (Phase 223): per-event coin table beside
+	// the shared mystery-box core.
+	coins := randomReward223(p, kind)
 	if api := instance.api(from); api != nil {
 		api.EmitCustomEvent("random-events:completed",
-			map[string]any{"player": p, "kind": kind, "count": done})
+			map[string]any{"player": p, "kind": kind,
+				"count": done, "coins": coins})
 	}
 	if randFloat196() < 0.25 {
 		give194(p, 6199, 1) // mystery box

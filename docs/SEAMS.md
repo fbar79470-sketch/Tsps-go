@@ -624,3 +624,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | Raid mode reward scaling (entry half coins/unique chance, challenge/hard 3/2, expert double, normal unchanged; completed payload carries rewardScale) | engine/emit | smallbatch/batch222.go, batch199.go advance; mode completions rolled the normal reward |
 | Moons camp supplies (`::moons supplies` at an open Neypotzli camp restores Hitpoints/Prayer/run energy + prayer potion + 2 monkfish, once per lunar-chest cycle, `moons-of-peril:supplies` emitted) | engine/emit | smallbatch/batch222.go moonsSupplies222, batch199_raids.go; camp only restored run energy |
 | League region gating (unlock points threshold by unlock order, points not spent; `league:region` answerer {player, region, unlocked}) | engine/answer | smallbatch/batch222.go, batch199_world.go; unlock was free and nothing answered region queries |
+
+## Seams closed by Phase 223 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `league:pact-echo-hit` answerer + echo producer (`::league pact echo`, persisted `league:pact`; landed hit queues a marked fixed-damage echo at half total, no XP; echoes never re-echo, marker drops on resolve) | answer/emit | smallbatch/batch223.go, batch199_world.go; Nature's recurve / Drygore blowpipe guard could never trip, no echo hit existed |
+| `combat:consume-charge` + `ranged:ammo-saving` answerers (Ava's recovery rate 60/72/80; ranged charged weapons only, melee/magic charges never spared; thrown units roll independently) | answer | smallbatch/batch223.go, items.go; charged weapons and chinchompas asked, nothing answered |
+| Per-event random-event coin table beside the mystery-box core (`random-events:completed` payload carries `coins`) | engine/emit | smallbatch/batch223.go, batch196.go; every event paid the same core |
