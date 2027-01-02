@@ -1508,6 +1508,7 @@ func (s *shared) registerStorage(api *plugins.Api) {
 	api.OnCustomEvent("storage:amount", s.onStorageAmount)
 	api.OnCustomEvent("storage:take", s.onStorageTake)
 	api.OnCustomEvent("construction:materials", s.onConstructionMaterials)
+	api.OnCustomEvent("construction:costume-retrieve", s.costumeRetrieve207)
 	api.OnItemActionNamed("Plank sack", map[string]plugins.ItemActionHandler{
 		"Fill":  func(event *plugins.PluginItemActionEvent) bool { return s.plankSackAction(event) },
 		"Check": func(event *plugins.PluginItemActionEvent) bool { return s.plankSackAction(event) },

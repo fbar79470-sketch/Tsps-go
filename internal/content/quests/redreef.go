@@ -24,18 +24,14 @@ import (
 // Grove access.
 //
 // Gaps: upstream's (camphor-tree shout and freeing the
-// parrot not implemented; diving is a teleport). Go-side
-// fail-closed seams: sailing has no quest-facing static-ship
-// spawn/leave/deck seam, so ensureSpawns emits
-// "sailing:red-reef-ships" {player, ships, accepted} and
-// nothing answers it yet — the Zenith and the two pirate
-// ships do not spawn, Spencer's deck meeting falls back to
-// his surface tile, the disembark choice emits
-// "sailing:leave-static-ship" unanswered, and the surface
-// return lands at the surface tile. Sinking is still
-// consumed from "sailing:ship-sunk" (reflection over the
-// sailing payload, plus the map form), so the naval stage
-// advances the moment sailing answers the spawn request.
+// parrot not implemented; diving is a teleport). Sailing
+// answers the static-ship seams since Phase 207
+// ("sailing:red-reef-ships" spawns the Zenith and pirate
+// ships owner-only, "sailing:leave-static-ship" steps
+// off); Spencer's deck meeting still falls back to his
+// surface tile. Sinking is consumed from
+// "sailing:ship-sunk" (reflection over the sailing
+// payload, plus the map form).
 // The Last Light doorway crossing walks through the closed
 // leaf without the agility obstacle runner (no quest seam).
 

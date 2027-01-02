@@ -483,3 +483,15 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `party-room:fill-chest` answerer (offers up to capacity, Result OK/full, non-chest falls through) | answer | smallbatch/batch195.go PartyRoom; rotten potato party hats |
 | `item-retrieval:items` answerer (grave + office rows {itemId, amount}) | answer | smallbatch/batch196.go Gravestones; Hunter rumours + Treasure Trails capacity read empty |
 | `port-tasks:assign`/`-release` answerers (first free slot / clear slot; accepted written back) and `sailing:grant-boat` (GiveBoat at named dock, accepted/slot) | answer | sailing/phase206.go; Pandemonium Jim cargo task + raft grant |
+
+## Seams closed by Phase 207 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `sailing:shipyard-visit` answerer (beginVisit for the boat docked at the named dock, questVisit honoured, accepted/slot) | answer | sailing/phase207.go; Pandemonium shipyard action fell back to a tile teleport |
+| `sailing:pandemonium-tutorial-ship` answerer (owner-only tutorial static ship spawn/reuse + board + supplied panel, accepted/boat) and `sailing:leave-supplied-panel` map shape | answer | sailing/phase207.go, panel.go; tutorial voyage played at the dock, panel lease never ended |
+| `sailing:red-reef-ships` answerer (owner-only Zenith/pirate static ships spawn/reuse, accepted) and `sailing:leave-static-ship` | answer | sailing/phase207.go; Red Reef ships never spawned |
+| `quest-song-of-the-elves:claim-arianwyn` fallthrough claim (SOTE in progress) | answer | quests/songoftheelves.go + mourningsendpartii.go contract; ME2 after-page blocked SOTE chapter dialogue |
+| Clans guest state (`clans:guest` persisted, `::clans guest <name>/leave`, `clans:guest` ask, `clans:release-guest` clears guest only) | answer | smallbatch/batch207.go; Duel Arena release fired unheard, no guesting existed |
+| `duelarena:can-stake` and `grand-exchange:can-open` Ironman vetoes (any ironman mode) | answer | smallbatch/batch207.go registerIronman207; ironmen could stake duels and open the GE |
+| `construction:costume-retrieve` answerer (inspect counts family across costume hotspots; retrieve removes one stored item and gives the output, taken) | answer | construction/phase207.go; Diango duplicated costume-stored holiday items |

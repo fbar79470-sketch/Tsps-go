@@ -614,6 +614,20 @@ func (s *shared) boardSuppliedPanel(payload any) {
 // leaveSuppliedPanel ends a supplied panel lease
 // (Panel.Sailing.js:270-279).
 func (s *shared) leaveSuppliedPanel(payload any) {
+	// Phase 207: Pandemonium emits the map shape
+	// {player, boat, reason}; answer it beside the
+	// typed request or the panel lease never ends.
+	if m, ok := payload.(map[string]any); ok {
+		p, _ := m["player"].(*game.Player)
+		boat, _ := m["boat"].(*game.Boat)
+		reason, _ := m["reason"].(string)
+		if p == nil {
+			return
+		}
+		payload = &leaveSuppliedPanelRequest{
+			Player: p, Boat: boat, Reason: reason,
+		}
+	}
 	event, ok := payload.(*leaveSuppliedPanelRequest)
 	if !ok || event == nil || event.Player == nil {
 		return

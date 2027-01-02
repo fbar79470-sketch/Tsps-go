@@ -1370,6 +1370,21 @@ func registerSongOfTheElves(rt *runtime, api *plugins.Api) *songOfTheElves {
 	})
 	api.OnNpcDialogueVariant(q.selectVariant)
 	api.OnNpcDialogueCondition(q.answerCondition)
+	// Phase 207: claim Arianwyn from Mourning's End
+	// Part II while this quest is in progress, so its
+	// chapter dialogue plays (ME2 fallthrough contract).
+	api.OnCustomEvent("quest-song-of-the-elves:claim-arianwyn",
+		func(payload any) {
+			req, ok := payload.(map[string]any)
+			if !ok {
+				return
+			}
+			p, _ := req["player"].(*game.Player)
+			if p != nil && q.quest.IsStarted(p) &&
+				!q.quest.IsComplete(p) {
+				req["fallthrough"] = true
+			}
+		})
 	api.OnCustomEvent("npc-dialogue:hook", q.handleHook)
 	api.OnCustomEvent("npc-dialogue:action", q.handleAction)
 	api.OnCustomEvent("npc-dialogue:choice", q.handleChoice)

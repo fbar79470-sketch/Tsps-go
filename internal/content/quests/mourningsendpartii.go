@@ -40,10 +40,9 @@ import (
 // enforced. Thorgel's one-of-three tickets/books/keys
 // roll per player into persisted attributes; hand-ins
 // span several trips. Song of the Elves claims
-// (quest-song-of-the-elves:claim-arianwyn,
-// song-of-the-elves:claims-light-pillar) are emitted as
-// map payloads; no Go answerer exists yet, so they fail
-// closed to this quest's own variants.
+// Arianwyn while in progress (Phase 207 fallthrough);
+// song-of-the-elves:claims-light-pillar still has no
+// answerer and fails closed to this quest's variant.
 
 const (
 	me2Page      = "Mourning's End Part II"
@@ -409,6 +408,14 @@ func (m *mourningsEndPartII) talkToArianwyn(event *plugins.NpcInteractionEvent) 
 		m.api.EmitCustomEvent("quest-song-of-the-elves:claim-arianwyn", request)
 		if handled, _ := request["handled"].(bool); handled {
 			return true
+		}
+		// Phase 207: Song of the Elves claims Arianwyn
+		// while it is in progress by asking for
+		// fallthrough, so generic dialogue and its
+		// chapter variant selection play instead of
+		// this quest's after-page.
+		if pass, _ := request["fallthrough"].(bool); pass {
+			return false
 		}
 		m.play(p, event.NpcID, "after-mourning-s-end-part-ii", event.NPC)
 	case stage >= me2StageResealed:

@@ -11,12 +11,13 @@
 // Reward Points, the supplies chest and load-out
 // sharing, hospital healers, and the scoreboard.
 //
-// Residuals (fail-closed, PHASE115_PLAN.md): the Ironman
-// duelarena:can-stake answerer, PlayerBots duel emits,
-// phoenix-necklace:eligible and pvp:count-stats
-// answerers, and clans:release-guest have no Go
-// consumer yet, so those emits fire unheard exactly as
-// upstream without those plugins; persistence:snapshot
+// Residuals (fail-closed, PHASE115_PLAN.md): PlayerBots
+// duel emits and the phoenix-necklace:eligible and
+// pvp:count-stats answerers have no Go consumer yet, so
+// those emits fire unheard exactly as upstream without
+// those plugins (Ironman duelarena:can-stake and
+// clans:release-guest landed Phase 207);
+// persistence:snapshot
 // has no producer in the persist layer yet, so the
 // stash snapshot handler is registered but a mid-fight
 // save still writes arena state until it lands; pet

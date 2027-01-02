@@ -112,6 +112,9 @@ type shared struct {
 	seaState      *seaState
 	trialState    *trialState
 	staticState   *staticState
+	// questShips tracks owner-only quest static ships
+	// per player by ship id (Phase 207).
+	questShips    map[*game.Player]map[string]*staticShip
 	portTaskState *portTaskState
 	selection     *selectionState
 }
@@ -186,6 +189,7 @@ func (s *shared) register() {
 	s.registerTrials()
 	s.registerCommands()
 	s.registerPhase206()
+	s.registerPhase207()
 }
 
 // SetTables installs the loaded tables on the package

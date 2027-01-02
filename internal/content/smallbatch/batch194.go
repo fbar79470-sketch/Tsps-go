@@ -1199,6 +1199,7 @@ var IronmanPlugin = plugins.Plugin{
 		api.PersistAttribute(ironmanModeAttr194, "none")
 		api.PersistAttribute(hardcoreDeadAttr194, false)
 		registerIronman205(api)
+		registerIronman207(api)
 		// Gap fix: ironman:mode askers (construction, diaries,
 		// bankspace) now get the persisted mode.
 		// Gap fix (Phase 201): StaffCrowns asks

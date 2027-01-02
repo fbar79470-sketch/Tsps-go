@@ -47,21 +47,15 @@ import (
 // hand it out; that hand-out is not implemented, so
 // onReward grants it until it is).
 //
-// Gaps/seams (the sailing-owned pieces have no quest-
-// facing Go API yet, so they are named custom events and
-// fail closed when unanswered, as upstream with the
-// sailing plugin absent):
+// Gaps/seams (the sailing-owned pieces are named custom
+// events; grant-boat/port-tasks landed Phase 206 and
+// shipyard-visit/tutorial-ship Phase 207):
 // - Will and Anne's tutorial ship is the shared
 //   pandemonium_tutorial_ship static ship upstream; here
 //   boarding emits "sailing:pandemonium-tutorial-ship"
-//   ({player, atWreck, accepted}) and, unanswered, the
-//   boarding/sail-off/arrival dialogue still plays in
-//   order at the dock so the stage edges (6/8/12/14) are
-//   reachable; the real voyage (helm/sails steering,
-//   gust/trim/lull crew lines, wreck-zone stop) is
-//   answered through the sailing:gust/trimmed/lull/
-//   sail-mode-changed events when a tutorial scene is
-//   marked aboard by that seam. Exact journey timing is
+//   and sailing spawns it owner-only and boards the
+//   player, so helm/sails steering and the gust/trim/
+//   lull crew lines run aboard. Exact journey timing is
 //   not reproduced.
 // - Deploy uses the captured private ship/shore maps
 //   upstream; here the salvaging hook plays the deploy
@@ -76,10 +70,8 @@ import (
 //   requests and answers sailing:facility-cost/built,
 //   sailing:shipyard-exited/visit-ended, sailing:boarded/
 //   left and port-tasks:hold-warning when sailing emits
-//   them. Unanswered, the shipyard action falls back to
-//   the shipyard tile teleport (upstream's own fallback)
-//   and the ledger delivery still advances on its
-//   dialogue action.
+//   them. The shipyard action falls back to the shipyard
+//   tile teleport only when sailing refuses the visit.
 // - Old Grog has no transcript page of his own: his
 //   Talk-to and Steve's both play the finale variant; he
 //   is owner-spawned from the delivery and removed on

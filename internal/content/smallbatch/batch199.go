@@ -541,6 +541,7 @@ var ClansPlugin = plugins.Plugin{
 	Register: func(api *plugins.Api) {
 		instance.remember("Clans", api)
 		api.PersistAttribute("clans:own", "")
+		registerClans207(api)
 		api.RegisterCommand("clans", func(event *game.CommandEvent) bool {
 			p := event.Player
 			tail := commandTail194(event)
@@ -571,6 +572,8 @@ var ClansPlugin = plugins.Plugin{
 				clans199.leave(own, p.Username)
 				p.SetAttribute("clans:own", "")
 				p.SendMessage("You leave your clan.")
+			case "guest":
+				clansGuestCommand207(p, rest)
 			default:
 				own, _ := p.GetAttribute("clans:own").(string)
 				if own == "" {
