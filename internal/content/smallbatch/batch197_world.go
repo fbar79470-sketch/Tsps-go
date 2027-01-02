@@ -69,6 +69,7 @@ var TempleTrekkingPlugin = plugins.Plugin{
 		instance.remember("TempleTrekking", api)
 		api.PersistAttribute("temple-trekking:trips", 0)
 		api.PersistAttribute("temple-trekking:points", 0)
+		registerTrek237(api)
 		for _, follower := range trekFollowers197 {
 			follower := follower
 			api.OnNpcInteraction(follower.name,
@@ -84,6 +85,10 @@ var TempleTrekkingPlugin = plugins.Plugin{
 								p.SetAttribute("temple-trekking:difficulty",
 									follower.difficulty)
 								p.SetAttribute("temple-trekking:events", 0)
+								// A fresh escort starts from zero: an
+								// abandoned trek's persisted points
+								// must not ghost into this one.
+								p.SetAttribute("temple-trekking:points", 0)
 								p.SendMessage("You set off through Mort Myre Swamp with " +
 									follower.name + ".")
 							},
@@ -147,6 +152,7 @@ var TempleTrekkingPlugin = plugins.Plugin{
 				points = 325
 			}
 			p.SetAttribute("temple-trekking:token-points", points)
+			trekPointsEarned237(p, points)
 			give194(p, trekToken197(difficulty), 1)
 			trips := attrInt194(p, "temple-trekking:trips") + 1
 			p.SetAttribute("temple-trekking:trips", trips)

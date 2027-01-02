@@ -195,6 +195,7 @@ func (g *guild) register(api *plugins.Api) {
 	g.staff = staffTable()
 	// Tokens
 	api.PersistAttribute(ledgerAttr, 0)
+	g.registerScoreboard237(api)
 	for _, name := range []string{"Gamfred", "Ajjat", "Kamfreena", "Shanomi", "Ref", "Lorelai", "Sloane"} {
 		api.OnNpcInteraction(name, map[string]plugins.NpcInteractionHandler{"Claim-Tokens": g.claimTokens})
 	}
@@ -566,7 +567,9 @@ func (g *guild) credit(p *game.Player, amount int) {
 	if v, ok := award["points"].(int); ok {
 		points = v
 	}
-	p.SetAttribute(ledgerAttr, ledger(p)+points*g.tokenMultiplier(p))
+	credited := points * g.tokenMultiplier(p)
+	p.SetAttribute(ledgerAttr, ledger(p)+credited)
+	noteTokensEarned237(p, credited)
 }
 
 func hasRoom(p *game.Player) bool {

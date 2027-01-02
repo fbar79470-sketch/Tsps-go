@@ -162,6 +162,7 @@ var LeagueModePlugin = plugins.Plugin{
 		registerLeaguePacts234(api)
 		registerLeaguePacts235(api)
 		registerLeaguePacts236(api)
+		registerLeaguePacts237(api)
 		api.PersistAttribute(leagueTypeAttr201, 0)
 		api.PersistAttribute("league:points", 0)
 		api.OnPlayerLogin(func(event *plugins.PlayerLoginEvent) {
