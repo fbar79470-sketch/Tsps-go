@@ -138,6 +138,7 @@ var LeagueModePlugin = plugins.Plugin{
 		registerLeagueTasks202(api)
 		registerLeagueRegion222(api)
 		registerLeaguePact223(api)
+		registerLeaguePacts224(api)
 		api.PersistAttribute(leagueTypeAttr201, 0)
 		api.PersistAttribute("league:points", 0)
 		api.OnPlayerLogin(func(event *plugins.PlayerLoginEvent) {
@@ -206,6 +207,14 @@ var LeagueModePlugin = plugins.Plugin{
 					p.SendMessage("Your pact: " + pact + ".")
 				} else {
 					p.SendMessage("You hold no pact.")
+				}
+				return true
+			case "travel":
+				// Gap fix (Phase 224): region unlocks
+				// gain a consumer; travel to a locked
+				// region refuses (batch224.go).
+				if refusal := leagueTravel224(api, p, rest); refusal != "" {
+					p.SendMessage(refusal)
 				}
 				return true
 			case "task":

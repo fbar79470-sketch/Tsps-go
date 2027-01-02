@@ -632,3 +632,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `league:pact-echo-hit` answerer + echo producer (`::league pact echo`, persisted `league:pact`; landed hit queues a marked fixed-damage echo at half total, no XP; echoes never re-echo, marker drops on resolve) | answer/emit | smallbatch/batch223.go, batch199_world.go; Nature's recurve / Drygore blowpipe guard could never trip, no echo hit existed |
 | `combat:consume-charge` + `ranged:ammo-saving` answerers (Ava's recovery rate 60/72/80; ranged charged weapons only, melee/magic charges never spared; thrown units roll independently) | answer | smallbatch/batch223.go, items.go; charged weapons and chinchompas asked, nothing answered |
 | Per-event random-event coin table beside the mystery-box core (`random-events:completed` payload carries `coins`) | engine/emit | smallbatch/batch223.go, batch196.go; every event paid the same core |
+
+## Seams closed by Phase 224 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| Leech Demonic Pact (`::league pact leech`; landed accurate hit heals a tenth of its total, min 1, capped at max Hitpoints, overheal never lowered; echo hits never leech) | engine | smallbatch/batch224.go pactLeech224, batch223.go pact names; only the echo pact existed |
+| `combat:melee-charge` answerer (sparing pact, 25% core rate; Ava's ranged charged weapons excluded so a swing never rolls twice — every asker emits melee-charge + consume-charge with one query map, only the first name is answered) | answer | smallbatch/batch224.go answerMeleeCharge224; crystal halberd/Arclight/tentacle/powered-staff charges asked with no melee/magic answerer |
+| League region travel consumer (`::league travel <region>` to the region capital tile, core table, only when unlocked; locked/unknown/non-league refuse; `league:travelled` emitted; walking across a locked border still ungated) | engine/emit | smallbatch/batch224.go leagueTravel224, batch199_world.go; league:region answered Phase 222 with no consumer |

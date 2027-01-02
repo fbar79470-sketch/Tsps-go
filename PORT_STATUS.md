@@ -14128,3 +14128,48 @@ gating consumers, Trouble Brewing vat scene, Maze/Pillory
 scenes, Moons camp scene, chatbox-driven interfaces,
 in-process registries, Phase 200 engine-owned persistence
 limits stand.
+
+## Phase 224 (2027-01-02): gap-fixing batch 24
+
+Plan: docs/phases/PHASE224_PLAN.md. Census: ~128 named-gap
+clauses remaining after Phase 223; highest impact fixed:
+two more Demonic Pacts beside echo, the melee/magic half
+of charge sparing, and a consumer for region unlocks.
+Content stays 685/685, quests 198/198. No verbatim
+upstream imports.
+
+Gap fixes (3 groups): leech pact — ::league pact leech;
+a landed accurate hit heals a tenth of its total (min 1,
+core table), capped at max Hitpoints, overheal never
+lowered, echo hits never leech. Sparing pact —
+::league pact sparing; LeagueMode answers
+combat:melee-charge sparing a melee/magic charge 25%
+(core table), Ava's ranged charged weapons excluded so a
+swing never rolls twice (every asker emits melee-charge
++ consume-charge with one query map; only the first name
+is answered). Region travel — ::league travel <region>
+teleports to the region capital (core table) only when
+unlocked, locked/unknown/non-league refuse,
+league:travelled emitted; walking across a locked border
+remains ungated. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 224/223/222), affected tests pass
+(smallbatch). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase224-tests.log: 127 packages ok, 0
+FAIL, 8,014 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~125 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, group
+matchmaking, shared/PvP minigame instances, other
+Demonic Pacts/combat masteries beyond echo/leech/
+sparing, walking into a locked league region, PvP-world
+map-flags bit (value unverified), Trouble Brewing vat
+scene, Maze/Pillory scenes, Moons camp scene,
+chatbox-driven interfaces, in-process registries, Phase
+200 engine-owned persistence limits stand.

@@ -45,21 +45,23 @@ func leaguePact223(p *game.Player) string {
 	return strings.ToLower(strings.TrimSpace(pact))
 }
 
-// leagueSetPact223 is the ::league pact core: "echo" or
-// "none". Returns "" on success, else the refusal.
+// leagueSetPact223 is the ::league pact core: "echo",
+// "leech" or "sparing" (Phase 224), or "none". Returns ""
+// on success, else the refusal.
 func leagueSetPact223(p *game.Player, name string) string {
 	if leagueOf201(p) == 0 {
 		return "League progression only applies to league characters."
 	}
 	switch strings.ToLower(strings.TrimSpace(name)) {
-	case "echo":
-		p.SetAttribute(leaguePactAttr223, "echo")
+	case "echo", "leech", "sparing":
+		p.SetAttribute(leaguePactAttr223,
+			strings.ToLower(strings.TrimSpace(name)))
 		return ""
 	case "none", "":
 		p.SetAttribute(leaguePactAttr223, "")
 		return ""
 	}
-	return "Unknown pact. Pacts: echo, none."
+	return "Unknown pact. Pacts: echo, leech, sparing, none."
 }
 
 // pactEchoHits223 marks queued echo hits so the
