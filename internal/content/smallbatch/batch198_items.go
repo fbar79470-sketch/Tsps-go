@@ -940,6 +940,7 @@ var GiantsFoundryPlugin = plugins.Plugin{
 		api.PersistAttribute("giants-foundry:swords", 0)
 		registerFoundry205(api)
 		registerFoundry216(api)
+		registerFoundry236(api)
 		unlocked := func(p *game.Player) bool {
 			if questAsk194("GiantsFoundry", p, "quest:is-complete", "sleeping_giants") {
 				return true
@@ -1004,6 +1005,7 @@ var GiantsFoundryPlugin = plugins.Plugin{
 								attrInt194(p, "giants-foundry:reputation")+rep)
 							p.SetAttribute("giants-foundry:swords",
 								attrInt194(p, "giants-foundry:swords")+1)
+							foundryReputationEarned236(p, rep)
 							addXP194(p, game.SkillSmithing, quality*3)
 							p.SendMessage(fmt.Sprintf(
 								"Kovac: Quality %d! You earn %d reputation.", quality, rep))

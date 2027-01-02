@@ -330,6 +330,7 @@ func (s *state) register(api *plugins.Api) {
 	s.api = api
 	s.emit = api.EmitCustomEvent
 	api.PersistAttribute(pointsAttr, 0)
+	s.registerScoreboard236(api)
 	api.RegisterNpcCombatMethodProvider(flatPestIDs("defiler"), func(npc *game.NPC) any {
 		return &pestMethod{ranged: true}
 	}, false)

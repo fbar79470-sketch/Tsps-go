@@ -14843,3 +14843,74 @@ chatbox-driven interfaces, in-process registries
 (matchmaking queues, Soul Wars/LMS/Clan Wars/Fight
 Pits/Volcanic Mine counts included), Phase 200
 engine-owned persistence limits stand.
+
+## Phase 236 (2027-01-02): gap-fixing batch 36
+
+Plan: docs/phases/PHASE236_PLAN.md. Census: ~92 named-gap
+clauses remaining after Phase 235; highest impact fixed:
+two more Demonic Pacts, a Pest Control scoreboard with
+wins finally counted, and a Giants' Foundry scoreboard
+with lifetime reputation. Content stays 685/685,
+quests 198/198. No verbatim upstream imports.
+
+Gap fixes (3 groups): Chef pact — ::league pact chef;
+a landed accurate hit raises current Cooking by 1,
+capped at max+5 (core table), never lowering a higher
+boost. Forger pact — ::league pact forger; same for
+Smithing. Echo hits trigger neither; Firemaking,
+Fletching, Farming and Construction still have no boost
+pact. Pest Control scoreboard — ::pestcontrol /
+pest-control:scoreboard report commendation points/cap,
+lifetime wins, in-match and waiting boat; a rewarded
+win now increments the persisted wins counter (never
+counted before). Giants' Foundry scoreboard — ::foundry
+/ giants-foundry:scoreboard report reputation held/
+earned lifetime, swords, preform tier/stage/temperature
+and colossal-blade standing; handing in a sword counts
+the persisted lifetime reputation-earned total (never
+counted before, spending no longer erases the record).
+SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 236/235/234, pestcontrol 236), affected
+tests pass (smallbatch, pestcontrol). Full suite once
+via scripts/test-cache.sh --full, counted from
+~/workspace/phase236-tests.log: 127 packages ok, 0
+FAIL, 8,051 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~89 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, Trouble
+Brewing, Soul Wars, Last Man Standing, Clan Wars, Fight
+Pits, Barbarian Assault, Bounty Hunter, Mage Training
+Arena, Pyramid Plunder, Volcanic Mine, Tempoross,
+Nightmare Zone, Fishing Trawler, Shades of Mort'ton,
+Wintertodt, Guardians of the Rift, Rogues' Den, Hallowed
+Sepulchre, Brimhaven Agility Arena and Blast Furnace,
+shared/PvP minigame instances, other Demonic Pacts/combat
+masteries beyond echo/leech/sparing/siphon/momentum/
+swift/greed/fury/ward/aegis/precision/focus/sorcery/
+devotion/endurance/vitality/reaper/delver/forager/
+angler/trapper/pilferer/runesmith/alchemist/artisan/
+chef/forger, region classifier core-table approximation
+(exact borders, underground and instance tiles ungated),
+PvP-world map-flags bit (value unverified), Trouble
+Brewing vat scene, Soul Wars avatar/graveyard scene, LMS
+fog/load-out scene, Clan Wars arena scene, Fight Pits
+arena scene, Barbarian Assault arena scene, Bounty
+Hunter crater scene, Mage Training Arena room scenes,
+Pyramid Plunder timed-room scene, Volcanic Mine
+vent/boulder scene, Tempoross cove scene, Nightmare Zone
+dream arena scene, Fishing Trawler sea scene, Shades of
+Mort'ton catacombs scene, Wintertodt arena scene,
+Guardians of the Rift Temple of the Eye scene, Rogues'
+Den maze scene, Hallowed Sepulchre floor scenes,
+Brimhaven flashing-pillar scene, Blast Furnace machinery
+jobs, Maze/Pillory scenes, Moons camp scene,
+chatbox-driven interfaces, in-process registries
+(matchmaking queues, Soul Wars/LMS/Clan Wars/Fight
+Pits/Volcanic Mine counts included), Phase 200
+engine-owned persistence limits stand.

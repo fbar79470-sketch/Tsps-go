@@ -828,6 +828,7 @@ func (m *match) finish(won bool, reason string) {
 		case won && st != nil && st.activity >= minRewardAct:
 			commendations := m.commendationsFor(p, m.boat.points)
 			m.s.emitEvent("pest-control:won", &PestControlWonEvent{Player: p, Boat: m.boat.key})
+			noteWin236(p)
 			setPoints(p, getPoints(p)+commendations)
 			coins := p.Skills().CombatLevel() * 10
 			p.Inventory().Adds(coinsItem, coins)
