@@ -93,9 +93,11 @@ func crossDitch(api *plugins.Api, e *plugins.ObjectInteractionEvent) bool {
 		return true
 	}
 	if p.ForceMovement() != nil {
+		bump251(p, blockedAttr251)
 		return true
 	}
 	if !p.ClickDelayElapsed(clickDelayMs) {
+		bump251(p, blockedAttr251)
 		return true
 	}
 	ditchLoc := e.Location
@@ -117,6 +119,7 @@ func crossDitch(api *plugins.Api, e *plugins.ObjectInteractionEvent) bool {
 		Animation:    jumpAnimation,
 	}
 	tm.Schedule(game.NewForceMovementTask(p, jumpTaskDelay, fm).Task())
+	recordCrossing251(p, dir)
 	game.SendSound(p, game.NewSound(game.SoundWildernessDitchJump.ID(), 1, jumpSoundDelay, 0))
 	p.ResetClickDelay()
 	return true
@@ -128,6 +131,7 @@ var Plugin = plugins.Plugin{
 	Name:        "WildernessDitch",
 	Description: "Crossing the Wilderness Ditch with the jump animation and sound, landing three tiles on, in and out of the Wilderness.",
 	Register: func(api *plugins.Api) {
+		registerDitchScoreboard251(api)
 		api.OnObjectInteractionNamed("Wilderness Ditch", map[string]plugins.ObjectInteractionHandler{
 			"Cross": func(e *plugins.ObjectInteractionEvent) bool { return crossDitch(api, e) },
 		})

@@ -252,6 +252,7 @@ func (s *outfit) applyGracefulRunEnergy(player *game.Player, units float64) floa
 		s.mu.Lock()
 		s.cache[player] = cached
 		s.mu.Unlock()
+		s.recordActivation251(player, cached.bonus)
 	}
 	if cached.bonus > 0 {
 		return units * (1 + cached.bonus)
@@ -350,6 +351,7 @@ func (s *outfit) plugin() plugins.Plugin {
 			// The emit func is captured here, as TS captures
 			// pluginApi in register (GracefulOutfit.plugin.js:131).
 			s.emit = api.EmitCustomEvent
+			s.registerGracefulScoreboard251(api)
 			api.RegisterRunEnergyRestoreModifier(s.applyGracefulRunEnergy)
 			api.OnCustomEvent(game.EquipmentEffectsEventName, s.onEquipmentEffects)
 			api.OnCustomEvent(game.EquipmentWeightsEventName, s.onEquipmentWeights)

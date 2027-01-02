@@ -274,11 +274,13 @@ func (e *entrana) dialogueAction(payload any) {
 	switch {
 	case event.StepID == boardAction && portMonks[event.NPCID]:
 		event.Handled = true
-		if allowed, _ := e.admission(p); !allowed {
+		if allowed, reason := e.admission(p); !allowed {
+			recordRefusal251(p, reason)
 			event.End = true
 			p.SendMessage("You cannot take weapons, armour or other forbidden items to Entrana.")
 			return
 		}
+		bump251(p, boardingsAttr251)
 		e.boarded[p] = true
 		moveTo(p, game.Location{X: boardTileX, Y: boardTileY, Z: ferryPlane})
 		if e.api != nil {
@@ -286,6 +288,7 @@ func (e *entrana) dialogueAction(payload any) {
 		}
 	case event.StepID == returnAction && islandMonks[event.NPCID]:
 		event.Handled = true
+		bump251(p, returnsAttr251)
 		moveTo(p, game.Location{X: returnTileX, Y: returnTileY, Z: ferryPlane})
 	}
 }
@@ -303,6 +306,7 @@ var Plugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		shared.api = api
+		shared.registerEntranaScoreboard251(api)
 		api.OnNpcDialogueVariant(shared.selectVariant)
 		api.OnNpcDialogueCondition(shared.answerCondition)
 		api.OnCustomEvent("entrana:check-items", shared.checkItems)
