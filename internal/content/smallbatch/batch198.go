@@ -530,8 +530,8 @@ func miscApproval198(api *plugins.Api, p *game.Player) int {
 	}
 	req := map[string]any{"player": p, "approval": nil}
 	api.EmitCustomEvent("miscellania:get-approval", req)
-	if req["approval"] != nil {
-		return attrNumber(req["approval"]) * 100 / 127
+	if percent, ok := miscApprovalFrom214(req); ok {
+		return percent
 	}
 	return attrInt194(p, miscApprovalAttr198)
 }
@@ -738,7 +738,7 @@ func bumpMiscApproval198(api *plugins.Api, p *game.Player, by int) {
 	api.EmitCustomEvent("miscellania:set-approval",
 		map[string]any{"player": p, "value": approval * 127 / 100})
 	api.EmitCustomEvent("miscellania:approval-changed",
-		map[string]any{"player": p, "approval": approval})
+		miscApprovalChanged214(p, approval))
 }
 
 // --- Tutors ---------------------------------------------------------------

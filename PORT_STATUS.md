@@ -13624,3 +13624,54 @@ random-event completion/rewards, adminpanel:
 teleport-destinations contributors, chatbox-driven
 interfaces, in-process registries, Phase 200 engine-owned
 persistence limits stand.
+
+## Phase 214 (2027-01-01): gap-fixing batch 14
+
+Plan: docs/phases/PHASE214_PLAN.md. Census: ~158 named-gap
+clauses remaining after Phase 213, hub census 240 literal
+emit names / 828 listen names, 75 literal emit-only, 110
+listen-only never mentioned elsewhere, plus a
+diary-producer payload check and a reward-shop give check.
+Highest impact fixed: dead actions whose owner core already
+landed. Content stays 685/685, quests 198/198. No verbatim
+upstream imports.
+
+Gap fixes (3 groups): Miscellania approval seam —
+miscApproval198 reads the value key (0-127) Throne of
+Miscellania answers beside approval (it always fell back
+to its own default-100 attribute), and approval-changed
+carries value/max beside the percent for the Fremennik
+diary. Shades of Mort'ton pyre burn emits
+shades-of-mortton:pyre-logs and -cremated {player, wood,
+remains, level} and consumes held pyre logs of any wood
+(quest stages 75/80, Morytania magic/redwood diary task
+and the Treasure Trails challenge were dead; magic/redwood
+logs alone did not even pass the old name check).
+Reward shops give their items: Barbarian Assault granite
+body (10564), Mage Training Arena master wand (6914) /
+infinity top (6916), and MTA's Bones to Peaches Magic
+check runs before points move. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build (affected),
+go vet (affected), gofmt clean, gopls per-file check clean
+(all touched files), race clean (smallbatch 214 tests),
+affected tests pass (smallbatch, achievementdiaries,
+quests). Full suite once via scripts/test-cache.sh --full,
+counted from ~/workspace/phase214-tests.log: 127 packages
+ok, 0 FAIL, 7,982 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~155 named-gap
+clauses): raid mode variants (CM/EM/HM/XM, cores track no
+mode), Ket-Rak infinite kills, Wilderness per-boss
+tallies, templated raid/minigame scenes, scoreboard HUDs
+beyond the boss bar, group matchmaking, shared/PvP
+minigame instances, kicked/leaving removal and step-down
+timing, book:open viewer, league:pact-echo-hit and combat
+charge sparing, PvP-world map-flags bit, league region
+gating, giants-foundry:process/-leave, song-of-the-elves:
+claims-light-pillar, Trouble Brewing game-end producer,
+random-event completion/rewards, adminpanel:
+teleport-destinations contributors, chatbox-driven
+interfaces, in-process registries, Phase 200
+engine-owned persistence limits stand.

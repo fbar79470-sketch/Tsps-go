@@ -677,6 +677,7 @@ var BarbarianAssaultPlugin = plugins.Plugin{
 							for _, role := range baRoles197 {
 								if baPoints197(p, role) >= 95 {
 									baAddPoints197(p, role, -95)
+									give194(p, graniteBody214, 1)
 									p.SendMessage("You buy a granite body.")
 									api.EmitCustomEvent(
 										"barbarian-assault:granite-body-bought",

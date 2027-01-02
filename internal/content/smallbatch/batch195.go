@@ -164,7 +164,8 @@ var ShadesOfMorttonPlugin = plugins.Plugin{
 				if err != nil || !ok || event.ItemID != id {
 					continue
 				}
-				if !hasNamed195(p, "sacred oil") && !hasNamed195(p, "pyre logs") {
+				wood := takePyreLogs214(p)
+				if wood == "" && !hasNamed195(p, "sacred oil") {
 					p.SendMessage("You need pyre logs treated with sacred oil to burn these remains.")
 					event.Handled = true
 					return
@@ -175,6 +176,17 @@ var ShadesOfMorttonPlugin = plugins.Plugin{
 				p.SetAttribute("shades-of-mortton:pyres-lit",
 					attrInt194(p, "shades-of-mortton:pyres-lit")+1)
 				p.SendMessage("The shade spirit thanks you and departs.")
+				// The quest stages, the Morytania diary
+				// task and the Treasure Trails challenge
+				// listen for these (Phase 214).
+				payload := map[string]any{
+					"player": p, "wood": wood,
+					"remains": id, "level": level + 1,
+				}
+				api.EmitCustomEvent(
+					"shades-of-mortton:pyre-logs", payload)
+				api.EmitCustomEvent(
+					"shades-of-mortton:cremated", payload)
 				event.Handled = true
 				return
 			}

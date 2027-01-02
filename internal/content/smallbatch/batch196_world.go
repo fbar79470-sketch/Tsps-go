@@ -703,19 +703,23 @@ var MageTrainingArenaPlugin = plugins.Plugin{
 								p.SendMessage("You don't have enough Pizazz Points.")
 								return
 							}
+							if reward.name == "Bones to peaches" &&
+								skillLevel194(p, game.SkillMagic) < 60 {
+								p.SendMessage("You need a Magic level of 60 to learn Bones to Peaches.")
+								return
+							}
 							for kind, cost := range reward.costs {
 								mtaAddPoints196(p, kind, -cost)
 							}
 							if reward.name == "Bones to peaches" {
-								if skillLevel194(p, game.SkillMagic) < 60 {
-									p.SendMessage("You need a Magic level of 60 to learn Bones to Peaches.")
-									return
-								}
 								p.SetAttribute(
 									"mage-training-arena:bones-to-peaches", true)
 								api.EmitCustomEvent(
 									"mage-training-arena:bones-to-peaches",
 									map[string]any{"player": p})
+							} else if itemID := mtaRewardItem214(
+								reward.name); itemID != 0 {
+								give194(p, itemID, 1)
 							}
 							p.SendMessage("You buy: " + reward.name + ".")
 						})

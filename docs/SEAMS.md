@@ -552,3 +552,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `combat-achievements:kill` from completion cores (Tempoross subdue, Crystalline/Corrupted Hunllef, Fortis Colosseum Sol kill, TzKal-Zuk, TzTok-Jad, TzHaar-Ket-Rak finite challenge; count synced from the persisted tally, new `tzhaar:fight-cave-completions` / `tzhaar-ket-rak:completions` counters; Ket-Rak infinite kills silent) | emit | smallbatch/batch213.go caCompletion213; batch195.go, batch195_bosses.go, batch196_world.go, batch197_world.go, batch198_world.go |
 | `combat-achievements:kill` for Wilderness single variants (Artio→Callisto, Spindel→Venenatis, Calvar'ion→Vet'ion, per the CA collection-log pairing) | emit | smallbatch/batch212.go wildernessCA212 |
 | `combat-achievements:kill-count` answerer for smallbatch byEvent monsters with per-monster tallies (Phase 212 + 213 sets; shared Wilderness counter excluded, never lowers another answerer) | answer | smallbatch/batch213.go answerCAKillCount213, registered from TzhaarFightCaves; CA restoreKills asks |
+
+## Seams closed by Phase 214 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `miscellania:get-approval` value key read (0-127 beside approval) and `miscellania:approval-changed` value/max beside approval percent | ask/emit | smallbatch/batch214.go miscApprovalFrom214/miscApprovalChanged214, batch198.go; Throne answers value, Fremennik diary reads value/max |
+| `shades-of-mortton:pyre-logs` + `shades-of-mortton:cremated` {player, wood, remains, level} on pyre burn; held pyre logs consumed (any wood, not just plain "pyre logs") | emit | smallbatch/batch195.go, batch214.go pyreLogs214/takePyreLogs214; quest stages, Morytania diary and Treasure Trails listen |
+| Reward-shop items actually given: BA granite body 10564, MTA master wand 6914 / infinity top 6916; MTA Bones to Peaches Magic check before points move | engine | smallbatch/batch197_world.go, batch196_world.go, batch214.go mtaRewardItem214 |
