@@ -13888,3 +13888,51 @@ vat scene/team score, Maze/Pillory random-event scenes
 and per-event reward tables, chatbox-driven interfaces,
 in-process registries, Phase 200 engine-owned
 persistence limits stand.
+
+## Phase 219 (2027-01-02): gap-fixing batch 19
+
+Plan: docs/phases/PHASE219_PLAN.md. Census: ~143 named-gap
+clauses remaining after Phase 218, hub census 430 literal
+emit names / 840 listen names. Highest impact fixed:
+named gaps whose owner core landed without its answerer,
+completion or viewer. Content stays 685/685, quests
+198/198. No verbatim upstream imports.
+
+Gap fixes (3 groups): Song of the Elves answers
+song-of-the-elves:claims-light-pillar while in progress
+(Mourning's End Part II payload now carries the player)
+and handles the Pillar of Light search itself then;
+before/after, ME2's search stands. Maze/Pillory random
+events gain completion cores: Maze sets a shrine target
+and 180s deadline on start, arrival pays the shared
+reward plus time-scaled coins, expiry clears unpaid;
+Pillory sets three shape locks answered via
+::pillory <shape> (Unlock prompt on a Pillory object),
+third lock completes. Scenes remain named gaps.
+book:open gains a viewer: ReadingBooks answers with a
+dialogue-box page (title + summary, handled=true), chat
+fallback without a dialogue manager; the book interface
+remains a named gap. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 219/218/Random, quests 219), affected tests
+pass (smallbatch, quests). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase219-tests.log: 127 packages ok, 0
+FAIL, 7,999 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~140 named-gap
+clauses): raid mode variants (CM/EM/HM/XM, cores track no
+mode), Ket-Rak infinite kills, Wilderness per-boss
+tallies, templated raid/minigame scenes, scoreboard HUDs
+beyond the boss bar, group matchmaking, shared/PvP
+minigame instances, kicked/leaving removal and step-down
+timing, league:pact-echo-hit and combat charge sparing,
+PvP-world map-flags bit, league region gating,
+moons-of-peril:camps-open, Trouble Brewing vat scene/team
+score, Maze/Pillory scenes and per-event reward tables,
+chatbox-driven interfaces, in-process registries, Phase
+200 engine-owned persistence limits stand.

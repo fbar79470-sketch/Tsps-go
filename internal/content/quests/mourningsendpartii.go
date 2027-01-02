@@ -41,8 +41,8 @@ import (
 // roll per player into persisted attributes; hand-ins
 // span several trips. Song of the Elves claims
 // Arianwyn while in progress (Phase 207 fallthrough);
-// song-of-the-elves:claims-light-pillar still has no
-// answerer and fails closed to this quest's variant.
+// song-of-the-elves:claims-light-pillar is answered by
+// Song of the Elves while it is in progress (Phase 219).
 
 const (
 	me2Page      = "Mourning's End Part II"
@@ -713,7 +713,7 @@ func (m *mourningsEndPartII) handleObjectInteraction(event *plugins.ObjectIntera
 		event.Handled = true
 		m.searchSlave(p)
 	case event.ObjectID == me2PillarOfLightLoc:
-		claim := map[string]any{"location": event.Location, "claimed": false}
+		claim := map[string]any{"player": p, "location": event.Location, "claimed": false}
 		m.api.EmitCustomEvent("song-of-the-elves:claims-light-pillar", claim)
 		if claimed, _ := claim["claimed"].(bool); claimed {
 			return

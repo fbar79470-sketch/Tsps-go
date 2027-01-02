@@ -592,3 +592,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `emotes:unlock` for gravedigger (zombie walk then dance; Leo added to the random-event table, appended) and Stronghold of Security claims/login (`sos_emote_flap/doh/idea/stamp`; was raw varbit ids only, Emotes persistence never recorded) | emit | smallbatch/batch199.go, batch217.go randomEmoteVarbits217; shortcuts/stronghold.go sosUnlockEmote218 |
 | `trouble-brewing:completed` {player, won, brews} game-end producer (join starts, captain brews from a full ingredient set, Honest Jimmy ends; team cleared, no double pay) | emit/engine | smallbatch/batch218.go, batch195_world.go; pieces payer + Morytania diary listened, nothing produced |
 | `adminpanel:teleport-destinations` asker (`::tele <name>`/`list`, map + typed Batch2A shapes merged/de-duplicated) | ask | admincommands/tele218.go; ~20 contributors, no asker |
+
+## Seams closed by Phase 219 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `song-of-the-elves:claims-light-pillar` answerer (claimed while SotE started-not-complete; ME2 payload now carries the player; SotE handles the pillar search then) | answer | quests/songoftheelves.go, quests/mourningsendpartii.go; emitted with no answerer and no player |
+| Maze/Pillory random-event completion (Maze shrine target + 180s deadline, arrival pays shared reward + time-scaled coins, expiry clears; Pillory three shape locks via `::pillory <shape>`/Unlock prompt; scenes still named gaps) | engine | smallbatch/batch219.go, batch199.go start hook; both were message-only, could only expire |
+| `book:open` viewer (dialogue-box page title+summary, handled=true; chat fallback without a dialogue manager; book interface still a named gap) | answer | smallbatch/batch219.go answerBook219 (ReadingBooks), batch198.go summary payload; emitted with no viewer |

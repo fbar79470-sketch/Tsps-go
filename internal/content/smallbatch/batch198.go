@@ -823,10 +823,10 @@ var TutorsPlugin = plugins.Plugin{
 
 // --- GoblinBook + ReadingBooks --------------------------------------------
 
-// readBook198 emits the book:open seam and summarises in
-// chat (no exported book-viewer seam in Go yet).
+// readBook198 emits the book:open seam; the Phase 219
+// viewer answers with a dialogue page, else chat summary.
 func readBook198(api *plugins.Api, p *game.Player, title, summary string) bool {
-	req := map[string]any{"player": p, "title": title, "handled": false}
+	req := map[string]any{"player": p, "title": title, "summary": summary, "handled": false}
 	api.EmitCustomEvent("book:open", req)
 	if handled, _ := req["handled"].(bool); !handled {
 		p.SendMessage(title + ": " + summary)
@@ -882,6 +882,7 @@ var ReadingBooksPlugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		instance.remember("ReadingBooks", api)
+		registerBook219(api)
 		for _, book := range readingBooks198 {
 			book := book
 			api.OnItemActionNamed(book.name,

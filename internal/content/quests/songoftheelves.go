@@ -63,6 +63,8 @@ const (
 	soeVarpID      = 2305
 	soeStageVarbit = 9016
 
+	soePillarOfLightLoc = 9973 // shared with Mourning's End Part II
+
 	soeStageStarted  = 10
 	soeStageComplete = 200
 
@@ -1162,6 +1164,14 @@ func (q *songOfTheElves) handleObject(event *plugins.ObjectInteractionEvent) {
 	}
 	p := event.Player
 	option := p81OptionOf(event)
+	// Pillar of Light (Phase 219): claimed from Mourning's
+	// End Part II while this quest is in progress.
+	if event.ObjectID == soePillarOfLightLoc &&
+		q.quest.IsStarted(p) && !q.quest.IsComplete(p) {
+		event.Handled = true
+		p.SendMessage("The pillar hums with the Temple of Light's power. Your business here is with the elves, not the crystal.")
+		return
+	}
 	// Ithell symbols.
 	if q.chapter(p) == 16 && option == "touch" && p81Attr(p, soeIthellStageAttr) >= 1 {
 		for i, symbol := range soeIthellSymbols {
@@ -1383,6 +1393,20 @@ func registerSongOfTheElves(rt *runtime, api *plugins.Api) *songOfTheElves {
 			if p != nil && q.quest.IsStarted(p) &&
 				!q.quest.IsComplete(p) {
 				req["fallthrough"] = true
+			}
+		})
+	// Phase 219: claim the Pillar of Light from Mourning's
+	// End Part II while this quest is in progress.
+	api.OnCustomEvent("song-of-the-elves:claims-light-pillar",
+		func(payload any) {
+			req, ok := payload.(map[string]any)
+			if !ok {
+				return
+			}
+			p, _ := req["player"].(*game.Player)
+			if p != nil && q.quest.IsStarted(p) &&
+				!q.quest.IsComplete(p) {
+				req["claimed"] = true
 			}
 		})
 	api.OnCustomEvent("npc-dialogue:hook", q.handleHook)

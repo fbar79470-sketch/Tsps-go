@@ -761,6 +761,7 @@ func randomEventStart199(api *plugins.Api, p *game.Player, index int) string {
 	p.SetAttribute("random-events:active", true)
 	p.SetAttribute("random-events:active-kind", event.kind)
 	p.SetAttribute("random-events:active-since", time.Now().Unix())
+	startRandomScene219(p, event.kind)
 	p.SendMessage("A random event appears: " + event.name + "!")
 	if api != nil && event.npc != "" {
 		if id := npcID195(strings.ToLower(strings.ReplaceAll(event.npc, " ", "_"))); id != 0 {
@@ -810,6 +811,7 @@ var RandomEventsPlugin = plugins.Plugin{
 			}
 		})
 		registerRandom216(api)
+		registerRandom219(api)
 		api.OnCustomEvent("random-events:completed", func(payload any) {
 			// Completion clears the active event (the reward
 			// core lives with StrangePlant/DrJekyll and here).
