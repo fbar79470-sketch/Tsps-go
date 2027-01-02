@@ -933,6 +933,7 @@ var GiantsFoundryPlugin = plugins.Plugin{
 		api.PersistAttribute("giants-foundry:reputation", 0)
 		api.PersistAttribute("giants-foundry:swords", 0)
 		registerFoundry205(api)
+		registerFoundry216(api)
 		unlocked := func(p *game.Player) bool {
 			if questAsk194("GiantsFoundry", p, "quest:is-complete", "sleeping_giants") {
 				return true
@@ -1046,6 +1047,21 @@ var GiantsFoundryPlugin = plugins.Plugin{
 							if stop, _ := check["stop"].(bool); !stop {
 								p.SendMessage("You need to work the preform at the " +
 									strings.ToLower(foundryTools215[stage]) + " first.")
+							}
+							return true
+						}
+						if !foundryTempOK215(attrInt194(p, foundryTempAttr216)) {
+							check := foundryToolCheck215(p,
+								stage, stage,
+								attrInt194(p, foundryTempAttr216))
+							api.EmitCustomEvent(
+								"giants-foundry:tool-check", check)
+							if stop, _ := check["stop"].(bool); !stop {
+								if attrInt194(p, foundryTempAttr216) < 40 {
+									p.SendMessage("The preform is too cold to work. Heat it in the lava pool.")
+								} else {
+									p.SendMessage("The preform is too hot to work. Cool it under the waterfall.")
+								}
 							}
 							return true
 						}

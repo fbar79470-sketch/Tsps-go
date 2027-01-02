@@ -831,6 +831,7 @@ func TestBowLighting(t *testing.T) {
 		return ""
 	}
 	p, session := newTestPlayer("alice")
+	p.SetAttribute("barbarian-training:firemaking", true)
 	oak := fixtureID("oak_logs")
 	give(p, 841, 1)
 	give(p, oak, 1)
@@ -849,6 +850,20 @@ func TestBowLighting(t *testing.T) {
 	f.handleItemOnItem(ev2)
 	if !ev2.Handled || !f.hasSession(p) {
 		t.Error("bow lighting at level 35 must start")
+	}
+	// Phase 216: without Otto's lesson the bow is refused
+	// even at level.
+	p2, session2 := newTestPlayer("bob")
+	setLevel(p2, game.SkillFiremaking, 35)
+	give(p2, 841, 1)
+	give(p2, oak, 1)
+	ev3 := itemOnItemEvent(p2, 841, oak)
+	f.handleItemOnItem(ev3)
+	if !ev3.Handled || f.hasSession(p2) {
+		t.Error("untaught bow lighting must be claimed and refused")
+	}
+	if !session2.hasMessage("You need to learn how to light fires with a bow from Otto Godblessed first.") {
+		t.Errorf("messages = %q, want the Otto gate", session2.messages)
 	}
 }
 

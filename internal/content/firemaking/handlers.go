@@ -149,6 +149,14 @@ func (f *firemaking) handleItemOnItem(event *plugins.PluginItemOnItemEvent) {
 		event.Handled = true
 		return
 	}
+	// Bow firemaking is Otto's Barbarian Training lesson
+	// (the attribute BarbarianTraining sets, as Smithing's
+	// spear anvil and Herblore's mixes already read).
+	if bow && player.GetAttribute("barbarian-training:firemaking") != true {
+		player.SendMessage("You need to learn how to light fires with a bow from Otto Godblessed first.")
+		event.Handled = true
+		return
+	}
 	log := f.logByID(logID)
 	if log == nil {
 		return

@@ -13727,3 +13727,55 @@ random-event completion/rewards, adminpanel:
 teleport-destinations contributors, chatbox-driven
 interfaces, in-process registries, Phase 200
 engine-owned persistence limits stand.
+
+## Phase 216 (2027-01-01): gap-fixing batch 16
+
+Plan: docs/phases/PHASE216_PLAN.md. Census: ~152 named-gap
+clauses remaining after Phase 215, hub census 246 literal
+emit names / 828 listen names, 75 literal emit-only, 168
+listen-only never mentioned elsewhere, plus an owner-core
+check. Highest impact fixed: owner cores that landed
+without answering, completing or processing. Content stays
+685/685, quests 198/198. No verbatim upstream imports.
+
+Gap fixes (3 groups): fishing:barehand-unlocked answered
+from Otto's fishing lesson (typed + map; barehand harpoon
+fishing was locked forever) and bow firemaking now
+requires Otto's firemaking lesson. Random-event NPCs
+(Genie, Sergeant Damien, Mime, Rick Turpentine,
+Mysterious Old Man, Evil Bob) complete the matching
+active event on Talk-to through the shared reward core
+and clear unpaid on Dismiss (spawned events could only
+expire; Maze/Pillory still message-only). Giants' Foundry
+listens to giants-foundry:process/-leave: a live preform
+cools 1 per 10 workshop ticks, leave resets the counter,
+lava pool heats +30 and waterfall cools -30 post-quest
+(clamped 0-100), and the right tool at the wrong
+temperature raises giants-foundry:tool-check instead of
+progressing (temperature was fixed at 50). SEAMS.md
+updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch + firemaking 216/BowLighting tests), affected
+tests pass (smallbatch, firemaking, fishing, quests).
+Full suite once via scripts/test-cache.sh --full, counted
+from ~/workspace/phase216-tests.log: 127 packages ok, 0
+FAIL, 7,988 top-level PASS + 1,567 subtests, 9 SKIP. Not
+live/phone-verified.
+
+Inert/named gaps remaining (estimate ~149 named-gap
+clauses): raid mode variants (CM/EM/HM/XM, cores track no
+mode), Ket-Rak infinite kills, Wilderness per-boss
+tallies, templated raid/minigame scenes, scoreboard HUDs
+beyond the boss bar, group matchmaking, shared/PvP
+minigame instances, kicked/leaving removal and step-down
+timing, book:open viewer, league:pact-echo-hit and combat
+charge sparing, PvP-world map-flags bit, league region
+gating, moons-of-peril:camps-open, song-of-the-elves:
+claims-light-pillar, Trouble Brewing game-end producer,
+Maze/Pillory random-event scenes and per-event reward
+tables, adminpanel:teleport-destinations contributors,
+chatbox-driven interfaces, in-process registries, Phase
+200 engine-owned persistence limits stand.

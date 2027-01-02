@@ -568,3 +568,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `sailing:port-task-completed` {player, task:{id, name, type}} on courier completion and bounty hand-in | emit | sailing/phase215.go portTaskCompleted215, porttask_ledger.go, porttask_bounty.go; Prying Times delivery task 600 listened, only its re-check covered the stage |
 | `moons-of-peril:can-enter` asked before moon-kill credit and lunar chest (default allowed unanswered) and `moons-of-peril:killed` {player, moon slug} on a credited kill | ask/emit | smallbatch/batch215.go moonsCanEnter215/moonsKilled215, batch199_raids.go; Perilous Moons answers/counts, camps-open still unasked (no camps core) |
 | `giants-foundry:mould-access` asked at start-sword (default allowed unanswered) and `giants-foundry:tool-check` {player, rightTool, rightTemperature, requiredTool, tool, temperature, minimum, stop} on wrong-tool work; tool order hammer→grind→polish enforced, hand-in requires finished | ask/emit | smallbatch/batch215.go foundryMouldAccess215/foundryToolCheck215, batch198_items.go, batch205.go; Sleeping Giants answers both, process/-leave still unlistened |
+
+## Seams closed by Phase 216 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `fishing:barehand-unlocked` answerer (typed + map; Otto's fishing lesson attribute) and bow-firemaking lesson gate | answer/engine | smallbatch/batch216.go barehandAnswer216 (BarbarianTraining); firemaking/handlers.go; barehand harpoon fishing was locked forever, bow lighting needed no lesson |
+| Random-event NPC completion (Genie, Sergeant Damien, Mime, Rick Turpentine, Mysterious Old Man, Evil Bob: Talk-to completes the matching active event via the shared reward core, Dismiss clears unpaid; Maze/Pillory still message-only) | engine | smallbatch/batch216.go registerRandom216/completeRandom216 (RandomEvents); spawned events could only expire |
+| `giants-foundry:process`/`-leave` listeners (preform cools 1 per 10 workshop ticks, leave resets the counter) + lava pool/waterfall temperature (+30/-30 post-quest, clamped 0-100) + wrong-temperature `giants-foundry:tool-check` on the right tool | listen/engine | smallbatch/batch216.go registerFoundry216 (GiantsFoundry), batch198_items.go; temperature was fixed at 50, band/tool-check always passed |

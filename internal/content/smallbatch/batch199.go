@@ -251,6 +251,7 @@ var BarbarianTrainingPlugin = plugins.Plugin{
 					return true
 				},
 			})
+		registerBarbarian216(api)
 		api.OnCustomEvent("barbarian-training:learned", func(payload any) {
 			req, _ := payload.(map[string]any)
 			if req == nil {
@@ -805,6 +806,7 @@ var RandomEventsPlugin = plugins.Plugin{
 				req["result"] = randomEventStart199(api, p, attrNumber(req["index"]))
 			}
 		})
+		registerRandom216(api)
 		api.OnCustomEvent("random-events:completed", func(payload any) {
 			// Completion clears the active event (the reward
 			// core lives with StrangePlant/DrJekyll and here).
