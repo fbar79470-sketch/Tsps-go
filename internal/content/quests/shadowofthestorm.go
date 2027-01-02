@@ -2808,12 +2808,18 @@ func (q *shadowOfTheStorm) completeQuest(p *game.Player) {
 }
 
 func (q *shadowOfTheStorm) equipmentChanged(payload any) {
-	event, ok := payload.(map[string]any)
-	if !ok {
-		return
+	// The producer emits *game.EquipmentChangedEvent; the map
+	// shape is the older contract. Both name the player.
+	var p *game.Player
+	switch event := payload.(type) {
+	case *game.EquipmentChangedEvent:
+		if event != nil {
+			p = event.Player
+		}
+	case map[string]any:
+		p, _ = event["player"].(*game.Player)
 	}
-	p, ok := event["player"].(*game.Player)
-	if !ok || p == nil || q.stage(p) != sotsStageKilled {
+	if p == nil || q.stage(p) != sotsStageKilled {
 		return
 	}
 	if q.scenes.ChatOpen(p) {

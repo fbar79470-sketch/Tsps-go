@@ -1183,8 +1183,15 @@ func registerFallenFromGrace(rt *runtime, api *plugins.Api) *fallenFromGrace {
 	api.OnCustomEvent("npc-dialogue:action", f.handleAction)
 	api.OnCustomEvent("npc-dialogue:line", f.handleLine)
 	api.OnCustomEvent("player:bootstrap-complete", func(payload any) {
-		if event, ok := payload.(map[string]any); ok {
-			if p, ok := event["player"].(*game.Player); ok {
+		// The producer emits *game.Player; the map shape is
+		// the older contract.
+		switch event := payload.(type) {
+		case *game.Player:
+			if event != nil {
+				f.sendFlagVarps(event)
+			}
+		case map[string]any:
+			if p, ok := event["player"].(*game.Player); ok && p != nil {
 				f.sendFlagVarps(p)
 			}
 		}

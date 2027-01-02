@@ -662,12 +662,10 @@ var BankPinPlugin = plugins.Plugin{
 			pinLock(p)
 		})
 		api.OnCustomEvent("agent:advance-time", func(payload any) {
-			m := payloadMap(payload)
-			if m == nil {
-				return
-			}
-			p := payloadPlayer(payload)
-			ms, _ := attrInt(m["ms"])
+			// The producer emits a typed advance-time request
+			// (Player/Ms/HandledBy, read by reflection as the
+			// other listeners do); the map shape is kept.
+			p, ms, mark := advanceTime210(payload)
 			if p == nil {
 				return
 			}
@@ -682,8 +680,8 @@ var BankPinPlugin = plugins.Plugin{
 				return
 			}
 			pinSettle(p)
-			if handledBy, ok := m["handledBy"].(*[]string); ok {
-				*handledBy = append(*handledBy, "BankPin")
+			if mark != nil {
+				mark()
 			}
 		})
 	},

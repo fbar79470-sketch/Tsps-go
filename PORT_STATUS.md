@@ -6,13 +6,13 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 209: gap-fixing batch 9).
+Last updated: 2027-01-01 (phase 210: gap-fixing batch 10).
 Current state: content 685/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
 built in and opt-in via GATEWAY_PORT (not yet live-verified),
-~7,951 tests, ~1.2M Go LOC. The phase-by-phase record below is
+~7,963 tests, ~1.2M Go LOC. The phase-by-phase record below is
 append-only history; the newest entries are at the end.
 
 ## What was verified in this run
@@ -13418,3 +13418,55 @@ etc.; emotes:unlock askerless), adminpanel:
 teleport-destinations contributors (no panel asker),
 chatbox-driven interfaces, in-process registries, Phase 200
 engine-owned persistence limits stand.
+
+## Phase 210 (2027-01-01): gap-fixing batch 10
+
+Plan: docs/phases/PHASE210_PLAN.md. Census: ~175 named-gap
+clauses remaining after Phase 209, hub census 235 literal
+emit names / 828 listen names, 73 literal emit-only (mostly
+notifications / optional modifier hooks), 175 listen-only by
+mention scan, plus a payload-shape census both directions.
+Highest impact fixed: dead actions whose owner core already
+landed. Content stays 685/685, quests 198/198. No verbatim
+upstream imports.
+
+Gap fixes (4 groups, 7 seams): equipment:changed now
+carries diffed change detail (Equipped/ItemID/Slot; first
+refresh baseline, login-worn gear not credited) — Varrock
+spottier-cape diary task reachable, Ardougne salve detail
+live; Shadow of the Storm equipment:changed typed shape
+(darklight-removal scene). interface:closed typed shape
+(value/pointer) for Patchy, Book of scrolls busy varbit and
+transform-ring unmorph (shared interfaceClosed210; map
+kept). Fallen from Grace bootstrap *game.Player shape (flag
+varps on login; map kept). BankPin agent:advance-time typed
+shape by reflection (PIN timers move under advance_time,
+HandledBy marked; map kept). SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build (affected),
+go vet (affected), gofmt clean, gopls per-file check clean
+(all touched files), race clean (game equipment tests,
+smallbatch/interface 210 tests), affected package tests
+pass (game, interfaces, achievementdiaries). Full suite
+once via scripts/test-cache.sh --full (first run
+sigterm-interrupted at 107 packages with one unrelated
+cmd/server run-energy timing flake, TestDisconnectSaves-
+MovedPosition, passing rerun alone; rerun complete),
+counted from ~/workspace/phase210-tests.log: 127 packages
+ok, 0 FAIL, 7,963 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~168 named-gap
+clauses): templated raid/minigame scenes, scoreboard HUDs
+beyond the boss bar, group matchmaking, shared/PvP minigame
+instances, kicked/leaving removal after the leaving period
+and step-down completion timing (no period duration data),
+book:open viewer, league:pact-echo-hit and
+combat:consume-charge/-melee-charge sparing (no producer
+data), PvP-world map-flags bit, league region gating,
+giants-foundry:process/-leave, song-of-the-elves:
+claims-light-pillar, Trouble Brewing game-end producer,
+random-event completion/rewards, adminpanel:
+teleport-destinations contributors, chatbox-driven
+interfaces, in-process registries, Phase 200 engine-owned
+persistence limits stand.

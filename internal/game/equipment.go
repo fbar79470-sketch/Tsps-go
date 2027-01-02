@@ -59,10 +59,11 @@ const (
 
 // EquipmentChangedEvent is the "equipment:changed" payload
 // (Equipment.ts:76-79): the player whose equipment
-// refreshed, and — when the refresh knows it — the change
-// (equipped, the item id, the slot). The Go refresh path
-// carries no change detail, so emitters set Player only;
-// handlers must not depend on the change fields.
+// refreshed, and the change detail the refresh diffed
+// (equipped, the item id, the slot; phase 210). ItemID 0
+// with Slot -1 means no single change (baseline refresh,
+// skull refresh, or no diff); handlers must not depend on
+// the change fields being set.
 type EquipmentChangedEvent struct {
 	Player   *Player
 	Equipped bool

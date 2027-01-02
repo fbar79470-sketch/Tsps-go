@@ -517,6 +517,15 @@ type Player struct {
 	// set and nothing else happens.
 	OnEquipmentChanged func(*Player)
 
+	// lastEquipmentIDs / lastEquipmentChange are the
+	// equipment:changed change-detail state (phase 210): the
+	// worn ids at the previous equipment refresh and the
+	// detail that refresh's diff produced. The first refresh
+	// is the baseline (no detail), so gear worn at login is
+	// not credited as an equip act.
+	lastEquipmentIDs    []int
+	lastEquipmentChange *EquipmentChangedEvent
+
 	// npcTransformationID is the NPC form the player is
 	// transformed into (Mobile.setNpcTransformationId,
 	// Mobile.ts:719-722; Greegrees), -1 when human. Transient:
@@ -737,10 +746,60 @@ func (p *Player) onEquipmentChanged() {
 	// Worn items changed: the next Hitpoints regen asks gear
 	// again, keeping the countdown (Player.ts:661-664).
 	p.hitpointsRegen = nil
+	p.recordEquipmentChange()
 	p.Flags = p.Flags.Set(FlagAppearance)
 	if p.OnEquipmentChanged != nil {
 		p.OnEquipmentChanged(p)
 	}
+}
+
+// recordEquipmentChange diffs the worn ids against the
+// previous refresh and records the equipment:changed detail
+// (phase 210): the first slot that gained an item (Equipped,
+// its id and slot), else the first slot that lost one
+// (Equipped false, the removed id and slot), else no detail.
+// The first refresh only sets the baseline.
+func (p *Player) recordEquipmentChange() {
+	change := &EquipmentChangedEvent{Player: p, Slot: -1}
+	p.lastEquipmentChange = change
+	if p.Equipment() == nil {
+		p.lastEquipmentIDs = nil
+		return
+	}
+	items := p.Equipment().Items()
+	ids := make([]int, len(items))
+	for i, item := range items {
+		ids[i] = item.ID()
+	}
+	previous := p.lastEquipmentIDs
+	p.lastEquipmentIDs = ids
+	if previous == nil {
+		return
+	}
+	for i, id := range ids {
+		if id > 0 && (i >= len(previous) || previous[i] != id) {
+			change.Equipped, change.ItemID, change.Slot = true, id, i
+			return
+		}
+	}
+	for i, id := range previous {
+		if id > 0 && (i >= len(ids) || ids[i] != id) {
+			change.Equipped, change.ItemID, change.Slot = false, id, i
+			return
+		}
+	}
+}
+
+// LastEquipmentChange returns the equipment:changed detail
+// the latest equipment refresh produced (phase 210), or a
+// Player-only event when no refresh has run. The returned
+// event is a copy; listeners may not mutate the player's.
+func (p *Player) LastEquipmentChange() *EquipmentChangedEvent {
+	if p == nil || p.lastEquipmentChange == nil {
+		return &EquipmentChangedEvent{Player: p, Slot: -1}
+	}
+	change := *p.lastEquipmentChange
+	return &change
 }
 
 // MovementQueue returns the player's walk queue. It is never nil for

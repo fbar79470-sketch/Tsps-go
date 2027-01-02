@@ -517,3 +517,13 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `garden-of-tranquillity:white-tree-fruit` on fruit pick | emit | quests/gardenoftranquillity.go; Varrock diary task |
 | `diary:tokkul` asked before Fight Cave / Inferno / TzHaar-Ket-Rak rewards (`diaryTokkul209`) | ask | smallbatch/batch195.go, batch195_bosses.go, batch196_world.go; elite Karamja doubling never applied |
 | `collection-log:kill-count` answerer (category tally via categoryCounts) | answer | collectionlog/collectionlog.go onKillCount; Group Ironman restrictions asked |
+
+## Seams closed by Phase 210 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `equipment:changed` change detail (Equipped/ItemID/Slot diffed per refresh; first refresh baseline, no detail) | emit | game/player.go recordEquipmentChange + LastEquipmentChange; cmd/server/appearancewiring.go emits it; Varrock spottier-cape diary task and Ardougne salve detail now reachable |
+| `equipment:changed` typed shape for Shadow of the Storm (darklight-removal scene); map kept | listen | quests/shadowofthestorm.go equipmentChanged |
+| `interface:closed` typed shape (value/pointer game.InterfaceClosedEvent) for Patchy, Book of scrolls, transform-ring unmorph; map kept | listen | smallbatch/batch210.go interfaceClosed210; batch192.go, batch192_items.go |
+| `player:bootstrap-complete` *game.Player shape for Fallen from Grace flag varps; map kept | listen | quests/fallenfromgrace.go |
+| `agent:advance-time` typed shape (Player/Ms/HandledBy by reflection) for BankPin timers; map kept | listen | interfaces/phase210.go advanceTime210; bankpin.go |

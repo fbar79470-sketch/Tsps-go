@@ -104,7 +104,7 @@ func installSkillsAppearanceWiring(p *game.Player, sess *session.Session) {
 		// installInterfaceRuntime before entry. Nil-checked:
 		// a session without the sink drops the event.
 		if pl.EmitCustomEvent != nil {
-			pl.EmitCustomEvent("equipment:changed", &game.EquipmentChangedEvent{Player: pl})
+			pl.EmitCustomEvent("equipment:changed", pl.LastEquipmentChange())
 		}
 	}
 }

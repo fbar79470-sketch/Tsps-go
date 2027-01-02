@@ -1258,16 +1258,12 @@ var MasterScrollBookPlugin = plugins.Plugin{
 			}
 		})
 		api.OnCustomEvent("interface:closed", func(payload any) {
-			req, ok := payload.(map[string]any)
-			if !ok {
-				return
-			}
-			p, _ := req["player"].(*game.Player)
-			if p == nil {
+			p, closedID, ok := interfaceClosed210(payload)
+			if !ok || p == nil {
 				return
 			}
 			if id, ok := cacheID192(cacheDefs.GetInterfaceId, "bookofscrolls"); ok &&
-				attrNumber(req["interfaceId"]) == id {
+				closedID == id {
 				sendScrollVarbit192(p, "busy", 0)
 			}
 		})
@@ -1536,12 +1532,8 @@ var TransformationRingsPlugin = plugins.Plugin{
 			}
 		})
 		api.OnCustomEvent("interface:closed", func(payload any) {
-			req, ok := payload.(map[string]any)
-			if !ok {
-				return
-			}
-			p, _ := req["player"].(*game.Player)
-			if p == nil {
+			p, closedID, ok := interfaceClosed210(payload)
+			if !ok || p == nil {
 				return
 			}
 			transform192.Lock()
@@ -1551,7 +1543,7 @@ var TransformationRingsPlugin = plugins.Plugin{
 			if state != nil && state.ring.crate {
 				ui = 747
 			}
-			if state != nil && attrNumber(req["interfaceId"]) == ui {
+			if state != nil && closedID == ui {
 				unmorph192(p)
 			}
 		})

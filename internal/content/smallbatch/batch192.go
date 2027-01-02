@@ -1598,16 +1598,12 @@ var PatchyPlugin = plugins.Plugin{
 			}
 		})
 		api.OnCustomEvent("interface:closed", func(payload any) {
-			req, ok := payload.(map[string]any)
-			if !ok {
-				return
-			}
-			p, _ := req["player"].(*game.Player)
-			if p == nil {
+			p, closedID, ok := interfaceClosed210(payload)
+			if !ok || p == nil {
 				return
 			}
 			if id, ok := cacheID192(cacheDefs.GetInterfaceId, "patchy"); ok &&
-				attrNumber(req["interfaceId"]) == id {
+				closedID == id {
 				patchy192.Lock()
 				delete(patchy192.picked, p)
 				patchy192.Unlock()
