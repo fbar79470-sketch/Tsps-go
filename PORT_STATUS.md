@@ -13985,3 +13985,56 @@ Pillory scenes and per-event reward tables, Moons camp
 scene/supplies, chatbox-driven interfaces, in-process
 registries, Phase 200 engine-owned persistence limits
 stand.
+
+## Phase 221 (2027-01-02): gap-fixing batch 21
+
+Plan: docs/phases/PHASE221_PLAN.md. Census: ~137 named-gap
+clauses remaining after Phase 220; highest impact fixed:
+a mode the raid cores never track, a grouping removal
+that never happens, and a team score that was a solo
+tally. Content stays 685/685, quests 198/198. No verbatim
+upstream imports.
+
+Gap fixes (3 groups): raid mode variants — CoX challenge,
+ToB entry/hard, ToA entry/expert start from the raid
+commands (::cox cm, ::tob hard, ::toa expert; em/hm/xm/
+story aliases), run mode tracked per player, persisted
+per-mode completion counters, mode combat-achievements:
+kill emitted count-synced, kill-count restore covers the
+five mode monsters, completed payload carries mode,
+status lists mode tallies, leave/entry clears the run
+mode; mode reward scaling/rooms remain named gaps.
+Grouping kicked/leaving removal: marks carry persisted
+kickedAt/leavingAt timestamps (legacy marks stamped on
+first sweep), a 7-day core removal period, sweep on
+login and grouping:get removes lapsed members, leader
+handover skips kicked/leaving successors (step-down
+first), empty group dissolves. Trouble Brewing team
+score: shared red/blue score, brewing adds to the team,
+finishing compares the opposing score (won only when
+ahead, draw flagged, teamScore/opposingScore in the
+payload), scores reset after the last participant
+finishes; vat scene remains a named gap. SEAMS.md
+updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 221/218, interfaces 221/205/204), affected
+tests pass (smallbatch, interfaces). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase221-tests.log: 127 packages ok, 0
+FAIL, 8,005 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~134 named-gap
+clauses): templated raid/minigame scenes, raid mode
+reward scaling and mode rooms, scoreboard HUDs beyond
+the boss bar, group matchmaking, shared/PvP minigame
+instances, league:pact-echo-hit and combat charge
+sparing, PvP-world map-flags bit (value unverified),
+league region gating, Trouble Brewing vat scene, Maze/
+Pillory scenes and per-event reward tables, Moons camp
+scene/supplies, chatbox-driven interfaces, in-process
+registries, Phase 200 engine-owned persistence limits
+stand.

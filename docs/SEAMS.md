@@ -608,3 +608,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | Wilderness per-boss tallies (`wilderness-bosses:<boss>:kills` persisted, shared tally kept), pet from the dead boss, CA kill group-count sync + `combat-achievements:kill-count` restore for Callisto/Venenatis/Vet'ion groups | engine/emit/answer | smallbatch/batch220.go wildyKill220/registerWildy220, batch197_bosses.go; shared tally blocked CA sync/restore (batch213) and every pet was Callisto's |
 | Ket-Rak Jad-only death guard, infinite HUD kill updates, respawn-failure run exit with reward | engine | smallbatch/batch220.go ketRakJad220, batch195_bosses.go; any NPC death advanced a run, failed respawn stalled it |
 | `moons-of-peril:camps-open` asker (`::moons camp` in Neypotzli, explicit false refuses, unanswered allowed; open camp restores run energy) | ask/engine | smallbatch/batch220.go moonsCamp220, batch199_raids.go; Perilous Moons answered, nothing asked, camps had no core |
+
+## Seams closed by Phase 221 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| Raid mode variants (CoX challenge, ToB entry/hard, ToA entry/expert via `::cox cm`/`::tob hard`/`::toa expert` aliases; run mode tracked, persisted per-mode counters, mode `combat-achievements:kill` count-synced, kill-count restore for the five mode monsters, completed payload carries mode) | engine/emit/answer | smallbatch/batch221.go, batch199.go command/advance, batch213.go restore table; cores tracked no mode, mode CA never counted |
+| Grouping kicked/leaving removal (persisted kickedAt/leavingAt, 7-day core period, sweep on login + `grouping:get`, legacy marks stamped on first sweep, leader handover skips kicked/leaving successors, empty group dissolves) | engine | interfaces/grouping.go groupSweepRemovals, groupingpanel.go; marked members stayed listed forever |
+| Trouble Brewing team score (shared red/blue score, brew adds to team, finish compares opposing score with draw flag + teamScore/opposingScore payload, reset after last participant) | engine/emit | smallbatch/batch221.go, batch218.go; won was solo brews > 0 |

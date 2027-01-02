@@ -95,8 +95,12 @@ func (e encounter199) advance(api *plugins.Api, p *game.Player) bool {
 	} else if e.coins > 0 {
 		give194(p, 995, e.coins)
 	}
+	// Gap fix (Phase 221): a mode run records its mode
+	// tally + CA kill; the completed payload carries it.
+	mode := raidCompleteMode221(api, e, p)
 	if api != nil && e.emitDone != "" {
-		api.EmitCustomEvent(e.emitDone, map[string]any{"player": p, "count": done})
+		api.EmitCustomEvent(e.emitDone, map[string]any{
+			"player": p, "count": done, "mode": mode})
 	}
 	return true
 }
@@ -104,10 +108,12 @@ func (e encounter199) advance(api *plugins.Api, p *game.Player) bool {
 func (e encounter199) register(api *plugins.Api, entryObject, entryAction string) {
 	instance.remember(e.plugin, api)
 	api.PersistAttribute(e.attr, 0)
+	persistRaidModes221(api, e)
 	if entryObject != "" {
 		api.OnObjectInteractionNamed(entryObject,
 			map[string]plugins.ObjectInteractionHandler{
 				entryAction: func(event *plugins.ObjectInteractionEvent) bool {
+					clearRunMode221(e, event.Player)
 					e.start(api, event.Player)
 					return true
 				},
@@ -123,18 +129,29 @@ func (e encounter199) command(api *plugins.Api, name string) {
 			return false
 		}
 		p := event.Player
-		switch strings.ToLower(commandTail194(event)) {
+		tail := strings.ToLower(commandTail194(event))
+		// Gap fix (Phase 221): a mode tail (cm/em/hm/xm
+		// or the mode name) starts a run in that mode.
+		if mode, ok := raidModeFor221(e, tail); ok {
+			e.startMode221(api, p, mode)
+			return true
+		}
+		switch tail {
 		case "start", "enter":
+			clearRunMode221(e, p)
 			e.start(api, p)
 		case "next", "advance":
 			e.advance(api, p)
 		case "leave", "exit":
 			p.SetAttribute(e.attr+":room", 0)
+			clearRunMode221(e, p)
 			exitInstance202(p, e.attr)
 			p.SendMessage("You leave " + e.label + ".")
 		default:
-			p.SendMessage(fmt.Sprintf("%s completions: %d. Rooms: %s.",
-				e.label, attrInt194(p, e.attr), strings.Join(e.rooms, ", ")))
+			p.SendMessage(fmt.Sprintf("%s completions: %d. Rooms: %s.%s",
+				e.label, attrInt194(p, e.attr),
+				strings.Join(e.rooms, ", "),
+				raidModeStatus221(e, p)))
 		}
 		return true
 	}, game.RightsNone, e.label+" status/start/next/leave")

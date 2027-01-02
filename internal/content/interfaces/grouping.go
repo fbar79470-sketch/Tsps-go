@@ -24,7 +24,14 @@ const (
 	groupAttr         = "grouping:group"
 	groupRoleAttr     = "grouping:role"
 	groupInviteExpiry = 2 * 60 * 1000
+	// groupRemovalPeriod is how long a kicked/leaving
+	// member stays listed before the sweep removes them
+	// (core table; Phase 221).
+	groupRemovalPeriod = 7 * 24 * 60 * 60 * 1000
 )
+
+// groupNow is the grouping clock (ms); tests pin it.
+var groupNow = func() int64 { return time.Now().UnixMilli() }
 
 type playerGroup struct {
 	id      int
@@ -38,14 +45,17 @@ type playerGroup struct {
 	joined   map[int64]int64
 	invites  map[int64]int64
 	// kicked marks members the leader has removed through
-	// grouping:kick; they stay listed until they leave or
-	// the leader unkicks them.
-	kicked map[int64]bool
+	// grouping:kick; they stay listed until the leader
+	// unkicks them or the removal period lapses
+	// (kickedAt, Phase 221).
+	kicked   map[int64]bool
+	kickedAt map[int64]int64
 	// leaving marks members who asked to leave a formed
-	// group (grouping:leave); grouping:stay clears it.
-	// Removal after the leaving period has no period
-	// duration data yet.
-	leaving map[int64]bool
+	// group (grouping:leave); grouping:stay clears it,
+	// otherwise the sweep removes them once the leaving
+	// period lapses (leavingAt, Phase 221).
+	leaving   map[int64]bool
+	leavingAt map[int64]int64
 }
 
 var (
@@ -89,19 +99,23 @@ func groupsFile() string {
 	return filepath.Join("data", "saves", "groups.json")
 }
 
+type savedGroupMember struct {
+	Account   string `json:"account"`
+	Name      string `json:"name"`
+	Joined    int64  `json:"joined"`
+	Kicked    bool   `json:"kicked,omitempty"`
+	KickedAt  int64  `json:"kickedAt,omitempty"`
+	Leaving   bool   `json:"leaving,omitempty"`
+	LeavingAt int64  `json:"leavingAt,omitempty"`
+}
+
 type savedGroup struct {
-	ID       int    `json:"id"`
-	Profile  string `json:"profile"`
-	Name     string `json:"name,omitempty"`
-	Leader   string `json:"leader"`
-	StepDown string `json:"stepDown,omitempty"`
-	Members  []struct {
-		Account string `json:"account"`
-		Name    string `json:"name"`
-		Joined  int64  `json:"joined"`
-		Kicked  bool   `json:"kicked,omitempty"`
-		Leaving bool   `json:"leaving,omitempty"`
-	} `json:"members"`
+	ID       int                `json:"id"`
+	Profile  string             `json:"profile"`
+	Name     string             `json:"name,omitempty"`
+	Leader   string             `json:"leader"`
+	StepDown string             `json:"stepDown,omitempty"`
+	Members  []savedGroupMember `json:"members"`
 }
 
 // groupsLoadLocked reads the store once; a corrupt file
@@ -134,7 +148,8 @@ func groupsLoadLocked() error {
 			leader: leader, stepDown: stepDown,
 			members: map[int64]bool{}, joined: map[int64]int64{},
 			invites: map[int64]int64{}, kicked: map[int64]bool{},
-			leaving: map[int64]bool{},
+			kickedAt: map[int64]int64{}, leaving: map[int64]bool{},
+			leavingAt: map[int64]int64{},
 		}
 		for _, member := range record.Members {
 			account, _ := strconv.ParseInt(member.Account, 10, 64)
@@ -142,9 +157,11 @@ func groupsLoadLocked() error {
 			group.joined[account] = member.Joined
 			if member.Kicked {
 				group.kicked[account] = true
+				group.kickedAt[account] = member.KickedAt
 			}
 			if member.Leaving {
 				group.leaving[account] = true
+				group.leavingAt[account] = member.LeavingAt
 			}
 			if member.Name != "" {
 				groupSpellings[account] = member.Name
@@ -187,15 +204,15 @@ func groupsSaveLocked() {
 			record.StepDown = strconv.FormatInt(group.stepDown, 10)
 		}
 		for _, account := range groupOrdered(group) {
-			member := struct {
-				Account string `json:"account"`
-				Name    string `json:"name"`
-				Joined  int64  `json:"joined"`
-				Kicked  bool   `json:"kicked,omitempty"`
-				Leaving bool   `json:"leaving,omitempty"`
-			}{strconv.FormatInt(account, 10), groupSpellings[account],
-				group.joined[account], group.kicked[account],
-				group.leaving[account]}
+			member := savedGroupMember{
+				Account:   strconv.FormatInt(account, 10),
+				Name:      groupSpellings[account],
+				Joined:    group.joined[account],
+				Kicked:    group.kicked[account],
+				KickedAt:  group.kickedAt[account],
+				Leaving:   group.leaving[account],
+				LeavingAt: group.leavingAt[account],
+			}
 			record.Members = append(record.Members, member)
 		}
 		saved.Groups = append(saved.Groups, record)
@@ -439,7 +456,8 @@ func groupCreateStore(profile string, leader, now int64) *playerGroup {
 		id: groupsNextID, profile: profile, leader: leader,
 		members: map[int64]bool{leader: true},
 		joined:  map[int64]int64{leader: now}, invites: map[int64]int64{},
-		kicked: map[int64]bool{}, leaving: map[int64]bool{},
+		kicked: map[int64]bool{}, kickedAt: map[int64]int64{},
+		leaving: map[int64]bool{}, leavingAt: map[int64]int64{},
 	}
 	groupsNextID++
 	groupsByID[group.id] = group
@@ -754,7 +772,9 @@ func groupRemoveMemberStore(group *playerGroup, account int64) {
 	delete(group.members, account)
 	delete(group.joined, account)
 	delete(group.kicked, account)
+	delete(group.kickedAt, account)
 	delete(group.leaving, account)
+	delete(group.leavingAt, account)
 	if group.stepDown == account {
 		group.stepDown = 0
 	}
@@ -810,8 +830,8 @@ func groupRenameEvent(p *game.Player, name string) bool {
 }
 
 // groupKickEvent is grouping:kick: the member is marked
-// kicked and stays listed (unkick reverses it); removal
-// after a leaving period has no period data yet.
+// kicked and stays listed (unkick reverses it) until the
+// removal period lapses and the sweep removes them.
 func groupKickEvent(p *game.Player, account int64, hasAccount bool) bool {
 	me := groupIdentify(p)
 	group := groupLedGroup(p, me)
@@ -828,7 +848,11 @@ func groupKickEvent(p *game.Player, account int64, hasAccount bool) bool {
 	if group.kicked == nil {
 		group.kicked = map[int64]bool{}
 	}
+	if group.kickedAt == nil {
+		group.kickedAt = map[int64]int64{}
+	}
 	group.kicked[account] = true
+	group.kickedAt[account] = groupNow()
 	groupsSaveLocked()
 	shared.mu.Unlock()
 	groupTell(groupOnlinePlayer(group.profile, account),
@@ -850,6 +874,7 @@ func groupUnkickEvent(p *game.Player, account int64, hasAccount bool) bool {
 	}
 	shared.mu.Lock()
 	delete(group.kicked, account)
+	delete(group.kickedAt, account)
 	groupsSaveLocked()
 	shared.mu.Unlock()
 	groupTellGroup(group, groupNameOf(account)+" will stay in the group.", -1)
@@ -908,8 +933,8 @@ func groupCancelStepDownEvent(p *game.Player) bool {
 // settings and creation sidepanel). A formed group has a
 // leaving period (grouping:leaving-period, answered by
 // GroupIronman): the member is marked leaving and
-// grouping:stay cancels it; removal after the period has
-// no duration data yet. Without a period the member
+// grouping:stay cancels it; the sweep removes them once
+// the removal period lapses. Without a period the member
 // leaves immediately, as ::group leave does.
 func groupLeaveEvent(p *game.Player) bool {
 	me := groupIdentify(p)
@@ -934,7 +959,11 @@ func groupLeaveEvent(p *game.Player) bool {
 	if group.leaving == nil {
 		group.leaving = map[int64]bool{}
 	}
+	if group.leavingAt == nil {
+		group.leavingAt = map[int64]int64{}
+	}
 	group.leaving[me.account] = true
+	group.leavingAt[me.account] = groupNow()
 	groupsSaveLocked()
 	shared.mu.Unlock()
 	groupTell(p, "You will leave the group after the leaving period. "+
@@ -960,6 +989,7 @@ func groupStayEvent(p *game.Player) bool {
 	}
 	shared.mu.Lock()
 	delete(group.leaving, me.account)
+	delete(group.leavingAt, me.account)
 	groupsSaveLocked()
 	shared.mu.Unlock()
 	groupTell(p, "You will stay in the group.")
@@ -967,6 +997,93 @@ func groupStayEvent(p *game.Player) bool {
 		" will stay in the group.", me.account)
 	groupChanged("staying", group, &me.account, &me.account, nil)
 	return true
+}
+
+// groupSweepRemovals removes kicked/leaving members
+// whose removal period has lapsed (Phase 221; before
+// this they stayed listed forever). Legacy marks with no
+// timestamp are stamped now, so they get a full period.
+// A removed leader hands over first (step-down successor
+// or longest tenure, skipping members on their way out);
+// a group left empty dissolves. Returns removals made.
+func groupSweepRemovals(now int64) int {
+	shared.mu.Lock()
+	if err := groupsLoadLocked(); err != nil {
+		shared.mu.Unlock()
+		return 0
+	}
+	groups := make([]*playerGroup, 0, len(groupsByID))
+	for _, group := range groupsByID {
+		groups = append(groups, group)
+	}
+	shared.mu.Unlock()
+	sort.Slice(groups, func(i, j int) bool {
+		return groups[i].id < groups[j].id
+	})
+	removed := 0
+	for _, group := range groups {
+		expired := []int64{}
+		stamped := false
+		shared.mu.Lock()
+		if group.kickedAt == nil {
+			group.kickedAt = map[int64]int64{}
+		}
+		if group.leavingAt == nil {
+			group.leavingAt = map[int64]int64{}
+		}
+		for account := range group.members {
+			for _, mark := range []struct {
+				on bool
+				at map[int64]int64
+			}{
+				{group.kicked[account], group.kickedAt},
+				{group.leaving[account], group.leavingAt},
+			} {
+				if !mark.on {
+					continue
+				}
+				if mark.at[account] == 0 {
+					mark.at[account] = now
+					stamped = true
+					continue
+				}
+				if now-mark.at[account] >= groupRemovalPeriod {
+					expired = append(expired, account)
+					break
+				}
+			}
+		}
+		if stamped {
+			groupsSaveLocked()
+		}
+		shared.mu.Unlock()
+		sort.Slice(expired, func(i, j int) bool {
+			return group.joined[expired[i]] < group.joined[expired[j]]
+		})
+		for _, account := range expired {
+			if !group.members[account] {
+				continue
+			}
+			if len(group.members) == 1 {
+				groupDissolve(group, account)
+				removed++
+				continue
+			}
+			if group.leader == account {
+				if groupHandOver(group, true) == nil {
+					groupHandOver(group, false)
+				}
+			}
+			groupRemoveMemberStore(group, account)
+			groupTell(groupOnlinePlayer(group.profile, account),
+				"You have been removed from the group.")
+			groupTellGroup(group, groupNameOf(account)+
+				" has been removed from the group.", -1)
+			groupChanged("removed", group, &account, &account, nil)
+			removed++
+		}
+	}
+	return removed
 }
 
 // groupOfAccount answers grouping:of-account: every group
@@ -1009,6 +1126,11 @@ func groupHandOver(group *playerGroup, online bool) *int64 {
 		candidates = append([]int64{group.stepDown}, candidates...)
 	}
 	for _, account := range candidates {
+		// Phase 221: a member on their way out (kicked or
+		// leaving) never inherits leadership.
+		if group.kicked[account] || group.leaving[account] {
+			continue
+		}
 		if online && !groupIsPresent(group.profile, account) {
 			continue
 		}
@@ -1057,7 +1179,8 @@ func groupDissolve(group *playerGroup, actor int64) {
 		leader: group.leader, stepDown: group.stepDown,
 		members: map[int64]bool{}, joined: group.joined,
 		invites: map[int64]int64{}, kicked: group.kicked,
-		leaving: group.leaving,
+		kickedAt: group.kickedAt, leaving: group.leaving,
+		leavingAt: group.leavingAt,
 	}
 	for account := range group.members {
 		before.members[account] = true
@@ -1109,6 +1232,9 @@ func groupLogin(p *game.Player) {
 		}
 	}
 	shared.mu.Unlock()
+	// Phase 221: lapsed kicked/leaving removals land
+	// before the login mirror reads the group.
+	groupSweepRemovals(groupNow())
 	group := groupOf(me.profile, me.account)
 	saved, _ := attrInt(p.GetAttribute(groupAttr))
 	groupMirror(p, group, me.account)

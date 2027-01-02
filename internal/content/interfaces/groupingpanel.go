@@ -707,6 +707,9 @@ var GroupingPlugin = plugins.Plugin{
 			if m == nil {
 				return
 			}
+			// Phase 221: lapsed removals land before the
+			// snapshot is read.
+			groupSweepRemovals(groupNow())
 			me := groupIdentify(payloadPlayer(payload))
 			var group *playerGroup
 			if me != nil {

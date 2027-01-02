@@ -240,6 +240,7 @@ var TheatreOfBloodPlugin = plugins.Plugin{
 				return
 			}
 			if p, _ := req["player"].(*game.Player); p != nil {
+				clearRunMode221(tob199, p)
 				tob199.start(api, p)
 			}
 		})

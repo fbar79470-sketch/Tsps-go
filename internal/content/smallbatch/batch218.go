@@ -49,10 +49,13 @@ const (
 )
 
 // troubleJoin218 starts a game on a team: brews reset.
+// Phase 221: the player registers in the shared team
+// score (a rejoin moves the registration).
 func troubleJoin218(p *game.Player, team string) {
 	if p == nil {
 		return
 	}
+	troubleJoinScore221(troubleInGame218(p), team)
 	p.SetAttribute(troubleTeamAttr218, team)
 	p.SetAttribute(troubleBrewsAttr218, 0)
 }
@@ -101,6 +104,8 @@ func troubleBrew218(p *game.Player) bool {
 	}
 	p.SetAttribute(troubleBrewsAttr218,
 		attrInt194(p, troubleBrewsAttr218)+1)
+	// Phase 221: the brew counts for the whole team.
+	troubleBrewScore221(troubleInGame218(p))
 	return true
 }
 
@@ -129,23 +134,31 @@ func troubleTake218(p *game.Player, name string, amount int) {
 }
 
 // troubleFinish218 ends the player's game: emits
-// trouble-brewing:completed (pieces of eight + diary),
-// won when the team brewed at least one rum, and clears
-// the team so a second talk cannot pay twice. Returns
-// the brews made, -1 when not in a game.
+// trouble-brewing:completed (pieces of eight + diary)
+// and clears the team so a second talk cannot pay
+// twice. Phase 221: won is the shared team score
+// beating the opposing team's (a level score draws);
+// the payload carries both scores. Returns the brews
+// made, -1 when not in a game.
 func troubleFinish218(api *plugins.Api, p *game.Player) int {
-	if troubleInGame218(p) == "" {
+	team := troubleInGame218(p)
+	if team == "" {
 		return -1
 	}
 	brews := attrInt194(p, troubleBrewsAttr218)
+	own, opposing := troubleFinishScore221(team)
 	p.SetAttribute(troubleTeamAttr218, "")
 	p.SetAttribute(troubleBrewsAttr218, 0)
 	if api != nil {
 		api.EmitCustomEvent("trouble-brewing:completed",
 			map[string]any{
-				"player": p,
-				"won":    brews > 0,
-				"brews":  brews,
+				"player":        p,
+				"won":           own > opposing,
+				"draw":          own == opposing,
+				"brews":         brews,
+				"team":          team,
+				"teamScore":     own,
+				"opposingScore": opposing,
 			})
 	}
 	return brews
