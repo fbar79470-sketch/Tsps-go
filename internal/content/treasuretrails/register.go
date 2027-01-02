@@ -19,6 +19,7 @@ var BeginnerTreasureTrailsPlugin = plugins.Plugin{
 		for _, t := range tiers {
 			api.PersistAttribute(completedAttr(t), 0)
 		}
+		registerScoreboard239(api)
 		api.OnItemActionNamed("Clue scroll (beginner)", map[string]plugins.ItemActionHandler{
 			"Read": shared.beginnerRead, "Check steps": shared.beginnerCheckSteps,
 		}, nil)

@@ -214,6 +214,7 @@ func (e *ectofuntus) register(api *plugins.Api) {
 	e.registerGrinder(api)
 	e.registerWorship(api)
 	e.registerDisciples(api)
+	e.registerScoreboard239(api)
 	api.OnPlayerLogout(e.stopSessionsOnLogout)
 	api.OnPlayerDisconnect(e.stopSessionsOnDisconnect)
 }

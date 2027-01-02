@@ -391,6 +391,7 @@ func (s *state) creditKill(event *plugins.NpcDeathEvent) {
 		return
 	}
 	setEssence(player, f, getEssence(player, f)+1)
+	noteEssence239(player)
 	s.emitEvent("godwars:kill", &KillEvent{
 		Player: player, NpcID: event.NPC.ID, Faction: f.key,
 		GodItems: godItemCount(player, f),

@@ -141,6 +141,7 @@ func (s *state) plugin() plugins.Plugin {
 			s.attachSaradomin(api)
 			s.attachZamorak(api)
 			s.attachKeys(api)
+			registerScoreboard239(api)
 		},
 	}
 }

@@ -148,6 +148,7 @@ func (e *ectofuntus) worship(player *game.Player) bool {
 		player.Skills().AddExperiences(game.SkillPrayer, row.XPTenths/10)
 	}
 	e.setTokens(player, e.tokens(player)+tokensPerWorship)
+	noteWorship239(player)
 	e.emitEvent(WorshippedEventName, &WorshippedEvent{Player: player, ItemID: potID})
 	return true
 }
