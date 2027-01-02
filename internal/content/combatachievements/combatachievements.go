@@ -53,6 +53,7 @@ var Plugin = plugins.Plugin{
 		api.OnCustomEvent("combat-achievements:summary", shared.onSummary)
 		api.OnCustomEvent("combat-achievements:kill", shared.onKill)
 		api.OnCustomEvent("combat-achievements:count", shared.onCount)
+		shared.registerScoreboard241(api)
 		api.RegisterCommand("ca", shared.caCommand, game.RightsAdministrator,
 			"Combat Achievements: ::ca complete <task> | kc <monster> <n> | reset")
 	},

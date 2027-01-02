@@ -322,12 +322,12 @@ func (m *match) won(winner, loser *game.Player) {
 	gain := m.gains[winner]
 	s.addRank(winner, m.taken[winner]+gain)
 	points := s.winPoints(winner)
-	s.addPoints(winner, points)
+	s.grantMatchPoints241(winner, points)
 	winner.SendMessage(message("rankedWon", map[string]string{
 		"rank": itoa(gain), "points": itoa(points),
 	}))
 	if loser != nil {
-		s.addPoints(loser, rankedData.lossPoints)
+		s.grantMatchPoints241(loser, rankedData.lossPoints)
 		s.endStreak(loser)
 		m.lossLine = &lossLine{player: loser, text: message("rankedLost",
 			map[string]string{

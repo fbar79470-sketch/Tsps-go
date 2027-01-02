@@ -24,6 +24,7 @@ func (s *state) register(api *plugins.Api) {
 	api.PersistAttribute(winStreakAttr, 0)
 	api.PersistAttribute(legacyWinsAttr, 0)
 	api.PersistAttribute(legacyLossesAttr, 0)
+	s.registerScoreboard241(api)
 
 	// Legacy duel.
 	api.OnPlayerLogin(func(event *plugins.PlayerLoginEvent) {

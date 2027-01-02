@@ -75,6 +75,7 @@ var Plugin = plugins.Plugin{
 		api.OnCustomEvent("diary:is-reward-claimed", shared.onDiaryIsRewardClaimed)
 		api.OnCustomEvent("diary:all-complete", shared.onDiaryAllComplete)
 		api.OnCustomEvent("diary:tokkul", shared.onDiaryTokkul)
+		shared.registerScoreboard241(api)
 		api.RegisterCommand("diary", shared.diaryCommand, game.RightsAdministrator,
 			"Show or set achievement diary progress: ::diary <name> [tier|all] [complete|reset]")
 	},
