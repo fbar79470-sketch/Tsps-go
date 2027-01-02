@@ -503,9 +503,64 @@ func attachSellers(s *state) {
 	api.OnCanShop(s.openSkillcapeShop)
 	api.OnCustomEvent(plugins.ShopBuyLimitEventName, s.limitCapePurchase)
 	api.OnCustomEvent(plugins.ShopPurchaseEventName, s.hoodWithCape)
+	// Quest dialogue sellers (Mudfoot's Defence cape) ask
+	// by skill key instead of playing a master transcript.
+	api.OnCustomEvent("skillcapes:buy", s.buyEvent)
+	api.OnCustomEvent("skillcapes:hood", s.hoodEvent)
 	api.OnPlayerLogin(func(event *plugins.PlayerLoginEvent) {
 		if event != nil && event.Player != nil {
 			s.syncSailingVarbit(event.Player)
 		}
 	})
+}
+
+// buyEvent answers skillcapes:buy ({player, skill}): the
+// same 99 / 99,000-coin / room sale as a master's, with
+// the refusal surfaced (no transcript conditions here).
+func (s *state) buyEvent(payload any) {
+	m, ok := payload.(map[string]any)
+	if !ok {
+		return
+	}
+	p, _ := m["player"].(*game.Player)
+	key, _ := m["skill"].(string)
+	c := capeBySkill[strings.ToUpper(key)]
+	if p == nil || c == nil || p.Inventory() == nil {
+		return
+	}
+	switch {
+	case !mastered(p, c):
+		p.SendMessage("You need level 99 in that skill to buy its cape.")
+	case coins(p) < price:
+		p.SendMessage("You don't have enough coins.")
+	case !hasRoom(p):
+		p.SendMessage("You don't have enough inventory space.")
+	default:
+		m["handled"] = s.sell(p, c)
+	}
+}
+
+// hoodEvent answers skillcapes:hood ({player, skill}):
+// a free replacement hood for a cape owner.
+func (s *state) hoodEvent(payload any) {
+	m, ok := payload.(map[string]any)
+	if !ok {
+		return
+	}
+	p, _ := m["player"].(*game.Player)
+	key, _ := m["skill"].(string)
+	c := capeBySkill[strings.ToUpper(key)]
+	if p == nil || c == nil || p.Inventory() == nil {
+		return
+	}
+	if !ownsCape(p, c) {
+		p.SendMessage("You need the cape before you can have another hood.")
+		return
+	}
+	if p.Inventory().GetFreeSlots() == 0 {
+		p.SendMessage("You don't have enough inventory space.")
+		return
+	}
+	s.giveHood(p, c)
+	m["handled"] = true
 }

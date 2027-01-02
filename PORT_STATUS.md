@@ -13135,3 +13135,59 @@ attack-range branch (bit/configured range unknown),
 league region gating (no boundary data), chatbox-driven
 interfaces, in-process registries, Phase 200 engine-owned
 persistence limits stand.
+
+## Phase 204 (2027-01-01): gap-fixing batch 4
+
+Plan: docs/phases/PHASE204_PLAN.md. Census: ~218 named-gap
+clauses remaining after Phase 203, 76 named-gap files, hub
+census 706 literal emit names / 124 emit-only (mostly
+notifications / optional hooks). Highest impact fixed:
+dead actions whose owner core already landed. Content
+stays 685/685, quests 198/198. No verbatim upstream
+imports. Previous attempt was restart-killed mid-phase;
+its partial work was salvaged (two bugs found and fixed:
+grouping:of-account deadlocked on shared.mu via snapshot,
+Osman test hub needed MembersWorld).
+
+Gap fixes (4 groups, 12 event sites): Grouping answers
+grouping:create/-rename/-kick (marks, stays listed)/
+-unkick/-promote (names step-down successor, honoured on
+leader leave)/-cancel-step-down/-of-account; group
+record, snapshot and groups.json grow name/stepDown/
+kicked (omitempty, back-compatible); grouping:can-join
+asked at invite and join, refusal reason surfaced
+(second invite confirms a GroupIronman warning).
+Sorceress's Garden answers osman-help-status/-helped
+(persisted flag; map unlocked/asked and struct Asked
+shapes) — minigame-teleport gate, Prince Ali menu and
+Contact sq'irk line now record. SkillCapes answers
+skillcapes:buy/-hood by skill key (99 gate, 99,000
+coins, room; hood for cape owners) — Mudfoot's Defence
+cape dialogue live. Construction answers
+construction:in-menagerie (own house, not building
+mode, menagerie room at player tile) — Fremennik diary
+pet-rock task unblocked. SEAMS.md updated.
+
+Verified: go build ./..., go vet (affected), gofmt
+clean, gopls per-file check clean (all touched files;
+one pre-existing hint in menagerie.go:235), race clean
+(204 tests in interfaces/construction/skillcapes/
+smallbatch). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase204-tests.log: 126 packages ok, 7,430
+top-level PASS + 1,567 subtests, 9 SKIP, 0 FAIL;
+quests compile OOM-killed under parallel-agent load
+(untouched by this phase) and passed rerun alone
+(GOGC=20, -gcflags=-c=1). Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~214 named-gap
+clauses): templated raid/minigame scenes, scoreboard
+HUDs beyond the boss bar, group matchmaking, shared/PvP
+minigame instances, kicked-member removal after a
+leaving period and step-down completion timing (no
+period data), grouping leave/disband/stay events (no
+emitter), book:open viewer, league:pact-echo-hit and
+combat:consume-charge/-melee-charge sparing (no producer
+data), PvP-world map-flags bit, league region gating,
+chatbox-driven interfaces, in-process registries,
+Phase 200 engine-owned persistence limits stand.

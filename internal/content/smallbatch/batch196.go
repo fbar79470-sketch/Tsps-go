@@ -24,6 +24,7 @@ package smallbatch
 import (
 	"fmt"
 	"math/rand"
+	"reflect"
 	"strings"
 	"sync"
 	"time"
@@ -662,6 +663,46 @@ var SorceresssGardenPlugin = plugins.Plugin{
 		instance.remember("Sorceress's Garden", api)
 		api.PersistAttribute("sorceress-s-garden:teleported", false)
 		api.PersistAttribute("sorceress-garden:juice-handed-in", 0)
+		api.PersistAttribute("sorceress-s-garden:osman-helped", false)
+		// Osman help (Prince Ali Rescue / Contact ask,
+		// minigame teleports gate on it): status answered
+		// in both payload shapes, helped records it.
+		api.OnCustomEvent("sorceress-s-garden:osman-help-status",
+			func(payload any) {
+				p := payloadPlayer196(payload)
+				if p == nil {
+					if value := reflect.ValueOf(payload); value.Kind() == reflect.Pointer && !value.IsNil() {
+						if field := value.Elem().FieldByName("Player"); field.IsValid() {
+							p, _ = field.Interface().(*game.Player)
+						}
+					}
+				}
+				helped := attrBool194(p, "sorceress-s-garden:osman-helped")
+				if m, ok := payload.(map[string]any); ok {
+					m["unlocked"] = helped
+					m["asked"] = helped
+					return
+				}
+				if value := reflect.ValueOf(payload); value.Kind() == reflect.Pointer && !value.IsNil() {
+					if field := value.Elem().FieldByName("Asked"); field.IsValid() && field.CanSet() {
+						field.SetBool(helped)
+					}
+				}
+			})
+		api.OnCustomEvent("sorceress-s-garden:osman-helped",
+			func(payload any) {
+				p := payloadPlayer196(payload)
+				if p == nil {
+					if value := reflect.ValueOf(payload); value.Kind() == reflect.Pointer && !value.IsNil() {
+						if field := value.Elem().FieldByName("Player"); field.IsValid() {
+							p, _ = field.Interface().(*game.Player)
+						}
+					}
+				}
+				if p != nil {
+					p.SetAttribute("sorceress-s-garden:osman-helped", true)
+				}
+			})
 		// The Apprentice teleports you in (Prince Ali Rescue
 		// starts the favour; upstream Apprentice unit).
 		api.OnNpcInteraction("Apprentice",

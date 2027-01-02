@@ -20,10 +20,8 @@ import (
 // listeners are wired but nothing produces their events yet,
 // and the fairy-ring listener reads teleport:landed's
 // source/code, which Go's TeleportLandedPayload does not
-// carry. The pet-rock task needs the player's own house and
-// menagerie room, which construction exposes no query for:
-// it asks construction:in-menagerie, which nothing answers
-// yet. Several quest gates name quests not ported yet
+// carry. The pet-rock task asks construction:in-menagerie
+// (answered by Construction since Phase 204). Several quest gates name quests not ported yet
 // (giant_dwarf, eadgars_ruse, eagles_peak,
 // fairytale_ii_cure_a_queen, the_fremennik_isles,
 // lunar_diplomacy); quest:is-complete/is-started leave them
@@ -314,10 +312,8 @@ func (s *state) fremennikGroundItemTaken(payload any) {
 
 // fremennikPetRockTaken: TS checks the ground item is in the
 // player's own house, not building mode, and the player
-// stands in a menagerie room. Construction exposes no such
-// query in Go, so the room half asks
-// construction:in-menagerie and stays fail-closed until an
-// answerer lands.
+// stands in a menagerie room; the room half asks
+// construction:in-menagerie (Construction answers).
 func (s *state) fremennikPetRockTaken(payload any) {
 	player := payloadPlayer(payload)
 	itemID, _ := payloadInt(payload, "ItemID")

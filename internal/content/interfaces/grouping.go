@@ -29,10 +29,18 @@ const (
 type playerGroup struct {
 	id      int
 	profile string
+	name    string
 	leader  int64
-	members map[int64]bool
-	joined  map[int64]int64
-	invites map[int64]int64
+	// stepDown is the successor account the leader has
+	// named (grouping:promote), 0 when none stands.
+	stepDown int64
+	members  map[int64]bool
+	joined   map[int64]int64
+	invites  map[int64]int64
+	// kicked marks members the leader has removed through
+	// grouping:kick; they stay listed until they leave or
+	// the leader unkicks them.
+	kicked map[int64]bool
 }
 
 var (
@@ -77,13 +85,16 @@ func groupsFile() string {
 }
 
 type savedGroup struct {
-	ID      int    `json:"id"`
-	Profile string `json:"profile"`
-	Leader  string `json:"leader"`
-	Members []struct {
+	ID       int    `json:"id"`
+	Profile  string `json:"profile"`
+	Name     string `json:"name,omitempty"`
+	Leader   string `json:"leader"`
+	StepDown string `json:"stepDown,omitempty"`
+	Members  []struct {
 		Account string `json:"account"`
 		Name    string `json:"name"`
 		Joined  int64  `json:"joined"`
+		Kicked  bool   `json:"kicked,omitempty"`
 	} `json:"members"`
 }
 
@@ -111,14 +122,20 @@ func groupsLoadLocked() error {
 	loaded := map[int]*playerGroup{}
 	for _, record := range saved.Groups {
 		leader, _ := strconv.ParseInt(record.Leader, 10, 64)
+		stepDown, _ := strconv.ParseInt(record.StepDown, 10, 64)
 		group := &playerGroup{
-			id: record.ID, profile: record.Profile, leader: leader,
-			members: map[int64]bool{}, joined: map[int64]int64{}, invites: map[int64]int64{},
+			id: record.ID, profile: record.Profile, name: record.Name,
+			leader: leader, stepDown: stepDown,
+			members: map[int64]bool{}, joined: map[int64]int64{},
+			invites: map[int64]int64{}, kicked: map[int64]bool{},
 		}
 		for _, member := range record.Members {
 			account, _ := strconv.ParseInt(member.Account, 10, 64)
 			group.members[account] = true
 			group.joined[account] = member.Joined
+			if member.Kicked {
+				group.kicked[account] = true
+			}
 			if member.Name != "" {
 				groupSpellings[account] = member.Name
 			}
@@ -153,15 +170,20 @@ func groupsSaveLocked() {
 	for _, id := range ids {
 		group := groupsByID[id]
 		record := savedGroup{
-			ID: group.id, Profile: group.profile,
+			ID: group.id, Profile: group.profile, Name: group.name,
 			Leader: strconv.FormatInt(group.leader, 10),
+		}
+		if group.stepDown != 0 {
+			record.StepDown = strconv.FormatInt(group.stepDown, 10)
 		}
 		for _, account := range groupOrdered(group) {
 			member := struct {
 				Account string `json:"account"`
 				Name    string `json:"name"`
 				Joined  int64  `json:"joined"`
-			}{strconv.FormatInt(account, 10), groupSpellings[account], group.joined[account]}
+				Kicked  bool   `json:"kicked,omitempty"`
+			}{strconv.FormatInt(account, 10), groupSpellings[account],
+				group.joined[account], group.kicked[account]}
 			record.Members = append(record.Members, member)
 		}
 		saved.Groups = append(saved.Groups, record)
@@ -295,9 +317,11 @@ func groupSnapshot(group *playerGroup) any {
 	for _, account := range groupOrdered(group) {
 		members = append(members, map[string]any{
 			"account": groupKeyOf(account), "name": groupNameOf(account),
-			"role":   groupRoleOf(group, account),
-			"online": groupIsPresent(group.profile, account),
-			"joined": group.joined[account],
+			"role":    groupRoleOf(group, account),
+			"online":  groupIsPresent(group.profile, account),
+			"joined":  group.joined[account],
+			"kicked":  group.kicked[account],
+			"leaving": false,
 		})
 	}
 	invites := []map[string]any{}
@@ -308,10 +332,17 @@ func groupSnapshot(group *playerGroup) any {
 			})
 		}
 	}
-	return map[string]any{
+	snapshot := map[string]any{
 		"id": group.id, "profile": group.profile, "cap": groupMemberCap,
-		"leader": groupKeyOf(group.leader), "members": members, "invites": invites,
+		"name": group.name, "leader": groupKeyOf(group.leader),
+		"members": members, "invites": invites, "stepDown": nil,
 	}
+	if group.stepDown != 0 && group.members[group.stepDown] {
+		snapshot["stepDown"] = map[string]any{
+			"successor": groupKeyOf(group.stepDown),
+		}
+	}
+	return snapshot
 }
 
 func groupTell(p *game.Player, text string) bool {
@@ -396,6 +427,7 @@ func groupCreateStore(profile string, leader, now int64) *playerGroup {
 		id: groupsNextID, profile: profile, leader: leader,
 		members: map[int64]bool{leader: true},
 		joined:  map[int64]int64{leader: now}, invites: map[int64]int64{},
+		kicked: map[int64]bool{},
 	}
 	groupsNextID++
 	groupsByID[group.id] = group
@@ -479,6 +511,22 @@ func groupCreate(p *game.Player) bool {
 
 func groupFree(group *playerGroup) bool { return group == nil || len(group.members) == 1 }
 
+// groupCanJoin asks grouping:can-join (the GroupIronman
+// restrictions answer it); unanswered allows. A refusal
+// carries its reason for the asker to surface.
+func groupCanJoin(stage string, player, inviter *game.Player, group *playerGroup) (bool, string) {
+	request := map[string]any{
+		"player": player, "inviter": inviter, "stage": stage,
+		"group": groupSnapshot(group), "allowed": true, "reason": "",
+	}
+	shared.emit("grouping:can-join", request)
+	if allowed, _ := request["allowed"].(bool); !allowed {
+		reason, _ := request["reason"].(string)
+		return false, reason
+	}
+	return true, ""
+}
+
 func groupInvite(p *game.Player, account int64, hasAccount bool) bool {
 	me := groupIdentify(p)
 	if me == nil || !hasAccount {
@@ -526,6 +574,12 @@ func groupInvite(p *game.Player, account int64, hasAccount bool) bool {
 	if group != nil && len(group.members) >= groupMemberCap {
 		return groupTell(p, "Your group is full.")
 	}
+	if allowed, reason := groupCanJoin("invite", target, p, group); !allowed {
+		if reason == "" {
+			reason = groupMsgCannotInv
+		}
+		return groupTell(p, reason)
+	}
 	if group != nil && groupInvitationStands(group, account, now) {
 		group.invites[account] = now + groupInviteExpiry
 		return groupTell(p, "You have already invited "+name+".")
@@ -564,6 +618,12 @@ func groupJoin(p *game.Player, me *groupIdentity, group *playerGroup, now int64)
 		delete(group.invites, me.account)
 		groupChanged("invite-withdrawn", group, &me.account, &me.account, nil)
 		return groupTell(p, "That group is full.")
+	}
+	if allowed, reason := groupCanJoin("join", p, leader, group); !allowed {
+		if reason == "" {
+			reason = "You can't join that group right now."
+		}
+		return groupTell(p, reason)
 	}
 	if current != nil {
 		groupDissolve(current, me.account)
@@ -681,6 +741,10 @@ func groupRemoveMemberStore(group *playerGroup, account int64) {
 	shared.mu.Lock()
 	delete(group.members, account)
 	delete(group.joined, account)
+	delete(group.kicked, account)
+	if group.stepDown == account {
+		group.stepDown = 0
+	}
 	delete(groupMembersOf, groupSlot(group.profile, account))
 	groupsSaveLocked()
 	shared.mu.Unlock()
@@ -705,13 +769,176 @@ func groupKick(p *game.Player, account int64, hasAccount bool) bool {
 	return true
 }
 
+// The grouping:* event actions below are the GroupIronman
+// node/settings/sidepanel surface; ::group keeps the
+// immediate kick/promote above.
+
+// groupRenameEvent is grouping:rename (leader only).
+func groupRenameEvent(p *game.Player, name string) bool {
+	me := groupIdentify(p)
+	group := groupLedGroup(p, me)
+	if group == nil {
+		return false
+	}
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return groupTell(p, "Your group's name can't be empty.")
+	}
+	if runes := []rune(name); len(runes) > 32 {
+		name = string(runes[:32])
+	}
+	shared.mu.Lock()
+	group.name = name
+	groupsSaveLocked()
+	shared.mu.Unlock()
+	groupTellGroup(group, "Your group is now called "+name+".", -1)
+	groupChanged("renamed", group, &me.account, nil, nil)
+	return true
+}
+
+// groupKickEvent is grouping:kick: the member is marked
+// kicked and stays listed (unkick reverses it); removal
+// after a leaving period has no period data yet.
+func groupKickEvent(p *game.Player, account int64, hasAccount bool) bool {
+	me := groupIdentify(p)
+	group := groupLedGroup(p, me)
+	if group == nil {
+		return false
+	}
+	if hasAccount && account == me.account {
+		return groupTell(p, "You can't remove yourself. Leave the group instead.")
+	}
+	if !hasAccount || !group.members[account] {
+		return groupTell(p, "That player isn't in your group.")
+	}
+	shared.mu.Lock()
+	if group.kicked == nil {
+		group.kicked = map[int64]bool{}
+	}
+	group.kicked[account] = true
+	groupsSaveLocked()
+	shared.mu.Unlock()
+	groupTell(groupOnlinePlayer(group.profile, account),
+		"You have been removed from the group.")
+	groupTellGroup(group, groupNameOf(account)+" has been removed from the group.", account)
+	groupChanged("kicked", group, &me.account, &account, nil)
+	return true
+}
+
+// groupUnkickEvent is grouping:unkick.
+func groupUnkickEvent(p *game.Player, account int64, hasAccount bool) bool {
+	me := groupIdentify(p)
+	group := groupLedGroup(p, me)
+	if group == nil {
+		return false
+	}
+	if !hasAccount || !group.members[account] || !group.kicked[account] {
+		return groupTell(p, "That player isn't being removed from your group.")
+	}
+	shared.mu.Lock()
+	delete(group.kicked, account)
+	groupsSaveLocked()
+	shared.mu.Unlock()
+	groupTellGroup(group, groupNameOf(account)+" will stay in the group.", -1)
+	groupChanged("unkicked", group, &me.account, &account, nil)
+	return true
+}
+
+// groupPromoteEvent is grouping:promote: the leader names
+// a step-down successor (cancel-step-down withdraws it);
+// leadership itself moves when the leader leaves.
+func groupPromoteEvent(p *game.Player, account int64, hasAccount bool) bool {
+	me := groupIdentify(p)
+	group := groupLedGroup(p, me)
+	if group == nil {
+		return false
+	}
+	if hasAccount && account == me.account {
+		return groupTell(p, "You are already the group leader.")
+	}
+	if !hasAccount || !group.members[account] {
+		return groupTell(p, "That player isn't in your group.")
+	}
+	shared.mu.Lock()
+	group.stepDown = account
+	groupsSaveLocked()
+	shared.mu.Unlock()
+	groupTellGroup(group, groupNameOf(account)+
+		" will become the group leader when "+
+		groupNameOf(me.account)+" steps down.", -1)
+	groupChanged("step-down", group, &me.account, &account, nil)
+	return true
+}
+
+// groupCancelStepDownEvent is grouping:cancel-step-down.
+func groupCancelStepDownEvent(p *game.Player) bool {
+	me := groupIdentify(p)
+	group := groupLedGroup(p, me)
+	if group == nil {
+		return false
+	}
+	if group.stepDown == 0 {
+		return groupTell(p, "You aren't stepping down.")
+	}
+	successor := group.stepDown
+	shared.mu.Lock()
+	group.stepDown = 0
+	groupsSaveLocked()
+	shared.mu.Unlock()
+	groupTellGroup(group, groupNameOf(me.account)+
+		" is no longer stepping down.", -1)
+	groupChanged("step-down-cancelled", group, &me.account, &successor, nil)
+	return true
+}
+
+// groupOfAccount answers grouping:of-account: every group
+// (any profile) the named account belongs to.
+func groupOfAccount(name string) []any {
+	account, ok := groupTypedAccount(name)
+	if !ok {
+		return []any{}
+	}
+	shared.mu.Lock()
+	if err := groupsLoadLocked(); err != nil {
+		shared.mu.Unlock()
+		return []any{}
+	}
+	ids := make([]int, 0, len(groupsByID))
+	for id := range groupsByID {
+		ids = append(ids, id)
+	}
+	sort.Ints(ids)
+	mine := []*playerGroup{}
+	for _, id := range ids {
+		if group := groupsByID[id]; group.members[account] {
+			mine = append(mine, group)
+		}
+	}
+	shared.mu.Unlock()
+	// Snapshot after unlocking: it locks shared.mu itself
+	// (groupNameOf/groupIsPresent).
+	groups := []any{}
+	for _, group := range mine {
+		groups = append(groups, groupSnapshot(group))
+	}
+	return groups
+}
+
 func groupHandOver(group *playerGroup, online bool) *int64 {
-	for _, account := range groupByTenure(group) {
+	candidates := groupByTenure(group)
+	if group.stepDown != 0 && group.members[group.stepDown] &&
+		group.stepDown != group.leader {
+		candidates = append([]int64{group.stepDown}, candidates...)
+	}
+	for _, account := range candidates {
 		if online && !groupIsPresent(group.profile, account) {
 			continue
 		}
 		shared.mu.Lock()
 		group.leader = account
+		if group.stepDown == account {
+			group.stepDown = 0
+		}
 		groupsSaveLocked()
 		shared.mu.Unlock()
 		groupTellGroup(group, groupNameOf(account)+" is now the group leader.", -1)
@@ -748,8 +975,10 @@ func groupLeave(p *game.Player) bool {
 
 func groupDissolve(group *playerGroup, actor int64) {
 	before := &playerGroup{
-		id: group.id, profile: group.profile, leader: group.leader,
-		members: map[int64]bool{}, joined: group.joined, invites: map[int64]int64{},
+		id: group.id, profile: group.profile, name: group.name,
+		leader: group.leader, stepDown: group.stepDown,
+		members: map[int64]bool{}, joined: group.joined,
+		invites: map[int64]int64{}, kicked: group.kicked,
 	}
 	for account := range group.members {
 		before.members[account] = true

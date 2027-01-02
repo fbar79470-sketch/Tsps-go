@@ -450,3 +450,13 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | encounter instance + boss HUD extended to solo boss cores (TzHaar-Ket-Rak, Whisperer, Phantom Muspah, Yama, Nightmare, Nex): entry enter, death/leave exit, Ket-Rak HUD counts Jads remaining; HUD-only registration when a real private area already holds the player so exit can hide the HUD | engine/emit | batch195_bosses.go, batch197_bosses.go, batch198_items.go, batch202.go seam; shared/PvP minigames deliberately not per-player instanced |
 | `game.SetGlobalWorldTags` / `game.HasGlobalWorldTag` (atomic; boot-installed from unbounded world zones) | engine | internal/game/world_tags.go; cmd/server installGlobalWorldTags; BlightedSpellSacks PvP-world term and teleport Wilderness-gate bot exemption now read it |
 | `combat-achievements:reset-best` answerer (Brutus: clears stored best, handled=true) | answer | quests/ides.go resetBrutusBest; CA interface reset button emits |
+
+## Seams closed by Phase 204 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `grouping:create`/`-rename`/`-kick`/`-unkick`/`-promote`/`-cancel-step-down`/`-of-account` answerers; group record/snapshot/groups.json grow name, stepDown successor, member kicked flag (omitempty, back-compatible); kick marks, promote names the step-down successor (honoured on leader leave) | answer | interfaces/grouping.go + groupingpanel.go; GroupIronman (batch8_a) node/settings/sidepanel emit, account:banned asks of-account |
+| `grouping:can-join` ask at invite and join stages (allowed/reason; refusal surfaced, second invite confirms a warning) | ask | interfaces/grouping.go groupCanJoin; GroupIronman restrictions answer |
+| `sorceress-s-garden:osman-help-status`/`-helped` (persisted flag; map unlocked/asked and struct Asked shapes) | answer/listen | Sorceress's Garden (batch196.go); minigame-teleport gate, Prince Ali, Contact ask/emit |
+| `skillcapes:buy`/`-hood` by skill key (99 gate, 99,000 coins, room; hood for cape owners) | answer | skillcapes/sellers.go buyEvent/hoodEvent; Mudfoot's Big Adventure dialogue emits |
+| `construction:in-menagerie` (own house, not building mode, menagerie room at player tile) | answer | construction/menagerie.go inMenagerie; Fremennik diary pet-rock task asks |

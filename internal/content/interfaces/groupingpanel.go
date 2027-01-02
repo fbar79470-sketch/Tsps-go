@@ -719,6 +719,58 @@ var GroupingPlugin = plugins.Plugin{
 				m["role"] = ""
 			}
 		})
+		// The GroupIronman event surface (batch8_a emits).
+		groupTarget := func(m map[string]any) (int64, bool) {
+			switch target := m["target"].(type) {
+			case string:
+				return groupTypedAccount(target)
+			case *game.Player:
+				if me := groupIdentify(target); me != nil {
+					return me.account, true
+				}
+			}
+			return 0, false
+		}
+		api.OnCustomEvent("grouping:create", func(payload any) {
+			if m := payloadMap(payload); m != nil {
+				m["created"] = groupCreate(payloadPlayer(payload))
+			}
+		})
+		api.OnCustomEvent("grouping:rename", func(payload any) {
+			if m := payloadMap(payload); m != nil {
+				name, _ := m["name"].(string)
+				m["renamed"] = groupRenameEvent(payloadPlayer(payload), name)
+			}
+		})
+		api.OnCustomEvent("grouping:kick", func(payload any) {
+			if m := payloadMap(payload); m != nil {
+				account, has := groupTarget(m)
+				m["kicked"] = groupKickEvent(payloadPlayer(payload), account, has)
+			}
+		})
+		api.OnCustomEvent("grouping:unkick", func(payload any) {
+			if m := payloadMap(payload); m != nil {
+				account, has := groupTarget(m)
+				m["unkicked"] = groupUnkickEvent(payloadPlayer(payload), account, has)
+			}
+		})
+		api.OnCustomEvent("grouping:promote", func(payload any) {
+			if m := payloadMap(payload); m != nil {
+				account, has := groupTarget(m)
+				m["promoted"] = groupPromoteEvent(payloadPlayer(payload), account, has)
+			}
+		})
+		api.OnCustomEvent("grouping:cancel-step-down", func(payload any) {
+			if m := payloadMap(payload); m != nil {
+				m["cancelled"] = groupCancelStepDownEvent(payloadPlayer(payload))
+			}
+		})
+		api.OnCustomEvent("grouping:of-account", func(payload any) {
+			if m := payloadMap(payload); m != nil {
+				name, _ := m["name"].(string)
+				m["groups"] = groupOfAccount(name)
+			}
+		})
 		api.OnCustomEvent("grouping:invite", func(payload any) {
 			m := payloadMap(payload)
 			if m == nil {

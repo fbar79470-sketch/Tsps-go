@@ -608,7 +608,37 @@ func (s *shared) registerMenagerie(api *plugins.Api) {
 	api.OnItemOnObject(func(ev *plugins.ItemOnObjectEvent) { storeMenageriePet(ev) }, &plugins.ItemUseFilter{Noted: boolPtr(false)})
 	api.OnInterfaceActionClick(menagerieInterfaceClick)
 	api.OnCustomEvent("pets:held-elsewhere", heldInMenagerie)
+	// construction:in-menagerie (the Fremennik diary
+	// pet-rock task asks): own house, not building mode,
+	// standing in a menagerie room.
+	api.OnCustomEvent("construction:in-menagerie", func(payload any) {
+		m, ok := payload.(map[string]any)
+		if !ok {
+			return
+		}
+		p, _ := m["player"].(*game.Player)
+		m["inMenagerie"] = s.inMenagerie(p)
+	})
 	// No pending store/withdraw contexts exist in Go (the
 	// TS resume path has no form here), so there is nothing
 	// for the logout/disconnect clearPending hooks to clear.
+}
+
+// inMenagerie reports whether the player stands in a
+// menagerie room of their own house outside building mode.
+func (s *shared) inMenagerie(p *game.Player) bool {
+	house := houseFor(p)
+	if house == nil || house.Owner != p || house.BuildingMode {
+		return false
+	}
+	inst := s.houseInstance(house)
+	if inst == nil {
+		return false
+	}
+	pos, ok := inst.getRoomPositionAt(p.Location())
+	if !ok {
+		return false
+	}
+	room := inst.getRoom(pos)
+	return room != nil && menagerieRooms[room.Key()]
 }
