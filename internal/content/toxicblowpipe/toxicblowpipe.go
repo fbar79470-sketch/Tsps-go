@@ -289,6 +289,7 @@ var Plugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		emit = api.EmitCustomEvent
+		registerBlowpipeScoreboard252(api)
 		api.OnCombatHitDamage(rememberDamage)
 		api.OnItemOnItem(itemOnItem, nil)
 		api.OnGroundItemPickup(pickupIntoBlowpipe)

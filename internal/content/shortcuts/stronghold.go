@@ -110,6 +110,9 @@ func (s *shared) sosUnlockEmote218(p *game.Player, floor int) {
 }
 
 func sosClaim(p *game.Player, floor int) {
+	if !sosClaimed(p, floor) {
+		bump252(p, sosClaimsAttr252)
+	}
 	set := sosClaimSet(p)
 	set[floor] = true
 	list := make([]int, 0, len(set))

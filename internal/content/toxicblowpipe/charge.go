@@ -91,6 +91,7 @@ func chargeScales(p *game.Player, pipeSlot, scaleSlot int) {
 		return st
 	})
 	p.Inventory().SetItem(pipeSlot, pipeItem)
+	add252(p, scalesLoadedAttr252, add)
 	refreshState(p, pipeSlot, false)
 	checkBlowpipe(p, pipeItem)
 }
@@ -141,6 +142,7 @@ func chargeDarts(p *game.Player, pipeSlot, dartSlot int) {
 		return st
 	})
 	inv.SetItem(pipeSlot, pipeItem)
+	recordDartsLoaded252(p, dartID, add)
 	refreshState(p, pipeSlot, false)
 	checkBlowpipe(p, pipeItem)
 	if emit != nil {
@@ -380,6 +382,7 @@ func checkAction(event *plugins.PluginItemActionEvent) bool {
 	if !ok {
 		return true
 	}
+	bump252(p, checksAttr252)
 	return checkBlowpipe(p, item)
 }
 
@@ -446,6 +449,7 @@ func dismantleAction(event *plugins.PluginItemActionEvent) bool {
 		inv.SetItem(slot, scales)
 		inv.RefreshItems()
 	}
+	bump252(p, dismantlesAttr252)
 	return true
 }
 

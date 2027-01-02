@@ -110,6 +110,9 @@ func (s *state) boostCape(p *game.Player, c *cape) {
 		next = boostedLevel
 	}
 	p.Skills().SetCurrentLevel(skill, next, true)
+	if next > current {
+		recordBoost252(p, c.SkillKey)
+	}
 }
 
 // boostOption is the worn Boost option (equipment tab only).

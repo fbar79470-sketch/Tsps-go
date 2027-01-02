@@ -16017,3 +16017,81 @@ camp scene, chatbox-driven interfaces, in-process
 registries (matchmaking queues, Soul Wars/LMS/Clan
 Wars/Fight Pits/Volcanic Mine counts included), Phase 200
 engine-owned persistence limits stand.
+
+## Phase 252 (2027-01-02): gap-fixing batch 52
+
+Plan: docs/phases/PHASE252_PLAN.md. Census: ~44 named-gap
+clauses remaining after Phase 251; boost pacts cover every
+skill and the minigame scoreboards are done, so highest
+impact fixed: a toxic blowpipe scoreboard with lifetime
+loads, a skillcape scoreboard with lifetime boosts, and a
+Stronghold of Security scoreboard with lifetime entries,
+descents, portal uses and claims. Content stays 685/685,
+quests 198/198. No verbatim upstream imports.
+
+Gap fixes (3 groups): blowpipe scoreboard — ::blowpipe /
+toxic-blowpipe:scoreboard report scales/darts loaded,
+checks and dismantles lifetime, plus pipes held/worn and
+the focused pipe's live scales, darts and readiness;
+actual loads, Check actions and dismantles count lifetime.
+Skillcape scoreboard — ::skillcape / skillcape:scoreboard
+report boosts lifetime, skills at 99 of 24, maxed
+standing, capes/hoods carried or worn and the worn cape's
+skill; a boost that raises a skill counts lifetime,
+refused boosts count nothing. Stronghold of Security
+scoreboard — ::stronghold /
+stronghold-of-security:scoreboard report entries,
+descents, portal uses/refusals and claims lifetime, plus
+floors claimed of four, completion, sceptre charges and
+boots held; entrance, scheduled descent, portal use or
+refusal and first-time claim count lifetime.
+SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(toxicblowpipe/skillcapes/shortcuts 252, serialized
+low-memory flags), affected tests pass (toxicblowpipe,
+skillcapes, shortcuts 252).
+Full suite once via scripts/test-cache.sh --full,
+counted from ~/workspace/phase252-tests.log: 128
+packages ok, 0 FAIL, 8,099 top-level PASS + 1,567
+subtests, 9 SKIP. (First attempt interrupted by a
+runtime restart at 40 packages, kept separate as
+~/workspace/phase252-tests-interrupted.log and rerun
+in full; counts are from the rerun only.) Not
+live/phone-verified.
+
+Inert/named gaps remaining (estimate ~41 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, Trouble
+Brewing, Soul Wars, Last Man Standing, Clan Wars, Fight
+Pits, Barbarian Assault, Bounty Hunter, Mage Training
+Arena, Pyramid Plunder, Volcanic Mine, Tempoross,
+Nightmare Zone, Fishing Trawler, Shades of Mort'ton,
+Wintertodt, Guardians of the Rift, Rogues' Den, Hallowed
+Sepulchre, Brimhaven Agility Arena and Blast Furnace,
+shared/PvP minigame instances, other Demonic Pacts/combat
+masteries beyond echo/leech/sparing/siphon/momentum/swift/
+greed/fury/ward/aegis/precision/focus/sorcery/devotion/
+endurance/vitality/reaper/delver/forager/angler/trapper/
+pilferer/runesmith/alchemist/artisan/chef/forger/pyre/
+fletcher/grove/mason, region classifier core-table
+approximation (exact borders, underground and instance
+tiles ungated), PvP-world map-flags bit (value
+unverified), Trouble Brewing vat scene, Soul Wars
+avatar/graveyard scene, LMS fog/load-out scene, Clan
+Wars arena scene, Fight Pits arena scene, Barbarian
+Assault arena scene, Bounty Hunter crater scene, Mage
+Training Arena room scenes, Pyramid Plunder timed-room
+scene, Volcanic Mine vent/boulder scene, Tempoross cove
+scene, Nightmare Zone dream arena scene, Fishing Trawler
+sea scene, Shades of Mort'ton catacombs scene,
+Wintertodt arena scene, Guardians of the Rift Temple of
+the Eye scene, Rogues' Den maze scene, Hallowed Sepulchre
+floor scenes, Brimhaven flashing-pillar scene, Blast
+Furnace machinery jobs, Maze/Pillory scenes, Moons camp
+scene, chatbox-driven interfaces, in-process registries
+(matchmaking queues, Soul Wars/LMS/Clan Wars/Fight
+Pits/Volcanic Mine counts included), Phase 200
+engine-owned persistence limits stand.

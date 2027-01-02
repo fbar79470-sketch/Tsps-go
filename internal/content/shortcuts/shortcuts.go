@@ -223,6 +223,7 @@ func (s *shared) sosEnter(e *plugins.ObjectInteractionEvent) bool {
 	if e.ObjectID != sosEntranceObject || e.Player == nil {
 		return false
 	}
+	bump252(e.Player, sosEntriesAttr252)
 	moveTo(e.Player, sosFloors[0].arrival)
 	e.Player.GetDialogueManager().StartDialogues(game.NewDialogueChainBuilder().Add(
 		game.NewStatementDialogue(0, "You squeeze through the hole and find a ladder a few feet down leading into the Stronghold of Security.")))
@@ -232,7 +233,7 @@ func (s *shared) sosEnter(e *plugins.ObjectInteractionEvent) bool {
 func (s *shared) sosDescend(p *game.Player, floor int) {
 	p.SetAttribute(attrPending, nil)
 	p.PerformAnimation(828, 0)
-	s.later(1, func() {
+	scheduled := s.later(1, func() {
 		p.SendMessage("You climb down the ladder to the next level.")
 		moveTo(p, sosFloors[floor+1].arrival)
 		if floor == 0 && s.api != nil {
@@ -242,6 +243,9 @@ func (s *shared) sosDescend(p *game.Player, floor int) {
 			})
 		}
 	})
+	if scheduled {
+		bump252(p, sosDescentsAttr252)
+	}
 }
 
 type sosSender interface {
@@ -352,9 +356,11 @@ func (s *shared) sosPortal(e *plugins.ObjectInteractionEvent) bool {
 	f := sosFloors[floor]
 	highEnough := f.portalCombat > 0 && p.Skills() != nil && p.Skills().CombatLevel() >= f.portalCombat
 	if !sosClaimed(p, floor) && !highEnough {
+		bump252(p, sosPortalRefusalsAttr252)
 		p.SendMessage("You must have completed this level to take this shortcut.")
 		return true
 	}
+	bump252(p, sosPortalUsesAttr252)
 	p.SendMessage("You enter the portal to be whisked through to the treasure room.")
 	moveTo(p, f.treasure)
 	return true
@@ -493,6 +499,7 @@ var Plugin = plugins.Plugin{
 			}
 		}, &plugins.ItemUseFilter{Noted: &noted})
 		api.OnObjectInteractionNamed("Rocks", map[string]plugins.ObjectInteractionHandler{"Climb": s.climbRocks})
+		s.registerStrongholdScoreboard252(api)
 		s.registerStronghold(api)
 	},
 }

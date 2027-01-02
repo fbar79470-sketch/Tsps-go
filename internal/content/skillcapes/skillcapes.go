@@ -94,6 +94,7 @@ func (s *state) plugin() plugins.Plugin {
 func (s *state) register(api *plugins.Api) {
 	// Perks.SkillCapes.js: the one question other plugins ask.
 	api.OnCustomEvent(game.SkillcapeHasPerkEventName, answerPerk)
+	s.registerSkillcapeScoreboard252(api)
 	attachSellers(s)
 	attachTrimming(s)
 	attachBoost(s)
