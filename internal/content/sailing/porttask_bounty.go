@@ -486,6 +486,7 @@ func (s *shared) portClaimBounties(p *game.Player) bool {
 			s.portGive(p, portSharkPaint)
 		}
 		s.portCountCompletion(p)
+		s.portTaskCompleted215(p, task)
 		s.portReplaceOnBoard(p, task)
 		p.SendMessage("You have finished the " + portBlue(task.Name) + " port task.")
 		handedIn = true

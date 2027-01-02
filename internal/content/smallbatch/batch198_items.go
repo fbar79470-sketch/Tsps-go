@@ -957,6 +957,10 @@ var GiantsFoundryPlugin = plugins.Plugin{
 						attrInt194(p, "giants-foundry:swords")))
 					return prompt194("GiantsFoundry", p, "Giants' Foundry",
 						"Start a sword (best metal carried)", func() {
+							if !foundryMouldAccess215(api, p) {
+								p.SendMessage("Kovac: Not yet. Hear me out on the mould first.")
+								return
+							}
 							tier := 0
 							for i, bar := range []int{2351, 2353, 2359, 2361, 2363} {
 								if held194(p, bar) >= 2 {
@@ -969,6 +973,7 @@ var GiantsFoundryPlugin = plugins.Plugin{
 							}
 							p.SetAttribute("giants-foundry:preform-tier", tier)
 							p.SetAttribute("giants-foundry:temperature", 50)
+							p.SetAttribute("giants-foundry:tool-stage", 0)
 							p.SendMessage("The crucible melts your metal into a preform. Work it at the tools!")
 							api.EmitCustomEvent("giants-foundry:step",
 								map[string]any{"player": p, "step": "preform"})
@@ -979,10 +984,15 @@ var GiantsFoundryPlugin = plugins.Plugin{
 								p.SendMessage("You have no sword to hand in.")
 								return
 							}
+							if attrInt194(p, "giants-foundry:tool-stage") < len(foundryTools215) {
+								p.SendMessage("Kovac: That preform is not finished. Work it at the trip hammer, grindstone and polishing wheel first.")
+								return
+							}
 							quality := foundryQuality198(tier, 5,
 								attrInt194(p, "giants-foundry:temperature"))
 							rep := foundryReputation198(quality)
 							p.SetAttribute("giants-foundry:preform-tier", 0)
+							p.SetAttribute("giants-foundry:tool-stage", 0)
 							p.SetAttribute("giants-foundry:reputation",
 								attrInt194(p, "giants-foundry:reputation")+rep)
 							p.SetAttribute("giants-foundry:swords",
@@ -1022,6 +1032,24 @@ var GiantsFoundryPlugin = plugins.Plugin{
 							p.SendMessage("You have no preform to work.")
 							return true
 						}
+						stage := attrInt194(p, "giants-foundry:tool-stage")
+						if stage >= len(foundryTools215) {
+							p.SendMessage("The sword is finished. Hand it to Kovac.")
+							return true
+						}
+						if foundryToolIndex215(tool) != stage {
+							check := foundryToolCheck215(p,
+								foundryToolIndex215(tool), stage,
+								attrInt194(p, "giants-foundry:temperature"))
+							api.EmitCustomEvent(
+								"giants-foundry:tool-check", check)
+							if stop, _ := check["stop"].(bool); !stop {
+								p.SendMessage("You need to work the preform at the " +
+									strings.ToLower(foundryTools215[stage]) + " first.")
+							}
+							return true
+						}
+						p.SetAttribute("giants-foundry:tool-stage", stage+1)
 						addXP194(p, game.SkillSmithing, 30)
 						p.SendMessage("You work the preform at the " + strings.ToLower(tool) + ".")
 						// Sleeping Giants' tutorial stages

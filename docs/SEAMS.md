@@ -560,3 +560,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `miscellania:get-approval` value key read (0-127 beside approval) and `miscellania:approval-changed` value/max beside approval percent | ask/emit | smallbatch/batch214.go miscApprovalFrom214/miscApprovalChanged214, batch198.go; Throne answers value, Fremennik diary reads value/max |
 | `shades-of-mortton:pyre-logs` + `shades-of-mortton:cremated` {player, wood, remains, level} on pyre burn; held pyre logs consumed (any wood, not just plain "pyre logs") | emit | smallbatch/batch195.go, batch214.go pyreLogs214/takePyreLogs214; quest stages, Morytania diary and Treasure Trails listen |
 | Reward-shop items actually given: BA granite body 10564, MTA master wand 6914 / infinity top 6916; MTA Bones to Peaches Magic check before points move | engine | smallbatch/batch197_world.go, batch196_world.go, batch214.go mtaRewardItem214 |
+
+## Seams closed by Phase 215 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `sailing:port-task-completed` {player, task:{id, name, type}} on courier completion and bounty hand-in | emit | sailing/phase215.go portTaskCompleted215, porttask_ledger.go, porttask_bounty.go; Prying Times delivery task 600 listened, only its re-check covered the stage |
+| `moons-of-peril:can-enter` asked before moon-kill credit and lunar chest (default allowed unanswered) and `moons-of-peril:killed` {player, moon slug} on a credited kill | ask/emit | smallbatch/batch215.go moonsCanEnter215/moonsKilled215, batch199_raids.go; Perilous Moons answers/counts, camps-open still unasked (no camps core) |
+| `giants-foundry:mould-access` asked at start-sword (default allowed unanswered) and `giants-foundry:tool-check` {player, rightTool, rightTemperature, requiredTool, tool, temperature, minimum, stop} on wrong-tool work; tool order hammer→grind→polish enforced, hand-in requires finished | ask/emit | smallbatch/batch215.go foundryMouldAccess215/foundryToolCheck215, batch198_items.go, batch205.go; Sleeping Giants answers both, process/-leave still unlistened |

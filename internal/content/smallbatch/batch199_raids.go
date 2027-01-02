@@ -346,6 +346,10 @@ var MoonsOfPerilPlugin = plugins.Plugin{
 			map[string]plugins.ObjectInteractionHandler{
 				"Open": func(event *plugins.ObjectInteractionEvent) bool {
 					p := event.Player
+					if !moonsCanEnter215(api, p) {
+						p.SendMessage("The moons bar your way. Finish the ritual first.")
+						return true
+					}
 					if !moonsChestReady199(p) {
 						p.SendMessage("The chest stays sealed until all three moons fall.")
 						return true
@@ -373,8 +377,13 @@ var MoonsOfPerilPlugin = plugins.Plugin{
 			for _, moon := range moons199 {
 				if strings.EqualFold(name, moon) {
 					p := event.Killer
+					if !moonsCanEnter215(api, p) {
+						return
+					}
 					p.SetAttribute("moons-of-peril:down:"+moon, true)
 					p.SendMessage("The " + moon + " falls.")
+					api.EmitCustomEvent("moons-of-peril:killed",
+						moonsKilled215(p, moon))
 					if moonsChestReady199(p) {
 						p.SendMessage("All three moons are down: the lunar chest can be opened.")
 					}

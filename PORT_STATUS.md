@@ -13675,3 +13675,55 @@ random-event completion/rewards, adminpanel:
 teleport-destinations contributors, chatbox-driven
 interfaces, in-process registries, Phase 200
 engine-owned persistence limits stand.
+
+## Phase 215 (2027-01-01): gap-fixing batch 15
+
+Plan: docs/phases/PHASE215_PLAN.md. Census: ~155 named-gap
+clauses remaining after Phase 214, hub census 226 literal
+emit names / 828 listen names, 74 literal emit-only, 110
+listen-only never mentioned elsewhere, plus a
+quest/smallbatch no-other-mention listener check.
+Highest impact fixed: quest seams whose owner core
+already landed but never emits or asks. Content stays
+685/685, quests 198/198. No verbatim upstream imports.
+
+Gap fixes (3 groups): sailing:port-task-completed
+{player, task:{id, name, type}} from courier completion
+and bounty hand-in (Prying Times delivery task 600).
+Moons of Peril asks moons-of-peril:can-enter before
+moon-kill credit and the lunar chest (default allowed
+when unanswered) and emits moons-of-peril:killed
+{player, moon slug} on a credited kill (Perilous Moons
+answers/counts; camps-open still unasked, no camps
+core). Giants' Foundry asks giants-foundry:mould-access
+at start-sword (default allowed unanswered), enforces
+hammer/grind/polish tool order with giants-foundry:
+tool-check on wrong-tool work (Sleeping Giants' stop
+honoured), and hand-in requires the finished stage;
+commission/discard reset tool stage. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch + sailing 215 tests), affected tests pass
+(smallbatch, sailing, quests). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase215-tests.log: 127 packages ok, 0 FAIL,
+7,985 top-level PASS + 1,567 subtests, 9 SKIP. Not
+live/phone-verified.
+
+Inert/named gaps remaining (estimate ~152 named-gap
+clauses): raid mode variants (CM/EM/HM/XM, cores track no
+mode), Ket-Rak infinite kills, Wilderness per-boss
+tallies, templated raid/minigame scenes, scoreboard HUDs
+beyond the boss bar, group matchmaking, shared/PvP
+minigame instances, kicked/leaving removal and step-down
+timing, book:open viewer, league:pact-echo-hit and combat
+charge sparing, PvP-world map-flags bit, league region
+gating, giants-foundry:process/-leave,
+moons-of-peril:camps-open, song-of-the-elves:
+claims-light-pillar, Trouble Brewing game-end producer,
+random-event completion/rewards, adminpanel:
+teleport-destinations contributors, chatbox-driven
+interfaces, in-process registries, Phase 200
+engine-owned persistence limits stand.

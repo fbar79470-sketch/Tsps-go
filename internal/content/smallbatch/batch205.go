@@ -225,6 +225,7 @@ func registerFoundry205(api *plugins.Api) {
 		if attrInt194(p, "giants-foundry:preform-tier") == 0 {
 			p.SetAttribute("giants-foundry:preform-tier", 1)
 			p.SetAttribute("giants-foundry:temperature", 50)
+			p.SetAttribute("giants-foundry:tool-stage", 0)
 		}
 		p.SendMessage("Kovac: Melt metal in the crucible, set a mould, " +
 			"and work the preform at the tools.")
@@ -237,6 +238,7 @@ func registerFoundry205(api *plugins.Api) {
 			return
 		}
 		p.SetAttribute("giants-foundry:preform-tier", 0)
+		p.SetAttribute("giants-foundry:tool-stage", 0)
 		p.SetAttribute("giants-foundry:commission", nil)
 	})
 }

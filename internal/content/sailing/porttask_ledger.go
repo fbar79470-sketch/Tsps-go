@@ -332,6 +332,7 @@ func (s *shared) portCompleteTask(p *game.Player, index int, task *PortTaskRow) 
 		}
 	}
 	s.portCountCompletion(p)
+	s.portTaskCompleted215(p, task)
 	s.portReplaceOnBoard(p, task)
 	playSound(p, ledgerSoundComplete, 0)
 	if portTaskQuestDelivery(task) {
