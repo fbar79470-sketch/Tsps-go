@@ -49,7 +49,8 @@ func leaguePact223(p *game.Player) string {
 // "leech", "sparing" (Phase 224), "siphon", "momentum"
 // (Phase 225), "swift", "greed" (Phase 226), "fury",
 // "ward" (Phase 227), "aegis", "precision" (Phase 228),
-// "focus", "sorcery" (Phase 229), or "none".
+// "focus", "sorcery" (Phase 229), "devotion",
+// "endurance" (Phase 230), or "none".
 // Returns ""
 // on success, else the refusal.
 func leagueSetPact223(p *game.Player, name string) string {
@@ -57,7 +58,7 @@ func leagueSetPact223(p *game.Player, name string) string {
 		return "League progression only applies to league characters."
 	}
 	switch strings.ToLower(strings.TrimSpace(name)) {
-	case "echo", "leech", "sparing", "siphon", "momentum", "swift", "greed", "fury", "ward", "aegis", "precision", "focus", "sorcery":
+	case "echo", "leech", "sparing", "siphon", "momentum", "swift", "greed", "fury", "ward", "aegis", "precision", "focus", "sorcery", "devotion", "endurance":
 		p.SetAttribute(leaguePactAttr223,
 			strings.ToLower(strings.TrimSpace(name)))
 		return ""
@@ -65,7 +66,7 @@ func leagueSetPact223(p *game.Player, name string) string {
 		p.SetAttribute(leaguePactAttr223, "")
 		return ""
 	}
-	return "Unknown pact. Pacts: echo, leech, sparing, siphon, momentum, swift, greed, fury, ward, aegis, precision, focus, sorcery, none."
+	return "Unknown pact. Pacts: echo, leech, sparing, siphon, momentum, swift, greed, fury, ward, aegis, precision, focus, sorcery, devotion, endurance, none."
 }
 
 // pactEchoHits223 marks queued echo hits so the

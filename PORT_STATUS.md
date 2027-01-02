@@ -14449,3 +14449,62 @@ Maze/Pillory scenes, Moons camp scene, chatbox-driven
 interfaces, in-process registries (matchmaking queues,
 Soul Wars/LMS/Clan Wars/Fight Pits counts included),
 Phase 200 engine-owned persistence limits stand.
+
+## Phase 230 (2027-01-02): gap-fixing batch 30
+
+Plan: docs/phases/PHASE230_PLAN.md. Census: ~110 named-gap
+clauses remaining after Phase 229; highest impact fixed:
+two more Demonic Pacts, a Pyramid Plunder scoreboard with
+no ghost run, and a Volcanic Mine scoreboard with no
+ghost session. Content stays 685/685, quests 198/198. No
+verbatim upstream imports.
+
+Gap fixes (3 groups): Devotion pact — ::league pact
+devotion; a landed accurate hit raises current Prayer by
+1, capped at max+5 (core table), never lowering a higher
+boost. Endurance pact — ::league pact endurance; same for
+Agility. Echo hits trigger neither. Pyramid Plunder
+scoreboard — ::pyramid / pyramid-plunder:scoreboard
+report run room, plays, grand gold chests, deepest room
+and next-room Thieving level; logout mid-run clears the
+persisted run room; timed-room scene remains a named
+gap. Volcanic Mine scoreboard — ::volcanic /
+volcanic-mine:scoreboard report banked points, session
+points, inside standing, players inside, throws and
+larger-vessel flag; the session registry moved from the
+plugin closure to package level, and logout inside banks
+the session points (no exit XP) and clears the session;
+vent/boulder scene remains a named gap. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 230/229/228), affected tests pass
+(smallbatch). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase230-tests.log: 127 packages ok, 0
+FAIL, 8,033 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~107 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, Trouble
+Brewing, Soul Wars, Last Man Standing, Clan Wars, Fight
+Pits, Barbarian Assault, Bounty Hunter, Mage Training
+Arena, Pyramid Plunder and Volcanic Mine, shared/PvP
+minigame instances, other Demonic Pacts/combat masteries
+beyond echo/leech/sparing/siphon/momentum/swift/greed/
+fury/ward/aegis/precision/focus/sorcery/devotion/
+endurance, region classifier core-table approximation
+(exact borders, underground and instance tiles ungated),
+PvP-world map-flags bit (value unverified), Trouble
+Brewing vat scene, Soul Wars avatar/graveyard scene, LMS
+fog/load-out scene, Clan Wars arena scene, Fight Pits
+arena scene, Barbarian Assault arena scene, Bounty
+Hunter crater scene, Mage Training Arena room scenes,
+Pyramid Plunder timed-room scene, Volcanic Mine
+vent/boulder scene, Maze/Pillory scenes, Moons camp
+scene, chatbox-driven interfaces, in-process registries
+(matchmaking queues, Soul Wars/LMS/Clan Wars/Fight
+Pits/Volcanic Mine counts included), Phase 200
+engine-owned persistence limits stand.

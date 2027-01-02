@@ -222,6 +222,7 @@ var PyramidPlunderPlugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		instance.remember("PyramidPlunder", api)
+		registerPyramidPlunder230(api)
 		api.PersistAttribute("pyramid-plunder:run", 0)
 		api.PersistAttribute("pyramid-plunder:played", 0)
 		api.PersistAttribute("pyramid-plunder:grand-gold-chests", 0)
@@ -404,11 +405,10 @@ var VolcanicMinePlugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		instance.remember("VolcanicMine", api)
+		registerVolcanicMine230(api)
 		api.PersistAttribute("volcanic-mine:points", 0)
 		api.PersistAttribute("volcanic-mine:throws", 0)
 		api.PersistAttribute("volcanic-mine:larger-vessel", false)
-		inside := map[*game.Player]int{}
-		var mu sync.Mutex
 		api.OnNpcInteraction("Petrified Pete",
 			map[string]plugins.NpcInteractionHandler{
 				"Talk-to": func(event *plugins.NpcInteractionEvent) bool {
@@ -419,9 +419,7 @@ var VolcanicMinePlugin = plugins.Plugin{
 								p.SendMessage("You need a Mining level of 50 to enter the Volcanic Mine.")
 								return
 							}
-							mu.Lock()
-							inside[p] = 0
-							mu.Unlock()
+							volcanicEnter230(p)
 							p.SetLocation(game.Location{X: 3819, Y: 10244, Z: 0})
 							p.SendMessage("Cap the vents, mine the boulder, watch the lava!")
 						},
@@ -433,13 +431,7 @@ var VolcanicMinePlugin = plugins.Plugin{
 		work := func(points, xp int, message string) plugins.ObjectInteractionHandler {
 			return func(event *plugins.ObjectInteractionEvent) bool {
 				p := event.Player
-				mu.Lock()
-				_, in := inside[p]
-				if in {
-					inside[p] += points
-				}
-				mu.Unlock()
-				if !in {
+				if !volcanicWork230(p, points) {
 					return false
 				}
 				addXP194(p, game.SkillMining, xp)
@@ -458,10 +450,7 @@ var VolcanicMinePlugin = plugins.Plugin{
 			map[string]plugins.ObjectInteractionHandler{
 				"Climb": func(event *plugins.ObjectInteractionEvent) bool {
 					p := event.Player
-					mu.Lock()
-					points, in := inside[p]
-					delete(inside, p)
-					mu.Unlock()
+					points, in := volcanicLeave230(p)
 					if !in {
 						return false
 					}
