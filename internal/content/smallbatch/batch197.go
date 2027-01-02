@@ -95,7 +95,20 @@ func setPayloadField197(payload any, name string, value any) {
 	}
 	if v.Kind() == reflect.Struct {
 		if f := v.FieldByName(name); f.IsValid() && f.CanSet() {
-			f.Set(reflect.ValueOf(value))
+			// Phase 211: a field-type mismatch between
+			// answerer and asker must skip the write,
+			// not panic in reflect Set.
+			target := reflect.ValueOf(value)
+			if !target.IsValid() {
+				return
+			}
+			if !target.Type().AssignableTo(f.Type()) {
+				if !target.Type().ConvertibleTo(f.Type()) {
+					return
+				}
+				target = target.Convert(f.Type())
+			}
+			f.Set(target)
 		}
 	}
 }
@@ -839,6 +852,9 @@ var StorageItemsPlugin = plugins.Plugin{
 				m["amount"] = storageAmount197(p,
 					payloadFieldInt197(payload, "ItemID"))
 			}
+			// Phase 211: typed ContentsRequest answer
+			// (Entrana's tackle-box inspection).
+			storageContents211(payload)
 		})
 		for _, container := range storageContainers197 {
 			container := container

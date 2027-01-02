@@ -527,3 +527,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `interface:closed` typed shape (value/pointer game.InterfaceClosedEvent) for Patchy, Book of scrolls, transform-ring unmorph; map kept | listen | smallbatch/batch210.go interfaceClosed210; batch192.go, batch192_items.go |
 | `player:bootstrap-complete` *game.Player shape for Fallen from Grace flag varps; map kept | listen | quests/fallenfromgrace.go |
 | `agent:advance-time` typed shape (Player/Ms/HandledBy by reflection) for BankPin timers; map kept | listen | interfaces/phase210.go advanceTime210; bankpin.go |
+
+## Seams closed by Phase 211 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `storage:contents` typed answer (Contents []game.Item + Handled) for StorageItems containers (tackle box etc., matched by payload Item name; map amount kept) and the looting bag (gated on the payload Item being the bag) | answer | smallbatch/batch211.go storageContents211/lootingContents211; batch197.go, batch198_items.go listeners; Entrana ferry refused every bag/box before |
+| `setPayloadField197` type guard (assignable/convertible check before reflect Set) | engine | smallbatch/batch197.go; answerer/asker field-type mismatch skips instead of panicking |
+| `charter-ships:arrived` from/to as slug strings (was *destination with unexported slug) | emit | charterships/charterships.go; Karamja shipyard charter diary task now reachable |

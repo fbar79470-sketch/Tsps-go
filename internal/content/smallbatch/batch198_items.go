@@ -400,10 +400,9 @@ var LootingBagPlugin = plugins.Plugin{
 				lootingBagStore198(p, items, check))
 		})
 		api.OnCustomEvent("storage:contents", func(payload any) {
-			p := payloadPlayer197(payload)
-			if p != nil && lootingBagOwned198(p) {
-				setPayloadField197(payload, "Contents", lootingBagContents198(p))
-			}
+			// Phase 211: []game.Item + Handled, gated on
+			// the payload Item being the bag.
+			lootingContents211(payload)
 		})
 		swapBag := func(p *game.Player, from, to int, message string) bool {
 			if !take194(p, from, 1) {

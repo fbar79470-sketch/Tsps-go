@@ -5,10 +5,10 @@
 // Wiki's exceptions, and board/return through the
 // "Monk of Entrana" transcript.
 //
-// Named gap: storage:contents has no Go answerer yet
-// (looting bag / tackle box owners unported), so an
-// uninspectable container is refused — exactly upstream
-// when the owning plugin is absent.
+// storage:contents is answered by the looting bag and
+// StorageItems owners (Phase 211 typed answer); an
+// uninspectable container is still refused — exactly
+// upstream when the owning plugin is absent.
 package entrana
 
 import (

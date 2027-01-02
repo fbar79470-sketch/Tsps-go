@@ -146,6 +146,7 @@ type harness struct {
 	questOK  bool
 	cycleNow int64
 	events   []string
+	arrived  map[string]any
 }
 
 type promptRecord struct {
@@ -200,6 +201,9 @@ func setup(t *testing.T) *harness {
 	cycleFn = func() int64 { return h.cycleNow }
 	emitFn = func(name string, payload any) {
 		h.events = append(h.events, name)
+		if name == "charter-ships:arrived" {
+			h.arrived, _ = payload.(map[string]any)
+		}
 		if req, ok := payload.(*game.QuestStateRequest); ok {
 			req.Complete = h.questOK
 		}
@@ -338,6 +342,11 @@ func TestOpenMapAndSail(t *testing.T) {
 	joined := strings.Join(h.events, ",")
 	if !strings.Contains(joined, "charter-ships:arrived") {
 		t.Fatalf("events = %v", h.events)
+	}
+	// Phase 211: from/to are slug strings the diary can
+	// read, not destination structs with unexported slug.
+	if h.arrived["from"] != "portsarim" || h.arrived["to"] != "brimhaven" {
+		t.Fatalf("arrived payload = %v", h.arrived)
 	}
 }
 

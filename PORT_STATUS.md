@@ -6,13 +6,13 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 210: gap-fixing batch 10).
+Last updated: 2027-01-01 (phase 211: gap-fixing batch 11).
 Current state: content 685/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
 built in and opt-in via GATEWAY_PORT (not yet live-verified),
-~7,963 tests, ~1.2M Go LOC. The phase-by-phase record below is
+~7,974 tests, ~1.2M Go LOC. The phase-by-phase record below is
 append-only history; the newest entries are at the end.
 
 ## What was verified in this run
@@ -13457,6 +13457,55 @@ ok, 0 FAIL, 7,963 top-level PASS + 1,567 subtests, 9 SKIP.
 Not live/phone-verified.
 
 Inert/named gaps remaining (estimate ~168 named-gap
+clauses): templated raid/minigame scenes, scoreboard HUDs
+beyond the boss bar, group matchmaking, shared/PvP minigame
+instances, kicked/leaving removal after the leaving period
+and step-down completion timing (no period duration data),
+book:open viewer, league:pact-echo-hit and
+combat:consume-charge/-melee-charge sparing (no producer
+data), PvP-world map-flags bit, league region gating,
+giants-foundry:process/-leave, song-of-the-elves:
+claims-light-pillar, Trouble Brewing game-end producer,
+random-event completion/rewards, adminpanel:
+teleport-destinations contributors, chatbox-driven
+interfaces, in-process registries, Phase 200 engine-owned
+persistence limits stand.
+
+## Phase 211 (2027-01-01): gap-fixing batch 11
+
+Plan: docs/phases/PHASE211_PLAN.md. Census: ~168 named-gap
+clauses remaining after Phase 210, hub census 234 literal
+emit names / 828 listen names, 73 literal emit-only (mostly
+notifications / optional modifier hooks), plus a
+payload-shape census both directions and a diary-producer
+payload check. Highest impact fixed: dead actions whose
+owner core already landed. Content stays 685/685, quests
+198/198. No verbatim upstream imports.
+
+Gap fixes (3 groups): storage:contents typed answer
+(Contents []game.Item + Handled) for StorageItems
+containers matched by payload Item name (tackle box etc.;
+map amount kept) and the looting bag gated on the payload
+Item being the bag — Entrana's ferry refused every bag
+and tackle box, empty or not, because the bag answered
+[]graveItem196 through reflection and never set Handled,
+and StorageItems only answered the map shape.
+setPayloadField197 type guard (assignable/convertible
+check before reflect Set; mismatch skips, not panics).
+charter-ships:arrived from/to as slug strings (was
+*destination with unexported slug; Karamja shipyard
+charter diary task unreachable). SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build (affected),
+go vet (affected), gofmt clean, gopls per-file check clean
+(all touched files), race clean (charterships + entrana
+full; smallbatch 211 tests), affected tests pass. Full
+suite once via scripts/test-cache.sh --full, counted from
+~/workspace/phase211-tests.log: 127 packages ok, 0 FAIL,
+7,974 top-level PASS + 1,567 subtests, 9 SKIP. Not
+live/phone-verified.
+
+Inert/named gaps remaining (estimate ~165 named-gap
 clauses): templated raid/minigame scenes, scoreboard HUDs
 beyond the boss bar, group matchmaking, shared/PvP minigame
 instances, kicked/leaving removal after the leaving period

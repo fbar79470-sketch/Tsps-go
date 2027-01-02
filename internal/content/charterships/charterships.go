@@ -836,7 +836,17 @@ func sail(p *game.Player, dest *destination, fare int, dontAskAgain bool) {
 			v.landing = true
 			game.MovePlayerTo(p, *dest.deck)
 			v.landing = false
-			emit("charter-ships:arrived", map[string]any{"player": p, "from": v.from, "to": dest})
+			// Phase 211: slug strings, not the destination
+			// structs — slug is unexported, so the Karamja
+			// diary's reflection read of From.Slug always
+			// yielded "" and its shipyard task never fired.
+			fromSlug := ""
+			if v.from != nil {
+				fromSlug = v.from.slug
+			}
+			emit("charter-ships:arrived", map[string]any{
+				"player": p, "from": fromSlug, "to": dest.slug,
+			})
 		case 4:
 			setVarbit(p, minimapStateVarbit, 0)
 			setVarbit(p, busyVarbit, 0)
