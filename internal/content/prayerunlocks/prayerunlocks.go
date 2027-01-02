@@ -172,6 +172,7 @@ func (u *prayerUnlocks) register(api *plugins.Api) {
 			"Read": u.readScroll,
 		}, nil)
 	}
+	u.registerScoreboard243(api)
 }
 
 // ---- small helpers ----

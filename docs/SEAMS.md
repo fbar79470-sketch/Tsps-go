@@ -784,3 +784,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | Collection Log scoreboard (`::collection` + `collection-log:scoreboard` {player, slotsFilled, slotsTotal, categoriesCompleted, categoriesTotal, totalObtained, categoryCountsTotal, recentItems}; read-only) | engine/answer | collectionlog/scoreboard242.go, collectionlog.go; slots interface/admin-command only, completed categories never derived |
 | Quests scoreboard (`::quests` + `quest:scoreboard` {player, questsCompleted, questsTotal, questsStarted, questsNotStarted, questPoints, questPointsTotal}; read-only) | engine/answer | quests/scoreboard242.go, quests.go; progress quest-list/admin-command only, totals never reported |
 | Varrock Museum scoreboard (`::kudos` + `museum:scoreboard` {player, kudos, kudosMax, kudosRemaining, artefactsDisplayed, artefactsTotal, reportsCompleted, reportsTotal, quizCasesCompleted, quizCasesTotal, quizRewarded, relicsClaimed, relicsTotal}; read-only) | engine/answer | museum/scoreboard242.go, museum.go; Kudos museum-HUD/object only, per-source remainder never reported |
+
+## Seams closed by Phase 243 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| PvP scoreboard (`::pvp` + `pvp:scoreboard` {player, playerKills, botKills, totalKills, pvpDeaths, botDeaths, otherDeaths, totalDeaths, kdr, elo, killstreak, playerKillstreak, botKillstreak}; read-only) | engine/answer | smallbatch/batch243.go, batch188.go; record custom-summary-interface/query only, totals never derived |
+| Fairy Ring scoreboard (`::fairyrings` + `fairy-rings:scoreboard` {player, codesUsed, codesTotal, codesRemaining, favourites, favouritesMax, lastCode}; read-only) | engine/answer | fairyrings/scoreboard243.go, fairyrings.go; travel log dial-interface only, codes-used total/remainder never derived |
+| Prayer unlocks scoreboard (`::prayers` + `prayer-unlocks:scoreboard` {player, scrollsUnlocked, scrollsTotal, lockingUnlocked, lockingTotal, upgradesUnlocked, upgradesTotal, preserve, rigour, augury, deadeye, mysticvigour, knightWaves, gatedUnlocked, gatedTotal}; read-only, effective state incl. live bypasses) | engine/answer | prayerunlocks/scoreboard243.go, prayerunlocks.go; unlocks prayer-book only, gated total never derived |

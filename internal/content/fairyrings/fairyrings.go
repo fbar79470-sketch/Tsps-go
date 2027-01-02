@@ -323,6 +323,7 @@ func (s *state) register(api *plugins.Api) {
 	api.OnCustomEvent("fairy-rings:last-destination", s.eventLastDestination)
 	api.OnCustomEvent("fairy-rings:destinations", s.destinationsEvent)
 	api.OnPlayerLogin(s.sendLastOnLogin)
+	s.registerScoreboard243(api)
 }
 
 // loadRings reads db table 89, as upstream loadRings.

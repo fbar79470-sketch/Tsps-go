@@ -407,6 +407,7 @@ var PvpStatisticsPlugin = plugins.Plugin{
 		api.PersistAttribute(pvpEloAttr, pvpInitialElo)
 		api.OnCustomEvent(game.PlayerDyingEventName, recordPvpDeath188)
 		api.OnCustomEvent("pvp:stats", queryPvpStats188)
+		registerPvpScoreboard243(api)
 	},
 }
 
