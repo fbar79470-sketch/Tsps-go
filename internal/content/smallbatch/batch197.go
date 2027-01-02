@@ -1194,6 +1194,7 @@ var PetsPlugin = plugins.Plugin{
 		instance.remember("Pets", api)
 		api.PersistAttribute("pets:current-item", 0)
 		api.PersistAttribute("pets:insured", []any{})
+		registerPets205(api)
 		// Gap fixes: askers across the tree, no answerer.
 		api.OnCustomEvent("pets:definitions", func(payload any) {
 			if m, ok := payload.(map[string]any); ok {

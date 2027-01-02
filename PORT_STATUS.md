@@ -6,7 +6,7 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 203: gap-fixing batch 3).
+Last updated: 2027-01-01 (phase 205: gap-fixing batch 5).
 Current state: content 685/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
@@ -13191,3 +13191,61 @@ combat:consume-charge/-melee-charge sparing (no producer
 data), PvP-world map-flags bit, league region gating,
 chatbox-driven interfaces, in-process registries,
 Phase 200 engine-owned persistence limits stand.
+
+## Phase 205 (2027-01-01): gap-fixing batch 5
+
+Plan: docs/phases/PHASE205_PLAN.md. Census: ~214 named-gap
+clauses remaining after Phase 204, hub census 767 literal
+emit names / 257 emit-only by literal scan (mostly
+notifications; candidates hand-checked). Highest impact
+fixed: a dead prompt seam plus dead actions whose owner
+core already landed. Content stays 685/685, quests
+198/198. No verbatim upstream imports.
+
+Gap fixes (5 groups): Api.SendMultiChatboxPrompt accepts
+func() and func(*Player, int, string) callbacks beside
+PromptCallback and paginates >5 options behind "More
+options..." — ~100 content call sites (prompt194's 65
+plus direct sites) passed func() and every prompt was
+silently rejected whole, as were 7-option prompts
+(Ironman tutor). Grouping answers grouping:leave/-stay/
+-disband (batch8_a emits all three; Phase 204 named them
+emitter-less), member leaving flag persisted on record/
+snapshot/groups.json (was hardcoded false), leave asks
+grouping:leaving-period (formed group marks leaving,
+stay cancels, otherwise immediate). Ironman answers
+ironman:open-setup (mode prompt, Handled, OnClosed
+exactly once) and typed ironman:mode (Mode + Label;
+Tutorial Island read mode "" forever, so its skip offer
+never appeared). Pets answers pets:wily-cat-status/
+-train-wily-cat/-naming-candidate (overgrown 1567-1572/
+7581 convert to wily 6555-6560/7585, persisted trained
+flag) for Ratcatchers. GiantsFoundry listens
+giants-foundry:start-commission/-discard-preform, tool
+use emits giants-foundry:step hammered/ground/finished,
+and Sleeping Giants answers giants-foundry:access/
+-mould-access in the map shape the foundry asks in.
+SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build (affected),
+go vet (affected), gofmt clean, gopls per-file check
+clean (all touched files), race clean (plugins,
+interfaces full; smallbatch 205 tests; quests race
+compile OOM-killed, SleepingGiants tests pass rerun
+alone with GOGC=20 -gcflags=-c=1). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase205-tests.log: 127 packages ok, 0 FAIL,
+7,929 top-level PASS + 1,567 subtests, 9 SKIP. Not
+live/phone-verified.
+
+Inert/named gaps remaining (estimate ~209 named-gap
+clauses): templated raid/minigame scenes, scoreboard
+HUDs beyond the boss bar, group matchmaking, shared/PvP
+minigame instances, kicked/leaving removal after the
+leaving period and step-down completion timing (no
+period duration data), book:open viewer,
+league:pact-echo-hit and combat:consume-charge/
+-melee-charge sparing (no producer data), PvP-world
+map-flags bit, league region gating, chatbox-driven
+interfaces, in-process registries, Phase 200
+engine-owned persistence limits stand.

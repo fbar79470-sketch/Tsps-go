@@ -41,6 +41,11 @@ type playerGroup struct {
 	// grouping:kick; they stay listed until they leave or
 	// the leader unkicks them.
 	kicked map[int64]bool
+	// leaving marks members who asked to leave a formed
+	// group (grouping:leave); grouping:stay clears it.
+	// Removal after the leaving period has no period
+	// duration data yet.
+	leaving map[int64]bool
 }
 
 var (
@@ -95,6 +100,7 @@ type savedGroup struct {
 		Name    string `json:"name"`
 		Joined  int64  `json:"joined"`
 		Kicked  bool   `json:"kicked,omitempty"`
+		Leaving bool   `json:"leaving,omitempty"`
 	} `json:"members"`
 }
 
@@ -128,6 +134,7 @@ func groupsLoadLocked() error {
 			leader: leader, stepDown: stepDown,
 			members: map[int64]bool{}, joined: map[int64]int64{},
 			invites: map[int64]int64{}, kicked: map[int64]bool{},
+			leaving: map[int64]bool{},
 		}
 		for _, member := range record.Members {
 			account, _ := strconv.ParseInt(member.Account, 10, 64)
@@ -135,6 +142,9 @@ func groupsLoadLocked() error {
 			group.joined[account] = member.Joined
 			if member.Kicked {
 				group.kicked[account] = true
+			}
+			if member.Leaving {
+				group.leaving[account] = true
 			}
 			if member.Name != "" {
 				groupSpellings[account] = member.Name
@@ -182,8 +192,10 @@ func groupsSaveLocked() {
 				Name    string `json:"name"`
 				Joined  int64  `json:"joined"`
 				Kicked  bool   `json:"kicked,omitempty"`
+				Leaving bool   `json:"leaving,omitempty"`
 			}{strconv.FormatInt(account, 10), groupSpellings[account],
-				group.joined[account], group.kicked[account]}
+				group.joined[account], group.kicked[account],
+				group.leaving[account]}
 			record.Members = append(record.Members, member)
 		}
 		saved.Groups = append(saved.Groups, record)
@@ -321,7 +333,7 @@ func groupSnapshot(group *playerGroup) any {
 			"online":  groupIsPresent(group.profile, account),
 			"joined":  group.joined[account],
 			"kicked":  group.kicked[account],
-			"leaving": false,
+			"leaving": group.leaving[account],
 		})
 	}
 	invites := []map[string]any{}
@@ -427,7 +439,7 @@ func groupCreateStore(profile string, leader, now int64) *playerGroup {
 		id: groupsNextID, profile: profile, leader: leader,
 		members: map[int64]bool{leader: true},
 		joined:  map[int64]int64{leader: now}, invites: map[int64]int64{},
-		kicked: map[int64]bool{},
+		kicked: map[int64]bool{}, leaving: map[int64]bool{},
 	}
 	groupsNextID++
 	groupsByID[group.id] = group
@@ -742,6 +754,7 @@ func groupRemoveMemberStore(group *playerGroup, account int64) {
 	delete(group.members, account)
 	delete(group.joined, account)
 	delete(group.kicked, account)
+	delete(group.leaving, account)
 	if group.stepDown == account {
 		group.stepDown = 0
 	}
@@ -891,6 +904,71 @@ func groupCancelStepDownEvent(p *game.Player) bool {
 	return true
 }
 
+// groupLeaveEvent is grouping:leave (the GIM node,
+// settings and creation sidepanel). A formed group has a
+// leaving period (grouping:leaving-period, answered by
+// GroupIronman): the member is marked leaving and
+// grouping:stay cancels it; removal after the period has
+// no duration data yet. Without a period the member
+// leaves immediately, as ::group leave does.
+func groupLeaveEvent(p *game.Player) bool {
+	me := groupIdentify(p)
+	var group *playerGroup
+	if me != nil {
+		group = groupOf(me.profile, me.account)
+	}
+	if group == nil {
+		return groupTell(p, groupMsgNotIn)
+	}
+	if group.leaving[me.account] {
+		return true
+	}
+	request := map[string]any{
+		"player": p, "groupId": group.id, "period": true,
+	}
+	shared.emit("grouping:leaving-period", request)
+	if period, _ := request["period"].(bool); !period {
+		return groupLeave(p)
+	}
+	shared.mu.Lock()
+	if group.leaving == nil {
+		group.leaving = map[int64]bool{}
+	}
+	group.leaving[me.account] = true
+	groupsSaveLocked()
+	shared.mu.Unlock()
+	groupTell(p, "You will leave the group after the leaving period. "+
+		"You can choose to stay in the group settings.")
+	groupTellGroup(group, groupNameOf(me.account)+
+		" will leave the group after the leaving period.", me.account)
+	groupChanged("leaving", group, &me.account, &me.account, nil)
+	return true
+}
+
+// groupStayEvent is grouping:stay: cancel a pending leave.
+func groupStayEvent(p *game.Player) bool {
+	me := groupIdentify(p)
+	var group *playerGroup
+	if me != nil {
+		group = groupOf(me.profile, me.account)
+	}
+	if group == nil {
+		return groupTell(p, groupMsgNotIn)
+	}
+	if !group.leaving[me.account] {
+		return groupTell(p, "You aren't leaving the group.")
+	}
+	shared.mu.Lock()
+	delete(group.leaving, me.account)
+	groupsSaveLocked()
+	shared.mu.Unlock()
+	groupTell(p, "You will stay in the group.")
+	groupTellGroup(group, groupNameOf(me.account)+
+		" will stay in the group.", me.account)
+	groupChanged("staying", group, &me.account, &me.account, nil)
+	return true
+}
+
 // groupOfAccount answers grouping:of-account: every group
 // (any profile) the named account belongs to.
 func groupOfAccount(name string) []any {
@@ -979,6 +1057,7 @@ func groupDissolve(group *playerGroup, actor int64) {
 		leader: group.leader, stepDown: group.stepDown,
 		members: map[int64]bool{}, joined: group.joined,
 		invites: map[int64]int64{}, kicked: group.kicked,
+		leaving: group.leaving,
 	}
 	for account := range group.members {
 		before.members[account] = true

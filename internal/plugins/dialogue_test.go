@@ -458,3 +458,47 @@ func TestMultiChatboxPromptHubInstall(t *testing.T) {
 		t.Fatal("nil install did not clear the registry")
 	}
 }
+
+// Phase 205: plain func() callbacks (the shape ~100
+// content call sites pass) and >5-option pagination.
+func TestSendMultiChatboxPromptFuncCallbacks205(t *testing.T) {
+	h, _ := newTestHub()
+	registry := game.NewMultiChatboxPrompt(nil)
+	h.SetMultiChatboxPrompt(registry)
+	api := newApi(h, "P")
+	p := testDialoguePlayer()
+	p.Session = &promptTestSession{chatboxID: -1}
+
+	picked := ""
+	pairs := []any{}
+	for _, label := range []string{"A", "B", "C", "D", "E", "F", "G"} {
+		label := label
+		pairs = append(pairs, label, func() { picked = label })
+	}
+	if !api.SendMultiChatboxPrompt(p, "Pick", pairs...) {
+		t.Fatal("func() callbacks / 7 options rejected")
+	}
+	_, options, ok := registry.GetPending(p)
+	if !ok || len(options) != 5 || options[4] != "More options..." {
+		t.Fatalf("page 1: %v ok=%v", options, ok)
+	}
+	// More options... pages to E/F/G; pick G (option 3).
+	if !registry.HandleInterfaceActionClick(p, game.OptionsWidgetID, 5, 219) {
+		t.Fatal("more-options pick not consumed")
+	}
+	_, options, ok = registry.GetPending(p)
+	if !ok || len(options) != 3 || options[0] != "E" {
+		t.Fatalf("page 2: %v ok=%v", options, ok)
+	}
+	if !registry.HandleInterfaceActionClick(p, game.OptionsWidgetID, 3, 219) {
+		t.Fatal("page-2 pick not consumed")
+	}
+	if picked != "G" {
+		t.Fatalf("picked = %q, want G", picked)
+	}
+	// A nil func() callback is still invalid.
+	var nilCallback func()
+	if api.SendMultiChatboxPrompt(p, "T", "A", nilCallback) {
+		t.Fatal("nil func() callback accepted")
+	}
+}

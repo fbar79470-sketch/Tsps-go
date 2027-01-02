@@ -460,3 +460,13 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `sorceress-s-garden:osman-help-status`/`-helped` (persisted flag; map unlocked/asked and struct Asked shapes) | answer/listen | Sorceress's Garden (batch196.go); minigame-teleport gate, Prince Ali, Contact ask/emit |
 | `skillcapes:buy`/`-hood` by skill key (99 gate, 99,000 coins, room; hood for cape owners) | answer | skillcapes/sellers.go buyEvent/hoodEvent; Mudfoot's Big Adventure dialogue emits |
 | `construction:in-menagerie` (own house, not building mode, menagerie room at player tile) | answer | construction/menagerie.go inMenagerie; Fremennik diary pet-rock task asks |
+
+## Seams closed by Phase 205 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `Api.SendMultiChatboxPrompt` accepts `func()` and `func(*Player, int, string)` callbacks beside `PromptCallback`, and paginates >5 options behind "More options..." (index/label preserved) | engine | internal/plugins/dialogue.go; ~100 content call sites (prompt194's 65 plus direct sites) passed func() and were silently rejected whole; 7-option prompts (Ironman tutor) likewise |
+| `grouping:leave`/`-stay`/`-disband` answerers; member leaving flag on record/snapshot/groups.json (omitempty); leave asks `grouping:leaving-period` — formed group marks leaving (stay cancels), otherwise immediate leave | answer/ask | interfaces/grouping.go + groupingpanel.go; GroupIronman node/settings/sidepanel emit, its leaving-period answer now asked |
+| `ironman:open-setup` answerer (mode-choice prompt, Handled, OnClosed exactly once) and typed `ironman:mode` (Mode + Label beside the map shape) | answer | Ironman (batch194.go + batch205.go); Tutorial Island dialogue/skip offer emit/ask |
+| `pets:wily-cat-status`/`-train-wily-cat`/`-naming-candidate` (held overgrown 1567-1572/7581 convert to wily 6555-6560/7585; persisted trained flag) | answer | Pets (batch197.go + batch205.go); Ratcatchers emits |
+| `giants-foundry:start-commission`/`-discard-preform` listeners; foundry tool use emits `giants-foundry:step` hammered/ground/finished; `giants-foundry:access`/`-mould-access` answered in the map shape too | listen/emit/answer | GiantsFoundry (batch198_items.go + batch205.go), quests/sleepinggiants.go |

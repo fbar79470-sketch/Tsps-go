@@ -1072,26 +1072,47 @@ func (s *sleepingGiants) startTutorialSword(p *game.Player) {
 	})
 }
 
+// foundryAccessPlayer205 reads the typed quest payload
+// and the foundry's map payload ({player, access}).
+func foundryAccessPlayer205(payload any) (*game.Player, func(bool)) {
+	switch request := payload.(type) {
+	case *GiantsFoundryAccessEvent:
+		if request == nil {
+			return nil, nil
+		}
+		return request.Player, func(allowed bool) {
+			request.Allowed = allowed
+		}
+	case map[string]any:
+		player, _ := request["player"].(*game.Player)
+		return player, func(allowed bool) {
+			request["access"] = allowed
+			request["allowed"] = allowed
+		}
+	}
+	return nil, nil
+}
+
 // answerMouldAccess: the foundry lets the player work
 // once Kovac has given the Flat Broad commission.
 func (s *sleepingGiants) answerMouldAccess(payload any) {
-	request, ok := payload.(*GiantsFoundryAccessEvent)
-	if !ok || request == nil || request.Player == nil {
+	player, set := foundryAccessPlayer205(payload)
+	if player == nil {
 		return
 	}
-	if s.quest.IsStarted(request.Player) && !s.quest.IsComplete(request.Player) &&
-		s.tutorial(request.Player) < sgTutorialMouldBriefed {
-		request.Allowed = false
+	if s.quest.IsStarted(player) && !s.quest.IsComplete(player) &&
+		s.tutorial(player) < sgTutorialMouldBriefed {
+		set(false)
 	}
 }
 
 func (s *sleepingGiants) answerAccess(payload any) {
-	request, ok := payload.(*GiantsFoundryAccessEvent)
-	if !ok || request == nil || request.Player == nil {
+	player, set := foundryAccessPlayer205(payload)
+	if player == nil {
 		return
 	}
-	if s.quest.GetStage(request.Player) >= sgStageCommission {
-		request.Allowed = true
+	if s.quest.GetStage(player) >= sgStageCommission {
+		set(true)
 	}
 }
 

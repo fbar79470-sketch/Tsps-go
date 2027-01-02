@@ -933,6 +933,7 @@ var GiantsFoundryPlugin = plugins.Plugin{
 		instance.remember("GiantsFoundry", api)
 		api.PersistAttribute("giants-foundry:reputation", 0)
 		api.PersistAttribute("giants-foundry:swords", 0)
+		registerFoundry205(api)
 		unlocked := func(p *game.Player) bool {
 			if questAsk194("GiantsFoundry", p, "quest:is-complete", "sleeping_giants") {
 				return true
@@ -1009,6 +1010,10 @@ var GiantsFoundryPlugin = plugins.Plugin{
 			})
 		// Working the preform at the tools raises quality
 		// fit; the lava/waterfall set temperature.
+		foundryToolSteps205 := map[string]string{
+			"Trip hammer": "hammered", "Grindstone": "ground",
+			"Polishing wheel": "finished",
+		}
 		for _, tool := range []string{"Trip hammer", "Grindstone", "Polishing wheel"} {
 			api.OnObjectInteractionNamed(tool,
 				map[string]plugins.ObjectInteractionHandler{
@@ -1020,6 +1025,10 @@ var GiantsFoundryPlugin = plugins.Plugin{
 						}
 						addXP194(p, game.SkillSmithing, 30)
 						p.SendMessage("You work the preform at the " + strings.ToLower(tool) + ".")
+						// Sleeping Giants' tutorial stages
+						// advance on the foundry step.
+						api.EmitCustomEvent("giants-foundry:step",
+							map[string]any{"player": p, "step": foundryToolSteps205[tool]})
 						return true
 					},
 				})

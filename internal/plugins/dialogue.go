@@ -450,8 +450,24 @@ func (a *Api) SendMultiChatboxPrompt(player *game.Player, title string, pairs ..
 		if !ok {
 			return false
 		}
-		callback, ok := pairs[i+1].(PromptCallback)
-		if !ok {
+		// Content passes plain func() closures as well as
+		// PromptCallback values (Phase 205: ~100 call
+		// sites were silently rejected whole).
+		var callback PromptCallback
+		switch cb := pairs[i+1].(type) {
+		case PromptCallback:
+			callback = cb
+		case func(*game.Player, int, string):
+			callback = cb
+		case func():
+			if cb == nil {
+				return false
+			}
+			callback = func(*game.Player, int, string) { cb() }
+		default:
+			return false
+		}
+		if callback == nil {
 			return false
 		}
 		index, label, cb := len(options), text, callback
@@ -460,5 +476,25 @@ func (a *Api) SendMultiChatboxPrompt(player *game.Player, title string, pairs ..
 			Select: func() { cb(player, index, label) },
 		})
 	}
-	return registry.ShowPrompt(a.name, player, title, options)
+	return a.showPromptPage205(registry, player, title, options)
+}
+
+// showPromptPage205 shows one page of a prompt; the
+// chatbox holds five options, so longer lists page
+// behind "More options..." instead of being rejected
+// whole (the Ironman tutor offers seven).
+func (a *Api) showPromptPage205(registry *game.MultiChatboxPrompt,
+	player *game.Player, title string, options []game.MenuOption) bool {
+	if len(options) <= 5 {
+		return registry.ShowPrompt(a.name, player, title, options)
+	}
+	page := append([]game.MenuOption(nil), options[:4]...)
+	rest := options[4:]
+	page = append(page, game.MenuOption{
+		Label: "More options...",
+		Select: func() {
+			a.showPromptPage205(registry, player, title, rest)
+		},
+	})
+	return registry.ShowPrompt(a.name, player, title, page)
 }

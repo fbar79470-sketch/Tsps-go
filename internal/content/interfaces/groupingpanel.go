@@ -765,6 +765,21 @@ var GroupingPlugin = plugins.Plugin{
 				m["cancelled"] = groupCancelStepDownEvent(payloadPlayer(payload))
 			}
 		})
+		api.OnCustomEvent("grouping:leave", func(payload any) {
+			if m := payloadMap(payload); m != nil {
+				m["left"] = groupLeaveEvent(payloadPlayer(payload))
+			}
+		})
+		api.OnCustomEvent("grouping:stay", func(payload any) {
+			if m := payloadMap(payload); m != nil {
+				m["staying"] = groupStayEvent(payloadPlayer(payload))
+			}
+		})
+		api.OnCustomEvent("grouping:disband", func(payload any) {
+			if m := payloadMap(payload); m != nil {
+				m["disbanded"] = groupDisband(payloadPlayer(payload))
+			}
+		})
 		api.OnCustomEvent("grouping:of-account", func(payload any) {
 			if m := payloadMap(payload); m != nil {
 				name, _ := m["name"].(string)
