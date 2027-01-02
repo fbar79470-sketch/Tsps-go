@@ -28,12 +28,8 @@ import (
 // wrapped strike/curse spells), Yusuf's bank flip, the
 // vine/stairs climb claims, and login progress varbits.
 //
-// Named gaps: Go has no player NPC-transformation state
-// (appearance.go), so the Colin/Gnocci scenes play
-// untransformed where upstream swaps the player's model;
-// the scene model argument is carried and dropped. The
-// atmospheric camera-shake stop sends directly (a
-// stopping shake is always sent upstream, so the
+// Named gaps: the atmospheric camera-shake stop sends
+// directly (a stopping shake is always sent upstream, so the
 // settings gate does not apply). Ithoi's spells resolve
 // from the standard-spell registry at cast time; with
 // the table uninstalled the cast falls back to the NPC
@@ -1093,7 +1089,10 @@ func (q *corsairCurse) beginScene(p *game.Player, kind string, tile game.Locatio
 	q.scenes[p] = scene
 	area.Enter(p)
 	game.MovePlayerTo(p, tile)
-	// The model swap has no Go form (see the file header).
+	// Phase 208: apply the scene model swap (Colin/Gnocci).
+	if model >= 0 {
+		p.SetNpcTransformationID(model)
+	}
 	if queue := p.MovementQueue(); queue != nil {
 		queue.SetBlockMovement(true)
 	}
@@ -1116,6 +1115,9 @@ func (q *corsairCurse) endScene(p *game.Player) {
 		return
 	}
 	delete(q.scenes, p)
+	if scene.model >= 0 {
+		p.SetNpcTransformationID(-1)
+	}
 	if tasks := q.rt.taskManager(); tasks != nil {
 		tasks.CancelTasks(scene)
 	}

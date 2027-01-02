@@ -60,3 +60,18 @@ func TestCarpenterOutfitEvent(t *testing.T) {
 		t.Errorf("setTexts = %v; want one carpenter line", texts)
 	}
 }
+
+// Phase 208: EquipmentStats emits the typed request; the
+// carpenter answerer appends its line there too.
+func TestCarpenterEquipmentEffectsTyped208(t *testing.T) {
+	s, _ := c1TestShared(t)
+	p, _ := c1TestPlayer("CarpenterTyped208")
+	for _, piece := range carpenterPieces {
+		p.Equipment().Set(piece.slot, game.NewItem(s.carpenterPieceID(piece.gameval), 1))
+	}
+	req := &game.EquipmentEffectsRequest{Player: p}
+	s.answerEquipmentEffects(req)
+	if len(req.Lines) != 1 {
+		t.Errorf("typed Lines = %v, want one carpenter line", req.Lines)
+	}
+}

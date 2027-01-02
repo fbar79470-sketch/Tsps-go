@@ -25,18 +25,11 @@ package slayer
 //     order), so killBoost computes from the player's live
 //     task. If a future reordering clears the task first, the
 //     modifier would be lost.
-//   - The Slayer cape perk (skillcape:has-perk) has no Go
-//     handlers, so hasSlayerCape is always false: the cape
-//     combat-bypass and the 10% task repeat never fire.
-//   - clueChance cannot push a rule: TS pushes
-//     { pattern: /^clue scroll/i, multiplier: boost }, but
-//     Go's TertiaryChanceRule has no multiplier field — it
-//     REPLACES the table rate with 1-in-OutOf, and the table
-//     rate is not in the event. The handler is registered and
-//     computes the boost, but pushes nothing; Mortimer's clue
-//     modifier therefore does not affect clue scroll rolls
-//     until a multiplier carrier is added to the rule.
-//     Recorded as a gap-37 residual.
+//   - The Slayer cape perk is answered by SkillCapes
+//     (skillcape:has-perk, typed request).
+//   - clueChance pushes the multiplier rule (phase 208;
+//     TertiaryChanceRule.Multiplier landed with the imbued
+//     ring of wealth rule).
 
 import (
 	"fmt"
@@ -132,10 +125,8 @@ func (s *shared) killBoost(p *game.Player, npc *game.NPC, id int) float64 {
 }
 
 // hasSlayerCape asks skillcape:has-perk for a worn Slayer
-// cape (or max cape), or with inventory a carried one. It
-// always returns false in Go: SkillCapes is not ported, so
-// the event has no handlers (equipment_effects.go). Recorded
-// as a deviation in slayer.go.
+// cape (or max cape), or with inventory a carried one;
+// SkillCapes answers the typed request.
 func (s *shared) hasSlayerCape(p *game.Player, inventory bool) bool {
 	req := &game.SkillcapePerkRequest{Player: p, Skill: "SLAYER", Inventory: inventory}
 	s.ask(game.SkillcapeHasPerkEventName, req)
@@ -245,7 +236,7 @@ func (s *shared) bossChoices(p *game.Player, master *Master) []int {
 // checksCombat reports whether the combat-level requirement
 // applies (Tasks.Slayer.js: checksCombat): Krystilia never
 // checks, nor when the player disabled combat checks, nor
-// with a Slayer cape (always false in Go — see hasSlayerCape).
+// with a Slayer cape (see hasSlayerCape).
 func (s *shared) checksCombat(p *game.Player, master *Master) bool {
 	if master != nil && master.ID == krystiliaID {
 		return false
@@ -287,7 +278,7 @@ func (s *shared) eligible(p *game.Player, master *Master, entry *MasterTaskRow, 
 // meetsMaster reports whether a player may get tasks from
 // this master at all (Tasks.Slayer.js: meetsMaster): the
 // master's combat and Slayer levels (a Slayer cape bypasses
-// the combat level — always false in Go).
+// the combat level).
 func (s *shared) meetsMaster(p *game.Player, master *Master) bool {
 	if master == nil {
 		return false
@@ -888,18 +879,19 @@ func plural(n int, one, many string) string {
 }
 
 // clueChance answers npc-drops:tertiary-chance: Mortimer's
-// clue modifier makes clue scrolls more likely on task. See
-// the file header: Go's TertiaryChanceRule has no multiplier
-// carrier, so the boost is computed but no rule is pushed.
+// clue modifier makes clue scrolls more likely on task
+// (phase 208: TertiaryChanceRule.Multiplier now carries the
+// boost, as the imbued ring of wealth rule does).
 func (s *shared) clueChance(payload any) {
 	req, ok := payload.(*npcdrops.TertiaryChanceEvent)
 	if !ok || req == nil || req.Player == nil || req.NPC == nil {
 		return
 	}
-	// Computed for the record (and for the gap list); there
-	// is no multiplier field to put it in, so no rule is
-	// pushed and the table rate stands.
-	_ = s.killBoost(req.Player, req.NPC, modifierClues)
+	if boost := s.killBoost(req.Player, req.NPC, modifierClues); boost > 1 {
+		req.Rules = append(req.Rules, npcdrops.TertiaryChanceRule{
+			Pattern: `/^clue scroll/`, Multiplier: boost,
+		})
+	}
 }
 
 // leaveTaskAreaEvent answers slayer:leave-task-area: the

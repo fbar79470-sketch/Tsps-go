@@ -495,3 +495,13 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | Clans guest state (`clans:guest` persisted, `::clans guest <name>/leave`, `clans:guest` ask, `clans:release-guest` clears guest only) | answer | smallbatch/batch207.go; Duel Arena release fired unheard, no guesting existed |
 | `duelarena:can-stake` and `grand-exchange:can-open` Ironman vetoes (any ironman mode) | answer | smallbatch/batch207.go registerIronman207; ironmen could stake duels and open the GE |
 | `construction:costume-retrieve` answerer (inspect counts family across costume hotspots; retrieve removes one stored item and gives the output, taken) | answer | construction/phase207.go; Diango duplicated costume-stored holiday items |
+
+## Seams closed by Phase 208 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| Quest scene model swap applied (`Player.SetNpcTransformationID`, landed phase 81): Demon Slayer vision (Wally) and Corsair Colin/Gnocci scenes transform on entry, clear on end | engine | quests/demonslayer.go, quests/corsair.go; model id was carried and dropped |
+| Transformed-player worn-inventory send on equipment refresh (`SendWornInventory`, Equipment.ts:72-74) | engine | game/container.go RefreshItems; adapter already handled ContainerWornInventory |
+| Mortimer clue modifier pushes `TertiaryChanceRule{Pattern: /^clue scroll/, Multiplier: boost}` | answer | slayer/tasks.go clueChance; Multiplier carrier landed with imbued ring of wealth |
+| `equipment:changed` typed shape for Ides of Milk (cowbell charges) and HolidayRewards (worn scan marks holiday pieces used); map shape kept | listen | quests/ides.go, smallbatch/batch193.go; producer emits *game.EquipmentChangedEvent |
+| `equipment:effects` typed shape for carpenter outfit (line appended to Lines); map shape kept | answer | construction/carpenteroutfit.go; EquipmentStats emits *game.EquipmentEffectsRequest |

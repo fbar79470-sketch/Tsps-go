@@ -1987,8 +1987,16 @@ func registerIdesOfMilk(rt *runtime, api *plugins.Api) *idesOfMilk {
 	}, nil)
 	noted := false
 	api.OnItemOnItem(q.cowbellChargeWithRune, &plugins.ItemUseFilter{Noted: &noted})
+	// Phase 208: equipment:changed is emitted typed
+	// (*game.EquipmentChangedEvent); the map shape is the
+	// treasure-trails stash re-emit. Both refresh charges.
 	api.OnCustomEvent("equipment:changed", func(payload any) {
-		if event, ok := payload.(map[string]any); ok {
+		switch event := payload.(type) {
+		case *game.EquipmentChangedEvent:
+			if event != nil {
+				q.showEquippedCharges(event.Player)
+			}
+		case map[string]any:
 			if p, ok := event["player"].(*game.Player); ok {
 				q.showEquippedCharges(p)
 			}

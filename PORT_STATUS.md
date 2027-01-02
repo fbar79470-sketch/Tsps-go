@@ -6,13 +6,13 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 207: gap-fixing batch 7).
+Last updated: 2027-01-01 (phase 208: gap-fixing batch 8).
 Current state: content 685/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
 built in and opt-in via GATEWAY_PORT (not yet live-verified),
-~7,866 tests, ~1.2M Go LOC. The phase-by-phase record below is
+~7,945 tests, ~1.2M Go LOC. The phase-by-phase record below is
 append-only history; the newest entries are at the end.
 
 ## What was verified in this run
@@ -13310,5 +13310,61 @@ semantics ungrounded), sailing:shipyard-visit and
 sailing:pandemonium-tutorial-ship (shipyard-shown boat /
 tutorial scene state), quest-song-of-the-elves:
 claim-arianwyn, clans:release-guest, chatbox-driven
+interfaces, in-process registries, Phase 200
+engine-owned persistence limits stand.
+
+## Phase 208 (2027-01-01): gap-fixing batch 8
+
+Plan: docs/phases/PHASE208_PLAN.md. Census: ~188 named-gap
+clauses remaining after Phase 207, hub census 239 literal
+emit names / 828 listen names, 75 literal emit-only
+(mostly notifications; candidates hand-checked), plus a
+payload-shape census and a stale-gap scan. Highest impact
+fixed: dead actions whose owner core already landed.
+Content stays 685/685, quests 198/198. No verbatim
+upstream imports. (Phase 207's own entry was never
+appended here; its plan is docs/phases/PHASE207_PLAN.md.)
+
+Gap fixes (5 groups): quest scene model swaps apply the
+player NPC transformation (landed phase 81) — Demon
+Slayer vision (Wally) and Corsair Colin/Gnocci scenes
+transform on entry and clear on end, where the model id
+was carried and dropped. Transformed players' equipment
+refresh also sends the worn inventory
+(SendWornInventory). Mortimer's clue modifier pushes a
+TertiaryChanceRule multiplier (/^clue scroll/, boost) —
+the carrier landed with the imbued ring of wealth rule,
+the boost was computed and discarded. equipment:changed
+typed shape for Ides of Milk (cowbell charge varbit) and
+HolidayRewards (worn scan marks holiday pieces used),
+map shape kept. equipment:effects typed shape for the
+carpenter outfit (line appended to Lines), map shape
+kept. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build (affected),
+go vet (affected), gofmt clean, gopls per-file check
+clean (all touched files), race clean (game/slayer 208
+tests, construction Carpenter tests), affected package
+tests pass. Full suite once via scripts/test-cache.sh
+--full (first run interrupted by a runtime restart at 98
+packages, rerun complete), counted from
+~/workspace/phase208-tests.log: 127 packages ok, 0 FAIL,
+7,945 top-level PASS + 1,567 subtests, 9 SKIP. Not
+live/phone-verified.
+
+Inert/named gaps remaining (estimate ~183 named-gap
+clauses): templated raid/minigame scenes, scoreboard
+HUDs beyond the boss bar, group matchmaking, shared/PvP
+minigame instances, kicked/leaving removal after the
+leaving period and step-down completion timing (no
+period duration data), book:open viewer,
+league:pact-echo-hit and combat:consume-charge/
+-melee-charge sparing (no producer data), PvP-world
+map-flags bit, league region gating,
+giants-foundry:process/-leave (temperature decay
+semantics ungrounded), song-of-the-elves:
+claims-light-pillar (no player in payload), Below Ice
+Mountain Marley stretch (transform step ungrounded),
+quest music-track unlock table, chatbox-driven
 interfaces, in-process registries, Phase 200
 engine-owned persistence limits stand.

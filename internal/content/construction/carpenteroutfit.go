@@ -90,12 +90,22 @@ func (s *shared) answerMultiplier(payload any) {
 // the equipment:effects payload
 // (CarpenterOutfit.Construction.js:50-56).
 func (s *shared) answerEquipmentEffects(payload any) {
-	m, ok := payload.(map[string]any)
-	if !ok {
-		return
+	// Phase 208: EquipmentStats emits the typed request;
+	// the map shape is kept for other emitters.
+	var p *game.Player
+	var req *game.EquipmentEffectsRequest
+	var m map[string]any
+	switch event := payload.(type) {
+	case *game.EquipmentEffectsRequest:
+		req = event
+		if req != nil {
+			p = req.Player
+		}
+	case map[string]any:
+		m = event
+		p, _ = m["player"].(*game.Player)
 	}
-	p, _ := m["player"].(*game.Player)
-	if p == nil {
+	if p == nil || p.Equipment() == nil {
 		return
 	}
 	worn := 0
@@ -105,6 +115,11 @@ func (s *shared) answerEquipmentEffects(payload any) {
 		}
 	}
 	if worn == 0 {
+		return
+	}
+	if req != nil {
+		req.Lines = append(req.Lines,
+			"Carpenter's outfit: +2.5% Construction XP (full set)")
 		return
 	}
 	texts, _ := m["setTexts"].([]any)

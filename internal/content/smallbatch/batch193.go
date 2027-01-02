@@ -834,11 +834,25 @@ var HolidayRewardsPlugin = plugins.Plugin{
 				holidayUsed193(p, attrNumber(req["itemId"]))
 			}
 		})
+		// Phase 208: equipment:changed is emitted typed
+		// with the player only (no item detail), so scan
+		// the worn items and mark holiday pieces used; the
+		// map shape keeps its equipped/itemId contract.
 		api.OnCustomEvent("equipment:changed", func(payload any) {
 			if req, ok := payload.(map[string]any); ok {
 				if equipped, _ := req["equipped"].(bool); equipped {
 					p, _ := req["player"].(*game.Player)
 					holidayUsed193(p, attrNumber(req["itemId"]))
+				}
+				return
+			}
+			p := playerOf(payload)
+			if p == nil || p.Equipment() == nil {
+				return
+			}
+			for _, item := range p.Equipment().Items() {
+				if item.ID() > 0 {
+					holidayUsed193(p, item.ID())
 				}
 			}
 		})

@@ -1355,8 +1355,8 @@ func (c *itemContainer) DeleteItemSet(items []Item) {
 //   - Equipment: the hook runs first, then
 //     Player.onEquipmentChanged flags APPEARANCE (and invokes the
 //     coordinator's OnEquipmentChanged hook). The worn-inventory
-//     send for transformed players (Equipment.ts:72-74) never
-//     fires: no NPC-transformation state exists in Go. The
+//     send for transformed players (Equipment.ts:72-74)
+//     fires when the player is transformed (phase 208). The
 //     equipment:changed plugin event (Equipment.ts:76-79) is a
 //     gap: no plugin system exists.
 //   - Bank: the tab-reconfiguration early return
@@ -1378,9 +1378,15 @@ func (c *itemContainer) RefreshItems() {
 		c.invokeRefresh()
 	case ContainerEquipment:
 		c.invokeRefresh()
-		// Transformed-player worn-inventory send skipped: no
-		// NPC-transformation state exists in Go.
 		if p := c.player; p != nil {
+			// Transformed players carry the NPC in their
+			// appearance, so the worn inventory travels on
+			// its own (Equipment.ts:72-74, phase 208).
+			if p.NpcTransformationID() >= 0 {
+				if eq := p.Equipment(); eq != nil && eq.itemContainer == c {
+					eq.SendWornInventory()
+				}
+			}
 			p.onEquipmentChanged()
 		}
 		// equipment:changed plugin event skipped: no plugins.

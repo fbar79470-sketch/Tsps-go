@@ -25,17 +25,10 @@ package slayer
 // the modifier would be lost; see tasks.go killBoost.
 //
 // Deviations recorded here (full list in the final report):
-//   - The Slayer cape perk (skillcape:has-perk) has NO handlers
-//     in Go (SkillCapes is not ported), so hasSlayerCape is
-//     always false: the cape combat-bypass and the 10% task
-//     repeat never fire until SkillCapes is ported.
-//   - The tertiary-chance clue rule carries a multiplier in TS
-//     (Tasks.clueChance); Go's TertiaryChanceRule has no
-//     multiplier field. The clue boost is applied by computing
-//     the boosted rate from the table rate is impossible at
-//     emit time (the rate is not known), so the rule is emitted
-//     with OutOf 0 (no replacement) and the Mortimer clue
-//     modifier is NOT applied to clue scrolls. See tasks.go.
+//   - The Slayer cape perk is answered by SkillCapes
+//     (skillcape:has-perk, typed request).
+//   - The tertiary-chance clue rule pushes its multiplier
+//     (phase 208). See tasks.go clueChance.
 //   - Assignment is registered per master name with the
 //     "Assignment" option; masters whose definition drops the
 //     label (TS: "forms whose definition drops the label still

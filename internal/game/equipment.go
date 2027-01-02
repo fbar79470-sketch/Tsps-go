@@ -177,9 +177,9 @@ func (e *Equipment) WornInventorySlots() []WornInventorySlot {
 // quantity 0 sendInventory writes for nulls,
 // PacketSender.ts:1725-1739); the adapter encodes it as the
 // worn-inventory run-script packet. With no hook installed this
-// is a no-op. It is never called in production today: the only
-// TS caller is the transformed-player branch of refreshItems,
-// and no NPC-transformation state exists in Go.
+// is a no-op. Called from the transformed-player branch of
+// RefreshItems (phase 208) and by content that rewrites worn
+// items in place.
 func (e *Equipment) SendWornInventory() {
 	if e.refreshHook == nil {
 		return

@@ -29,12 +29,8 @@ import (
 // Registered before Shield of Arrav, which stays last
 // among the Varrock-sharing quests.
 //
-// Named gaps: Go has no player NPC-transformation state
-// (appearance.go), so the vision plays untransformed
-// where upstream swaps the player to Wally's model; the
-// model id is carried on the scene and dropped. The
-// session has no exported sendSong/noteSongSent, so the
-// vision and Delrith songs go out as the play-song
+// Named gaps: the session has no exported
+// sendSong/noteSongSent, so the vision and Delrith songs go out as the play-song
 // packet with the audio:play-song event (the sailing
 // trial precedent) and restoreAreaSong degrades to
 // nothing: the session resumes area music when its own
@@ -263,8 +259,8 @@ type demonScene struct {
 	area       *game.PrivateArea
 	returnTile game.Location
 	// model is the Wally transformation the vision plays
-	// under; dropped, as Go has no player transformation
-	// state (see the file header).
+	// under (phase 208: applied via
+	// Player.SetNpcTransformationID, cleared on end).
 	model    int
 	running  *bool
 	keepFade bool
@@ -510,6 +506,7 @@ func (d *demonSlayer) startVision(player *game.Player) {
 		scene.area.Enter(player)
 		game.MovePlayerTo(player, demonVisionTile)
 		scene.model = wallyNPCID
+		player.SetNpcTransformationID(wallyNPCID)
 		d.sendSong(player, demonSongWally)
 		demonCamera(player, true, 3227, 3369, 300, 232, 232)
 		demonCamera(player, false, 3229, 3367, 250, 232, 232)
@@ -556,6 +553,7 @@ func (d *demonSlayer) endVision(player *game.Player) {
 		player.SetRunning(*scene.running)
 	}
 	scene.model = -1
+	player.SetNpcTransformationID(-1)
 	player.SetForceMovement(nil)
 	player.PerformAnimation(-1, 0)
 	demonSetSceneControls(player, false)
