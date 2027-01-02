@@ -14222,3 +14222,58 @@ scene, Maze/Pillory scenes, Moons camp scene,
 chatbox-driven interfaces, in-process registries
 (matchmaking queues included), Phase 200 engine-owned
 persistence limits stand.
+
+## Phase 226 (2027-01-02): gap-fixing batch 26
+
+Plan: docs/phases/PHASE226_PLAN.md. Census: ~122 named-gap
+clauses remaining after Phase 225; highest impact fixed:
+walking into a locked league region, two more Demonic
+Pacts, and a Soul Wars souls score with scoreboard.
+Content stays 685/685, quests 198/198. No verbatim
+upstream imports.
+
+Gap fixes (3 groups): locked-region walking gate — a
+core-table surface region classifier (unknown, underground
+and instance tiles classify as no region and stay open);
+on a map-square crossing into a locked region from an
+unlocked or unclassified tile, a league character is put
+back on the tile they crossed from, their route is
+cleared, they are told the region is locked, and
+league:region-blocked is emitted; already inside locked
+ground is never trapped and non-league characters are
+never gated. Swift pact — ::league pact swift; a landed
+accurate hit restores 5% run energy (core table), capped
+at 100. Greed pact — ::league pact greed; a landed
+accurate hit pays coins a tenth of its total (min 1, core
+table). Echo hits trigger neither. Soul Wars souls
+scoreboard — portal joins register the shared red/blue
+counts (rejoin moves, logout removes, last leave resets
+the souls score), soul-wars:offer-soul offers a soul for
+the player's team while inside, and ::soulwars score /
+soul-wars:scoreboard report souls, counts, the leader (or
+level) and the player's team; avatar/graveyard scene
+remains a named gap. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 226/225/224), affected tests pass
+(smallbatch). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase226-tests.log: 127 packages ok, 0
+FAIL, 8,021 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~119 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, Trouble
+Brewing and Soul Wars, shared/PvP minigame instances,
+other Demonic Pacts/combat masteries beyond echo/leech/
+sparing/siphon/momentum/swift/greed, region classifier
+core-table approximation (exact borders, underground and
+instance tiles ungated), PvP-world map-flags bit (value
+unverified), Trouble Brewing vat scene, Soul Wars
+avatar/graveyard scene, Maze/Pillory scenes, Moons camp
+scene, chatbox-driven interfaces, in-process registries
+(matchmaking queues, Soul Wars counts included), Phase
+200 engine-owned persistence limits stand.

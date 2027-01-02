@@ -140,6 +140,7 @@ var LeagueModePlugin = plugins.Plugin{
 		registerLeaguePact223(api)
 		registerLeaguePacts224(api)
 		registerLeaguePacts225(api)
+		registerLeague226(api)
 		api.PersistAttribute(leagueTypeAttr201, 0)
 		api.PersistAttribute("league:points", 0)
 		api.OnPlayerLogin(func(event *plugins.PlayerLoginEvent) {
@@ -286,6 +287,7 @@ var SoulWarsPlugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		instance.remember("SoulWars", api)
+		registerSoulWars226(api)
 		api.PersistAttribute(soulWarsZealAttr199, 0)
 		api.PersistAttribute("soul-wars:wins", 0)
 		for _, team := range []string{"red", "blue"} {
@@ -296,6 +298,7 @@ var SoulWarsPlugin = plugins.Plugin{
 						p := event.Player
 						p.SetAttribute("soul-wars:team", team)
 						p.SetAttribute("soul-wars:inside", true)
+						soulWarsJoin226(p, team)
 						p.SendMessage("You join the " + team + " team. Offer souls to weaken their avatar.")
 						api.EmitCustomEvent("soul-wars:joined",
 							map[string]any{"player": p, "team": team})
@@ -320,6 +323,11 @@ var SoulWarsPlugin = plugins.Plugin{
 		})
 		api.RegisterCommand("soulwars", func(event *game.CommandEvent) bool {
 			p := event.Player
+			// Phase 226: ::soulwars score reports the
+			// souls scoreboard (batch226.go).
+			if soulWarsCommand226(p, commandTail194(event)) {
+				return true
+			}
 			p.SendMessage(fmt.Sprintf("Soul Wars zeal: %d, wins: %d.",
 				attrInt194(p, soulWarsZealAttr199), attrInt194(p, "soul-wars:wins")))
 			return true
