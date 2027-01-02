@@ -143,6 +143,9 @@ func newPluginHub(worldDef *config.World, logger *log.Logger, defs *cache.CacheD
 		opts.MembersWorld = worldDef.MembersWorld
 	}
 	hub := plugins.NewHub(plugins.DefaultPlugins(), opts)
+	// Global world tags before any table install reads
+	// them (Phase 203 gap fix).
+	installGlobalWorldTags(worldDef)
 	// Engine-consumed attribute keys register before plugin loads
 	// (see attributewiring.go): content ports of MakeOverMage /
 	// Settings re-register the same keys with the same defaults.

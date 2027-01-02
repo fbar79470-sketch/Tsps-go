@@ -69,6 +69,11 @@ var TzHaarKetRakPlugin = plugins.Plugin{
 			if challenge == 7 {
 				jads = 1 // infinite: waves of Jads
 			}
+			// Gap fix (Phase 203): instance + boss HUD
+			// (Jads remaining), torn down on completion,
+			// death or walk-out.
+			enterInstance202(api, p, "tzhaar-ket-rak",
+				"TzHaar-Ket-Rak's Challenges", jads, jads)
 			run := &ketRakRun195{challenge: challenge}
 			ketRakRuns195.Lock()
 			ketRakRuns195.byPlayer[p] = run
@@ -119,6 +124,7 @@ var TzHaarKetRakPlugin = plugins.Plugin{
 			run.alive--
 			run.killed++
 			if run.alive > 0 {
+				hud202(api, p, "update", run.alive, run.challenge)
 				return
 			}
 			if run.challenge == 7 {
@@ -141,6 +147,7 @@ var TzHaarKetRakPlugin = plugins.Plugin{
 			p.SetAttribute("tzhaar-ket-rak:last-completed", run.challenge)
 			give194(p, tokkul195, ketRakReward195(run.challenge))
 			p.SendMessage("Challenge complete. Have some TokKul. Now, a new challenge awaits.")
+			exitInstance202(p, "tzhaar-ket-rak")
 			p.SetLocation(game.Location{X: 2444, Y: 5170, Z: 0})
 		})
 		api.OnPlayerDeath(func(event *plugins.PlayerDeathEvent) {
@@ -152,6 +159,9 @@ var TzHaarKetRakPlugin = plugins.Plugin{
 			run := ketRakRuns195.byPlayer[p]
 			delete(ketRakRuns195.byPlayer, p)
 			ketRakRuns195.Unlock()
+			if run != nil {
+				exitInstance202(p, "tzhaar-ket-rak")
+			}
 			if run != nil && run.killed > 0 {
 				give194(p, tokkul195, ketRakReward195(run.killed))
 				p.SendMessage("Not bad for a JalYt.")

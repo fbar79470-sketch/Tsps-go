@@ -89,6 +89,7 @@ var WhispererPlugin = plugins.Plugin{
 					p := event.Player
 					awakened := hasNamed195(p, "Awakener's orb")
 					p.SetAttribute("whisperer:inside", true)
+					enterInstance202(api, p, "whisperer", "The Whisperer", 1, 1)
 					p.SetAttribute("whisperer:awakened", awakened)
 					if awakened {
 						p.SendMessage("The orb hums. The Whisperer awakens, far stronger.")
@@ -120,6 +121,7 @@ var WhispererPlugin = plugins.Plugin{
 					p.SetAttribute("whisperer:awakened", false)
 				}
 				p.SetAttribute("whisperer:inside", false)
+				exitInstance202(p, "whisperer")
 				petRoll197(api, p, 28246, 1.0/2000) // Wisp
 			})
 	},
@@ -159,6 +161,7 @@ var PhantomMuspahPlugin = plugins.Plugin{
 						return false
 					}
 					p.SetAttribute("phantom-muspah:inside", true)
+					enterInstance202(api, p, "phantom-muspah", "Phantom Muspah", 1, 1)
 					p.SendMessage("You squeeze into the Phantom Muspah's lair.")
 					if id := npcID195("phantom_muspah"); id != 0 {
 						api.SpawnNpc(id, p.Location(), p)
@@ -183,6 +186,7 @@ var PhantomMuspahPlugin = plugins.Plugin{
 		bossDeath197(api, "phantom-muspah:kills", "Phantom Muspah",
 			[]string{"phantom muspah", "muspah"}, func(p *game.Player) {
 				p.SetAttribute("phantom-muspah:inside", false)
+				exitInstance202(p, "phantom-muspah")
 				if randFloat197() < 0.02 {
 					p.SendMessage("The Muspah leaves a frozen cache!")
 				}
@@ -388,6 +392,7 @@ var YamaPlugin = plugins.Plugin{
 						return true
 					}
 					p.SetAttribute("yama:inside", true)
+					enterInstance202(api, p, "yama", "Yama", 1, 1)
 					p.SendMessage("You step through to Yama's throne room.")
 					if id := npcID195("yama"); id != 0 {
 						api.SpawnNpc(id, p.Location(), p)
@@ -398,6 +403,7 @@ var YamaPlugin = plugins.Plugin{
 		bossDeath197(api, "yama:kills", "Yama",
 			[]string{"yama"}, func(p *game.Player) {
 				p.SetAttribute("yama:inside", false)
+				exitInstance202(p, "yama")
 				petRoll197(api, p, 28960, 1.0/2500) // Smol heredit
 			})
 	},
@@ -665,6 +671,7 @@ var NightmarePlugin = plugins.Plugin{
 						p := event.Player
 						phosani := npc == "Phosani"
 						p.SetAttribute("nightmare:inside", true)
+						enterInstance202(api, p, "nightmare", "The Nightmare", 1, 1)
 						p.SetAttribute("nightmare:phosani", phosani)
 						if phosani {
 							p.SendMessage("Phosani's Nightmare awaits. This is a solo fight.")
@@ -682,12 +689,14 @@ var NightmarePlugin = plugins.Plugin{
 					"Enter": func(event *plugins.ObjectInteractionEvent) bool {
 						p := event.Player
 						p.SetAttribute("nightmare:inside", true)
+						enterInstance202(api, p, "nightmare", "The Nightmare", 1, 1)
 						p.SendMessage("You pass into the dream.")
 						return true
 					},
 					"Leave": func(event *plugins.ObjectInteractionEvent) bool {
 						p := event.Player
 						p.SetAttribute("nightmare:inside", false)
+						exitInstance202(p, "nightmare")
 						p.SendMessage("You leave the dream.")
 						return true
 					},
@@ -701,6 +710,7 @@ var NightmarePlugin = plugins.Plugin{
 					p.SetAttribute("nightmare:phosani", false)
 				}
 				p.SetAttribute("nightmare:inside", false)
+				exitInstance202(p, "nightmare")
 				petRoll197(api, p, 24491, 1.0/2000) // Little nightmare
 			})
 	},

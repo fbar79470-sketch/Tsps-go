@@ -74,6 +74,14 @@ func enterInstance202(api *plugins.Api, p *game.Player, attr, label string, curr
 		return
 	}
 	if p.PrivateArea() != nil {
+		// HUD-only registration (Phase 203): a real
+		// private area already holds the player, so no
+		// instance is created — but the entry is still
+		// registered (area nil) so exitInstance202 can
+		// hide the HUD and clear the inside flag.
+		// Before, the HUD showed with nothing registered
+		// and could never be hidden.
+		byAttr[attr] = &instance202{attr: attr, label: label, api: api}
 		instances202Mu.Unlock()
 		return
 	}
@@ -133,6 +141,11 @@ func exitInstance202(p *game.Player, attr string) {
 	inst := instances202[p][attr]
 	instances202Mu.Unlock()
 	if inst == nil {
+		return
+	}
+	if inst.area == nil {
+		// HUD-only registration (see enterInstance202).
+		teardownInstance202(p, inst)
 		return
 	}
 	if inst.area.HasMember(p) {

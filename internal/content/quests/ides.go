@@ -963,6 +963,22 @@ func (q *idesOfMilk) answerBrutusBest(payload any) {
 	}
 }
 
+// resetBrutusBest answers combat-achievements:reset-best
+// for Brutus: clear the stored best and mark handled so
+// the interface zeroes its varp.
+func (q *idesOfMilk) resetBrutusBest(payload any) {
+	request, ok := payload.(map[string]any)
+	if !ok {
+		return
+	}
+	p, _ := request["player"].(*game.Player)
+	if p == nil || request["monster"] != brutusMonster {
+		return
+	}
+	p.SetAttribute(idesBestAttr, 0)
+	request["handled"] = true
+}
+
 func (q *idesOfMilk) ringForBull(payload any) {
 	request, ok := payload.(map[string]any)
 	if !ok {
@@ -1956,6 +1972,10 @@ func registerIdesOfMilk(rt *runtime, api *plugins.Api) *idesOfMilk {
 		return &brutusMethod{q: q}
 	}, false)
 	api.OnCustomEvent("combat-achievements:personal-best", q.answerBrutusBest)
+	// Gap fix (Phase 203): the CA interface's reset button
+	// emits combat-achievements:reset-best; nobody listened,
+	// so the only stored best (Brutus) could never reset.
+	api.OnCustomEvent("combat-achievements:reset-best", q.resetBrutusBest)
 	api.OnPlayerLogout(q.handleLogout)
 	api.OnPlayerLogin(q.handleLogin)
 

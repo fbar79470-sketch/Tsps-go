@@ -442,3 +442,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `escape-crystal:anywhere` answerer (allowed where a raid core claims the crystal) | answer | EscapeCrystal (batch201.go + batch202.go) |
 | `league:complete-task` listener (deduped persisted `league:tasks-completed`, re-emits `league:task-complete`; no invented points) | listen | LeagueMode (batch199_world.go + batch202.go); slayer-helm assembly + mummy-ablaze emit |
 | `skillcape:has-perk` map-payload answer (`{player, skill, inventory, result}` beside the typed request) | answer | SkillCapes answerPerk (common.go); carried-light FIREMAKING check asks |
+
+## Seams closed by Phase 203 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| encounter instance + boss HUD extended to solo boss cores (TzHaar-Ket-Rak, Whisperer, Phantom Muspah, Yama, Nightmare, Nex): entry enter, death/leave exit, Ket-Rak HUD counts Jads remaining; HUD-only registration when a real private area already holds the player so exit can hide the HUD | engine/emit | batch195_bosses.go, batch197_bosses.go, batch198_items.go, batch202.go seam; shared/PvP minigames deliberately not per-player instanced |
+| `game.SetGlobalWorldTags` / `game.HasGlobalWorldTag` (atomic; boot-installed from unbounded world zones) | engine | internal/game/world_tags.go; cmd/server installGlobalWorldTags; BlightedSpellSacks PvP-world term and teleport Wilderness-gate bot exemption now read it |
+| `combat-achievements:reset-best` answerer (Brutus: clears stored best, handled=true) | answer | quests/ides.go resetBrutusBest; CA interface reset button emits |

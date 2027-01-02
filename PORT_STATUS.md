@@ -6,13 +6,13 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 202: gap-fixing batch 2).
+Last updated: 2027-01-01 (phase 203: gap-fixing batch 3).
 Current state: content 685/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
 built in and opt-in via GATEWAY_PORT (not yet live-verified),
-~7,856 tests, ~1.2M Go LOC. The phase-by-phase record below is
+~7,866 tests, ~1.2M Go LOC. The phase-by-phase record below is
 append-only history; the newest entries are at the end.
 
 ## What was verified in this run
@@ -13082,3 +13082,56 @@ combat:consume-charge/-melee-charge sparing (no producer
 data), PvP-world tag term, chatbox-driven interfaces,
 in-process registries, Phase 200 engine-owned persistence
 limits stand.
+
+## Phase 203 (2027-01-01): gap-fixing batch 3
+
+Plan: docs/phases/PHASE203_PLAN.md. Census: ~225 named-gap
+clauses remaining after Phase 202, 76 named-gap files, hub
+census 664 literal emit names / 784 listener names / 229
+emit-only (mostly notifications), 9 ask-shaped emit-only
+of which most are optional hooks with working fallbacks.
+Highest impact fixed: solo-boss instances/HUD, the missing
+world-tag seam, one dead interface button. Content stays
+685/685. No verbatim upstream imports.
+
+Gap fixes (3 groups, 9 sites): encounter instance + boss
+HUD extended from the five encounter199 raids to the solo
+boss cores TzHaar-Ket-Rak, Whisperer, Phantom Muspah,
+Yama, Nightmare and Nex (entry enter, death/leave exit,
+Ket-Rak HUD counts Jads remaining; shared/PvP minigames
+deliberately not per-player instanced), plus HUD-only
+registration when a real private area already holds the
+player so exit can hide the HUD (before, it never hid);
+game.SetGlobalWorldTags/HasGlobalWorldTag seam
+(boot-installed from unbounded world zones) feeding
+BlightedSpellSacks' PvP-world term and the teleport
+Wilderness-gate bot exemption on PvP-tagged worlds;
+combat-achievements:reset-best answered for Brutus
+(clears the stored best). SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build (affected),
+go vet (affected), gofmt clean, gopls per-file check clean
+(all touched files), race clean (smallbatch full; game and
+quests targeted). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase203-tests.log: 125 packages ok,
+construction timed out at 967s under parallel-agent load
+(~38 load average; cache decode starved in
+TestFillAndEmptyPlankSack, untouched by this phase) and
+passed rerun alone (251 top-level + 13 subtests);
+7,798 top-level PASS in-suite + 1,567 subtests, 9 SKIP,
+the only FAIL the construction timeout. Not
+live/phone-verified.
+
+Inert/named gaps remaining (estimate ~218 named-gap
+clauses): templated raid/minigame scenes (real instance
+coords, spawned bosses, exact rotations/hazards),
+scoreboard HUDs beyond the boss bar, group matchmaking,
+shared/PvP minigame instances, book:open viewer
+(interface 680 component ids unknown), league:pact-echo-hit
+and combat:consume-charge/-melee-charge sparing (no
+producer data), PvP-world map-flags bit and wilderness
+attack-range branch (bit/configured range unknown),
+league region gating (no boundary data), chatbox-driven
+interfaces, in-process registries, Phase 200 engine-owned
+persistence limits stand.

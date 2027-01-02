@@ -9,6 +9,7 @@ import (
 	"osrs-go-server/internal/content/consumables"
 	"osrs-go-server/internal/content/dragons"
 	"osrs-go-server/internal/content/kingblackdragon"
+	"osrs-go-server/internal/game"
 )
 
 // Consumables wiring (Phase 69): the Food + Potions tables
@@ -70,6 +71,26 @@ func installKingBlackDragonTables(defs *cache.CacheDefinitions) error {
 	}
 	kingblackdragon.SetTables(tables)
 	return nil
+}
+
+// installGlobalWorldTags installs the world definition's
+// global tags (unbounded zones) on the game seam
+// (Phase 203 gap fix): BlightedSpellSacks' PvP-world term
+// and the teleport gate's bot exemption ask
+// game.HasGlobalWorldTag, which nothing fed before.
+func installGlobalWorldTags(worldDef *config.World) {
+	if worldDef == nil {
+		game.SetGlobalWorldTags(nil)
+		return
+	}
+	var tags []string
+	for _, zone := range worldDef.Zones {
+		if zone.Bounded {
+			continue
+		}
+		tags = append(tags, zone.Tags...)
+	}
+	game.SetGlobalWorldTags(tags)
 }
 
 // hasGlobalWorldTag is WorldDefinition.hasGlobalWorldTag:

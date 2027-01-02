@@ -329,10 +329,10 @@ func teleportRightsIsDeveloper(p *Player) bool {
 // gap). The block itself clears; only the timer frame
 // is missing.
 //
-// RESIDUAL — bot exemption: TS exempts player bots on
-// PvP-tagged worlds (hasGlobalWorldTag("pvp")); Go has
-// no world-tag system, so bots are level-gated like
-// everyone else (fail closed).
+// The PvP-tagged-world bot exemption
+// (hasGlobalWorldTag("pvp")) is live since Phase 203:
+// player bots skip the Wilderness-level gate below on a
+// PvP world (game.HasGlobalWorldTag).
 func CheckTeleportReqs(player *Player, destination Location, wildernessLevelLimit int, spellName string) bool {
 	return CheckTeleportPlayerReqs(player, wildernessLevelLimit) &&
 		DestinationAllowed(player, destination, wildernessLevelLimit, spellName)
@@ -355,7 +355,8 @@ func CheckTeleportPlayerReqs(player *Player, wildernessLevelLimit int) bool {
 	}
 
 	if player.inWilderness() && wildernessLevelFor(player) > wildernessLevelLimit &&
-		!teleportRightsIsDeveloper(player) {
+		!teleportRightsIsDeveloper(player) &&
+		!(player.IsBot && HasGlobalWorldTag("pvp")) {
 		player.SendMessage(fmt.Sprintf("You must be below level %d of Wilderness to use teleportation.", wildernessLevelLimit))
 		return false
 	}

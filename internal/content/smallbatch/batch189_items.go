@@ -85,11 +85,16 @@ func areaName189(p *game.Player) string {
 	return p.Area().GetName()
 }
 
-// allowsBlighted189 is upstream allowsBlightedItems; the
-// PvP-world tag term is unanswered (no world-tag seam).
+// allowsBlighted189 is upstream allowsBlightedItems,
+// including the PvP-world tag term (Phase 203 gap fix:
+// game.HasGlobalWorldTag, fed at boot from the world
+// definition's unbounded zones).
 func allowsBlighted189(p *game.Player) bool {
 	if p == nil {
 		return false
+	}
+	if game.HasGlobalWorldTag("pvp") {
+		return true
 	}
 	loc := p.Location()
 	if (&game.Wilderness{}).LevelAt(loc.X, loc.Y) > 0 {

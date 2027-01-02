@@ -1113,6 +1113,7 @@ var NexPlugin = plugins.Plugin{
 				"Pass": func(event *plugins.ObjectInteractionEvent) bool {
 					p := event.Player
 					p.SetAttribute("nex:inside", true)
+					enterInstance202(api, p, "nex", "Nex", 1, 1)
 					p.SendMessage("You pass the barrier. Nex stirs in her prison...")
 					if id := npcID195("nex"); id != 0 {
 						api.SpawnNpc(id, p.Location(), p)
@@ -1140,6 +1141,7 @@ var NexPlugin = plugins.Plugin{
 				return
 			}
 			p.SetAttribute("nex:inside", false)
+			exitInstance202(p, "nex")
 			killCount195(p, "nex:kills", "Nex")
 			// Loot core: torva/zaryte uniques are rare.
 			if randFloat198() < 1.0/258 {

@@ -331,3 +331,32 @@ func TestIdesCowbellAmuletAndLogin(t *testing.T) {
 	}
 	_ = definition.DialogueStep{}
 }
+
+// Phase 203 gap fix: combat-achievements:reset-best had
+// no listener; Brutus' stored best now resets.
+func TestIdesResetBrutusBest203(t *testing.T) {
+	h := newHarness(t)
+	q := h.rt.ides
+	p, _ := newTestPlayer("idesreset")
+	p.SetAttribute(idesBestAttr, 123)
+
+	other := map[string]any{"player": p, "monster": "Zulrah", "handled": false}
+	q.resetBrutusBest(other)
+	if other["handled"] != false || attrInt(p.GetAttribute(idesBestAttr)) != 123 {
+		t.Fatal("reset answered for another monster")
+	}
+	req := map[string]any{"player": p, "monster": brutusMonster, "handled": false}
+	q.resetBrutusBest(req)
+	if req["handled"] != true {
+		t.Fatal("reset not handled for Brutus")
+	}
+	if attrInt(p.GetAttribute(idesBestAttr)) != 0 {
+		t.Fatal("Brutus best not cleared")
+	}
+	// And the personal-best answerer now reports none.
+	best := map[string]any{"player": p, "monster": brutusMonster}
+	q.answerBrutusBest(best)
+	if _, ok := best["best"]; ok {
+		t.Fatal("best still answered after reset")
+	}
+}
