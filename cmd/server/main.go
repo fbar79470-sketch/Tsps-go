@@ -46,6 +46,14 @@ func run() error {
 	p2pAddr := flag.String("p2p-addr", "", "p2p peer API listen address (or P2P_ADDR, default :49620; bind private/Tailscale)")
 	p2pPeers := flag.String("p2p-peers", "", "comma-separated p2p peer base URLs (or P2P_PEERS)")
 	p2pTrusted := flag.String("p2p-trusted", "", "comma-separated trusted signer pubkeys, hex (or P2P_TRUSTED)")
+	chainEnabled := flag.Bool("chain", false, "Blockchain Phase 4 bond chain + bridge (or CHAIN=1); off by default")
+	chainDir := flag.String("chain-dir", "", "chain state directory: genesis, blocks, identity, bridge accounts (or CHAIN_DIR, default data/chain)")
+	chainAddr := flag.String("chain-addr", "", "chain peer API listen address (or CHAIN_ADDR, default :49630; bind private/Tailscale)")
+	chainPeers := flag.String("chain-peers", "", "comma-separated chain peer base URLs (or CHAIN_PEERS)")
+	chainGenesis := flag.String("chain-genesis", "", "genesis JSON to adopt on first boot (or CHAIN_GENESIS); absent + empty dir creates a default genesis with this world as faucet/bridge operator")
+	chainAnchorFee := flag.Uint64("chain-anchor-fee", 0, "anchor-on-save fee in milli-bonds (0=off; needs --p2p-saves; every save anchors)")
+	chainVerifier := flag.Bool("chain-verifier", false, "run the chain verifier loop (or CHAIN_VERIFIER=1; proofs need stake)")
+	chainProduce := flag.Duration("chain-produce", 0, "block production interval, e.g. 30s (0=off; only while proposer-eligible)")
 	gateway := flag.String("gateway", "", "RuneLite gateway: go (in-binary), java (launch the Java sidecar), or none (default: go when GATEWAY_PORT is set, otherwise none; GATEWAY_PORT chooses the port, default 43594)")
 	flag.Parse()
 
@@ -97,6 +105,14 @@ func run() error {
 		P2PAddr:         *p2pAddr,
 		P2PPeers:        *p2pPeers,
 		P2PTrusted:      *p2pTrusted,
+		Chain:           *chainEnabled,
+		ChainDir:        *chainDir,
+		ChainAddr:       *chainAddr,
+		ChainPeers:      *chainPeers,
+		ChainGenesis:    *chainGenesis,
+		ChainAnchorFee:  *chainAnchorFee,
+		ChainVerifier:   *chainVerifier,
+		ChainProduce:    *chainProduce,
 	})
 	if err != nil {
 		return err

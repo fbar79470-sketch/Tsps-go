@@ -115,6 +115,21 @@ type Options struct {
 	P2PAddr    string
 	P2PPeers   string
 	P2PTrusted string
+	// Chain* are Blockchain Phase 4 bond chain + bridge (off by
+	// default): enable, state dir, peer API listen addr, comma peer
+	// URLs, genesis JSON to adopt on first boot, anchor-on-save fee
+	// in milli-bonds (0=off, needs p2p saves), verifier loop, block
+	// production interval (0=off). Env fallbacks CHAIN/CHAIN_DIR/
+	// CHAIN_ADDR/CHAIN_PEERS/CHAIN_GENESIS/CHAIN_ANCHOR_FEE/
+	// CHAIN_VERIFIER/CHAIN_PRODUCE. See chainwiring.go.
+	Chain          bool
+	ChainDir       string
+	ChainAddr      string
+	ChainPeers     string
+	ChainGenesis   string
+	ChainAnchorFee uint64
+	ChainVerifier  bool
+	ChainProduce   time.Duration
 }
 
 // Server wires the ported packages into a runnable game server: world
@@ -175,6 +190,9 @@ type Server struct {
 	p2pNode     *p2psaves.Node
 	p2pCfg      p2pConfig
 	p2pListener net.Listener
+	// chain is Blockchain Phase 4 (bond chain + bridge), nil when
+	// disabled (the default). See chainwiring.go.
+	chain *chainService
 }
 
 // buildServer loads configuration, ensures the cache target (unless
@@ -355,6 +373,12 @@ func buildServer(opts Options) (*Server, error) {
 	}
 	if p2pNode != nil && mw.leases == nil {
 		mw.leases = p2pNode
+	}
+	// Blockchain Phase 4 bond chain + bridge (off by default; see
+	// chainwiring.go). May wrap saves again for anchor-on-save.
+	saves, chainSvc, err := setupChain(opts, hub, p2pNode, saves, logger)
+	if err != nil {
+		return nil, err
 	}
 
 	spawn := game.Location{X: worldDef.Spawn.X, Y: worldDef.Spawn.Y, Z: worldDef.Spawn.Z}
@@ -921,6 +945,7 @@ func buildServer(opts Options) (*Server, error) {
 		multiworld: mw,
 		p2pNode:    p2pNode,
 		p2pCfg:     p2pCfg,
+		chain:      chainSvc,
 	}
 	s.engine = game.NewEngine(tickRateMs, func(cycle int64) {
 		world.Process()
@@ -1041,6 +1066,7 @@ func (s *Server) Start() {
 		s.multiworld.startHeartbeat(s.adapter.onlineCount, s.logger)
 	}
 	s.p2pListener = startP2PListener(s.p2pNode, s.p2pCfg, s.logger)
+	s.chain.start() // nil-safe when disabled
 }
 
 // Stop saves online players, halts the tick engine, flushes account
@@ -1092,6 +1118,7 @@ func (s *Server) Stop() {
 		_ = s.p2pListener.Close()
 		s.p2pListener = nil
 	}
+	s.chain.stop() // nil-safe when disabled
 	if s.gatewayJava != nil {
 		s.gatewayJava.stop()
 		s.gatewayJava = nil
