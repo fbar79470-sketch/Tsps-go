@@ -13779,3 +13779,55 @@ Maze/Pillory random-event scenes and per-event reward
 tables, adminpanel:teleport-destinations contributors,
 chatbox-driven interfaces, in-process registries, Phase
 200 engine-owned persistence limits stand.
+
+## Phase 217 (2027-01-02): gap-fixing batch 17
+
+Plan: docs/phases/PHASE217_PLAN.md. Census: ~149 named-gap
+clauses remaining after Phase 216, hub census 309 literal
+emit names / 845 listen names, 72 literal emit-only, 101
+listen names mentioned nowhere else, plus an owner-core
+check. Highest impact fixed: cores that landed without
+their producer, protection or cold. Content stays
+685/685, quests 198/198. No verbatim upstream imports.
+
+Gap fixes (3 groups): Mime completion emits
+emotes:unlock walking glassbox/climbrope/lean/glasswall
+to the first fresh unlock and Drill Demon emits its
+shared varbit (Emotes answered, nothing produced; those
+emotes were locked forever). Serpentine helm immunity
+now refreshes the player poison clock's brief protection
+(poison and venom) only while charged with scales worn;
+upkeep previously called StartPoisonImmunity, the NPC
+timer player checks never read, even uncharged, so a
+charged helm gave no immunity. Wintertodt gains warmth
+(100 on entry, drains 1 per 10 ticks inside, brazier
++25, empty warmth bites 2 per 10 ticks) and asks
+ring-of-life:activate when a bite would leave a tenth
+of Hitpoints (the low-warmth save had no asker; inside
+cost nothing). SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 217 + Random216 tests), affected tests pass
+(smallbatch, achievementdiaries). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase217-tests.log: 127 packages ok, 0
+FAIL, 7,991 top-level PASS + 1,567 subtests, 9 SKIP. Not
+live/phone-verified.
+
+Inert/named gaps remaining (estimate ~146 named-gap
+clauses): raid mode variants (CM/EM/HM/XM, cores track no
+mode), Ket-Rak infinite kills, Wilderness per-boss
+tallies, templated raid/minigame scenes, scoreboard HUDs
+beyond the boss bar, group matchmaking, shared/PvP
+minigame instances, kicked/leaving removal and step-down
+timing, book:open viewer, league:pact-echo-hit and combat
+charge sparing, PvP-world map-flags bit, league region
+gating, moons-of-peril:camps-open, song-of-the-elves:
+claims-light-pillar, Trouble Brewing game-end producer,
+Maze/Pillory random-event scenes and per-event reward
+tables, gravedigger/Stronghold emote unlock producers,
+adminpanel:teleport-destinations contributors,
+chatbox-driven interfaces, in-process registries, Phase
+200 engine-owned persistence limits stand.

@@ -425,6 +425,7 @@ var WintertodtPlugin = plugins.Plugin{
 	Members:     true,
 	Register: func(api *plugins.Api) {
 		instance.remember("Wintertodt", api)
+		registerWintertodt217(api)
 		api.PersistAttribute(wintertodtPointsAttr199, 0)
 		api.PersistAttribute("wintertodt:kills", 0)
 		api.OnObjectInteractionNamed("Doors of Dinh",
@@ -436,6 +437,9 @@ var WintertodtPlugin = plugins.Plugin{
 						return true
 					}
 					p.SetAttribute("wintertodt:inside", true)
+					p.SetAttribute(wintertodtWarmthAttr217,
+						wintertodtMaxWarmth217)
+					p.SetAttribute(wintertodtTicksAttr217, 0)
 					p.SendMessage("The cold bites. Feed the braziers to subdue the Wintertodt.")
 					api.EmitCustomEvent("wintertodt:entered", map[string]any{"player": p})
 					return true
@@ -450,6 +454,7 @@ var WintertodtPlugin = plugins.Plugin{
 					}
 					points := attrInt194(p, wintertodtPointsAttr199) + 25
 					p.SetAttribute(wintertodtPointsAttr199, points)
+					wintertodtWarm217(p, wintertodtBrazier217)
 					addXP194(p, game.SkillFiremaking, 100)
 					p.SendMessage(fmt.Sprintf("Wintertodt points: %d.", points))
 					return true

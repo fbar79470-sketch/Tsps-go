@@ -515,9 +515,7 @@ var SerpentineHelmPlugin = plugins.Plugin{
 		api.OnCustomEvent("serpentine-helm:protection", func(payload any) {
 			if req, ok := payload.(map[string]any); ok {
 				p, _ := req["player"].(*game.Player)
-				helm, worn := serpentineWorn190(p)
-				req["active"] = worn && helm.Amount() > 0 &&
-					serpentineCharges190(helm) > 0
+				req["active"] = serpentineProtection217(p)
 			}
 		})
 		api.OnPlayerProcess(func(event *plugins.PlayerProcessEvent) {
@@ -534,9 +532,10 @@ func serpentineUpkeep190(p *game.Player) {
 		p.SetAttribute(serpentineTickAttr190, nil)
 		return
 	}
-	if p.GetCombat() != nil {
-		p.GetCombat().StartPoisonImmunity(2)
-	}
+	// Phase 217: player immunity lives on the poison
+	// clock, not the NPC immunity timer, and only a
+	// charged helm protects.
+	serpentineProtect217(p)
 	inCombat := p.GetCombat() != nil &&
 		(p.GetCombat().Target() != nil || p.GetCombat().Attacker() != nil)
 	if !inCombat {

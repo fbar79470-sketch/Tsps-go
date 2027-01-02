@@ -576,3 +576,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `fishing:barehand-unlocked` answerer (typed + map; Otto's fishing lesson attribute) and bow-firemaking lesson gate | answer/engine | smallbatch/batch216.go barehandAnswer216 (BarbarianTraining); firemaking/handlers.go; barehand harpoon fishing was locked forever, bow lighting needed no lesson |
 | Random-event NPC completion (Genie, Sergeant Damien, Mime, Rick Turpentine, Mysterious Old Man, Evil Bob: Talk-to completes the matching active event via the shared reward core, Dismiss clears unpaid; Maze/Pillory still message-only) | engine | smallbatch/batch216.go registerRandom216/completeRandom216 (RandomEvents); spawned events could only expire |
 | `giants-foundry:process`/`-leave` listeners (preform cools 1 per 10 workshop ticks, leave resets the counter) + lava pool/waterfall temperature (+30/-30 post-quest, clamped 0-100) + wrong-temperature `giants-foundry:tool-check` on the right tool | listen/engine | smallbatch/batch216.go registerFoundry216 (GiantsFoundry), batch198_items.go; temperature was fixed at 50, band/tool-check always passed |
+
+## Seams closed by Phase 217 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `emotes:unlock` {player, varbit, unlocked} on Mime completion (walks glassbox/climbrope/lean/glasswall to the first fresh unlock) and Drill Demon completion (shared varbit) | emit | smallbatch/batch217.go unlockRandomEmote217, batch216.go completeRandom216; Emotes answered, nothing produced, mime/drill emotes locked forever |
+| Serpentine helm immunity on the player poison clock (ProtectBriefly poison+venom, charged-with-scales only; was StartPoisonImmunity, the NPC timer player checks never read, granted even uncharged) | engine | smallbatch/batch217.go serpentineProtect217/serpentineProtection217, batch190_items.go upkeep + protection answerer |
+| Wintertodt warmth/cold (100 on entry, -1 per 10 ticks inside, brazier +25, empty warmth bites 2 per 10 ticks) and `ring-of-life:activate` asked when a bite would leave a tenth of Hitpoints | engine/ask | smallbatch/batch217.go wintertodtCold217/registerWintertodt217, batch199_raids.go entry/brazier; RingOfLife low-warmth save had no asker, inside cost nothing |

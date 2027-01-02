@@ -80,6 +80,9 @@ func completeRandom216(p *game.Player, kind string) bool {
 		return false
 	}
 	randomEventReward196("RandomEvents", p, kind)
+	// Phase 217: Mime/Drill Demon completions unlock
+	// their emotes (emotes:unlock had no producer).
+	unlockRandomEmote217(p, kind)
 	return true
 }
 
