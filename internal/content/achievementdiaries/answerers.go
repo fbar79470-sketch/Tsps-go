@@ -41,6 +41,7 @@ func (s *state) onDiaryTask(payload any) {
 		return
 	}
 	setPayloadField(payload, "Completed", s.completeTask(player, diary.Key, task))
+	setPayloadField(payload, "Answered", true)
 }
 
 func (s *state) onDiaryIsComplete(payload any) {
@@ -53,6 +54,7 @@ func (s *state) onDiaryIsComplete(payload any) {
 		return
 	}
 	setPayloadField(payload, "Complete", s.isTierComplete(player, diary, tier))
+	setPayloadField(payload, "Answered", true)
 }
 
 func (s *state) onDiaryIsStarted(payload any) {
@@ -61,6 +63,7 @@ func (s *state) onDiaryIsStarted(payload any) {
 		return
 	}
 	setPayloadField(payload, "Started", s.isStarted(player, diary))
+	setPayloadField(payload, "Answered", true)
 }
 
 func (s *state) onDiaryHasTask(payload any) {
@@ -73,6 +76,7 @@ func (s *state) onDiaryHasTask(payload any) {
 		return
 	}
 	setPayloadField(payload, "Done", s.hasTask(player, diary.Key, task))
+	setPayloadField(payload, "Answered", true)
 }
 
 func (s *state) onDiaryIsRewardClaimed(payload any) {
@@ -85,6 +89,7 @@ func (s *state) onDiaryIsRewardClaimed(payload any) {
 		return
 	}
 	setPayloadField(payload, "Claimed", s.isRewardClaimed(player, diary.Key, tier))
+	setPayloadField(payload, "Answered", true)
 }
 
 func (s *state) onDiaryAllComplete(payload any) {
@@ -93,8 +98,13 @@ func (s *state) onDiaryAllComplete(payload any) {
 		return
 	}
 	setPayloadField(payload, "Complete", s.allComplete(player))
+	setPayloadField(payload, "Answered", true)
 }
 
+// Gap fix (Phase 209): answerers also set Answered;
+// Herblore/Ectofuntus diary asks require it and read
+// false forever without it.
+//
 // onDiaryTokkul doubles a TokKul amount for a player who has
 // completed the Karamja elite diary.
 func (s *state) onDiaryTokkul(payload any) {

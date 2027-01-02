@@ -41,6 +41,7 @@ var Plugin = plugins.Plugin{
 		api.OnCustomEvent("collection-log:obtained", shared.obtainedQuery)
 		api.OnCustomEvent("collection-log:is-item", shared.isLoggedItem)
 		api.OnCustomEvent("collection-log:count", shared.onCount)
+		api.OnCustomEvent("collection-log:kill-count", shared.onKillCount)
 		api.OnCustomEvent("shop:purchase", shared.onPurchase)
 		api.RegisterCommand("clog", shared.clogCommand, game.RightsAdministrator,
 			"Collection log: ::clog <item> [amount] | count <category> <n> | reset")
@@ -266,6 +267,24 @@ func (s *state) onCount(payload any) {
 		payloadString(payload, "category", "Category")) {
 		s.addCategoryCount(p, c, amount)
 	}
+}
+
+// onKillCount answers "collection-log:kill-count" (Phase
+// 209 gap fix: Group Ironman restrictions asked, nobody
+// answered): the named category's tally. An unknown
+// category leaves count at the asker's default.
+func (s *state) onKillCount(payload any) {
+	p := payloadPlayer(payload)
+	if p == nil {
+		return
+	}
+	categories := s.load().categoriesNamed(
+		payloadString(payload, "category", "Category"))
+	if len(categories) == 0 {
+		return
+	}
+	setPayloadInt(payload, "count", "Count",
+		s.categoryCounts(p, categories[0])[0])
 }
 
 // onPurchase answers "shop:purchase": buying original stock

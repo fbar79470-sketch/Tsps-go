@@ -6,13 +6,13 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 208: gap-fixing batch 8).
+Last updated: 2027-01-01 (phase 209: gap-fixing batch 9).
 Current state: content 685/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
 areas 53/53, 23/23 skills, PvE combat complete, RuneLite gateway
 built in and opt-in via GATEWAY_PORT (not yet live-verified),
-~7,945 tests, ~1.2M Go LOC. The phase-by-phase record below is
+~7,951 tests, ~1.2M Go LOC. The phase-by-phase record below is
 append-only history; the newest entries are at the end.
 
 ## What was verified in this run
@@ -13367,4 +13367,54 @@ claims-light-pillar (no player in payload), Below Ice
 Mountain Marley stretch (transform step ungrounded),
 quest music-track unlock table, chatbox-driven
 interfaces, in-process registries, Phase 200
+engine-owned persistence limits stand.
+
+## Phase 209 (2027-01-01): gap-fixing batch 9
+
+Plan: docs/phases/PHASE209_PLAN.md. Census: ~183 named-gap
+clauses remaining after Phase 208, hub census 241 literal
+emit names / 822 listen names, 74 literal emit-only (mostly
+notifications / optional modifier hooks), plus a listen-only
+scan and an Answered-flag scan. Highest impact fixed: dead
+diary tasks and dead asks whose owner core already landed.
+Content stays 685/685, quests 198/198. No verbatim upstream
+imports.
+
+Gap fixes (8 seams): diary:* answerers set Answered beside
+Complete/Started/Done/Claimed (Herblore + Ectofuntus diary
+bonuses required it, read false forever). Five diary-task
+producers now emit: ferries:departed {player, route, from}
+(Karamja), stealing-artefacts:handed-in (Kourend),
+gnome-restaurant:delivered (Western), kharedst:teleported
+(memoirs menu emit name; payload gains city beside
+destination; Kourend), garden-of-tranquillity:
+white-tree-fruit (Varrock). diary:tokkul asked before
+Fight Cave, Inferno and TzHaar-Ket-Rak (both sites) TokKul
+rewards — elite Karamja doubling never applied.
+collection-log:kill-count answered from the category tally
+(Group Ironman restrictions asked). SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build (affected),
+go vet (affected), gofmt clean, gopls per-file check clean
+(all touched files), race clean (achievementdiaries +
+collectionlog full; smallbatch 209 tests). Full suite once
+via scripts/test-cache.sh --full, counted from
+~/workspace/phase209-tests.log: 127 packages ok, 0 FAIL,
+7,951 top-level PASS + 1,567 subtests, 9 SKIP. Not
+live/phone-verified.
+
+Inert/named gaps remaining (estimate ~175 named-gap
+clauses): templated raid/minigame scenes, scoreboard HUDs
+beyond the boss bar, group matchmaking, shared/PvP
+minigame instances, kicked/leaving removal after the
+leaving period and step-down completion timing (no period
+duration data), book:open viewer, league:pact-echo-hit and
+combat:consume-charge/-melee-charge sparing (no producer
+data), PvP-world map-flags bit, league region gating,
+giants-foundry:process/-leave, song-of-the-elves:
+claims-light-pillar, Trouble Brewing game-end producer
+(no game loop), random-event completion/rewards (mime
+etc.; emotes:unlock askerless), adminpanel:
+teleport-destinations contributors (no panel asker),
+chatbox-driven interfaces, in-process registries, Phase 200
 engine-owned persistence limits stand.

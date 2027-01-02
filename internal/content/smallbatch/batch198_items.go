@@ -90,7 +90,7 @@ func kourendTeleport198(api *plugins.Api, p *game.Player, attr string, maxCharge
 	p.SendMessage("You teleport to " + dest.label + ".")
 	if emit != "" {
 		api.EmitCustomEvent(emit, map[string]any{
-			"player": p, "destination": dest.key})
+			"player": p, "destination": dest.key, "city": dest.key})
 	}
 	return true
 }
@@ -143,7 +143,7 @@ var KourendTravelItemsPlugin = plugins.Plugin{
 				map[string]plugins.ItemActionHandler{
 					"Reminisce": func(event *plugins.PluginItemActionEvent) bool {
 						return kourendMenu198(api, event.Player,
-							memoirsCharges198, maxCharges, memoirsPages198, "")
+							memoirsCharges198, maxCharges, memoirsPages198, "kharedst:teleported")
 					},
 					"Check": func(event *plugins.PluginItemActionEvent) bool {
 						event.Player.SendMessage(fmt.Sprintf(

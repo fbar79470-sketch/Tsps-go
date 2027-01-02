@@ -505,3 +505,15 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | Mortimer clue modifier pushes `TertiaryChanceRule{Pattern: /^clue scroll/, Multiplier: boost}` | answer | slayer/tasks.go clueChance; Multiplier carrier landed with imbued ring of wealth |
 | `equipment:changed` typed shape for Ides of Milk (cowbell charges) and HolidayRewards (worn scan marks holiday pieces used); map shape kept | listen | quests/ides.go, smallbatch/batch193.go; producer emits *game.EquipmentChangedEvent |
 | `equipment:effects` typed shape for carpenter outfit (line appended to Lines); map shape kept | answer | construction/carpenteroutfit.go; EquipmentStats emits *game.EquipmentEffectsRequest |
+
+## Seams closed by Phase 209 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `diary:*` answerers set `Answered` beside Complete/Started/Done/Claimed (map + typed) | answer | achievementdiaries/answerers.go; Herblore + Ectofuntus diary bonuses required it and read false forever |
+| `ferries:departed` {player, route, from} at departure | emit | smallbatch/batch194_world.go ferryTravel194; Karamja diary listened, only arrival was emitted |
+| `stealing-artefacts:handed-in`, `gnome-restaurant:delivered` | emit | smallbatch/batch194_world.go hand-in / delivery completion; Kourend + Western diary tasks |
+| `kharedst:teleported` (memoirs menu emit name; payload gains `city` beside `destination`) | emit | smallbatch/batch198_items.go; Kourend memoirs-cities task |
+| `garden-of-tranquillity:white-tree-fruit` on fruit pick | emit | quests/gardenoftranquillity.go; Varrock diary task |
+| `diary:tokkul` asked before Fight Cave / Inferno / TzHaar-Ket-Rak rewards (`diaryTokkul209`) | ask | smallbatch/batch195.go, batch195_bosses.go, batch196_world.go; elite Karamja doubling never applied |
+| `collection-log:kill-count` answerer (category tally via categoryCounts) | answer | collectionlog/collectionlog.go onKillCount; Group Ironman restrictions asked |

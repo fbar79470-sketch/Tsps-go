@@ -550,6 +550,10 @@ var StealingArtefactsPlugin = plugins.Plugin{
 						p.SetAttribute("stealing-artefacts:task", "")
 						p.SetAttribute("stealing-artefacts:failed", false)
 						p.SendMessage(fmt.Sprintf("Captain Khaled rewards you with %d coins.", reward))
+						// Gap fix (Phase 209): Kourend diary task.
+						instance.emit("StealingArtefacts",
+							"stealing-artefacts:handed-in",
+							map[string]any{"player": p})
 						return true
 					}
 				}
@@ -981,6 +985,9 @@ func gnomeDeliver194(p *game.Player) bool {
 	if tip > 0 {
 		give194(p, 995, tip)
 	}
+	// Gap fix (Phase 209): Western diary task.
+	instance.emit("GnomeRestaurant", "gnome-restaurant:delivered",
+		map[string]any{"player": p, "recipient": order.recipient})
 	p.SendMessage(fmt.Sprintf("Thank you! You earn %d credit%s and a tip. You now have %d credits.",
 		credits, plural193(credits), total))
 	if total >= 12 {
@@ -1160,6 +1167,11 @@ func ferryTravel194(p *game.Player, route string) bool {
 	}
 	ferryTravelling194.byPlayer[p] = route
 	ferryTravelling194.Unlock()
+	// Gap fix (Phase 209): Karamja diary listens for the
+	// departure; only arrival was emitted.
+	instance.emit("Ferries", "ferries:departed", map[string]any{
+		"player": p, "route": route, "from": p.Location(),
+	})
 	land := func() {
 		ferryTravelling194.Lock()
 		delete(ferryTravelling194.byPlayer, p)

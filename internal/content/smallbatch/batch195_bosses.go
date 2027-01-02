@@ -145,7 +145,7 @@ var TzHaarKetRakPlugin = plugins.Plugin{
 			delete(ketRakRuns195.byPlayer, p)
 			ketRakRuns195.Unlock()
 			p.SetAttribute("tzhaar-ket-rak:last-completed", run.challenge)
-			give194(p, tokkul195, ketRakReward195(run.challenge))
+			give194(p, tokkul195, diaryTokkul209("TzHaarKetRak", p, ketRakReward195(run.challenge)))
 			p.SendMessage("Challenge complete. Have some TokKul. Now, a new challenge awaits.")
 			exitInstance202(p, "tzhaar-ket-rak")
 			p.SetLocation(game.Location{X: 2444, Y: 5170, Z: 0})
@@ -163,7 +163,7 @@ var TzHaarKetRakPlugin = plugins.Plugin{
 				exitInstance202(p, "tzhaar-ket-rak")
 			}
 			if run != nil && run.killed > 0 {
-				give194(p, tokkul195, ketRakReward195(run.killed))
+				give194(p, tokkul195, diaryTokkul209("TzHaarKetRak", p, ketRakReward195(run.killed)))
 				p.SendMessage("Not bad for a JalYt.")
 			}
 		})

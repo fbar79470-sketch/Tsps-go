@@ -944,7 +944,7 @@ func infernoFinish196(p *game.Player, wavesCleared int, completed bool) {
 	p.SetAttribute("inferno:wave", 0)
 	p.SetLocation(game.Location{X: 2495, Y: 5113, Z: 0})
 	if reward := infernoTokkulFor196(wavesCleared, completed); reward > 0 {
-		give194(p, tokkul195, reward)
+		give194(p, tokkul195, diaryTokkul209("Inferno", p, reward))
 	}
 	if completed {
 		p.SetAttribute("inferno:completions",

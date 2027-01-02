@@ -915,6 +915,12 @@ func (g *gardenOfTranquillity) handleObjectInteraction(event *plugins.ObjectInte
 		if g.vget(p, gvWhiteTree) >= 8 {
 			p81Give(p, gardenFruitItem, 1)
 			p.SendMessage("You pick a white tree fruit.")
+			// Gap fix (Phase 209): Varrock diary task.
+			if g.api != nil {
+				g.api.EmitCustomEvent(
+					"garden-of-tranquillity:white-tree-fruit",
+					map[string]any{"player": p})
+			}
 		}
 		return true
 	}

@@ -429,6 +429,17 @@ func fightCaveStartWave195(p *game.Player, wave int) {
 	}
 }
 
+// diaryTokkul209 asks diary:tokkul (elite Karamja doubles
+// the amount; Phase 209 gap fix — nobody asked).
+func diaryTokkul209(plugin string, p *game.Player, amount int) int {
+	req := map[string]any{"player": p, "amount": amount}
+	instance.emit(plugin, "diary:tokkul", req)
+	if doubled, ok := req["amount"].(int); ok && doubled > 0 {
+		return doubled
+	}
+	return amount
+}
+
 func fightCaveFinish195(p *game.Player, wavesCleared int, wonJad bool) {
 	fightCaveRuns195.Lock()
 	delete(fightCaveRuns195.byPlayer, p)
@@ -436,7 +447,7 @@ func fightCaveFinish195(p *game.Player, wavesCleared int, wonJad bool) {
 	p.SetAttribute("tzhaar:fight-cave-wave", 0)
 	p.SetLocation(game.Location{X: 2438, Y: 5168, Z: 0})
 	if reward := fightCaveTokkul195(wavesCleared, wonJad); reward > 0 {
-		give194(p, tokkul195, reward)
+		give194(p, tokkul195, diaryTokkul209("TzhaarFightCaves", p, reward))
 	}
 	if wonJad {
 		give194(p, fireCape195, 1)
