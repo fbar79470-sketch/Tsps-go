@@ -225,6 +225,7 @@ func (s *state) drink(p *game.Player, g *visit) {
 				"player": p, "diary": "lumbridge", "task": diaryTask,
 			})
 		}
+		noteDrink238(p, g.tears)
 		best := max(g.tears, attrNumber(p, personalBestAttribute))
 		p.SetAttribute(personalBestAttribute, best)
 		if snd := senderOf(p); snd != nil {

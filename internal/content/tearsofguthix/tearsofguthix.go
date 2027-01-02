@@ -216,6 +216,7 @@ func (s *state) register(api *plugins.Api) {
 
 	// Cave.
 	api.PersistAttribute(personalBestAttribute, 0)
+	registerScoreboard238(api)
 	api.PersistAttribute(lastVisitAttribute)
 	api.OnServerStartup(func(*plugins.ServerLifecycleEvent) { s.startStreams() })
 	api.OnServerShutdown(func(*plugins.ServerLifecycleEvent) { s.shutdown() })

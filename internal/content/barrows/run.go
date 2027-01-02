@@ -725,6 +725,7 @@ func (s *state) searchChest(p *game.Player, clickType int) {
 	rewards := s.rollRewards(r, diary.Complete)
 	r.chests++
 	r.looted = true
+	noteChest238(p, r)
 	for _, item := range rewards {
 		forceAdd(p, item)
 		s.emit("collection-log:obtain", map[string]any{
@@ -1064,6 +1065,7 @@ func (s *state) cleanupPlayer(p *game.Player) {
 func (s *state) register(api *plugins.Api) {
 	s.api = api
 	api.PersistAttribute(attribute)
+	registerScoreboard238(api)
 	api.OnItemActionNamed("Spade", map[string]plugins.ItemActionHandler{
 		"Dig": func(e *plugins.PluginItemActionEvent) bool { return s.dig(e.Player) },
 	}, nil)
