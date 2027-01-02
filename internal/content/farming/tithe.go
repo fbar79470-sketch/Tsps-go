@@ -440,11 +440,21 @@ func (s *shared) titheObject(event *plugins.ObjectInteractionEvent) {
 		if v, ok := award["points"].(int); ok {
 			awarded = v
 		}
-		pointsTotal := stInt(score, "points") + awarded
+		pointsBefore := stInt(score, "points")
+		pointsTotal := pointsBefore + awarded
 		if pointsTotal > titheMaxPoints {
 			pointsTotal = titheMaxPoints
 		}
 		score["points"] = pointsTotal
+		// Phase 244: lifetime record — only the capped
+		// amount actually credited counts; outfit
+		// refunds count nothing.
+		if credited := pointsTotal - pointsBefore; credited > 0 {
+			score["pointsEarned"] = stInt(score, "pointsEarned") + credited
+		}
+		if count > 0 {
+			score["fruitDeposited"] = stInt(score, "fruitDeposited") + count
+		}
 		s.award(p, xp*10, nil)
 		p.Skills().AddExperience(game.SkillFarming, bonus)
 		s.titheSync(p)

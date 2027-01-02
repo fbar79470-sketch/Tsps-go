@@ -482,4 +482,5 @@ func (s *shared) register() {
 	s.registerDriftNets(api)
 	s.registerHerbiboar(api)
 	s.registerRumours(api)
+	s.registerScoreboard244(api)
 }

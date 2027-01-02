@@ -793,6 +793,7 @@ func (s *shared) register() {
 	s.registerHesporiCombat()
 	s.registerGuild()
 	s.registerTithe()
+	s.registerScoreboard244(api)
 }
 
 // itemName returns the cache display name for an item id.

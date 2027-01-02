@@ -368,4 +368,5 @@ func (s *shared) register(api *plugins.Api) {
 	s.registerSpells(api)
 	s.registerStatues(api)
 	s.registerSymbol(api)
+	s.registerScoreboard244(api)
 }
