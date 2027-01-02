@@ -354,6 +354,12 @@ func (r *CommandRegistry) rightsID(p *Player) int {
 	return fn(p)
 }
 
+// RightsID answers p's rights id through the installed source
+// (RightsNone with no source or nil player). Exported for handlers
+// registered at RightsNone that gate individual subcommands
+// themselves (e.g. ::chain admin subcommands, Phase 5 blockchain).
+func (r *CommandRegistry) RightsID(p *Player) int { return r.rightsID(p) }
+
 // requiredFloor resolves the rights floor for base in TS
 // priority order (playerHasCommandRights,
 // PluginManager.ts:2120-2130): world.json permissions win over

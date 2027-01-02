@@ -381,6 +381,81 @@ func (n *Node) Nonce(pub string) uint64 {
 	return n.chain.Nonce(pub)
 }
 
+// Unbonding, TotalUnbonding and TotalStaked read Phase 5 stake
+// state under lock.
+func (n *Node) Unbonding(pub string) uint64 {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.chain.Unbonding(pub)
+}
+
+func (n *Node) TotalUnbonding() uint64 {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.chain.TotalUnbonding()
+}
+
+func (n *Node) TotalStaked() uint64 {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.chain.TotalStaked()
+}
+
+// StatusInfo is the GET /chain/status admin view (Phase 5): head,
+// supply accounting, anchor counts, bridge reserve, peer/mempool
+// counts and this node's own balance/stake/unbonding.
+type StatusInfo struct {
+	Height              uint64            `json:"height"`
+	HeadHash            string            `json:"headHash"`
+	GenesisHash         string            `json:"genesisHash"`
+	FinalizedHeight     uint64            `json:"finalizedHeight"`
+	Pubkey              string            `json:"pubkey"`
+	SupplyMilli         uint64            `json:"supplyMilli"`
+	BurnedMilli         uint64            `json:"burnedMilli"`
+	EscrowMilli         uint64            `json:"escrowMilli"`
+	TotalStakedMilli    uint64            `json:"totalStakedMilli"`
+	TotalUnbondingMilli uint64            `json:"totalUnbondingMilli"`
+	AnchorsByStatus     map[string]uint64 `json:"anchorsByStatus"`
+	BridgeOperator      string            `json:"bridgeOperator"`
+	BridgeReserveMilli  uint64            `json:"bridgeReserveMilli"`
+	Peers               int               `json:"peers"`
+	Mempool             int               `json:"mempool"`
+	OwnBalanceMilli     uint64            `json:"ownBalanceMilli"`
+	OwnStakeMilli       uint64            `json:"ownStakeMilli"`
+	OwnUnbondingMilli   uint64            `json:"ownUnbondingMilli"`
+}
+
+// Status builds the admin status view under lock.
+func (n *Node) Status() StatusInfo {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.statusLocked()
+}
+
+func (n *Node) statusLocked() StatusInfo {
+	height, hash := n.chain.Head()
+	state := n.chain.state
+	own := n.id.PublicHex()
+	return StatusInfo{
+		Height: height, HeadHash: hash, GenesisHash: n.genesisHash,
+		FinalizedHeight:     n.chain.FinalizedHeight(),
+		Pubkey:              own,
+		SupplyMilli:         n.chain.Params().SupplyMilli,
+		BurnedMilli:         state.BurnedMilli,
+		EscrowMilli:         state.EscrowMilli,
+		TotalStakedMilli:    state.TotalStaked(),
+		TotalUnbondingMilli: state.TotalUnbonding(),
+		AnchorsByStatus:     state.AnchorCounts(),
+		BridgeOperator:      n.chain.BridgeOperator(),
+		BridgeReserveMilli:  n.chain.BridgeReserveMilli(),
+		Peers:               len(n.peers),
+		Mempool:             len(n.mempool),
+		OwnBalanceMilli:     n.chain.Balance(own),
+		OwnStakeMilli:       n.chain.Stake(own),
+		OwnUnbondingMilli:   n.chain.Unbonding(own),
+	}
+}
+
 // BridgeOperator, BridgeReserveMilli, Deposit, Withdrawal and
 // PendingWithdrawals read the Phase 4 bridge state under lock.
 func (n *Node) BridgeOperator() string {
@@ -696,9 +771,7 @@ func (n *Node) addTxLocked(tx Tx) (bool, error) {
 func (n *Node) validateMempoolTxLocked(tx *Tx) error {
 	switch tx.Kind {
 	case TxTransfer, TxStake, TxUnstake, TxAnchor, TxProof, TxExpireAnchor,
-		TxBridgeDeposit, TxBridgeWithdraw, TxBridgeRedeem:
-	case TxChallenge:
-		return fmt.Errorf("chain: tx kind %q is reserved for a later phase", tx.Kind)
+		TxBridgeDeposit, TxBridgeWithdraw, TxBridgeRedeem, TxChallenge:
 	default:
 		return fmt.Errorf("chain: unknown tx kind %q", tx.Kind)
 	}
@@ -738,6 +811,14 @@ func (n *Node) validateMempoolTxLocked(tx *Tx) error {
 	case TxProof, TxExpireAnchor:
 		if !validHashHex(tx.AnchorID) {
 			return fmt.Errorf("chain: %s tx has malformed anchorId", tx.Kind)
+		}
+	case TxChallenge:
+		if !validHashHex(tx.AnchorID) || !validHashHex(tx.ReproducedStateRoot) {
+			return fmt.Errorf("chain: challenge tx has malformed hash fields")
+		}
+		if tx.AmountMilli < n.chain.Params().MinAnchorFeeMilli || tx.AmountMilli == 0 {
+			return fmt.Errorf("chain: challenge bond %d below minimum %d",
+				tx.AmountMilli, n.chain.Params().MinAnchorFeeMilli)
 		}
 	case TxBridgeDeposit, TxBridgeWithdraw:
 		// Shape + countersignature are checked here so junk bridge
@@ -838,8 +919,15 @@ func (n *Node) ProduceBlockLocal(timestamp int64) (*Block, error) {
 	headHeight, _ := n.chain.Head()
 	if timestamp == 0 {
 		timestamp = n.now().UnixMilli()
-		if last := n.lastTimestampLocked(); timestamp <= last {
+		last := n.lastTimestampLocked()
+		if timestamp <= last {
 			timestamp = last + 1
+		}
+		// Drift bound (Phase 5): an idle chain's auto timestamp
+		// clamps to parent+2h and catches up over later blocks
+		// instead of producing an invalid block forever.
+		if timestamp-last > MaxTimestampDriftMs {
+			timestamp = last + MaxTimestampDriftMs
 		}
 	}
 	// Greedy selection against a trial state, multi-pass so a tx
@@ -856,6 +944,7 @@ func (n *Node) ProduceBlockLocal(timestamp int64) (*Block, error) {
 		return entries[i].seq < entries[j].seq
 	})
 	trial := n.chain.State()
+	trial.releaseUnbonding(headHeight + 1)
 	var selected []Tx
 	remaining := entries
 	for len(remaining) > 0 {
@@ -1281,6 +1370,7 @@ func (n *Node) SubmitAnchor(bundle *Bundle, feeMilli uint64) (Tx, error) {
 // Handler serves the chain peer API:
 //
 //	GET  /chain/head                       HeadInfo
+//	GET  /chain/status                     StatusInfo (admin view)
 //	GET  /chain/headers?from=&to=          headers-first sync page
 //	GET  /chain/blocks?from=&to=           block page (capped)
 //	POST /chain/block                      gossip one block
@@ -1299,6 +1389,7 @@ func (n *Node) SubmitAnchor(bundle *Bundle, feeMilli uint64) (Tx, error) {
 func (n *Node) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/chain/head", n.handleHead)
+	mux.HandleFunc("/chain/status", n.handleStatus)
 	mux.HandleFunc("/chain/headers", n.handleHeaders)
 	mux.HandleFunc("/chain/blocks", n.handleBlocks)
 	mux.HandleFunc("/chain/block", n.handleBlock)
@@ -1411,6 +1502,20 @@ func (n *Node) handleHead(w http.ResponseWriter, r *http.Request) {
 	}
 	n.mu.Unlock()
 	writeNodeJSON(w, http.StatusOK, info)
+}
+
+// handleStatus serves the Phase 5 admin view, signed like every
+// other endpoint (any valid signer; the view is chain-public data
+// plus this node's own balance/stake).
+func (n *Node) handleStatus(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeNodeError(w, http.StatusMethodNotAllowed, fmt.Errorf("GET only"))
+		return
+	}
+	if _, _, ok := n.authenticate(w, r, 0); !ok {
+		return
+	}
+	writeNodeJSON(w, http.StatusOK, n.Status())
 }
 
 // parseRange reads inclusive from/to heights. to=0 (absent) means

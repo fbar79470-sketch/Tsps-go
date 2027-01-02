@@ -1,6 +1,6 @@
 package main
 
-// Blockchain Phase 4 wiring: bond bridge + chain node in the
+// Blockchain Phase 4/5 wiring: bond bridge + chain node in the
 // server, OFF BY DEFAULT. Nothing here runs unless --chain /
 // CHAIN=1; with the chain off, setupChain returns the save store
 // untouched and no listener, goroutine, command or file is created.
@@ -112,6 +112,8 @@ type chainService struct {
 	p2pNode  *p2psaves.Node
 	logger   *log.Logger
 
+	commands *game.CommandRegistry // for admin subcommand rights checks
+
 	mu       sync.Mutex
 	listener net.Listener
 	cancel   context.CancelFunc
@@ -176,8 +178,9 @@ func setupChain(opts Options, hub *plugins.Hub, p2pNode *p2psaves.Node, saves pe
 	}
 	if hub != nil {
 		if reg := hub.Commands(); reg != nil {
+			svc.commands = reg
 			reg.Register("chain", svc.handleChainCommand, game.RightsNone,
-				"Bond chain: ::chain balance|deposit <n>|withdraw <n>|claim")
+				"Bond chain: ::chain balance|deposit <n>|withdraw <n>|claim|status (admin: transfer|stake|unstake)")
 		}
 	}
 
@@ -527,18 +530,39 @@ func (s *chainService) handleChainCommand(e *game.CommandEvent) bool {
 		return true
 	}
 	p := e.Player
-	if s.bridge == nil {
-		p.SendMessage("The bond chain bridge is not operated by this world.")
-		return true
-	}
 	inv := playerBondInventory{p: p}
 	args := e.Parts[1:]
 	usage := func() {
-		p.SendMessage("Usage: ::chain balance | deposit <bonds> | withdraw <bonds> | claim")
+		p.SendMessage("Usage: ::chain balance | deposit <bonds> | withdraw <bonds> | claim | status")
 		p.SendMessage("Deposit burns tradeable bonds from your inventory; withdraw mints them back (whole bonds only).")
+		p.SendMessage("Owner+: ::chain transfer <pubkey> <milli> | stake <milli> | unstake <milli> (node identity).")
 	}
 	if len(args) == 0 {
 		usage()
+		return true
+	}
+	// Status and admin subcommands work whether or not this world
+	// operates the bridge; deposit/withdraw/claim/balance below
+	// stay bridge-gated.
+	switch strings.ToLower(args[0]) {
+	case "status":
+		st := s.node.Status()
+		p.SendMessage(fmt.Sprintf("Chain height %d finalized %d head %s genesis %s.",
+			st.Height, st.FinalizedHeight, st.HeadHash, st.GenesisHash))
+		p.SendMessage(fmt.Sprintf("Supply %s burned %s escrow %s staked %s unbonding %s.",
+			formatMilli(st.SupplyMilli), formatMilli(st.BurnedMilli), formatMilli(st.EscrowMilli),
+			formatMilli(st.TotalStakedMilli), formatMilli(st.TotalUnbondingMilli)))
+		p.SendMessage(fmt.Sprintf("Anchors %v. Bridge operator %s reserve %s. Peers %d mempool %d.",
+			st.AnchorsByStatus, st.BridgeOperator, formatMilli(st.BridgeReserveMilli), st.Peers, st.Mempool))
+		p.SendMessage(fmt.Sprintf("Node %s balance %s stake %s unbonding %s.",
+			st.Pubkey, formatMilli(st.OwnBalanceMilli), formatMilli(st.OwnStakeMilli), formatMilli(st.OwnUnbondingMilli)))
+		return true
+	case "transfer", "stake", "unstake":
+		s.handleChainAdmin(p, args)
+		return true
+	}
+	if s.bridge == nil {
+		p.SendMessage("The bond chain bridge is not operated by this world. (::chain status works here.)")
 		return true
 	}
 	switch strings.ToLower(args[0]) {
@@ -607,4 +631,71 @@ func (s *chainService) handleChainCommand(e *game.CommandEvent) bool {
 		usage()
 	}
 	return true
+}
+
+// handleChainAdmin implements the owner-gated node-identity admin
+// subcommands (Phase 5): transfer <pubkey> <milli>, stake <milli>,
+// unstake <milli>. The command itself is registered RightsNone (so
+// players can use the bridge), so the rights floor is checked here
+// against the registry's rights source; no registry reads as
+// RightsNone and denies (fail closed). Txs are signed by the node
+// identity, mempooled, gossiped best-effort, and a block production
+// is attempted so they settle in one step when eligible.
+func (s *chainService) handleChainAdmin(p *game.Player, args []string) {
+	if s.commands == nil || s.commands.RightsID(p) < game.RightsOwner {
+		p.SendMessage("::chain transfer/stake/unstake are owner-only (node identity funds).")
+		return
+	}
+	own := s.identity.PublicHex()
+	nonce := s.node.NextNonce(own)
+	var tx chain.Tx
+	switch strings.ToLower(args[0]) {
+	case "transfer":
+		if len(args) != 3 {
+			p.SendMessage("Usage: ::chain transfer <pubkey> <milli>")
+			return
+		}
+		amount, err := strconv.ParseUint(args[2], 10, 64)
+		if err != nil || amount == 0 {
+			p.SendMessage("Amount must be a positive milli-bond count.")
+			return
+		}
+		tx = chain.TransferTx(own, strings.ToLower(args[1]), amount, nonce)
+	case "stake", "unstake":
+		if len(args) != 2 {
+			p.SendMessage("Usage: ::chain " + strings.ToLower(args[0]) + " <milli>")
+			return
+		}
+		amount, err := strconv.ParseUint(args[1], 10, 64)
+		if err != nil || amount == 0 {
+			p.SendMessage("Amount must be a positive milli-bond count.")
+			return
+		}
+		if strings.ToLower(args[0]) == "stake" {
+			tx = chain.StakeTx(own, amount, nonce)
+		} else {
+			tx = chain.UnstakeTx(own, amount, nonce)
+		}
+	}
+	if err := chain.SignTx(s.identity, &tx); err != nil {
+		p.SendMessage("Chain admin tx failed: " + err.Error())
+		return
+	}
+	if _, err := s.node.AddTx(tx); err != nil {
+		p.SendMessage("Chain admin tx rejected: " + err.Error())
+		return
+	}
+	_ = s.node.GossipTx(tx)
+	included := false
+	if _, err := s.node.ProduceBlock(0); err == nil {
+		included = s.node.Nonce(own) > nonce
+	}
+	hash, _ := tx.Hash()
+	if included {
+		p.SendMessage(fmt.Sprintf("Chain %s included (tx %s). Node balance %s stake %s unbonding %s.",
+			strings.ToLower(args[0]), hash, formatMilli(s.node.Balance(own)),
+			formatMilli(s.node.Stake(own)), formatMilli(s.node.Unbonding(own))))
+	} else {
+		p.SendMessage(fmt.Sprintf("Chain %s submitted pending inclusion (tx %s); this node could not produce a block.", strings.ToLower(args[0]), hash))
+	}
 }

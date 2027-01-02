@@ -12,11 +12,15 @@ import (
 //	open ──proof, root matches, no violations──▶ proofed (fee paid out)
 //	open ──proof, mismatch or violations───────▶ disputed (escrow held)
 //	open ──expire at/after expiry height───────▶ expired (fee refunded)
+//	proofed/disputed ──challenge quorum or post-window settle──▶
+//	    proofed (final valid, SettledHeight set) or invalid
 //
-// Proofed and expired are terminal. Disputed is terminal for
-// Phase 2: the escrow stays locked until Phase 5 challenges /
-// slashing resolve it, and a disputed anchor cannot be expired
-// (that would refund a payer whose bundle failed verification).
+// Phase 5: proofed and disputed are challengeable for
+// ChallengeWindowBlocks after the proof height. Settlement (by
+// quorum at a challenge tx, or permissionlessly via expire-anchor
+// after the window) is final: final-valid stays proofed with
+// SettledHeight set, final-invalid becomes AnchorInvalid. Expired
+// and invalid are terminal, as is a settled proofed anchor.
 type AnchorStatus string
 
 const (
@@ -24,7 +28,31 @@ const (
 	AnchorProofed  AnchorStatus = "proofed"
 	AnchorDisputed AnchorStatus = "disputed"
 	AnchorExpired  AnchorStatus = "expired"
+	// AnchorInvalid is final-invalid after challenge settlement:
+	// the claimed root was voted not reproduced (or violations
+	// confirmed). The payer was refunded fee-minus-burn (from
+	// escrow, or clawed back from the prover when the proof had
+	// already paid out).
+	AnchorInvalid AnchorStatus = "invalid"
 )
+
+// Challenge is one bonded counter-vote against a proof outcome
+// (Phase 5), recorded in inclusion order. The vote is valid iff
+// ReproducedStateRoot equals the anchor's claimed root and
+// ViolationCount is zero. BondMilli is escrowed until settlement:
+// refunded to winning challengers, burned for losing ones.
+type Challenge struct {
+	Challenger          string `json:"challenger"`
+	ReproducedStateRoot string `json:"reproducedStateRoot"`
+	ViolationCount      uint64 `json:"violationCount,omitempty"`
+	BondMilli           uint64 `json:"bondMilli"`
+	Height              uint64 `json:"height"`
+}
+
+// Valid reports whether this challenge votes the anchor valid.
+func (ch Challenge) Valid(anchor *Anchor) bool {
+	return ch.ViolationCount == 0 && ch.ReproducedStateRoot == anchor.ClaimedStateRoot
+}
 
 // Anchor is the on-chain record of one anchored envelope bundle,
 // created by a TxAnchor and mutated only by proof/expire txs. It is
@@ -58,15 +86,77 @@ type Anchor struct {
 	ReproducedStateRoot string `json:"reproducedStateRoot,omitempty"`
 	ViolationCount      uint64 `json:"violationCount,omitempty"`
 	// ResolvedHeight is the block height of the proof or expiry
-	// that moved the anchor out of open. Zero while open.
+	// that moved the anchor out of open. Zero while open. For a
+	// proofed/disputed anchor it is the proof height the challenge
+	// window is measured from.
 	ResolvedHeight uint64 `json:"resolvedHeight,omitempty"`
+
+	// Phase 5 challenge state, all omitempty so a pre-Phase-5
+	// anchor record encodes (and roots) exactly as before.
+	// Challenges are the bonded counter-votes in inclusion order;
+	// ChallengeEscrowMilli is their bonds still escrowed (the sum
+	// of BondMilli until settlement, then 0); SettledHeight is the
+	// height challenge settlement finalized the anchor (0 while
+	// still challengeable).
+	Challenges           []Challenge `json:"challenges,omitempty"`
+	ChallengeEscrowMilli uint64      `json:"challengeEscrowMilli,omitempty"`
+	SettledHeight        uint64      `json:"settledHeight,omitempty"`
 }
 
 // clone returns a deep copy (the Assigned slice is not shared).
 func (a *Anchor) clone() Anchor {
 	out := *a
 	out.Assigned = append([]string(nil), a.Assigned...)
+	out.Challenges = append([]Challenge(nil), a.Challenges...)
 	return out
+}
+
+// ProverValid reports the original proof's vote: valid iff the
+// reproduced root equalled the claim with no violations (exactly
+// the condition that proofed rather than disputed the anchor).
+func (a *Anchor) ProverValid() bool {
+	return a.Prover != "" && a.ViolationCount == 0 &&
+		a.ReproducedStateRoot == a.ClaimedStateRoot
+}
+
+// VoteCounts returns (valid, invalid) votes: the original proof
+// plus every challenge, one vote per voter.
+func (a *Anchor) VoteCounts() (valid, invalid uint64) {
+	if a.Prover != "" {
+		if a.ProverValid() {
+			valid++
+		} else {
+			invalid++
+		}
+	}
+	for _, ch := range a.Challenges {
+		if ch.Valid(a) {
+			valid++
+		} else {
+			invalid++
+		}
+	}
+	return valid, invalid
+}
+
+// ChallengeWindowEnd is the last height a challenge may land:
+// proof height + ChallengeWindowBlocks. Settlement via
+// expire-anchor is permissionless from the next height.
+func (a *Anchor) ChallengeWindowEnd(params Params) uint64 {
+	return a.ResolvedHeight + params.ChallengeWindowOrDefault()
+}
+
+// Quorum is the vote count a side needs to settle at a challenge
+// tx: a majority of the assigned k plus the prover,
+// ceil((k+1)/2). With fewer than 2 assigned there is no quorum
+// (0): a single challenge cannot auto-resolve and settlement
+// waits for the window to end.
+func (a *Anchor) Quorum() uint64 {
+	k := uint64(len(a.Assigned))
+	if k < 2 {
+		return 0
+	}
+	return (k + 2) / 2 // ceil((k+1)/2)
 }
 
 // IsAssigned reports whether pub is in the inclusion snapshot.
@@ -166,5 +256,10 @@ func AssignedVerifiers(anchorID, payer string, stakes map[string]uint64, params 
 // refund by less than one milli-bond. The quotient/remainder split
 // keeps the arithmetic exact without overflow for any fee.
 func burnFor(feeMilli uint64, params Params) uint64 {
-	return feeMilli/10_000*params.BurnBps + feeMilli%10_000*params.BurnBps/10_000
+	return bpsOf(feeMilli, params.BurnBps)
+}
+
+// bpsOf is floor(amount * bps / 10000), exact without overflow.
+func bpsOf(amount, bps uint64) uint64 {
+	return amount/10_000*bps + amount%10_000*bps/10_000
 }

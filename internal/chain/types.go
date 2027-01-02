@@ -4,15 +4,14 @@
 // fork choice, persistence), Phase 2 anchors, proofs, fee escrow,
 // verifier assignment and replay logic, Phase 3 gossip sync,
 // fetch-by-hash and peer exchange (node.go), and Phase 4 the bond
-// bridge (bridge.go) plus server wiring in cmd/server.
+// bridge (bridge.go) plus server wiring in cmd/server, and Phase 5
+// challenges/slashing, unbonding and admin status views.
 //
 // Fixed genesis supply of milli-bonds (1 bond = 1000 milli-bonds),
 // no minting after genesis. Off by default: the server wiring
 // (cmd/server/chainwiring.go) only runs with --chain / CHAIN=1, and
 // nothing here runs unless a caller constructs a Chain/Node (and,
-// for proofs, a Verifier) and serves it itself. Challenges/slashing
-// are a later phase; the challenge tx kind is reserved below and
-// rejected until then.
+// for proofs, a Verifier) and serves it itself.
 //
 // Identities are the Phase 183 p2psaves Ed25519 keypairs: a chain
 // account is a hex Ed25519 public key, the same key a world signs
@@ -42,8 +41,7 @@ const FormatVersion = 1
 // anchor fees can be fractions of a whole in-game bond item.
 const MilliPerBond = 1000
 
-// TxKind identifies a transaction. Challenge is reserved for
-// Phase 5 and rejected by validation until then.
+// TxKind identifies a transaction.
 type TxKind string
 
 const (
@@ -61,7 +59,10 @@ const (
 	TxBridgeDeposit  TxKind = "bridge-deposit"
 	TxBridgeWithdraw TxKind = "bridge-withdraw"
 	TxBridgeRedeem   TxKind = "bridge-redeem"
-	TxChallenge      TxKind = "challenge" // reserved, Phase 5
+	// Phase 5: a staked verifier counters a proof outcome with a
+	// bonded vote; quorum or post-window settlement slashes the
+	// losing side (see anchor.go / state.go settleAnchor).
+	TxChallenge TxKind = "challenge"
 )
 
 // Params are the chain policy knobs, fixed in genesis. Changing any
@@ -103,15 +104,32 @@ type Params struct {
 	// (deposit) or will be minted (withdraw); the chain cannot see
 	// the game. Use a dedicated operator key funded as the reserve.
 	BridgeOperator string `json:"bridgeOperator,omitempty"`
+	// ChallengeWindowBlocks is how many blocks after a proof height
+	// challenges may land (Phase 5). Zero means
+	// DefaultChallengeWindowBlocks, so a Phase 1-4 genesis keeps its
+	// hash and takes the default.
+	ChallengeWindowBlocks uint64 `json:"challengeWindowBlocks,omitempty"`
+	// SlashBps is the fraction of a losing voter's stake+unbonding
+	// slashed at anchor settlement, in basis points. Zero means
+	// DefaultSlashBps (5000 = 50%); a genesis that wants no slashing
+	// cannot spell 0 — use 1 bp for near-zero.
+	SlashBps uint64 `json:"slashBps,omitempty"`
+	// UnbondingBlocks is the delay between unstake and the milli
+	// returning to balance (Phase 5). Zero means
+	// DefaultUnbondingBlocks.
+	UnbondingBlocks uint64 `json:"unbondingBlocks,omitempty"`
 }
 
 // Phase 2 assignment / window defaults (documented in
 // docs/BLOCKCHAIN.md). They are genesis Params like the rest; the
 // constants are what a zero Params field means.
 const (
-	DefaultAssignmentK        = 3
-	DefaultClaimWindowBlocks  = 20
-	DefaultAnchorExpiryBlocks = 200
+	DefaultAssignmentK           = 3
+	DefaultClaimWindowBlocks     = 20
+	DefaultAnchorExpiryBlocks    = 200
+	DefaultChallengeWindowBlocks = 100
+	DefaultSlashBps              = 5000
+	DefaultUnbondingBlocks       = 100
 )
 
 // AssignmentKOrDefault, ClaimWindowOrDefault and ExpiryOrDefault
@@ -137,6 +155,29 @@ func (p Params) ExpiryOrDefault() uint64 {
 	return p.AnchorExpiryBlocks
 }
 
+// ChallengeWindowOrDefault, SlashBpsOrDefault and
+// UnbondingOrDefault resolve the Phase 5 zero-means-default fields.
+func (p Params) ChallengeWindowOrDefault() uint64 {
+	if p.ChallengeWindowBlocks == 0 {
+		return DefaultChallengeWindowBlocks
+	}
+	return p.ChallengeWindowBlocks
+}
+
+func (p Params) SlashBpsOrDefault() uint64 {
+	if p.SlashBps == 0 {
+		return DefaultSlashBps
+	}
+	return p.SlashBps
+}
+
+func (p Params) UnbondingOrDefault() uint64 {
+	if p.UnbondingBlocks == 0 {
+		return DefaultUnbondingBlocks
+	}
+	return p.UnbondingBlocks
+}
+
 // DefaultParams returns the approved policy defaults: 1,000,000
 // bonds total, 10 milli minimum anchor fee, 10% burn, 1000 milli
 // (1 bond) minimum stake, finality depth 6, and the Phase 2
@@ -144,14 +185,17 @@ func (p Params) ExpiryOrDefault() uint64 {
 // anchor expiry).
 func DefaultParams() Params {
 	return Params{
-		SupplyMilli:        1_000_000 * MilliPerBond,
-		MinAnchorFeeMilli:  10,
-		BurnBps:            1000,
-		MinStakeMilli:      1000,
-		FinalityDepth:      6,
-		AssignmentK:        DefaultAssignmentK,
-		ClaimWindowBlocks:  DefaultClaimWindowBlocks,
-		AnchorExpiryBlocks: DefaultAnchorExpiryBlocks,
+		SupplyMilli:           1_000_000 * MilliPerBond,
+		MinAnchorFeeMilli:     10,
+		BurnBps:               1000,
+		MinStakeMilli:         1000,
+		FinalityDepth:         6,
+		AssignmentK:           DefaultAssignmentK,
+		ClaimWindowBlocks:     DefaultClaimWindowBlocks,
+		AnchorExpiryBlocks:    DefaultAnchorExpiryBlocks,
+		ChallengeWindowBlocks: DefaultChallengeWindowBlocks,
+		SlashBps:              DefaultSlashBps,
+		UnbondingBlocks:       DefaultUnbondingBlocks,
 	}
 }
 
@@ -175,6 +219,13 @@ func (p Params) Validate() error {
 	if p.ClaimWindowBlocks > 10_000_000 || p.AnchorExpiryBlocks > 10_000_000 {
 		return fmt.Errorf("chain: claim window / anchor expiry %d/%d blocks is absurd",
 			p.ClaimWindowBlocks, p.AnchorExpiryBlocks)
+	}
+	if p.SlashBps > 10_000 {
+		return fmt.Errorf("chain: slashBps %d exceeds 10000", p.SlashBps)
+	}
+	if p.ChallengeWindowBlocks > 10_000_000 || p.UnbondingBlocks > 10_000_000 {
+		return fmt.Errorf("chain: challenge window / unbonding %d/%d blocks is absurd",
+			p.ChallengeWindowBlocks, p.UnbondingBlocks)
 	}
 	if p.BridgeOperator != "" {
 		if _, err := canonicalPubHex(p.BridgeOperator); err != nil {
@@ -395,6 +446,21 @@ func ExpireAnchorTx(from, anchorID string, nonce uint64) Tx {
 	return Tx{Kind: TxExpireAnchor, From: from, Nonce: nonce, AnchorID: anchorID}
 }
 
+// ChallengeTx builds an unsigned challenge (Phase 5): a staked
+// verifier (not the payer, not the original prover) counters the
+// proof outcome for anchorID with its own reproduced root and
+// violation count, escrowing bondMilli (at least the minimum anchor
+// fee) from its balance. The vote is valid iff the root equals the
+// anchor's claimed root with zero violations. Settlement rules are
+// in docs/BLOCKCHAIN.md Phase 5.
+func ChallengeTx(from, anchorID, reproducedStateRoot string, violationCount, bondMilli, nonce uint64) Tx {
+	return Tx{
+		Kind: TxChallenge, From: from, AmountMilli: bondMilli, Nonce: nonce,
+		AnchorID: anchorID, ReproducedStateRoot: reproducedStateRoot,
+		ViolationCount: violationCount,
+	}
+}
+
 // BridgeDepositTx builds an unsigned deposit: From (the player's
 // chain account) claims bondCount in-game bond items burned for
 // username account under unique deposit id bridgeID (hex hash).
@@ -506,8 +572,9 @@ func StakeTx(from string, amountMilli, nonce uint64) Tx {
 	return Tx{Kind: TxStake, From: from, AmountMilli: amountMilli, Nonce: nonce}
 }
 
-// UnstakeTx builds an unsigned unstake (stake -> balance). Phase 1
-// has no unbonding period; see docs/BLOCKCHAIN.md gaps.
+// UnstakeTx builds an unsigned unstake: stake moves to an
+// unbonding entry released to balance UnbondingBlocks later
+// (Phase 5), slashable in the meantime.
 func UnstakeTx(from string, amountMilli, nonce uint64) Tx {
 	return Tx{Kind: TxUnstake, From: from, AmountMilli: amountMilli, Nonce: nonce}
 }

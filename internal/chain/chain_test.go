@@ -139,10 +139,11 @@ func TestInsufficientFundsAndBadAmounts(t *testing.T) {
 	if _, err := c.AppendBlock(faucet, []Tx{tx}, genesisTs+1000); err == nil {
 		t.Fatal("zero transfer accepted")
 	}
-	// Challenge is still reserved (Phase 5).
-	tx = sign(t, faucet, Tx{Kind: TxChallenge, From: faucet.PublicHex(), AmountMilli: 10, Nonce: 0})
-	if _, err := c.AppendBlock(faucet, []Tx{tx}, genesisTs+1000); err == nil || !strings.Contains(err.Error(), "reserved") {
-		t.Fatalf("challenge tx: err=%v, want reserved rejection", err)
+	// Challenge is real since Phase 5: a challenge for an unknown
+	// anchor is rejected on state, not as reserved.
+	tx = sign(t, faucet, ChallengeTx(faucet.PublicHex(), strings.Repeat("a", 64), strings.Repeat("b", 64), 0, 10, 0))
+	if _, err := c.AppendBlock(faucet, []Tx{tx}, genesisTs+1000); err == nil || !strings.Contains(err.Error(), "unknown anchor") {
+		t.Fatalf("challenge tx: err=%v, want unknown-anchor rejection", err)
 	}
 }
 
@@ -216,18 +217,35 @@ func TestStakeUnstakeAndProposerEligibility(t *testing.T) {
 	}
 	appendOK(t, c, alice, genesisTs+3000)
 
-	// Unstake more than staked fails; unstaking all works and hands
-	// proposal rights back to the genesis signer.
+	// Unstake more than staked fails; unstaking all moves stake to
+	// unbonding (Phase 5, not instant balance) and hands proposal
+	// rights back to the genesis signer (total stake is zero;
+	// unbonding does not count as stake).
 	over := sign(t, alice, UnstakeTx(alice.PublicHex(), 1001, 1))
 	if _, err := c.AppendBlock(alice, []Tx{over}, genesisTs+4000); err == nil {
 		t.Fatal("over-unstake accepted")
 	}
 	unstake := sign(t, alice, UnstakeTx(alice.PublicHex(), 1000, 1))
 	appendOK(t, c, alice, genesisTs+4000, unstake)
-	if got := c.Balance(alice.PublicHex()); got != 10_000 {
-		t.Fatalf("alice balance %d after unstake, want 10000", got)
+	if got := c.Balance(alice.PublicHex()); got != 9_000 {
+		t.Fatalf("alice balance %d after unstake, want 9000 (unbonding)", got)
+	}
+	if got := c.Unbonding(alice.PublicHex()); got != 1000 {
+		t.Fatalf("alice unbonding %d, want 1000", got)
 	}
 	appendOK(t, c, faucet, genesisTs+5000)
+	// Advance past the unbonding delay (default 100 blocks from
+	// the unstake block at height 4): release lands in balance.
+	for i := 0; i < 100; i++ {
+		height, _ := c.Head()
+		appendOK(t, c, faucet, genesisTs+int64(height+1)*1000)
+	}
+	if got := c.Unbonding(alice.PublicHex()); got != 0 {
+		t.Fatalf("alice unbonding %d after release, want 0", got)
+	}
+	if got := c.Balance(alice.PublicHex()); got != 10_000 {
+		t.Fatalf("alice balance %d after unbonding release, want 10000", got)
+	}
 	if err := c.State().CheckSupply(); err != nil {
 		t.Fatal(err)
 	}
@@ -412,8 +430,12 @@ func TestSupplyConservationAcrossOps(t *testing.T) {
 			t.Fatalf("after block %d: %v", i+1, err)
 		}
 	}
-	if c.Balance(alice.PublicHex()) != 50_000-20_000-12_345+5_000 {
+	// Unstaked 5_000 is unbonding, not balance (Phase 5).
+	if c.Balance(alice.PublicHex()) != 50_000-20_000-12_345 {
 		t.Fatalf("alice balance %d", c.Balance(alice.PublicHex()))
+	}
+	if c.Unbonding(alice.PublicHex()) != 5_000 {
+		t.Fatalf("alice unbonding %d, want 5000", c.Unbonding(alice.PublicHex()))
 	}
 	if c.Stake(alice.PublicHex()) != 15_000 || c.Stake(bob.PublicHex()) != 2_345 {
 		t.Fatalf("stakes alice=%d bob=%d", c.Stake(alice.PublicHex()), c.Stake(bob.PublicHex()))

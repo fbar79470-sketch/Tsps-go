@@ -258,3 +258,58 @@ func TestChainAnchorOnSaveWrapper(t *testing.T) {
 		t.Fatal("underlying save missing")
 	}
 }
+
+// Phase 5: ::chain status works without the bridge, and admin
+// transfer/stake/unstake are owner-gated node-identity txs.
+func TestChainStatusAndAdminCommands(t *testing.T) {
+	clearChainEnv(t)
+	dir := filepath.Join(t.TempDir(), "chain")
+	_, svc, err := setupChain(Options{
+		Chain: true, ChainDir: dir, ChainAddr: "127.0.0.1:0",
+	}, nil, nil, persist.NewMemoryStore(), chainTestLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := game.NewPlayer("Alice", game.Location{X: 3222, Y: 3218})
+	cmd := func(parts ...string) {
+		t.Helper()
+		if !svc.handleChainCommand(&game.CommandEvent{Player: p, Parts: parts}) {
+			t.Fatalf("command %v not handled", parts)
+		}
+	}
+	// Status available even with bridge nil (simulate non-operator).
+	bridge := svc.bridge
+	svc.bridge = nil
+	cmd("chain", "status")
+	cmd("chain", "deposit", "1") // bridge-gated refusal, no panic
+	svc.bridge = bridge
+
+	// Admin denied without a rights source (fail closed).
+	other, err := p2psaves.GenerateIdentity()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd("chain", "transfer", other.PublicHex(), "5000")
+	if got := svc.node.Balance(other.PublicHex()); got != 0 {
+		t.Fatalf("non-owner transfer landed: balance %d", got)
+	}
+	// Owner rights: transfer, stake, unstake land via produce.
+	svc.commands = game.NewCommandRegistry()
+	svc.commands.SetRightsSource(func(*game.Player) int { return game.RightsOwner })
+	cmd("chain", "transfer", other.PublicHex(), "5000")
+	if got := svc.node.Balance(other.PublicHex()); got != 5000 {
+		t.Fatalf("owner transfer balance %d, want 5000", got)
+	}
+	cmd("chain", "stake", "2000")
+	if got := svc.node.Stake(svc.identity.PublicHex()); got != 2000 {
+		t.Fatalf("node stake %d, want 2000", got)
+	}
+	cmd("chain", "unstake", "500")
+	if got := svc.node.Stake(svc.identity.PublicHex()); got != 1500 {
+		t.Fatalf("node stake %d after unstake, want 1500", got)
+	}
+	if got := svc.node.Unbonding(svc.identity.PublicHex()); got != 500 {
+		t.Fatalf("node unbonding %d, want 500", got)
+	}
+	cmd("chain", "status")
+}

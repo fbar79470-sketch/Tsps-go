@@ -98,6 +98,12 @@ func (c *Chain) Balance(pub string) uint64 { return c.state.Balance(pub) }
 func (c *Chain) Stake(pub string) uint64   { return c.state.Stake(pub) }
 func (c *Chain) Nonce(pub string) uint64   { return c.state.Nonce(pub) }
 
+// Unbonding is pub's milli in unbonding (Phase 5); TotalUnbonding
+// and TotalStaked sum over all accounts.
+func (c *Chain) Unbonding(pub string) uint64 { return c.state.Unbonding(pub) }
+func (c *Chain) TotalUnbonding() uint64      { return c.state.TotalUnbonding() }
+func (c *Chain) TotalStaked() uint64         { return c.state.TotalStaked() }
+
 // Anchor returns a copy of one anchor record; Anchors and
 // OpenAnchors list them sorted by ID (open = awaiting proof or
 // expiry). EscrowMilli is the total fee currently escrowed.

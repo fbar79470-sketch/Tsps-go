@@ -375,12 +375,24 @@ func TestProofMismatchAndViolationsDispute(t *testing.T) {
 		t.Fatalf("escrow %d, want both fees retained", got)
 	}
 
-	// Disputed anchors do not expire into a refund, even long
-	// past the expiry height (Phase 5 resolves them).
-	advance(t, m, int(DefaultAnchorExpiryBlocks)+5)
+	// Phase 5: a disputed anchor cannot settle before its
+	// challenge window ends, but after the window expire-anchor
+	// settles it — unchallenged, the dispute stands (invalid) and
+	// the payer is refunded fee-minus-burn.
 	expire := sign(t, other, ExpireAnchorTx(other.PublicHex(), anchor.ID, m.c.Nonce(other.PublicHex())))
-	if err := appendErr(m.c, m.proposer(), expire); err == nil || !strings.Contains(err.Error(), "disputed") {
-		t.Fatalf("expiry of disputed anchor: err=%v", err)
+	if err := appendErr(m.c, m.proposer(), expire); err == nil || !strings.Contains(err.Error(), "challenge window") {
+		t.Fatalf("early settle of disputed anchor: err=%v", err)
+	}
+	advance(t, m, int(DefaultAnchorExpiryBlocks)+5)
+	payerBefore := m.c.Balance(m.payer.PublicHex())
+	expire = sign(t, other, ExpireAnchorTx(other.PublicHex(), anchor.ID, m.c.Nonce(other.PublicHex())))
+	appendNext(t, m.c, m.proposer(), expire)
+	settled, _ := m.c.Anchor(anchor.ID)
+	if settled.Status != AnchorInvalid || settled.SettledHeight == 0 {
+		t.Fatalf("settled disputed anchor %+v, want invalid/settled", settled)
+	}
+	if got := m.c.Balance(m.payer.PublicHex()); got != payerBefore+900 {
+		t.Fatalf("payer balance %d, want %d (fee minus burn refund)", got, payerBefore+900)
 	}
 }
 

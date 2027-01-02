@@ -10,23 +10,44 @@ import (
 )
 
 // State is the chain state after genesis plus some prefix of blocks:
-// milli-bond balances, stakes, per-account next nonces, anchor
-// records with their escrowed fees, bridge deposit/withdrawal
-// records (Phase 4), and the burned total. Supply
-// conservation — balances + stakes + escrow + burned == genesis
+// milli-bond balances, stakes, unbonding entries (Phase 5),
+// per-account next nonces, anchor records with their escrowed fees
+// and challenge bonds, bridge deposit/withdrawal records
+// (Phase 4), and the burned total. Supply conservation —
+// balances + stakes + unbonding + escrow + burned == genesis
 // supply — is checked after every block.
-//
+
+// UnbondingEntry is stake on its way back to balance (Phase 5):
+// unstake moves milli here, released to the owner's balance when a
+// block at or after ReleaseHeight is applied (before that block's
+// txs). Unbonding is slashable (after stake) so exiting cannot
+// dodge a challenge settlement.
+type UnbondingEntry struct {
+	Pubkey        string `json:"pubkey"`
+	AmountMilli   uint64 `json:"amountMilli"`
+	ReleaseHeight uint64 `json:"releaseHeight"`
+}
+
+// MaxTimestampDriftMs bounds how far a block timestamp may jump
+// ahead of its parent: 2 hours. Relative only (parent timestamp),
+// never wall clock, so replay is deterministic. A chain idle
+// longer than that catches up at 2h of claimed time per block;
+// Node.ProduceBlock clamps its auto timestamp to the bound.
+const MaxTimestampDriftMs = 2 * 60 * 60 * 1000
+
 // A State is bound to its genesis: params, genesis signer and the
 // head it has applied up to are carried internally so ApplyBlock
 // can validate height, prev-hash, timestamp order and proposer
 // eligibility without a separate Chain.
 type State struct {
-	Balances    map[string]uint64  `json:"balances"`
-	Stakes      map[string]uint64  `json:"stakes"`
-	Nonces      map[string]uint64  `json:"nonces"`  // next expected nonce per account
-	Anchors     map[string]*Anchor `json:"anchors"` // anchor ID -> record
-	EscrowMilli uint64             `json:"escrowMilli"`
-	BurnedMilli uint64             `json:"burnedMilli"`
+	Balances map[string]uint64 `json:"balances"`
+	Stakes   map[string]uint64 `json:"stakes"`
+	// UnbondingEntries in unstake order (deterministic by replay).
+	UnbondingEntries []UnbondingEntry   `json:"unbonding,omitempty"`
+	Nonces           map[string]uint64  `json:"nonces"`  // next expected nonce per account
+	Anchors          map[string]*Anchor `json:"anchors"` // anchor ID -> record
+	EscrowMilli      uint64             `json:"escrowMilli"`
+	BurnedMilli      uint64             `json:"burnedMilli"`
 	// Deposits/Withdrawals are the Phase 4 bridge records, keyed by
 	// deposit id / withdrawal claim id. They carry no balance of
 	// their own (deposit/withdraw move milli-bonds between the
@@ -77,6 +98,7 @@ func NewState(genesis *Genesis) (*State, error) {
 func (s *State) Clone() *State {
 	clone := *s
 	clone.Balances = cloneMap(s.Balances)
+	clone.UnbondingEntries = append([]UnbondingEntry(nil), s.UnbondingEntries...)
 	clone.Stakes = cloneMap(s.Stakes)
 	clone.Nonces = cloneMap(s.Nonces)
 	clone.Anchors = make(map[string]*Anchor, len(s.Anchors))
@@ -244,10 +266,39 @@ func (s *State) TotalStaked() uint64 {
 	return sum
 }
 
-// CheckSupply verifies balances + stakes + escrow + burned ==
-// supply, and that the escrow total equals the sum of per-anchor
-// escrow, with overflow treated as a violation rather than
-// wrapping.
+// Unbonding returns pub's total milli currently unbonding.
+func (s *State) Unbonding(pub string) uint64 {
+	var sum uint64
+	for _, e := range s.UnbondingEntries {
+		if e.Pubkey == pub {
+			sum += e.AmountMilli
+		}
+	}
+	return sum
+}
+
+// TotalUnbonding returns the sum of all unbonding entries.
+func (s *State) TotalUnbonding() uint64 {
+	var sum uint64
+	for _, e := range s.UnbondingEntries {
+		sum += e.AmountMilli
+	}
+	return sum
+}
+
+// AnchorCounts returns anchor counts keyed by status string.
+func (s *State) AnchorCounts() map[string]uint64 {
+	out := map[string]uint64{}
+	for _, anchor := range s.Anchors {
+		out[string(anchor.Status)]++
+	}
+	return out
+}
+
+// CheckSupply verifies balances + stakes + unbonding + escrow +
+// burned == supply, and that the escrow total equals the sum of
+// per-anchor fee escrow plus challenge-bond escrow, with overflow
+// treated as a violation rather than wrapping.
 func (s *State) CheckSupply() error {
 	var sum uint64
 	add := func(v uint64) bool {
@@ -265,10 +316,19 @@ func (s *State) CheckSupply() error {
 			return fmt.Errorf("chain: supply accounting overflow")
 		}
 	}
+	for _, e := range s.UnbondingEntries {
+		if !add(e.AmountMilli) {
+			return fmt.Errorf("chain: supply accounting overflow")
+		}
+	}
 	var anchorEscrow uint64
 	for _, anchor := range s.Anchors {
 		var carry uint64
 		anchorEscrow, carry = bits.Add64(anchorEscrow, anchor.EscrowMilli, 0)
+		if carry != 0 {
+			return fmt.Errorf("chain: supply accounting overflow")
+		}
+		anchorEscrow, carry = bits.Add64(anchorEscrow, anchor.ChallengeEscrowMilli, 0)
 		if carry != 0 {
 			return fmt.Errorf("chain: supply accounting overflow")
 		}
@@ -280,7 +340,7 @@ func (s *State) CheckSupply() error {
 		return fmt.Errorf("chain: supply accounting overflow")
 	}
 	if sum != s.params.SupplyMilli {
-		return fmt.Errorf("chain: supply not conserved: balances+stakes+escrow+burned=%d, supply=%d", sum, s.params.SupplyMilli)
+		return fmt.Errorf("chain: supply not conserved: balances+stakes+unbonding+escrow+burned=%d, supply=%d", sum, s.params.SupplyMilli)
 	}
 	return nil
 }
@@ -304,6 +364,9 @@ type stateEncoding struct {
 	// bridge activity roots exactly as it did before Phase 4.
 	Deposits    []BridgeDeposit    `json:"deposits,omitempty"`
 	Withdrawals []BridgeWithdrawal `json:"withdrawals,omitempty"`
+	// Unbonding is omitempty: no unbonding, same root as before
+	// Phase 5.
+	Unbonding []UnbondingEntry `json:"unbonding,omitempty"`
 }
 
 // StateRoot is the canonical hash of the state: accounts with any
@@ -335,6 +398,7 @@ func (s *State) StateRoot() (string, error) {
 	enc.EscrowMilli = s.EscrowMilli
 	enc.Deposits = s.DepositsSorted()
 	enc.Withdrawals = s.WithdrawalsSorted()
+	enc.Unbonding = s.UnbondingEntries
 	data, err := json.Marshal(&enc)
 	if err != nil {
 		return "", err
@@ -375,6 +439,10 @@ func (s *State) applyBlock(block *Block, checkProposerSig, checkRoot bool) error
 	if block.Timestamp < s.lastTimestamp {
 		return fmt.Errorf("chain: block %d timestamp %d goes backwards from %d", block.Height, block.Timestamp, s.lastTimestamp)
 	}
+	if block.Timestamp-s.lastTimestamp > MaxTimestampDriftMs {
+		return fmt.Errorf("chain: block %d timestamp %d is more than %dms ahead of parent %d (drift bound)",
+			block.Height, block.Timestamp, MaxTimestampDriftMs, s.lastTimestamp)
+	}
 	if _, err := canonicalPubHex(block.Proposer); err != nil {
 		return fmt.Errorf("chain: block proposer: %w", err)
 	}
@@ -388,6 +456,7 @@ func (s *State) applyBlock(block *Block, checkProposerSig, checkRoot bool) error
 	}
 
 	next := s.Clone()
+	next.releaseUnbonding(block.Height)
 	for i := range block.Txs {
 		if err := next.applyTx(&block.Txs[i], block.Height); err != nil {
 			return fmt.Errorf("chain: block %d tx %d: %w", block.Height, i, err)
@@ -442,9 +511,7 @@ func (s *State) checkProposerEligible(proposer string) error {
 func (s *State) applyTx(tx *Tx, height uint64) error {
 	switch tx.Kind {
 	case TxTransfer, TxStake, TxUnstake, TxAnchor, TxProof, TxExpireAnchor,
-		TxBridgeDeposit, TxBridgeWithdraw, TxBridgeRedeem:
-	case TxChallenge:
-		return fmt.Errorf("tx kind %q is reserved for a later phase", tx.Kind)
+		TxBridgeDeposit, TxBridgeWithdraw, TxBridgeRedeem, TxChallenge:
 	default:
 		return fmt.Errorf("unknown tx kind %q", tx.Kind)
 	}
@@ -493,6 +560,13 @@ func (s *State) applyTx(tx *Tx, height uint64) error {
 		if tx.AmountMilli != 0 {
 			return fmt.Errorf("expire-anchor tx amount must be zero (refund goes to the payer)")
 		}
+	case TxChallenge:
+		if tx.To != "" || tx.Account != "" || anchorFields || bridgeFields {
+			return fmt.Errorf("challenge tx must not set to/anchor/bridge fields")
+		}
+		if tx.AmountMilli < s.params.MinAnchorFeeMilli || tx.AmountMilli == 0 {
+			return fmt.Errorf("challenge bond %d below minimum %d", tx.AmountMilli, s.params.MinAnchorFeeMilli)
+		}
 	case TxBridgeDeposit, TxBridgeWithdraw:
 		if tx.To != "" || anchorFields || proofFields {
 			return fmt.Errorf("%s tx must not set to/anchor/proof fields", tx.Kind)
@@ -512,15 +586,17 @@ func (s *State) applyTx(tx *Tx, height uint64) error {
 	case TxTransfer:
 		err = s.applyTransfer(tx)
 	case TxStake:
-		err = s.applyStake(tx, true)
+		err = s.applyStake(tx, height, true)
 	case TxUnstake:
-		err = s.applyStake(tx, false)
+		err = s.applyStake(tx, height, false)
 	case TxAnchor:
 		err = s.applyAnchor(tx, height)
 	case TxProof:
 		err = s.applyProof(tx, height)
 	case TxExpireAnchor:
 		err = s.applyExpireAnchor(tx, height)
+	case TxChallenge:
+		err = s.applyChallenge(tx, height)
 	case TxBridgeDeposit:
 		err = s.applyBridgeDeposit(tx, height)
 	case TxBridgeWithdraw:
@@ -554,8 +630,9 @@ func (s *State) applyTransfer(tx *Tx) error {
 	return nil
 }
 
-// applyStake moves amount balance->stake (stake=true) or back.
-func (s *State) applyStake(tx *Tx, stake bool) error {
+// applyStake moves amount balance->stake (stake=true), or stake ->
+// an unbonding entry released UnbondingBlocks after height.
+func (s *State) applyStake(tx *Tx, height uint64, stake bool) error {
 	if tx.To != "" {
 		return fmt.Errorf("%s tx must not set to", tx.Kind)
 	}
@@ -570,9 +647,75 @@ func (s *State) applyStake(tx *Tx, stake bool) error {
 			return fmt.Errorf("insufficient stake to unstake: %s has %d, unstakes %d", tx.From, s.Stakes[tx.From], tx.AmountMilli)
 		}
 		s.Stakes[tx.From] -= tx.AmountMilli
-		s.Balances[tx.From] += tx.AmountMilli
+		s.UnbondingEntries = append(s.UnbondingEntries, UnbondingEntry{
+			Pubkey: tx.From, AmountMilli: tx.AmountMilli,
+			ReleaseHeight: height + s.params.UnbondingOrDefault(),
+		})
 	}
 	return nil
+}
+
+// releaseUnbonding credits every entry due at or before height to
+// its owner's balance. Runs before the block's txs, so released
+// milli can be spent/staked in that same block. Proposer
+// eligibility is read from the pre-block state and is unaffected
+// (release credits balance, never stake).
+func (s *State) releaseUnbonding(height uint64) {
+	if len(s.UnbondingEntries) == 0 {
+		return
+	}
+	kept := s.UnbondingEntries[:0]
+	for _, e := range s.UnbondingEntries {
+		if e.ReleaseHeight <= height {
+			s.Balances[e.Pubkey] += e.AmountMilli
+		} else {
+			kept = append(kept, e)
+		}
+	}
+	// Nil when empty so the state root encoding stays omitempty.
+	if len(kept) == 0 {
+		s.UnbondingEntries = nil
+	} else {
+		s.UnbondingEntries = kept
+	}
+}
+
+// takeStakeAndUnbonding removes up to amount from pub's stake
+// first, then unbonding entries in order, returning how much was
+// taken. Slashing and fee clawback share it: exiting to unbonding
+// does not dodge either.
+func (s *State) takeStakeAndUnbonding(pub string, amount uint64) uint64 {
+	taken := uint64(0)
+	if amount == 0 {
+		return 0
+	}
+	if s.Stakes[pub] >= amount {
+		s.Stakes[pub] -= amount
+		return amount
+	}
+	taken = s.Stakes[pub]
+	s.Stakes[pub] = 0
+	remaining := amount - taken
+	kept := s.UnbondingEntries[:0]
+	for _, e := range s.UnbondingEntries {
+		if e.Pubkey == pub && remaining > 0 {
+			if e.AmountMilli <= remaining {
+				taken += e.AmountMilli
+				remaining -= e.AmountMilli
+				continue
+			}
+			e.AmountMilli -= remaining
+			taken += remaining
+			remaining = 0
+		}
+		kept = append(kept, e)
+	}
+	if len(kept) == 0 {
+		s.UnbondingEntries = nil
+	} else {
+		s.UnbondingEntries = kept
+	}
+	return taken
 }
 
 // applyAnchor escrows the fee and records the anchor with its
@@ -705,9 +848,13 @@ func (s *State) applyProof(tx *Tx, height uint64) error {
 	return nil
 }
 
-// applyExpireAnchor refunds an open anchor past its expiry height:
-// burn slice destroyed, remainder back to the payer. Anyone may
-// send it. Disputed anchors cannot expire (see AnchorStatus).
+// applyExpireAnchor expires an open anchor past its expiry height
+// (burn slice destroyed, remainder back to the payer; anyone may
+// send it), and — Phase 5 — settles a proofed/disputed anchor
+// whose challenge window has ended without quorum: majority of
+// votes cast wins, a tie keeps the original proof outcome. Before
+// the window ends it is rejected, so settlement cannot be forced
+// early.
 func (s *State) applyExpireAnchor(tx *Tx, height uint64) error {
 	if !validHashHex(tx.AnchorID) {
 		return fmt.Errorf("expire-anchor anchorId %q is not a hex hash", tx.AnchorID)
@@ -716,19 +863,217 @@ func (s *State) applyExpireAnchor(tx *Tx, height uint64) error {
 	if !ok {
 		return fmt.Errorf("expire for unknown anchor %s", tx.AnchorID)
 	}
-	if anchor.Status != AnchorOpen {
-		return fmt.Errorf("expire for anchor %s in status %s, want open", tx.AnchorID, anchor.Status)
+	switch anchor.Status {
+	case AnchorOpen:
+		if height < anchor.ExpiryHeight(s.params) {
+			return fmt.Errorf("anchor %s expires at height %d, current height %d",
+				tx.AnchorID, anchor.ExpiryHeight(s.params), height)
+		}
+		burn := burnFor(anchor.FeeMilli, s.params)
+		s.EscrowMilli -= anchor.EscrowMilli
+		anchor.EscrowMilli = 0
+		s.BurnedMilli += burn
+		s.Balances[anchor.Payer] += anchor.FeeMilli - burn
+		anchor.Status = AnchorExpired
+		anchor.ResolvedHeight = height
+		return nil
+	case AnchorProofed, AnchorDisputed:
+		if anchor.SettledHeight != 0 {
+			return fmt.Errorf("anchor %s already settled at height %d", tx.AnchorID, anchor.SettledHeight)
+		}
+		if height <= anchor.ChallengeWindowEnd(s.params) {
+			return fmt.Errorf("anchor %s challenge window ends at height %d, current height %d; settle after it",
+				tx.AnchorID, anchor.ChallengeWindowEnd(s.params), height)
+		}
+		valid, invalid := anchor.VoteCounts()
+		finalValid := valid > invalid || (valid == invalid && anchor.ProverValid())
+		s.settleAnchor(anchor, height, finalValid)
+		return nil
+	default:
+		return fmt.Errorf("expire for anchor %s in status %s, want open/proofed/disputed", tx.AnchorID, anchor.Status)
 	}
-	if height < anchor.ExpiryHeight(s.params) {
-		return fmt.Errorf("anchor %s expires at height %d, current height %d",
-			tx.AnchorID, anchor.ExpiryHeight(s.params), height)
+}
+
+// applyChallenge records a bonded counter-vote against a
+// proofed/disputed anchor inside its challenge window. The
+// challenger must be staked at least the minimum, must not be the
+// payer or the original prover, and votes once per anchor. The
+// bond (at least the minimum anchor fee) escrows from balance.
+// When either side reaches quorum the anchor settles in this tx.
+func (s *State) applyChallenge(tx *Tx, height uint64) error {
+	if !validHashHex(tx.AnchorID) {
+		return fmt.Errorf("challenge anchorId %q is not a hex hash", tx.AnchorID)
 	}
-	burn := burnFor(anchor.FeeMilli, s.params)
-	s.EscrowMilli -= anchor.EscrowMilli
-	anchor.EscrowMilli = 0
-	s.BurnedMilli += burn
-	s.Balances[anchor.Payer] += anchor.FeeMilli - burn
-	anchor.Status = AnchorExpired
-	anchor.ResolvedHeight = height
+	if !validHashHex(tx.ReproducedStateRoot) {
+		return fmt.Errorf("challenge reproducedStateRoot %q is not a hex hash", tx.ReproducedStateRoot)
+	}
+	anchor, ok := s.Anchors[tx.AnchorID]
+	if !ok {
+		return fmt.Errorf("challenge for unknown anchor %s", tx.AnchorID)
+	}
+	if anchor.Status != AnchorProofed && anchor.Status != AnchorDisputed {
+		return fmt.Errorf("challenge for anchor %s in status %s, want proofed/disputed", tx.AnchorID, anchor.Status)
+	}
+	if anchor.SettledHeight != 0 {
+		return fmt.Errorf("anchor %s already settled at height %d", tx.AnchorID, anchor.SettledHeight)
+	}
+	if height <= anchor.ResolvedHeight || height > anchor.ChallengeWindowEnd(s.params) {
+		return fmt.Errorf("challenge for anchor %s at height %d, window is %d..%d",
+			tx.AnchorID, height, anchor.ResolvedHeight+1, anchor.ChallengeWindowEnd(s.params))
+	}
+	if tx.From == anchor.Payer {
+		return fmt.Errorf("anchor payer %s cannot challenge its own anchor", tx.From)
+	}
+	if tx.From == anchor.Prover {
+		return fmt.Errorf("prover %s cannot challenge its own proof", tx.From)
+	}
+	if s.Stakes[tx.From] < s.params.MinStakeMilli {
+		return fmt.Errorf("challenger %s stake %d below minimum %d", tx.From, s.Stakes[tx.From], s.params.MinStakeMilli)
+	}
+	for _, ch := range anchor.Challenges {
+		if ch.Challenger == tx.From {
+			return fmt.Errorf("challenger %s already voted on anchor %s", tx.From, tx.AnchorID)
+		}
+	}
+	if s.Balances[tx.From] < tx.AmountMilli {
+		return fmt.Errorf("insufficient balance for challenge bond: %s has %d, bond %d", tx.From, s.Balances[tx.From], tx.AmountMilli)
+	}
+	s.Balances[tx.From] -= tx.AmountMilli
+	s.EscrowMilli += tx.AmountMilli
+	anchor.ChallengeEscrowMilli += tx.AmountMilli
+	anchor.Challenges = append(anchor.Challenges, Challenge{
+		Challenger: tx.From, ReproducedStateRoot: tx.ReproducedStateRoot,
+		ViolationCount: tx.ViolationCount, BondMilli: tx.AmountMilli, Height: height,
+	})
+	if quorum := anchor.Quorum(); quorum > 0 {
+		valid, invalid := anchor.VoteCounts()
+		if valid >= quorum {
+			s.settleAnchor(anchor, height, true)
+		} else if invalid >= quorum {
+			s.settleAnchor(anchor, height, false)
+		}
+	}
 	return nil
+}
+
+// settleAnchor finalizes a proofed/disputed anchor. Rules (exact,
+// supply-conserving; docs/BLOCKCHAIN.md Phase 5):
+//
+//   - Fee: final-valid from disputed splits fee-minus-burn equally
+//     among valid-side voters (remainder milli to the first, prover
+//     first then challenges in order); final-valid from proofed
+//     moves nothing (the prover was already paid at proof).
+//     Final-invalid from disputed refunds fee-minus-burn to the
+//     payer from escrow; from proofed it claws fee-minus-burn back
+//     from the prover (balance, then stake, then unbonding) to the
+//     payer, capped at what the prover still has — a prover who
+//     spent the fee and exited stake leaves a shortfall the payer
+//     bears, which is why the challenge window and unbonding delay
+//     are the same order of magnitude. The burn slice is burned in
+//     every path (at proof for proofed, here for disputed).
+//   - Challenge bonds: winning challengers refunded, losing
+//     challengers' bonds burned.
+//   - Slashing: every losing voter (prover included) is slashed
+//     SlashBps of stake+unbonding (stake first), computed after any
+//     fee clawback. The pool is split equally among winning
+//     challengers (remainder to the first); with no winning
+//     challenger it is burned.
+func (s *State) settleAnchor(anchor *Anchor, height uint64, finalValid bool) {
+	wasProofed := anchor.Status == AnchorProofed
+	burn := burnFor(anchor.FeeMilli, s.params)
+	feeNet := anchor.FeeMilli - burn
+
+	var validVoters, winningChallengers, losingVoters []string
+	if anchor.ProverValid() == finalValid {
+		// Prover on the winning side.
+		if finalValid {
+			validVoters = append(validVoters, anchor.Prover)
+		}
+	} else {
+		losingVoters = append(losingVoters, anchor.Prover)
+	}
+	for _, ch := range anchor.Challenges {
+		if ch.Valid(anchor) == finalValid {
+			winningChallengers = append(winningChallengers, ch.Challenger)
+			if finalValid {
+				validVoters = append(validVoters, ch.Challenger)
+			}
+		} else {
+			losingVoters = append(losingVoters, ch.Challenger)
+		}
+	}
+
+	// Fee.
+	switch {
+	case finalValid && !wasProofed:
+		s.EscrowMilli -= anchor.EscrowMilli
+		anchor.EscrowMilli = 0
+		s.BurnedMilli += burn
+		// validVoters is non-empty: valid won votes, and the prover
+		// voted invalid (disputed), so a challenger voted valid.
+		share := feeNet / uint64(len(validVoters))
+		for i, voter := range validVoters {
+			amount := share
+			if i == 0 {
+				amount += feeNet - share*uint64(len(validVoters))
+			}
+			s.Balances[voter] += amount
+		}
+	case !finalValid && !wasProofed:
+		s.EscrowMilli -= anchor.EscrowMilli
+		anchor.EscrowMilli = 0
+		s.BurnedMilli += burn
+		s.Balances[anchor.Payer] += feeNet
+	case !finalValid && wasProofed:
+		// Claw the paid-out fee back: balance, stake, unbonding.
+		owed := feeNet
+		if s.Balances[anchor.Prover] >= owed {
+			s.Balances[anchor.Prover] -= owed
+			owed = 0
+		} else {
+			owed -= s.Balances[anchor.Prover]
+			s.Balances[anchor.Prover] = 0
+			owed -= s.takeStakeAndUnbonding(anchor.Prover, owed)
+		}
+		s.Balances[anchor.Payer] += feeNet - owed
+	}
+
+	// Challenge bonds.
+	for _, ch := range anchor.Challenges {
+		if ch.Valid(anchor) == finalValid {
+			s.Balances[ch.Challenger] += ch.BondMilli
+		} else {
+			s.BurnedMilli += ch.BondMilli
+		}
+	}
+	s.EscrowMilli -= anchor.ChallengeEscrowMilli
+	anchor.ChallengeEscrowMilli = 0
+
+	// Slashing.
+	var pool uint64
+	for _, voter := range losingVoters {
+		base := s.Stakes[voter] + s.Unbonding(voter)
+		pool += s.takeStakeAndUnbonding(voter, bpsOf(base, s.params.SlashBpsOrDefault()))
+	}
+	if pool > 0 {
+		if len(winningChallengers) == 0 {
+			s.BurnedMilli += pool
+		} else {
+			share := pool / uint64(len(winningChallengers))
+			for i, voter := range winningChallengers {
+				amount := share
+				if i == 0 {
+					amount += pool - share*uint64(len(winningChallengers))
+				}
+				s.Balances[voter] += amount
+			}
+		}
+	}
+
+	if finalValid {
+		anchor.Status = AnchorProofed
+	} else {
+		anchor.Status = AnchorInvalid
+	}
+	anchor.SettledHeight = height
 }

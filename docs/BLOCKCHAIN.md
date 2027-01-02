@@ -15,6 +15,8 @@ nothing is constructed, no port is bound, no file is created.
 | Fee / burn / min stake | Min anchor fee **10 milli-bonds**, burn **10%** of each fee (1000 bps), min stake **1000 milli-bonds** (1 bond). All are genesis `Params`; changing them is a new genesis (hard fork). |
 | Unanchored progress | **Accepted at operator risk**, the existing Phase 183 p2p rule (genesis seeding / offline play is provisional until anchored and proofed). |
 | Replay depth | **Delta-log verification permanently** (existing `p2psaves` replay). No tick-level re-simulation. |
+| Challenge / slash / unbonding (Phase 5) | Challenge window **100 blocks** after proof, slash **50%** (5000 bps) of losing voters' stake+unbonding, unbonding **100 blocks**. All genesis `Params` (`challengeWindowBlocks`, `slashBps`, `unbondingBlocks`, omitempty zero=default). |
+| Timestamp drift (Phase 5) | Block timestamp at most **parent + 2h**, relative only (no wall clock, replay-safe); node auto-production clamps to the bound and catches up over later blocks. |
 
 Denomination: balances are milli-bonds (1 bond = 1000) so anchor
 fees can be fractions of a whole in-game bond item (tradeable
@@ -385,17 +387,102 @@ below is inert without that.
    Anchor fees: `--chain-anchor-fee` ≥ genesis `minAnchorFeeMilli`
    (10 default), funded by transfers to the anchoring world's
    identity; budget fee × saves.
-5. **Reserve/stake top-ups** are ordinary signed transfers/stakes
-   (library/`AddTx` today; no admin CLI yet — Phase 5). Watch the
-   startup log reserve line; a drained reserve rejects deposits
-   (withdrawals still work and refill it).
+5. **Reserve/stake top-ups**: owner+ in game, `::chain transfer
+   <pubkey> <milli>`, `::chain stake <milli>`, `::chain unstake
+   <milli>` act on the node identity (mempool + produce attempt);
+   `::chain status` shows head/supply/escrow/staked/unbonding,
+   anchor counts, reserve, peers/mempool and node balance/stake —
+   it works on non-operator worlds too. Signed `GET /chain/status`
+   is the same view over HTTP. Watch the reserve line; a drained
+   reserve rejects deposits (withdrawals still work and refill
+   it). Unstake now unbonding-delays (default 100 blocks) before
+   milli return to balance.
 
-## Honest limits / gaps after Phase 4
+## Phase 5 — challenges, slashing, unbonding, admin views (landed)
 
-- No admin/WorldAdmin chain views, no transfer/stake CLI (Phase
-  5): funding reserve/stake/verifiers beyond genesis allocations
-  is library calls or hand-built txs. `::chain` is the only
-  in-game surface; bank/pouch bonds do not bridge directly.
+Off by default overall unchanged (`--chain` / `CHAIN=1`); no
+verbatim imports. New genesis params are omitempty
+zero-means-default, so Phase 1–4 geneses keep their hash and take
+the defaults; `DefaultParams` spells them out, so a *new* default
+genesis hashes differently again (pre-launch, no live chain).
+
+- **Challenges** (`TxChallenge`, now real): a staked verifier
+  (≥ min stake, not the payer, not the original prover, one vote
+  per anchor) counters a proofed **or** disputed anchor within
+  `challengeWindowBlocks` (default 100) of the proof height,
+  posting its reproduced root + violation count and escrowing a
+  bond ≥ min anchor fee from balance. Vote valid iff root ==
+  claimed and violations == 0. Votes are the original proof plus
+  challenges. Challenge bonds count in escrow, supply
+  conservation and the state root (all new state fields omitempty:
+  pre-Phase-5 states root identically).
+- **Resolution**: quorum is a majority of assigned k,
+  `ceil((k+1)/2)`, reached at a challenge tx settles immediately;
+  with k<2 assigned there is no quorum and a single challenge
+  cannot auto-resolve. After the window, anyone settles via
+  `expire-anchor` (reused as the settle tx; rejected before the
+  window ends): majority of votes cast wins, tie keeps the
+  original outcome. Final-valid is `proofed` with
+  `settledHeight` set; final-invalid is the new terminal
+  `invalid` status. Settled anchors cannot be re-challenged.
+- **Settlement accounting** (exact, supply conserved every block):
+  fee burn slice burned in every path. Final-valid from disputed
+  splits fee-minus-burn equally among valid-side voters (remainder
+  milli to the first: prover, then challenges in order);
+  final-valid from proofed moves nothing (prover was paid at
+  proof). Final-invalid from disputed refunds fee-minus-burn to
+  the payer from escrow; from proofed it claws fee-minus-burn
+  back from the prover (balance, then stake, then unbonding),
+  capped at what the prover still has — a prover who spent the
+  fee and fully exited leaves a payer shortfall, which is why
+  challenge window and unbonding delay are the same order.
+  Winning challengers get bonds back; losing challengers' bonds
+  are burned. **Every losing voter** (prover included) is slashed
+  `slashBps` (default 5000 = 50%) of stake+unbonding, stake
+  first, computed after any clawback; the pool splits equally
+  among winning challengers (remainder to the first), or is
+  burned when there is no winning challenger.
+- **Unbonding**: unstake moves stake to an unbonding entry
+  released to balance `unbondingBlocks` (default 100) later, at
+  the start of the release block (before its txs, so released
+  milli can move in that block). Unbonding counts in supply
+  conservation and the state root (omitempty), is slashable after
+  stake, and does not count as stake for proposer eligibility
+  (bootstrap reopens when total stake hits zero even with
+  unbonding pending). Accessors `State/Chain/Node
+  Unbonding(pub)`, `TotalUnbonding`, `TotalStaked`.
+- **Admin views**: signed `GET /chain/status` (`Node.Status()`)
+  — height/head/genesis/finalized, supply/burned/escrow/
+  totalStaked/totalUnbonding, anchor counts by status, bridge
+  operator/reserve, peers/mempool counts, own
+  balance/stake/unbonding. In game `::chain status` (works even
+  when this world does not operate the bridge; deposit/withdraw/
+  claim/balance stay bridge-gated) and owner-gated
+  `::chain transfer <pubkey> <milli> | stake <milli> | unstake
+  <milli>` on the node identity. The command stays registered
+  `RightsNone` for players; admin subcommands check
+  `RightsOwner`+ inside via the registry rights source
+  (`game.CommandRegistry.RightsID`, fail-closed with no source),
+  then mempool + gossip + produce attempt.
+- **Timestamp drift**: block timestamp must be ≤ parent + 2h
+  (`MaxTimestampDriftMs`), relative only, no wall clock, so
+  replay is deterministic. `ProduceBlock` auto-timestamps clamp
+  to the bound, so an idle chain catches up 2h of claimed time
+  per block instead of wedging.
+- **Tests** (`challenge_test.go` + updated chain/wiring tests):
+  disputed→proofed and proofed→invalid quorum overturns with
+  exact payouts/slash/clawback, failed challenge slashed,
+  window/quorum/tie/post-window settle, k<2 no auto-resolve,
+  challenge validation, unbonding release timing,
+  slash-from-unbonding, drift bound, status endpoint + mempool
+  challenge shape, supply conservation throughout, replay
+  persistence, `::chain status`/admin gating.
+
+## Honest limits / gaps after Phase 5
+
+- No WorldAdmin chain panel yet: admin surface is `GET
+  /chain/status` + `::chain status`/owner transfer/stake/unstake
+  (Phase 5). Bank/pouch bonds still do not bridge directly.
 - Custodial player keys + trusted operator (above): the bridge
   is an operator-backed claim system with auditable conservation,
   not a trustless bridge. Player-held keys need a client signing
@@ -408,20 +495,22 @@ below is inert without that.
   scale, not a scalable propagation layer. No NAT traversal, no
   peer scoring/banning, no eclipse protection: peer exchange
   merges claimed URLs (bounded, validated shape) that the node
-  will later dial, and any signer can relay/read within the rate
-  and size limits. Bind the handler on an intended interface
-  (LAN/Tailscale/Yggdrasil) until Phase 5 hardening.
+  will later dial, and any signer can relay/read (including
+  `/chain/status`) within the rate and size limits. Bind the
+  handler on an intended interface (LAN/Tailscale/Yggdrasil).
 - Bundle/orphan/mempool stores have caps but no eviction policy:
   a full bundle store refuses new bundles (fetch still works),
   and stale finalized-height orphans sit until the orphan cap.
   Anchor records and bundles are never pruned.
-- Disputed anchors lock their escrow indefinitely until Phase 5
-  challenges/slashing exist; there is no resolution path yet, by
-  design (refunding a failed bundle would defeat the dispute).
-- No unbonding period: unstake is instant, so stake can exit the
-  block after a bad proof (a prover must be staked at proof time,
-  but not after). Slashing/challenge windows (Phase 5) need an
-  unbonding delay or they are unenforceable.
+- Disputed/proofed anchors resolve by challenge quorum or
+  post-window settle (Phase 5), but only if someone sends the
+  settle tx; an unchallenged disputed anchor's escrow stays
+  locked until then. Proof payout is immediate, so an overturned
+  proof claws back from the prover and can shortfall if the fee
+  was spent and stake fully exited (unbonding delay is the
+  mitigation, not a guarantee). Votes are one-per-staked-identity
+  above the min stake, not stake-weighted: Sybil voters each need
+  min stake + bond at slash risk, but quorum counts heads.
 - Assignment seed is the anchor tx hash, grindable by the payer
   (see Phase 2 above); a copied claimed root also proofs fine —
   assignment-only claim plus the burn are the mitigations, there
@@ -435,8 +524,9 @@ below is inert without that.
   reorgs (within the finality depth, now enforced by the node).
   A shallow reorg can still un-include an anchor/proof pair;
   windows are height-based and replay-deterministic either way.
-- Timestamps are proposer-claimed epoch ms, only checked
-  non-decreasing; no drift bound.
+- Timestamps are proposer-claimed epoch ms, non-decreasing with
+  a parent+2h drift bound (Phase 5); a proposer can still claim
+  up to 2h ahead per block.
 - Security is economic and small-scale (census §2.7): meaningful
   at ≥4 independent staked verifiers, a friends-and-operators
   trust system with cryptographic audit below that — not a
@@ -449,4 +539,4 @@ below is inert without that.
 3. ✅ Gossip sync, fetch-by-hash, peer exchange; multi-node test.
 4. ✅ Bond bridge + in-game deposit/withdraw + server wiring
    (off by default).
-5. Challenges/slashing hardening, admin views, docs.
+5. ✅ Challenges/slashing, unbonding, admin views, drift bound.
