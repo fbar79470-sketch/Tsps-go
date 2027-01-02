@@ -64,9 +64,12 @@ func (p *prayer) handlePrayerAltar(player *game.Player, fullMessage string) bool
 	current := skills.CurrentLevel(game.SkillPrayer)
 	max := skills.MaxLevel(game.SkillPrayer)
 	if current >= max {
+		bump253(player, fullAltarPrays253)
 		player.SendMessage(fullMessage)
 		return true
 	}
+	bump253(player, altarPraysAttr253)
+	add253(player, pointsRestored253, max-current)
 	player.PerformAnimation(AltarAnimation, 0)
 	game.SendSound(player, game.SoundPrayerRecharge)
 	skills.SetCurrentLevels(game.SkillPrayer, max)

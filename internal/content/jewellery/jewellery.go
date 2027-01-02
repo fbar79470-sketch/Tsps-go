@@ -485,7 +485,11 @@ func (s *shared) useCharge(player *game.Player, castID int) {
 	if e.charges < 0 {
 		return
 	}
+	bump253(player, chargesUsedAttr253)
 	nextID := p.nextItemID(castID, e.charges)
+	if nextID == 0 {
+		bump253(player, crumblesAttr253)
+	}
 	equipped := player.Equipment() != nil && c == container(player.Equipment())
 	if nextID != 0 {
 		c.SetItem(slot, game.NewItem(nextID, 1))
@@ -580,6 +584,7 @@ func (s *shared) teleport(player *game.Player, itemID int, dest *destination) {
 	game.ConfirmTeleport(player, target, func(*game.Item) {
 		game.Teleport(player, target, game.TeleportTypeNormal, func() {
 			s.useCharge(player, itemID)
+			recordTeleport253(player, p.key, dest.label)
 			s.emitEvent("jewellery:teleport-arrival", map[string]any{
 				"player": player, "key": p.key, "label": dest.label,
 			})
@@ -716,6 +721,7 @@ func (s *shared) subOp(player *game.Player, itemID int, e *entry, action string)
 	case "teleport":
 		s.rub(player, itemID)
 	case "check":
+		bump253(player, checksAttr253)
 		player.SendMessage(checkMessage(e.piece, e.charges))
 		if e.piece.key == "slayer" {
 			s.emitEvent("slayer:check", map[string]any{"player": player, "handled": false})
@@ -902,6 +908,7 @@ var Plugin = plugins.Plugin{
 		api.OnItemAction(instance.handleAction)
 		api.OnItemOnObject(instance.rechargeAtFountain, nil)
 		api.OnSpellCast(instance.castRechargeDragonstone)
+		registerJewelleryScoreboard253(api)
 	},
 }
 

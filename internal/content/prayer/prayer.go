@@ -275,6 +275,7 @@ func (p *prayer) register(api *plugins.Api) {
 	api.OnObjectInteractionNamed("Shrine of Ralos", map[string]plugins.ObjectInteractionHandler{
 		"Bask": p.prayerAltar,
 	})
+	p.registerPrayerScoreboard253(api)
 }
 
 // ---- small helpers ----

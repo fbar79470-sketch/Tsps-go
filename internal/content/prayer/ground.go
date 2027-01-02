@@ -100,8 +100,10 @@ func (p *prayer) buryGroundBone(player *game.Player, groundItem *game.ItemOnGrou
 	}
 	player.PerformAnimation(BuryAnimation, 0)
 	game.SendSound(player, game.SoundBuryBones)
+	recordBone253(player, groundBuriedAttr253, groundItem.ItemID)
 	if player.Skills() != nil {
 		player.Skills().AddExperiences(game.SkillPrayer, wholeXP(bone.XPTenths))
+		add253(player, xpEarnedAttr253, wholeXP(bone.XPTenths))
 	}
 }
 

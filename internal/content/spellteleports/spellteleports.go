@@ -182,6 +182,7 @@ var Plugin = plugins.Plugin{
 				},
 			}, nil)
 		}
+		shared.registerScoreboard253(api)
 	},
 }
 
@@ -259,12 +260,16 @@ func (s *spellTeleports) confirmSpell(payload any) {
 		return
 	}
 	request.Handled = true
+	bump253(request.Player, warningsShown253)
 	yes := func(player *game.Player, _ int, _ string) {
+		bump253(player, warningsConfirmed253)
 		if request.Proceed != nil {
 			request.Proceed()
 		}
 	}
-	no := func(player *game.Player, _ int, _ string) {}
+	no := func(player *game.Player, _ int, _ string) {
+		bump253(player, warningsDeclined253)
+	}
 	s.prompt(request.Player, spellWarningTitle,
 		spellWarningYes, plugins.PromptCallback(yes),
 		spellWarningNo, plugins.PromptCallback(no))
@@ -365,6 +370,7 @@ func (s *spellTeleports) breakTablet(event *plugins.PluginItemActionEvent, itemN
 		return false
 	}
 	if p.Skills() == nil || p.Skills().CurrentLevel(game.SkillMagic) < info.Level {
+		bump253(p, tabletRefusals253)
 		p.SendMessage(fmt.Sprintf("You need a Magic level of %d to cast this spell.", info.Level))
 		return true
 	}
@@ -376,6 +382,7 @@ func (s *spellTeleports) breakTablet(event *plugins.PluginItemActionEvent, itemN
 			s.api.EmitCustomEvent("construction:house-tablet", payload)
 		}
 		if refused, _ := payload["refused"].(bool); refused {
+			bump253(p, tabletRefusals253)
 			return true
 		}
 		if d, ok := payload["destination"].(game.Location); ok {
@@ -392,11 +399,14 @@ func (s *spellTeleports) breakTablet(event *plugins.PluginItemActionEvent, itemN
 		dest = request.Tile
 	}
 	if !game.CheckTeleportReqs(p, dest, game.DefaultWildernessLevelLimit, info.Name) {
+		bump253(p, tabletRefusals253)
 		return true
 	}
 	if inv := p.Inventory(); inv != nil {
 		inv.Delete(event.ItemID, 1)
 	}
+	bump253(p, tabletsBrokenAttr253)
+	p.SetAttribute(lastTabletAttr253, itemName)
 	game.Teleport(p, dest, game.TeleportTypeTeleTab, arrival, nil)
 	return true
 }

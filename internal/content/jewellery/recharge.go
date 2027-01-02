@@ -194,6 +194,7 @@ func (s *shared) rechargeAtFountain(event *plugins.ItemOnObjectEvent) {
 			if chance > 0 && s.rand() < 1/float64(chance) {
 				c.SetItem(slot, game.NewItem(eternalGloryID, 1))
 				eternal = true
+				bump253(player, eternalAttr253)
 			} else {
 				chargedID := entry.piece.chargedID(target)
 				if entry.noted {
@@ -206,6 +207,7 @@ func (s *shared) rechargeAtFountain(event *plugins.ItemOnObjectEvent) {
 				c.SetItem(slot, game.NewItem(chargedID, item.Amount()))
 			}
 			changed = true
+			add253(player, rechargedAttr253, item.Amount())
 			lastKey = entry.piece.key
 			lastID = c.Items()[slot].ID()
 			if site == "totem" && (entry.piece.key == "skills" || entry.piece.key == "combat") {
@@ -452,5 +454,7 @@ func (s *shared) castRechargeDragonstone(event *plugins.SpellCastEvent) {
 		}
 	}
 	inv.RefreshItems()
+	bump253(player, spellCastsAttr253)
+	add253(player, rechargedAttr253, len(slots))
 	player.Skills().AddExperiences(game.SkillMagic, spellXP)
 }

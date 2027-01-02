@@ -74,7 +74,9 @@ func (p *prayer) buryRequest(payload any) {
 		scale = 1
 	}
 	var xpTenths, restore int
+	isAsh := false
 	if req.Ashes {
+		isAsh = true
 		ash := p.ashFor(req.ItemID)
 		if ash == nil {
 			return
@@ -90,11 +92,17 @@ func (p *prayer) buryRequest(payload any) {
 		if ash == nil {
 			return
 		}
+		isAsh = true
 		xpTenths = ash.XPTenths
 	} else {
 		return
 	}
 	p.award(req.Player, req.ItemID, xpTenths, restore, scale)
+	if isAsh {
+		bump253(req.Player, ashesAttr253)
+	} else {
+		recordBone253(req.Player, remoteBuriedAttr253, req.ItemID)
+	}
 	req.Handled = true
 }
 
@@ -135,6 +143,7 @@ func (p *prayer) award(player *game.Player, itemID, xpTenths, restore int, scale
 	// Firemaking precedent).
 	if xp := int(math.Floor(float64(xpTenths)*scale+1e-6)) / 10; xp > 0 {
 		player.Skills().AddExperiences(game.SkillPrayer, xp)
+		add253(player, xpEarnedAttr253, xp)
 	}
 	p.restorePrayer(player, itemID, restore)
 }
@@ -213,6 +222,7 @@ func (p *prayer) consumeBone(player *game.Player, itemID, slot int, bone *BoneRo
 		return false
 	}
 	inventory.DeleteAtSlot(slot, 1, true)
+	recordBone253(player, bonesBuriedAttr253, itemID)
 	p.sendSpam(player, DigMessage)
 	p.award(player, itemID, bone.XPTenths, bone.Restore, 1)
 	p.emitEvent(BuriedEventName, &BuriedEvent{Player: player, ItemID: itemID})
@@ -423,8 +433,10 @@ func (p *prayer) scatterAshes(event *plugins.PluginItemActionEvent) bool {
 	player.PerformAnimation(ScatterAnimation, 0)
 	game.SendSound(player, game.NewSound(ScatterSoundID, 1, 0, 0))
 	p.sendSpam(player, ScatterMessage)
+	bump253(player, ashesAttr253)
 	if player.Skills() != nil {
 		player.Skills().AddExperiences(game.SkillPrayer, wholeXP(ash.XPTenths))
+		add253(player, xpEarnedAttr253, wholeXP(ash.XPTenths))
 	}
 	player.ResetClickDelay()
 	return true
