@@ -14769,3 +14769,77 @@ scene, chatbox-driven interfaces, in-process registries
 (matchmaking queues, Soul Wars/LMS/Clan Wars/Fight
 Pits/Volcanic Mine counts included), Phase 200
 engine-owned persistence limits stand.
+
+## Phase 235 (2027-01-02): gap-fixing batch 35
+
+Plan: docs/phases/PHASE235_PLAN.md. Census: ~95 named-gap
+clauses remaining after Phase 234; highest impact fixed:
+two more Demonic Pacts, a Brimhaven scoreboard with
+lifetime tickets, and a Blast Furnace scoreboard with a
+permit that actually expires. Content stays 685/685,
+quests 198/198. No verbatim upstream imports.
+
+Gap fixes (3 groups): Alchemist pact — ::league pact
+alchemist; a landed accurate hit raises current Herblore
+by 1, capped at max+5 (core table), never lowering a
+higher boost. Artisan pact — ::league pact artisan; same
+for Crafting. Echo hits trigger neither. Brimhaven
+Agility Arena scoreboard — ::brimhaven /
+brimhaven-agility-arena:scoreboard report laps, tickets
+held, lifetime tickets earned, ticket XP value and
+pirate's-hook standing; tagging the pillar now increments
+the persisted lifetime tickets-earned counter (never
+counted before, spending no longer erases the record);
+flashing-pillar scene remains a named gap. Blast Furnace
+scoreboard — ::blastfurnace / blast-furnace:scoreboard
+report dispenser bars/kinds, coffer, permit state/minutes
+left, lifetime bars smelted, Smithing level and free-use
+standing; smelting increments the persisted lifetime
+bars counter (never counted before) and the foreman
+permit is now a real ten-minute expiry instead of a
+never-expiring boolean (legacy flag reads expired);
+machinery jobs remain a named gap. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 235/234/233), affected tests pass
+(smallbatch). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase235-tests.log: 127 packages ok, 0
+FAIL, 8,048 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~92 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, Trouble
+Brewing, Soul Wars, Last Man Standing, Clan Wars, Fight
+Pits, Barbarian Assault, Bounty Hunter, Mage Training
+Arena, Pyramid Plunder, Volcanic Mine, Tempoross,
+Nightmare Zone, Fishing Trawler, Shades of Mort'ton,
+Wintertodt, Guardians of the Rift, Rogues' Den, Hallowed
+Sepulchre, Brimhaven Agility Arena and Blast Furnace,
+shared/PvP minigame instances, other Demonic Pacts/combat
+masteries beyond echo/leech/sparing/siphon/momentum/
+swift/greed/fury/ward/aegis/precision/focus/sorcery/
+devotion/endurance/vitality/reaper/delver/forager/
+angler/trapper/pilferer/runesmith/alchemist/artisan,
+region classifier core-table approximation (exact
+borders, underground and instance tiles ungated),
+PvP-world map-flags bit (value unverified), Trouble
+Brewing vat scene, Soul Wars avatar/graveyard scene, LMS
+fog/load-out scene, Clan Wars arena scene, Fight Pits
+arena scene, Barbarian Assault arena scene, Bounty
+Hunter crater scene, Mage Training Arena room scenes,
+Pyramid Plunder timed-room scene, Volcanic Mine
+vent/boulder scene, Tempoross cove scene, Nightmare Zone
+dream arena scene, Fishing Trawler sea scene, Shades of
+Mort'ton catacombs scene, Wintertodt arena scene,
+Guardians of the Rift Temple of the Eye scene, Rogues'
+Den maze scene, Hallowed Sepulchre floor scenes,
+Brimhaven flashing-pillar scene, Blast Furnace machinery
+jobs, Maze/Pillory scenes, Moons camp scene,
+chatbox-driven interfaces, in-process registries
+(matchmaking queues, Soul Wars/LMS/Clan Wars/Fight
+Pits/Volcanic Mine counts included), Phase 200
+engine-owned persistence limits stand.

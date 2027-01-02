@@ -233,6 +233,7 @@ var BrimhavenAgilityArenaPlugin = plugins.Plugin{
 		instance.remember("BrimhavenAgilityArena", api)
 		api.PersistAttribute("brimhaven-agility-arena:laps", 0)
 		api.PersistAttribute("brimhaven-agility-arena:tickets", 0)
+		registerBrimhaven235(api)
 		api.OnNpcInteraction("Cap'n Izzy No-Beard",
 			map[string]plugins.NpcInteractionHandler{
 				"Talk-to": func(event *plugins.NpcInteractionEvent) bool {
@@ -288,6 +289,7 @@ var BrimhavenAgilityArenaPlugin = plugins.Plugin{
 							"brimhaven-agility-arena:tickets") + 1
 						p.SetAttribute(
 							"brimhaven-agility-arena:tickets", tickets)
+						brimhavenTicketEarned235(p)
 						p.SendMessage(fmt.Sprintf(
 							"Your Agility Arena lap count is: %d.", laps))
 						p.SendMessage("You have received an Agility Arena Ticket and Brimhaven Voucher!")

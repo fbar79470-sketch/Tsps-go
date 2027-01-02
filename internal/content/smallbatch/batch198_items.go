@@ -28,6 +28,7 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+	"time"
 
 	"osrs-go-server/internal/game"
 	"osrs-go-server/internal/plugins"
@@ -534,9 +535,10 @@ var BlastFurnacePlugin = plugins.Plugin{
 		api.PersistAttribute(blastStateAttr198, []any{})
 		api.PersistAttribute("blast-furnace:coffer", 0)
 		api.PersistAttribute("blast-furnace:permit-until", 0)
+		registerBlast235(api)
 		smelt := func(p *game.Player) bool {
 			if skillLevel194(p, game.SkillSmithing) < 60 &&
-				attrInt194(p, "blast-furnace:permit-until") == 0 {
+				!blastPermitActive235(p, time.Now().Unix()) {
 				p.SendMessage("The foreman stops you: pay 2,500 coins for ten minutes, or reach level 60 Smithing.")
 				return true
 			}
@@ -582,6 +584,7 @@ var BlastFurnacePlugin = plugins.Plugin{
 				stored, _ = addContents198(stored, barID, bars, 0)
 				setContents198(p, blastStateAttr198, stored)
 				addXP194(p, game.SkillSmithing, recipe.xp*bars)
+				blastBarsSmelted235(p, bars)
 				p.SendMessage(fmt.Sprintf(
 					"The conveyor carries your ore into the furnace. %d %s(s) pour into the dispenser.",
 					bars, recipe.bar))
@@ -627,7 +630,7 @@ var BlastFurnacePlugin = plugins.Plugin{
 						p.SendMessage(fmt.Sprintf("You need %d coins.", fee))
 						return true
 					}
-					p.SetAttribute("blast-furnace:permit-until", 1)
+					blastPermitGrant235(p, time.Now().Unix())
 					p.SendMessage("Okay, you can use the furnace for ten minutes.")
 					return true
 				},
