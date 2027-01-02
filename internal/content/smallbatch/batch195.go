@@ -23,6 +23,7 @@ package smallbatch
 import (
 	"fmt"
 	"math/rand"
+	"reflect"
 	"strings"
 	"sync"
 
@@ -805,6 +806,66 @@ var PartyRoomPlugin = plugins.Plugin{
 		}
 		api.OnObjectClick([]int{partyChestClosed195}, 1, openChest)
 		api.OnObjectClick([]int{partyChestOpen195}, 2, openChest)
+		// party-room:fill-chest (Phase 206: the rotten
+		// potato on the chest; nobody listened, so the use
+		// fell through). The payload is the asker's typed
+		// request ({ObjectID, Items, Handled, Result}),
+		// read/written by reflection; a non-chest object
+		// stays unhandled so the use falls through.
+		api.OnCustomEvent("party-room:fill-chest", func(payload any) {
+			v := reflect.ValueOf(payload)
+			if v.Kind() == reflect.Pointer && !v.IsNil() {
+				v = v.Elem()
+			}
+			if v.Kind() != reflect.Struct {
+				return
+			}
+			objectID := payloadFieldInt197(payload, "ObjectID")
+			if objectID != partyChestClosed195 &&
+				objectID != partyChestOpen195 {
+				return
+			}
+			var items []partyOffer195
+			if f := v.FieldByName("Items"); f.IsValid() &&
+				f.Kind() == reflect.Slice {
+				for i := 0; i < f.Len(); i++ {
+					row := f.Index(i)
+					if row.Kind() != reflect.Struct {
+						continue
+					}
+					id, amount := 0, 0
+					if g := row.FieldByName("ID"); g.IsValid() {
+						id = attrNumber(g.Interface())
+					}
+					if g := row.FieldByName("Amount"); g.IsValid() {
+						amount = attrNumber(g.Interface())
+					}
+					if id > 0 && amount > 0 {
+						items = append(items, partyOffer195{id, amount})
+					}
+				}
+			}
+			partyChest195.Lock()
+			ok := len(partyChest195.offers)+len(items) <= partyCapacity195
+			if ok {
+				partyChest195.offers = append(partyChest195.offers, items...)
+			}
+			partyChest195.Unlock()
+			setPayloadField197(payload, "Handled", true)
+			if f := v.FieldByName("Result"); f.IsValid() && f.CanSet() &&
+				f.Kind() == reflect.Pointer && f.Type().Elem().Kind() == reflect.Struct {
+				result := reflect.New(f.Type().Elem())
+				if g := result.Elem().FieldByName("OK"); g.IsValid() && g.CanSet() {
+					g.SetBool(ok)
+				}
+				if !ok {
+					if g := result.Elem().FieldByName("Reason"); g.IsValid() && g.CanSet() {
+						g.SetString("full")
+					}
+				}
+				f.Set(result)
+			}
+		})
 		api.OnObjectClick([]int{2421, 26194}, 1,
 			func(event *plugins.ObjectInteractionEvent) bool {
 				p := event.Player

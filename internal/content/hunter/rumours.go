@@ -1,6 +1,7 @@
 package hunter
 
 import (
+	"reflect"
 	"strconv"
 	"strings"
 
@@ -948,17 +949,38 @@ func (s *shared) rumourOpen(event *plugins.PluginItemActionEvent) bool {
 }
 
 // rumourCompletedCount is Rumours.Hunter.js completedCount
-// (:259-260): the hunter:rumours-completed answerer.
+// (:259-260): the hunter:rumours-completed answerer. The
+// map shape and Cooking's typed request ({Player,
+// Completed}, a cooking-package type Hunter cannot name)
+// are both answered (Phase 206: the typed asker read 0
+// forever).
 func (s *shared) rumourCompletedCount(payload any) {
-	event, ok := payload.(map[string]any)
-	if !ok || event == nil {
+	if event, ok := payload.(map[string]any); ok {
+		p, _ := event["player"].(*game.Player)
+		if p == nil {
+			return
+		}
+		event["completed"] = attrInt(s.rumourStateOf(p)["completed"])
 		return
 	}
-	p, _ := event["player"].(*game.Player)
+	v := reflect.ValueOf(payload)
+	if v.Kind() == reflect.Pointer && !v.IsNil() {
+		v = v.Elem()
+	}
+	if v.Kind() != reflect.Struct {
+		return
+	}
+	var p *game.Player
+	if f := v.FieldByName("Player"); f.IsValid() {
+		p, _ = f.Interface().(*game.Player)
+	}
 	if p == nil {
 		return
 	}
-	event["completed"] = attrInt(s.rumourStateOf(p)["completed"])
+	if f := v.FieldByName("Completed"); f.IsValid() && f.CanSet() &&
+		f.Kind() == reflect.Int {
+		f.SetInt(int64(attrInt(s.rumourStateOf(p)["completed"])))
+	}
 }
 
 // ensureRumourState allocates the Rumours slice state.

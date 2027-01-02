@@ -185,6 +185,7 @@ func (s *shared) register() {
 	s.registerSchematics()
 	s.registerTrials()
 	s.registerCommands()
+	s.registerPhase206()
 }
 
 // SetTables installs the loaded tables on the package

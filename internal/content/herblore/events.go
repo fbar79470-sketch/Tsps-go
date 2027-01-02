@@ -103,12 +103,11 @@ type diaryCompleteRequest struct {
 // skillcapePerkRequest is the "skillcape:has-perk" query
 // (Common.Herblore.js wearsHerbloreCape, :169:
 // { player, skill: "HERBLORE", result: false }): an
-// unanswered query means no perk.
-type skillcapePerkRequest struct {
-	Player *game.Player
-	Skill  string
-	Result bool
-}
+// unanswered query means no perk. It aliases the shared
+// game payload (Phase 206): SkillCapes answers that type
+// (and the map shape), so a local struct read false
+// forever.
+type skillcapePerkRequest = game.SkillcapePerkRequest
 
 // levelBoostRequest is the "skills:level-boost" query
 // (Common.Herblore.js level, :119: { player, skill,

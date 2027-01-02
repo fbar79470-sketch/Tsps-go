@@ -2,6 +2,8 @@ package construction
 
 import (
 	"fmt"
+	"math/rand"
+	"reflect"
 
 	"osrs-go-server/internal/content/doors"
 	"osrs-go-server/internal/game"
@@ -581,6 +583,61 @@ func (s *shared) grantHouse(payload any) {
 	p.SetAttribute(HOUSE_ATTRIBUTE, save)
 	s.syncHouseOptions(p)
 	m["granted"] = true
+}
+
+// randomHouse answers "construction:random-house"
+// {player, handled} (Phase 206: the rotten potato's
+// Setup POH; nobody listened, so it always refused). A
+// player with no house gets one at a random location in
+// a random non-holiday style; an existing house is left
+// alone. Handled is set either way. The payload is the
+// asker's typed struct, read by reflection; the map
+// shape is answered too.
+func (s *shared) randomHouse(payload any) {
+	var p *game.Player
+	mark := func() {}
+	if m := mapPayload(payload); m != nil {
+		p = mapPlayer(m)
+		mark = func() { m["handled"] = true }
+	} else {
+		v := reflect.ValueOf(payload)
+		if v.Kind() == reflect.Pointer && !v.IsNil() {
+			v = v.Elem()
+		}
+		if v.Kind() != reflect.Struct {
+			return
+		}
+		if f := v.FieldByName("Player"); f.IsValid() {
+			p, _ = f.Interface().(*game.Player)
+		}
+		if f := v.FieldByName("Handled"); f.IsValid() && f.CanSet() &&
+			f.Kind() == reflect.Bool {
+			mark = func() { f.SetBool(true) }
+		}
+	}
+	if p == nil {
+		return
+	}
+	save := houseStateFor(p)
+	if save["owned"] == false {
+		save["owned"] = true
+		if len(houseLocationsRows) > 0 {
+			save["location"] =
+				houseLocationsRows[rand.Intn(len(houseLocationsRows))].ID
+		}
+		var styles []int
+		for i, row := range houseStylesRows {
+			if row.Holiday == "" {
+				styles = append(styles, i)
+			}
+		}
+		if len(styles) > 0 {
+			save["style"] = styles[rand.Intn(len(styles))]
+		}
+		p.SetAttribute(HOUSE_ATTRIBUTE, save)
+		s.syncHouseOptions(p)
+	}
+	mark()
 }
 
 // hasFollower reports whether the player has a follower pet
@@ -2278,6 +2335,7 @@ func (s *shared) registerHouse(api *plugins.Api) {
 	// Ownership + exits.
 	api.OnCustomEvent("construction:owns-house", s.ownsHouse)
 	api.OnCustomEvent("construction:grant-house", s.grantHouse)
+	api.OnCustomEvent("construction:random-house", s.randomHouse)
 	api.OnCustomEvent("construction:exit-house", s.exitHouseTo)
 	api.OnCustomEvent("construction:house-tablet", s.houseTablet)
 	api.OnCustomEvent("construction:spirit-tree-house", s.spiritTreeHouse)

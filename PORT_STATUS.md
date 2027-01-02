@@ -6,7 +6,7 @@ rev 242). The TypeScript client is kept. Status values below mean:
 ported, gaps listed), **NOT STARTED** (absent — nothing here
 pretends otherwise).
 
-Last updated: 2027-01-01 (phase 205: gap-fixing batch 5).
+Last updated: 2027-01-01 (phase 206: gap-fixing batch 6).
 Current state: content 685/685 upstream entries, quests 198/198
 registered (all upstream quests; standing catalogue count 200),
 diaries 12/12,
@@ -13247,5 +13247,68 @@ period duration data), book:open viewer,
 league:pact-echo-hit and combat:consume-charge/
 -melee-charge sparing (no producer data), PvP-world
 map-flags bit, league region gating, chatbox-driven
+interfaces, in-process registries, Phase 200
+engine-owned persistence limits stand.
+
+## Phase 206 (2027-01-01): gap-fixing batch 6
+
+Plan: docs/phases/PHASE206_PLAN.md. Census: ~209 named-gap
+clauses remaining after Phase 205, hub census 812 emit /
+841 listen names by literal+const scan (235+ emit-only,
+mostly optional modifier hooks; ~300 listen-only, mostly
+diary-task listeners whose producers emit through helpers
+the scan cannot see — candidates hand-checked), plus a
+payload-shape census (listener assertion kind vs emitter
+payload kind). Highest impact fixed: dead actions whose
+owner core already landed, mostly shape mismatches.
+Content stays 685/685, quests 198/198. No verbatim
+upstream imports.
+
+Gap fixes (11 seams, 8 groups): skillcape:has-perk
+Herblore + Consumables (Prayer) local-struct askers alias
+game.SkillcapePerkRequest (SkillCapes answered the shared
+type + map shape; both cape perks read false forever).
+Hunter answers hunter:rumours-completed in Cooking's
+typed shape too (rumours-gated cooking read 0). Farming
+answers farming:use-water in Construction's map shape
+too (POH garden planting always refused). Slayer answers
+slayer:check in the map shape too (slayer ring/helm Check
+did nothing). Construction answers
+construction:random-house (rotten potato Setup POH;
+random location/style grant when houseless). PartyRoom
+answers party-room:fill-chest (rotten potato party hats;
+capacity + Result OK/full). Gravestones answers
+item-retrieval:items from grave + office (Hunter rumours
++ Treasure Trails capacity read empty). Sailing answers
+port-tasks:assign/-release and sailing:grant-boat
+(Pandemonium Jim cargo task 599 + raft grant were
+dialogue-only). SEAMS.md updated.
+
+Verified: go build ./..., go vet (affected), gofmt
+clean, gopls per-file check clean (all touched files;
+one multi-file invocation OOM-killed, rerun per-file),
+race clean (skillcapes, smallbatch, herblore,
+consumables, slayer full; sailing/construction/farming/
+hunter 206 tests). Full suite once via
+scripts/test-cache.sh --full (first run interrupted by a
+runtime restart at ~20 packages, rerun complete),
+counted from ~/workspace/phase206-tests.log: 127
+packages ok, 0 FAIL, 7,936 top-level PASS + 1,567
+subtests, 9 SKIP. Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~198 named-gap
+clauses): templated raid/minigame scenes, scoreboard
+HUDs beyond the boss bar, group matchmaking, shared/PvP
+minigame instances, kicked/leaving removal after the
+leaving period and step-down completion timing (no
+period duration data), book:open viewer,
+league:pact-echo-hit and combat:consume-charge/
+-melee-charge sparing (no producer data), PvP-world
+map-flags bit, league region gating,
+giants-foundry:process/-leave (temperature decay
+semantics ungrounded), sailing:shipyard-visit and
+sailing:pandemonium-tutorial-ship (shipyard-shown boat /
+tutorial scene state), quest-song-of-the-elves:
+claim-arianwyn, clans:release-guest, chatbox-driven
 interfaces, in-process registries, Phase 200
 engine-owned persistence limits stand.

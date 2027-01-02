@@ -470,3 +470,16 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `ironman:open-setup` answerer (mode-choice prompt, Handled, OnClosed exactly once) and typed `ironman:mode` (Mode + Label beside the map shape) | answer | Ironman (batch194.go + batch205.go); Tutorial Island dialogue/skip offer emit/ask |
 | `pets:wily-cat-status`/`-train-wily-cat`/`-naming-candidate` (held overgrown 1567-1572/7581 convert to wily 6555-6560/7585; persisted trained flag) | answer | Pets (batch197.go + batch205.go); Ratcatchers emits |
 | `giants-foundry:start-commission`/`-discard-preform` listeners; foundry tool use emits `giants-foundry:step` hammered/ground/finished; `giants-foundry:access`/`-mould-access` answered in the map shape too | listen/emit/answer | GiantsFoundry (batch198_items.go + batch205.go), quests/sleepinggiants.go |
+
+## Seams closed by Phase 206 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `skillcape:has-perk` local-struct askers (Herblore, Consumables/Prayer) alias `game.SkillcapePerkRequest` | ask | herblore/events.go, consumables/events.go; SkillCapes answerPerk already answered the shared type + map shape |
+| `hunter:rumours-completed` typed shape ({Player, Completed} by reflection, beside the map shape) | answer | hunter/rumours.go rumourCompletedCount; Cooking asks typed, read 0 forever |
+| `farming:use-water` map shape ({player, check, used}, beside the typed request) | answer | farming/services.go onUseWater; Construction garden plants ask map, planting always refused |
+| `slayer:check` map shape ({player, handled}, beside the typed event) | answer | slayer/checks.go checkEvent; slayer ring/helm Check did nothing |
+| `construction:random-house` answerer (random location/style grant when houseless, existing house left alone, handled either way) | answer | construction/house.go randomHouse; rotten potato Setup POH |
+| `party-room:fill-chest` answerer (offers up to capacity, Result OK/full, non-chest falls through) | answer | smallbatch/batch195.go PartyRoom; rotten potato party hats |
+| `item-retrieval:items` answerer (grave + office rows {itemId, amount}) | answer | smallbatch/batch196.go Gravestones; Hunter rumours + Treasure Trails capacity read empty |
+| `port-tasks:assign`/`-release` answerers (first free slot / clear slot; accepted written back) and `sailing:grant-boat` (GiveBoat at named dock, accepted/slot) | answer | sailing/phase206.go; Pandemonium Jim cargo task + raft grant |

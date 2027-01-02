@@ -1063,8 +1063,23 @@ type useWaterRequest struct {
 // onUseWater answers "farming:use-water" (Patches useWater):
 // the first watering can in the inventory (a Gricoller's can
 // only when it holds water) is poured, or, when Check is set,
-// only marked used.
+// only marked used. Construction's garden plants ask in the
+// map shape ({player, check, used}); both shapes are
+// answered (Phase 206: the map asker read used=false
+// forever, so POH garden planting always refused).
 func (s *shared) onUseWater(payload any) {
+	if m, ok := payload.(map[string]any); ok {
+		p, _ := m["player"].(*game.Player)
+		check, _ := m["check"].(bool)
+		used, _ := m["used"].(bool)
+		if p == nil || used {
+			return
+		}
+		req := &useWaterRequest{Player: p, Check: check}
+		s.onUseWater(req)
+		m["used"] = req.Used
+		return
+	}
 	req, ok := payload.(*useWaterRequest)
 	if !ok || req == nil || req.Player == nil || req.Used || !s.tablesOK() {
 		return

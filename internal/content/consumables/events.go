@@ -116,13 +116,10 @@ type PotionsDrunkEvent struct {
 // SkillcapePerkRequest is the "skillcape:has-perk" payload
 // (Potions.plugin.js hasPrayerRestoreBonus): the player,
 // the skill ("PRAYER"), whether inventory capes count,
-// and the answer.
-type SkillcapePerkRequest struct {
-	Player    *game.Player
-	Skill     string
-	Inventory bool
-	Result    bool
-}
+// and the answer. It aliases the shared game payload
+// (Phase 206): SkillCapes answers that type (and the map
+// shape), so a local struct read false forever.
+type SkillcapePerkRequest = game.SkillcapePerkRequest
 
 // BoostDecayRequest is the "stats:boost-decay" payload
 // (Potions.plugin.js processBoostDecay /

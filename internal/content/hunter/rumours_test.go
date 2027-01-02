@@ -149,6 +149,15 @@ func TestRumourCompletedCount(t *testing.T) {
 	if attrInt(req["completed"]) != 3 {
 		t.Errorf("completedCount: got %v, want 3", req["completed"])
 	}
+	// Phase 206: Cooking's typed request shape.
+	typed := &struct {
+		Player    *game.Player
+		Completed int
+	}{Player: p}
+	s.rumourCompletedCount(typed)
+	if typed.Completed != 3 {
+		t.Errorf("typed completedCount: got %d, want 3", typed.Completed)
+	}
 }
 
 func TestRumourOpenRejectsNonSack(t *testing.T) {

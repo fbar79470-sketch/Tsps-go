@@ -108,8 +108,20 @@ func (r *remotePrompt) pickFirst(_ *game.Player, _ int, _ string) {
 
 func (r *remotePrompt) pickNothing(_ *game.Player, _ int, _ string) {}
 
-// checkEvent answers slayer:check.
+// checkEvent answers slayer:check. The typed event and
+// the map shape ({player, handled}, the slayer ring and
+// helm askers) are both answered (Phase 206: the map
+// askers' Check option did nothing).
 func (s *shared) checkEvent(payload any) {
+	if m, ok := payload.(map[string]any); ok {
+		p, _ := m["player"].(*game.Player)
+		if p == nil {
+			return
+		}
+		s.check(p)
+		m["handled"] = true
+		return
+	}
 	req, ok := payload.(*SlayerCheckEvent)
 	if !ok || req == nil || req.Player == nil {
 		return

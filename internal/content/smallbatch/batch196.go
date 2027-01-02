@@ -435,6 +435,28 @@ var GravestonesPlugin = plugins.Plugin{
 			setGraveItems196(p, "gravestones:office", office)
 			req["taken"] = count
 		})
+		// item-retrieval:items (Phase 206: Hunter rumours
+		// and Treasure Trails capacity ask what death
+		// storage holds; nobody answered, so both read
+		// empty forever). Grave + office rows.
+		api.OnCustomEvent("item-retrieval:items", func(payload any) {
+			req, _ := payload.(map[string]any)
+			p := payloadPlayer196(payload)
+			if req == nil || p == nil {
+				return
+			}
+			items := []any{}
+			for _, attr := range []string{
+				"gravestones:grave", "gravestones:office",
+			} {
+				for _, item := range graveItems196(p, attr) {
+					items = append(items, map[string]any{
+						"itemId": item.id, "amount": item.amount,
+					})
+				}
+			}
+			req["items"] = items
+		})
 		api.OnCustomEvent("gravestones:expire", func(payload any) {
 			if p := payloadPlayer196(payload); p != nil {
 				graveExpire196(p)
