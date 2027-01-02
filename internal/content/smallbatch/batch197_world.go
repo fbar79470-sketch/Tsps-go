@@ -901,6 +901,8 @@ var TemporossPlugin = plugins.Plugin{
 					permits))
 				api.EmitCustomEvent("tempoross:subdued",
 					map[string]any{"player": p, "permits": permits})
+				// Phase 213: byEvent CA monster.
+				caCompletion213(api, p, "Tempoross", subdued)
 			}
 		}
 		api.OnNpcInteraction("Fishing spot",
@@ -1101,6 +1103,9 @@ var GauntletPlugin = plugins.Plugin{
 			api.EmitCustomEvent("gauntlet:end", map[string]any{
 				"player": p, "corrupted": corrupted,
 				"completions": done})
+			// Phase 213: Hunllef is a byEvent CA monster.
+			caCompletion213(api, p,
+				gauntletMonster213(corrupted), done)
 		})
 		for _, crystal := range []string{
 			"Teleport crystal", "Corrupted teleport crystal"} {

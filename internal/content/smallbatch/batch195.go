@@ -453,6 +453,12 @@ func fightCaveFinish195(p *game.Player, wavesCleared int, wonJad bool) {
 		give194(p, tokkul195, diaryTokkul209("TzhaarFightCaves", p, reward))
 	}
 	if wonJad {
+		// Phase 213: TzTok-Jad is a byEvent CA monster;
+		// count completions and tell CA (batch213.go).
+		done := attrInt194(p, "tzhaar:fight-cave-completions") + 1
+		p.SetAttribute("tzhaar:fight-cave-completions", done)
+		caCompletion213(instance.api("TzhaarFightCaves"), p,
+			"TzTok-Jad", done)
 		give194(p, fireCape195, 1)
 		if api := instance.api("TzhaarFightCaves"); api != nil {
 			api.EmitCustomEvent("collection-log:obtain",
@@ -472,6 +478,8 @@ var TzhaarFightCavesPlugin = plugins.Plugin{
 		instance.remember("TzhaarFightCaves", api)
 		api.PersistAttribute("tzhaar:fight-cave-wave", 0)
 		api.PersistAttribute("tzhaar:fight-cave-rotation", 0)
+		api.PersistAttribute("tzhaar:fight-cave-completions", 0)
+		registerCAKillCount213(api)
 		api.OnObjectClick([]int{11833}, 1,
 			func(event *plugins.ObjectInteractionEvent) bool {
 				p := event.Player

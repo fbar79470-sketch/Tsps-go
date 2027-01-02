@@ -574,8 +574,10 @@ var ColosseumPlugin = plugins.Plugin{
 			name := strings.ToLower(npcName194(event.NPC))
 			if wave >= 12 && strings.Contains(name, "sol heredit") {
 				p.SetAttribute("colosseum:wave", 0)
-				p.SetAttribute("colosseum:sol-kills",
-					attrInt194(p, "colosseum:sol-kills")+1)
+				solKills := attrInt194(p, "colosseum:sol-kills") + 1
+				p.SetAttribute("colosseum:sol-kills", solKills)
+				// Phase 213: byEvent CA monster.
+				caCompletion213(api, p, "Fortis Colosseum", solKills)
 				glory := attrInt194(p, "colosseum:glory") +
 					colosseumGlory198(12, attrInt194(p, "colosseum:modifiers"), false)
 				if glory > attrInt194(p, "colosseum:best-glory") {

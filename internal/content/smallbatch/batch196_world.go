@@ -947,8 +947,11 @@ func infernoFinish196(p *game.Player, wavesCleared int, completed bool) {
 		give194(p, tokkul195, diaryTokkul209("Inferno", p, reward))
 	}
 	if completed {
-		p.SetAttribute("inferno:completions",
-			attrInt194(p, "inferno:completions")+1)
+		done := attrInt194(p, "inferno:completions") + 1
+		p.SetAttribute("inferno:completions", done)
+		// Phase 213: TzKal-Zuk is a byEvent CA monster.
+		caCompletion213(instance.api("Inferno"), p,
+			"TzKal-Zuk", done)
 		give194(p, infernalCape196, 1)
 		if api := instance.api("Inferno"); api != nil {
 			api.EmitCustomEvent("collection-log:obtain",

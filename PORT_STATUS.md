@@ -13573,3 +13573,54 @@ game-end producer, random-event completion/rewards,
 adminpanel:teleport-destinations contributors,
 chatbox-driven interfaces, in-process registries, Phase 200
 engine-owned persistence limits stand.
+
+## Phase 213 (2027-01-01): gap-fixing batch 13
+
+Plan: docs/phases/PHASE213_PLAN.md. Census: ~162 named-gap
+clauses remaining after Phase 212, hub census 235 literal
+emit names / 828 listen names, 73 literal emit-only, 110
+listen-only never mentioned elsewhere. Highest impact
+fixed: the byEvent Combat Achievements producers Phase 212
+named as still missing. Content stays 685/685, quests
+198/198. No verbatim upstream imports.
+
+Gap fixes (3 groups): combat-achievements:kill from the
+completion cores — Tempoross subdue, Crystalline/Corrupted
+Hunllef by Gauntlet mode, Fortis Colosseum Sol kill,
+TzKal-Zuk, TzTok-Jad and TzHaar-Ket-Rak finite challenge,
+count synced from the persisted tally (new
+tzhaar:fight-cave-completions and
+tzhaar-ket-rak:completions counters; Ket-Rak infinite
+kills silent). Wilderness single variants Artio/Spindel/
+Calvar'ion count for Callisto/Venenatis/Vet'ion, per the
+CA collection-log pairing. combat-achievements:kill-count
+answerer for every smallbatch byEvent monster with a
+per-monster tally (Phase 212 + 213 sets), so pre-existing
+tallies restore into CA on login; the shared Wilderness
+counter (Scorpia included) cannot answer per-monster.
+SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build (affected),
+go vet (affected), gofmt clean, gopls per-file check clean
+(all touched files), race clean (smallbatch 212/213
+tests), affected tests pass (smallbatch,
+combatachievements). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase213-tests.log: 127 packages ok, 0 FAIL,
+7,979 top-level PASS + 1,567 subtests, 9 SKIP. Not
+live/phone-verified.
+
+Inert/named gaps remaining (estimate ~158 named-gap
+clauses): raid mode variants (CM/EM/HM/XM, cores track no
+mode), Ket-Rak infinite kills, Wilderness per-boss
+tallies, templated raid/minigame scenes, scoreboard HUDs
+beyond the boss bar, group matchmaking, shared/PvP
+minigame instances, kicked/leaving removal and step-down
+timing, book:open viewer, league:pact-echo-hit and combat
+charge sparing, PvP-world map-flags bit, league region
+gating, giants-foundry:process/-leave, song-of-the-elves:
+claims-light-pillar, Trouble Brewing game-end producer,
+random-event completion/rewards, adminpanel:
+teleport-destinations contributors, chatbox-driven
+interfaces, in-process registries, Phase 200 engine-owned
+persistence limits stand.

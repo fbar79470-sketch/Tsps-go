@@ -48,14 +48,16 @@ func TestCAKill212(t *testing.T) {
 		payloads[4]["monster"] != "Moons of Peril" {
 		t.Fatalf("alias payloads = %v", payloads[3:])
 	}
-	// Wilderness bosses map by NPC name; variants do not.
+	// Wilderness bosses map by NPC name; Phase 213: the
+	// single variants count for their group monster.
 	api := instance.apis["Zulrah"]
 	wildernessCA212(api, p, "callisto")
 	wildernessCA212(api, p, "vet'ion")
 	wildernessCA212(api, p, "artio")
 	wildernessCA212(api, p, "scorpia")
-	if len(payloads) != 7 || payloads[5]["monster"] != "Callisto" ||
-		payloads[6]["monster"] != "Vet'ion" {
+	if len(payloads) != 8 || payloads[5]["monster"] != "Callisto" ||
+		payloads[6]["monster"] != "Vet'ion" ||
+		payloads[7]["monster"] != "Callisto" {
 		t.Fatalf("wilderness payloads = %v", payloads)
 	}
 }

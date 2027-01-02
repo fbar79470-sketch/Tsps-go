@@ -56,6 +56,7 @@ var TzHaarKetRakPlugin = plugins.Plugin{
 		instance.remember("TzHaarKetRak", api)
 		api.PersistAttribute("tzhaar-ket-rak:last-completed", 0)
 		api.PersistAttribute("tzhaar-ket-rak:infinite-best-kills", 0)
+		api.PersistAttribute("tzhaar-ket-rak:completions", 0)
 		start := func(p *game.Player, challenge int) {
 			// Challenges 3+ need TzKal-Zuk defeated (upstream).
 			if challenge >= 3 && challenge <= 6 &&
@@ -145,6 +146,11 @@ var TzHaarKetRakPlugin = plugins.Plugin{
 			delete(ketRakRuns195.byPlayer, p)
 			ketRakRuns195.Unlock()
 			p.SetAttribute("tzhaar-ket-rak:last-completed", run.challenge)
+			// Phase 213: byEvent CA monster (batch213.go).
+			// Infinite Jad kills do not emit.
+			done := attrInt194(p, "tzhaar-ket-rak:completions") + 1
+			p.SetAttribute("tzhaar-ket-rak:completions", done)
+			caCompletion213(api, p, "TzHaar-Ket-Rak", done)
 			give194(p, tokkul195, diaryTokkul209("TzHaarKetRak", p, ketRakReward195(run.challenge)))
 			p.SendMessage("Challenge complete. Have some TokKul. Now, a new challenge awaits.")
 			exitInstance202(p, "tzhaar-ket-rak")

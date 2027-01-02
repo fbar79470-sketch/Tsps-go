@@ -544,3 +544,11 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `combat-achievements:kill` for Callisto/Venenatis/Vet'ion by death NPC name (shared Wilderness label cannot name them; Artio/Spindel/Calvar'ion variants unmapped) | emit | smallbatch/batch212.go wildernessCA212, batch197_bosses.go bossDeath197 |
 | `fishing-trawler:catch-awarded` whole-award shape `{player, fish: [{itemId, amount}]}` once per net payout, empty award included (was per-manta `{item: "raw_mantaray"}`) | emit | smallbatch/batch196.go net payout, batch212.go trawlerAward212; Ardougne manta stage now records/clears |
 | `arceuus-library:book-handed-in` customer-name shape accepted beside npcId (producer sends the name; its customer-id is a 1/2/3 index, not 7047-7049) | listen | achievementdiaries/kourend.go kourendBookHandedIn; Kourend hand-in task now completes |
+
+## Seams closed by Phase 213 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `combat-achievements:kill` from completion cores (Tempoross subdue, Crystalline/Corrupted Hunllef, Fortis Colosseum Sol kill, TzKal-Zuk, TzTok-Jad, TzHaar-Ket-Rak finite challenge; count synced from the persisted tally, new `tzhaar:fight-cave-completions` / `tzhaar-ket-rak:completions` counters; Ket-Rak infinite kills silent) | emit | smallbatch/batch213.go caCompletion213; batch195.go, batch195_bosses.go, batch196_world.go, batch197_world.go, batch198_world.go |
+| `combat-achievements:kill` for Wilderness single variants (Artio→Callisto, Spindel→Venenatis, Calvar'ion→Vet'ion, per the CA collection-log pairing) | emit | smallbatch/batch212.go wildernessCA212 |
+| `combat-achievements:kill-count` answerer for smallbatch byEvent monsters with per-monster tallies (Phase 212 + 213 sets; shared Wilderness counter excluded, never lowers another answerer) | answer | smallbatch/batch213.go answerCAKillCount213, registered from TzhaarFightCaves; CA restoreKills asks |

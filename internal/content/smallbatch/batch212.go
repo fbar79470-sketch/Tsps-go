@@ -88,16 +88,22 @@ func caKill212(p *game.Player, label string, kills int) {
 // wildernessCA212 maps a Wilderness boss death to its
 // byEvent Combat Achievements monster. The shared
 // "Wilderness boss" killCount195 label cannot say which
-// boss died, so the NPC name decides. The single
-// variants (Artio, Spindel, Calvar'ion) are not mapped:
-// no CA monster name for them exists in the repo.
+// boss died, so the NPC name decides. Phase 213: the
+// single variants count for their group monster, as
+// the CA collection-log table pairs them ("Callisto
+// and Artio", "Venenatis and Spindel", "Vet'ion and
+// Calvar'ion").
 func wildernessCA212(api *plugins.Api, p *game.Player, npcName string) {
 	if api == nil || p == nil {
 		return
 	}
 	name := strings.ToLower(npcName)
-	for _, monster := range []string{"Callisto", "Venenatis", "Vet'ion"} {
-		if strings.Contains(name, strings.ToLower(monster)) {
+	for npc, monster := range map[string]string{
+		"callisto": "Callisto", "artio": "Callisto",
+		"venenatis": "Venenatis", "spindel": "Venenatis",
+		"vet'ion": "Vet'ion", "calvar'ion": "Vet'ion",
+	} {
+		if strings.Contains(name, npc) {
 			api.EmitCustomEvent("combat-achievements:kill",
 				map[string]any{"player": p, "monster": monster})
 			return
