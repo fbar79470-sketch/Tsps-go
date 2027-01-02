@@ -139,6 +139,7 @@ func (e *enchanter) register(api *plugins.Api) {
 	api.OnPlayerDisconnect(e.disconnect)
 	api.OnCustomEvent(skillactions.LevelUpPopupOpenedEventName, e.pauseSessions)
 	api.OnSpellOnItem(e.castEnchantOnItem)
+	registerEnchantScoreboard247(api)
 }
 
 // disconnect stops the player's repeat loop

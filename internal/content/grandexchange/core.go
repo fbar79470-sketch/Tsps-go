@@ -600,12 +600,13 @@ func (s *state) recordHistory(p *game.Player, o *offer) bool {
 	if completedAt == 0 {
 		completedAt = s.now()
 	}
+	entryTax := tax(p, o)
 	history := append([]historyEntry{{
 		ItemID:      o.ItemID,
 		Sell:        o.Sell,
 		Quantity:    o.Quantity,
 		Total:       total,
-		Tax:         tax(p, o),
+		Tax:         entryTax,
 		CompletedAt: completedAt,
 	}}, s.tradeHistory(p)...)
 	if len(history) > historyLimit {
@@ -613,6 +614,9 @@ func (s *state) recordHistory(p *game.Player, o *offer) bool {
 	}
 	s.setTradeHistory(p, history)
 	o.HistoryRecorded = true
+	// Phase 247: a recorded row counts lifetime (history
+	// itself is capped, so totals would otherwise age out).
+	countTrade247(p, o, total, entryTax)
 	return true
 }
 

@@ -226,6 +226,7 @@ func (s *state) register(api *plugins.Api) {
 	attachPrices(s, api)
 	attachCore(s, api)
 	attachInterface(s, api)
+	s.registerExchangeScoreboard247(api)
 }
 
 // sender is the session surface the exchange sends through

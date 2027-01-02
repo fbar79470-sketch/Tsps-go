@@ -266,6 +266,7 @@ func (e *enchanter) enchant(player *game.Player, spell *enchantSpell, itemID int
 	if count < 1 {
 		count = 1
 	}
+	enchanted := 0 // Phase 247 lifetime totals
 	for piece := 0; piece < count; piece++ {
 		at := slot
 		if piece > 0 {
@@ -276,6 +277,20 @@ func (e *enchanter) enchant(player *game.Player, spell *enchantSpell, itemID int
 		}
 		inv.SetItem(at, game.NewItem(recipe.ResultID, 1))
 		e.addXP(player, spell.xp)
+		enchanted++
+	}
+	if enchanted > 0 {
+		// Phase 247: a successful cast counts lifetime
+		// (XP as granted, truncated per piece).
+		player.SetAttribute(piecesAttr247,
+			attr247(player, piecesAttr247)+enchanted)
+		player.SetAttribute(castsAttr247,
+			attr247(player, castsAttr247)+1)
+		player.SetAttribute(xpEarnedAttr247,
+			attr247(player, xpEarnedAttr247)+int(spell.xp)*enchanted)
+		player.SetAttribute(lastSpellAttr247, spell.name)
+		player.SetAttribute(lastItemAttr247, itemID)
+		player.SetAttribute(lastProductAttr247, recipe.ResultID)
 	}
 	inv.RefreshItems()
 	e.emitEvent("magic:enchanted", &EnchantedEvent{Player: player, SpellName: spell.name, ItemID: itemID, ProductID: recipe.ResultID})

@@ -250,6 +250,15 @@ func (s *state) depart(p *game.Player, from *station, to string) {
 	s.mu.Lock()
 	s.rides[p] = r
 	s.mu.Unlock()
+	// Phase 247: a departure counts lifetime.
+	p.SetAttribute(flightsAttr247, attr247(p, flightsAttr247)+1)
+	p.SetAttribute(coinsSpentAttr247, attr247(p, coinsSpentAttr247)+fare)
+	if fare == 0 {
+		p.SetAttribute(freeFlightsAttr247,
+			attr247(p, freeFlightsAttr247)+1)
+	}
+	p.SetAttribute(lastFromAttr247, from.key)
+	p.SetAttribute(lastToAttr247, to)
 	if q := p.MovementQueue(); q != nil {
 		q.Reset(true)
 		q.SetBlockMovement(true)
@@ -661,6 +670,7 @@ var Plugin = plugins.Plugin{
 				shared.fastForward(r)
 			}
 		})
+		shared.registerCarpetScoreboard247(api)
 	},
 }
 
