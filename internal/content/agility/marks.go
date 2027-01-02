@@ -165,6 +165,9 @@ func (s *shared) creditMarkTaken(payload any) {
 	if course == nil {
 		return
 	}
+	// Phase 246: credited course marks count lifetime.
+	event.Player.SetAttribute(marksCollectedAttr246,
+		attrIntValue(event.Player, marksCollectedAttr246)+event.Amount)
 	s.emitEvent(CollectionLogObtainEventName, &CollectionLogObtainEvent{
 		Player: event.Player, ItemID: event.ItemID, Amount: event.Amount,
 	})

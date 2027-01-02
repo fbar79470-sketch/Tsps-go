@@ -55,6 +55,7 @@ func (s *shared) registerHooks() {
 	})
 	api.OnCustomEvent(GroundItemsTakenEventName, s.creditMarkTaken)
 	api.OnCustomEvent(CourseFindTakenEventName, s.courseFindTaken)
+	s.registerAgilityScoreboard246(api)
 }
 
 // indexedObjectIDs is every indexed object id (course

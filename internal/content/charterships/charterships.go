@@ -802,6 +802,9 @@ func sail(p *game.Player, dest *destination, fare int, dontAskAgain bool) {
 		setSkipConfirmation(p, true)
 	}
 	p.Inventory().DeleteNumber(coinsID, fare)
+	// Phase 246: a paid fare counts lifetime.
+	p.SetAttribute(voyagesAttr246, attr246(p, voyagesAttr246)+1)
+	p.SetAttribute(coinsSpentAttr246, attr246(p, coinsSpentAttr246)+fare)
 	p.Inventory().RefreshItems()
 	if s := senderOf(p); s != nil {
 		s.SendTypedGameMessage(protocol.ChatTypeSpam, fmt.Sprintf("You pay %s coins and sail to %s.", formatCoins(fare), dest.inlineName), "")
@@ -1163,6 +1166,7 @@ var Plugin = plugins.Plugin{
 		api.OnCustomEvent(game.InterfaceClosedEventName, mapClosed)
 		api.OnCustomEvent(plugins.NpcDialogueActionEventName, transcriptOpensMap)
 		api.OnNpcDialogueCondition(answerTranscriptCondition)
+		registerCharterScoreboard246(api)
 	},
 }
 

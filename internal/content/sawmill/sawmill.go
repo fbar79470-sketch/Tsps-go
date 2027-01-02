@@ -158,6 +158,7 @@ func (s *shared) convert(player *game.Player, npcID int, row *plankRow, amount i
 		return 0
 	}
 	made, redeemed := 0, 0
+	coinsSpent, vouchersUsed := 0, 0 // Phase 246 lifetime totals
 	shortOfCoins := false
 	for i := 0; i < amount && inv.Contains(row.log); i++ {
 		if row.coupon != 0 && inv.Contains(row.coupon) {
@@ -173,10 +174,12 @@ func (s *shared) convert(player *game.Player, npcID int, row *plankRow, amount i
 			break
 		}
 		inv.Delete(coinsID, row.cost)
+		coinsSpent += row.cost
 		inv.Delete(row.log, 1)
 		doubled := inv.Contains(voucherID) && inv.GetFreeSlots() >= 2
 		if doubled {
 			inv.Delete(voucherID, 1)
+			vouchersUsed++
 		}
 		s.givePlank(player, row.plank)
 		if doubled {
@@ -193,6 +196,15 @@ func (s *shared) convert(player *game.Player, npcID int, row *plankRow, amount i
 		say(player, npcID, fmt.Sprintf(noCoinsMessage, row.cost))
 	}
 	if made > 0 {
+		// Phase 246: count the conversion lifetime.
+		player.SetAttribute(planksMadeAttr246,
+			attr246(player, planksMadeAttr246)+made)
+		player.SetAttribute(coinsSpentAttr246,
+			attr246(player, coinsSpentAttr246)+coinsSpent)
+		player.SetAttribute(couponsRedeemedAttr246,
+			attr246(player, couponsRedeemedAttr246)+redeemed)
+		player.SetAttribute(vouchersUsedAttr246,
+			attr246(player, vouchersUsedAttr246)+vouchersUsed)
 		s.dropSawdust(player)
 	}
 	if made > 0 && row.plank == normalPlankID {
@@ -358,6 +370,7 @@ var Plugin = plugins.Plugin{
 		api.OnCustomEvent("npc-dialogue:action", instance.plankMaking)
 		noted := false
 		api.OnItemOnNpc(instance.useLogOnOperator, &plugins.ItemUseFilter{Noted: &noted})
+		registerSawmillScoreboard246(api)
 	},
 }
 
