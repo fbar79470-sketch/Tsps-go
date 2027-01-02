@@ -735,6 +735,7 @@ var HallowedSepulchrePlugin = plugins.Plugin{
 		instance.remember("HallowedSepulchre", api)
 		api.PersistAttribute("hallowed-sepulchre:marks", 0)
 		api.PersistAttribute("hallowed-sepulchre:completions", 0)
+		registerSepulchre234(api)
 		enter := func(p *game.Player, floor int) {
 			row := hallowedFloors197[floor-1]
 			if skillLevel194(p, game.SkillAgility) < row.agility {

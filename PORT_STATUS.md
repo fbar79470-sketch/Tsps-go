@@ -14700,3 +14700,72 @@ interfaces, in-process registries (matchmaking queues,
 Soul Wars/LMS/Clan Wars/Fight Pits/Volcanic Mine counts
 included), Phase 200 engine-owned persistence limits
 stand.
+
+## Phase 234 (2027-01-02): gap-fixing batch 34
+
+Plan: docs/phases/PHASE234_PLAN.md. Census: ~98 named-gap
+clauses remaining after Phase 233; highest impact fixed:
+two more Demonic Pacts, a Rogues' Den scoreboard with no
+ghost maze run, and a Hallowed Sepulchre scoreboard with
+no ghost floor. Content stays 685/685, quests 198/198. No
+verbatim upstream imports.
+
+Gap fixes (3 groups): Pilferer pact — ::league pact
+pilferer; a landed accurate hit raises current Thieving
+by 1, capped at max+5 (core table), never lowering a
+higher boost. Runesmith pact — ::league pact runesmith;
+same for Runecrafting. Echo hits trigger neither.
+Rogues' Den scoreboard — ::rogues / rogues-den:scoreboard
+report outfit pieces owned, next crate piece, full-outfit
+flag, in-maze standing, maze completions and lobby-safe
+cracks; cracking the wall safe now increments the
+persisted completions counter (never counted before) and
+logout mid-maze clears the in-maze flag, pieces/counters
+stand; maze scene remains a named gap. Hallowed
+Sepulchre scoreboard — ::sepulchre /
+hallowed-sepulchre:scoreboard report marks, completions,
+floor, in-run standing, highest floor unlocked and next
+floor Agility; logout mid-run clears the floor,
+marks/completions stand; floor scenes remain a named
+gap. SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build
+(affected), go vet (affected), gofmt clean, gopls
+per-file check clean (all touched files), race clean
+(smallbatch 234/233/232), affected tests pass
+(smallbatch). Full suite once via
+scripts/test-cache.sh --full, counted from
+~/workspace/phase234-tests.log: 127 packages ok, 0
+FAIL, 8,045 top-level PASS + 1,567 subtests, 9 SKIP.
+Not live/phone-verified.
+
+Inert/named gaps remaining (estimate ~95 named-gap
+clauses): templated raid/minigame scenes, raid mode
+rooms, scoreboard HUDs beyond the boss bar, Trouble
+Brewing, Soul Wars, Last Man Standing, Clan Wars, Fight
+Pits, Barbarian Assault, Bounty Hunter, Mage Training
+Arena, Pyramid Plunder, Volcanic Mine, Tempoross,
+Nightmare Zone, Fishing Trawler, Shades of Mort'ton,
+Wintertodt, Guardians of the Rift, Rogues' Den and
+Hallowed Sepulchre, shared/PvP minigame instances, other
+Demonic Pacts/combat masteries beyond echo/leech/sparing/
+siphon/momentum/swift/greed/fury/ward/aegis/precision/
+focus/sorcery/devotion/endurance/vitality/reaper/delver/
+forager/angler/trapper/pilferer/runesmith, region
+classifier core-table approximation (exact borders,
+underground and instance tiles ungated), PvP-world
+map-flags bit (value unverified), Trouble Brewing vat
+scene, Soul Wars avatar/graveyard scene, LMS fog/load-out
+scene, Clan Wars arena scene, Fight Pits arena scene,
+Barbarian Assault arena scene, Bounty Hunter crater
+scene, Mage Training Arena room scenes, Pyramid Plunder
+timed-room scene, Volcanic Mine vent/boulder scene,
+Tempoross cove scene, Nightmare Zone dream arena scene,
+Fishing Trawler sea scene, Shades of Mort'ton catacombs
+scene, Wintertodt arena scene, Guardians of the Rift
+Temple of the Eye scene, Rogues' Den maze scene, Hallowed
+Sepulchre floor scenes, Maze/Pillory scenes, Moons camp
+scene, chatbox-driven interfaces, in-process registries
+(matchmaking queues, Soul Wars/LMS/Clan Wars/Fight
+Pits/Volcanic Mine counts included), Phase 200
+engine-owned persistence limits stand.

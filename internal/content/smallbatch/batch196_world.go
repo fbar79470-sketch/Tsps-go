@@ -501,6 +501,7 @@ var RoguesDenPlugin = plugins.Plugin{
 		api.PersistAttribute("rogues-den:pieces", 0)
 		api.PersistAttribute("rogues-den:in-maze", false)
 		api.PersistAttribute("rogues-den:lobby-safe-cracked", 0)
+		registerRogues234(api)
 		// Brian runs the lobby; the maze entrance starts a run.
 		api.OnNpcInteraction("Brian O'Richard",
 			map[string]plugins.NpcInteractionHandler{
@@ -533,7 +534,7 @@ var RoguesDenPlugin = plugins.Plugin{
 						p.SendMessage("The safe is locked tight.")
 						return true
 					}
-					p.SetAttribute("rogues-den:in-maze", false)
+					roguesMazeCompleted234(p)
 					addXP194(p, game.SkillThieving, 100)
 					give194(p, rogueCrate196, 1)
 					p.SendMessage("You crack the wall safe and take a rogue crate!")
