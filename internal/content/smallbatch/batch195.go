@@ -42,6 +42,9 @@ func killCount195(p *game.Player, attr, label string) int {
 	kills := attrInt194(p, attr) + 1
 	p.SetAttribute(attr, kills)
 	p.SendMessage(fmt.Sprintf("Your %s kill count is: %d.", label, kills))
+	// Phase 212: byEvent Combat Achievements monsters
+	// count only from this emit (batch212.go).
+	caKill212(p, label, kills)
 	return kills
 }
 

@@ -13519,3 +13519,57 @@ random-event completion/rewards, adminpanel:
 teleport-destinations contributors, chatbox-driven
 interfaces, in-process registries, Phase 200 engine-owned
 persistence limits stand.
+
+## Phase 212 (2027-01-01): gap-fixing batch 12
+
+Plan: docs/phases/PHASE212_PLAN.md. Census: ~165 named-gap
+clauses remaining after Phase 211, hub census 240 literal
+emit names / 828 listen names, 75 literal emit-only, 110
+listen-only by mention scan, plus a diary-producer payload
+check (listener field reads vs producer keys). Highest
+impact fixed: dead actions whose owner core already
+landed. Content stays 685/685, quests 198/198. No verbatim
+upstream imports.
+
+Gap fixes (3 groups): combat-achievements:kill emitted
+from killCount195 for byEvent labels only (Zulrah,
+Scurrius, Skotizo, Vardorvis, Nex, Amoxliatl, Abyssal
+Sire, Araxxor, Doom of Mokhaiotl, Royal Titans,
+Wintertodt, Moons of Peril, CoX/ToB/ToA; count synced
+except Vardorvis (Awakened); non-byEvent silent so the CA
+NPC-death counter does not double-count) plus
+Callisto/Venenatis/Vet'ion by death NPC name — CA counts
+and the Western Zulrah diary task were dead.
+fishing-trawler:catch-awarded whole-award fish slice
+[{itemId, amount}] once per net payout, empty included
+(was per-manta {item: "raw_mantaray"}; Ardougne manta
+stage never recorded). Arceuus Library hand-in accepted
+by customer name beside npcId (producer sends the name;
+Kourend task never completed). SEAMS.md updated.
+
+Verified: go build ./..., CGO_ENABLED=0 build (affected),
+go vet (affected), gofmt clean, gopls per-file check clean
+(all touched files), race clean (smallbatch 212 tests,
+achievementdiaries 212/Kourend tests), affected tests pass
+(smallbatch, achievementdiaries, combatachievements).
+Full suite once via scripts/test-cache.sh --full, counted
+from ~/workspace/phase212-tests.log: 127 packages ok, 0 FAIL,
+7,977 top-level PASS + 1,567 subtests, 9 SKIP. Not
+live/phone-verified.
+
+Inert/named gaps remaining (estimate ~162 named-gap
+clauses): byEvent CA producers without a killCount195
+label (Tempoross, TzTok-Jad, TzKal-Zuk, TzHaar-Ket-Rak,
+Hunllef variants, Fortis Colosseum, wilderness single
+variants, raid mode variants), templated raid/minigame
+scenes, scoreboard HUDs beyond the boss bar, group
+matchmaking, shared/PvP minigame instances, kicked/leaving
+removal and step-down timing, book:open viewer,
+league:pact-echo-hit and combat charge sparing, PvP-world
+map-flags bit, league region gating,
+giants-foundry:process/-leave,
+song-of-the-elves:claims-light-pillar, Trouble Brewing
+game-end producer, random-event completion/rewards,
+adminpanel:teleport-destinations contributors,
+chatbox-driven interfaces, in-process registries, Phase 200
+engine-owned persistence limits stand.

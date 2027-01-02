@@ -535,3 +535,12 @@ scripts/test-cache.sh --full   # bypass cache, full suite
 | `storage:contents` typed answer (Contents []game.Item + Handled) for StorageItems containers (tackle box etc., matched by payload Item name; map amount kept) and the looting bag (gated on the payload Item being the bag) | answer | smallbatch/batch211.go storageContents211/lootingContents211; batch197.go, batch198_items.go listeners; Entrana ferry refused every bag/box before |
 | `setPayloadField197` type guard (assignable/convertible check before reflect Set) | engine | smallbatch/batch197.go; answerer/asker field-type mismatch skips instead of panicking |
 | `charter-ships:arrived` from/to as slug strings (was *destination with unexported slug) | emit | charterships/charterships.go; Karamja shipyard charter diary task now reachable |
+
+## Seams closed by Phase 212 (gap-fixing)
+
+| Seam | Side | Where |
+|---|---|---|
+| `combat-achievements:kill` from `killCount195` for byEvent labels only (Zulrah, Scurrius, Skotizo, Vardorvis, Nex, Amoxliatl, Abyssal Sire, Araxxor, Doom of Mokhaiotl, Royal Titans, Wintertodt, Moons of Peril, CoX/ToB/ToA; count synced except Vardorvis (Awakened); non-byEvent labels silent, CA NPC-death counter owns them) | emit | smallbatch/batch212.go caKill212, batch195.go; Western Zulrah diary task rides the same event |
+| `combat-achievements:kill` for Callisto/Venenatis/Vet'ion by death NPC name (shared Wilderness label cannot name them; Artio/Spindel/Calvar'ion variants unmapped) | emit | smallbatch/batch212.go wildernessCA212, batch197_bosses.go bossDeath197 |
+| `fishing-trawler:catch-awarded` whole-award shape `{player, fish: [{itemId, amount}]}` once per net payout, empty award included (was per-manta `{item: "raw_mantaray"}`) | emit | smallbatch/batch196.go net payout, batch212.go trawlerAward212; Ardougne manta stage now records/clears |
+| `arceuus-library:book-handed-in` customer-name shape accepted beside npcId (producer sends the name; its customer-id is a 1/2/3 index, not 7047-7049) | listen | achievementdiaries/kourend.go kourendBookHandedIn; Kourend hand-in task now completes |

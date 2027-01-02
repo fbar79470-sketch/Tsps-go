@@ -979,22 +979,23 @@ var FishingTrawlerPlugin = plugins.Plugin{
 					p.SetAttribute("fishing-trawler:reward", 0)
 					level := skillLevel194(p, game.SkillFishing)
 					fish := 5 + reward/25
+					// Phase 212: aggregate the award; the
+					// Ardougne diary reads the whole catch
+					// as fish: [{itemId, amount}] once.
+					caught := map[int]int{}
 					for i := 0; i < fish; i++ {
 						gameval, xp := trawlerCatch196(level, randFloat196())
 						if cacheDefs != nil {
 							if id, ok, err := cacheDefs.GetObjId(gameval); err == nil && ok {
 								give194(p, id, 1)
+								caught[id]++
 							}
 						}
 						if xp > 0 {
 							addXP194(p, game.SkillFishing, xp)
 						}
-						if gameval == "raw_mantaray" {
-							// Ardougne diary listens for this.
-							api.EmitCustomEvent("fishing-trawler:catch-awarded",
-								map[string]any{"player": p, "item": gameval})
-						}
 					}
+					trawlerAward212(api, p, caught)
 					// Angler outfit piece chance (1/12 upstream).
 					if randFloat196() < 1.0/12.0 && cacheDefs != nil {
 						pieces := []string{"trawler_reward_hat", "trawler_reward_top",

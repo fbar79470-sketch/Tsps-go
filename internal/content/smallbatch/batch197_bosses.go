@@ -38,6 +38,9 @@ func bossDeath197(api *plugins.Api, attr, label string,
 		}
 		p := event.Killer
 		killCount195(p, attr, label)
+		// Phase 212: the generic Wilderness label cannot
+		// name its byEvent CA monster; the NPC name can.
+		wildernessCA212(api, p, name)
 		if extra != nil {
 			extra(p)
 		}

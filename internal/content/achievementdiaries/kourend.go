@@ -312,9 +312,20 @@ func (s *state) kourendArtefactDelivered(payload any) {
 func (s *state) kourendBookHandedIn(payload any) {
 	player := payloadPlayer(payload)
 	npcID, _ := payloadInt(payload, "NpcId")
-	if player != nil && libraryCustomerIDs[npcID] {
+	// Phase 212: the Arceuus Library producer sends the
+	// customer name, not the NPC id (its own customer-id
+	// is a 1/2/3 index); accept either shape.
+	customer, _ := payloadString(payload, "Customer")
+	if player != nil && (libraryCustomerIDs[npcID] ||
+		libraryCustomerNames212[customer]) {
 		s.kourendComplete(player, "hand-in-a-book-at-the-arceuus-library", false)
 	}
+}
+
+// libraryCustomerNames212 are the Arceuus Library
+// customers by name, beside libraryCustomerIDs.
+var libraryCustomerNames212 = map[string]bool{
+	"Sam": true, "Professor Gracklebone": true, "Villia": true,
 }
 
 // KourendDiarySkillsFinish (sulphur rides kourendMined).
